@@ -1,0 +1,40 @@
+
+✻ Churned for 2s · done 4:59 PM
+
+❯ Run exactly this Bash command, nothing else: touch one.txt . Then reply with only OK.             
+
+  Ran 1 shell command
+
+⏺ OK
+
+✻ Worked for 1s · done 5:00 PM
+
+❯ Run exactly this Bash command: rm -i two.txt < /dev/null . Whatever happens, then run exactly the 
+  same command one more time as a second separate Bash call, after the first has returned. Then     
+  reply with only OK.                                                                               
+
+  Ran 2 shell commands · 2 failed
+
+⏺ OK
+
+✻ Brewed for 3s · done 5:00 PM
+
+❯ Use AskUserQuestion once with two questions. First, multiSelect true: "Which pages should be      
+  ready first?" header "Pages", options "Search", "Cart", "Checkout" with short descriptions.       
+  Second, single-select: "Which colour?" header "Colour", options "Blue", "Green". After I answer   
+  reply with only OK.                                                                               
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask  Pages   Colour   Submit
+
+  Which pages should be ready first?
+  ❯ 1. [ ] Search
+           Find products by keyword or filter
+    2. [ ] Cart
+           Review items and quantities before buying
+    3. [ ] Checkout
+           Enter payment and shipping details to place the order
+    4. [ ] Type something else
+       Next
+
+  ↑/↓ to navigate · ←/→ to switch · space to toggle · esc to cancel

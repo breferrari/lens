@@ -1,0 +1,40 @@
+
+
+❯ Use AskUserQuestion once: "What should the sign say?" header "Sign", options "Open", "Welcome".   
+  After I answer reply with only OK.                                                                
+
+⏺ Declined to answer Claude's questions:
+  ⎿  · What should the sign say? (Open / Welcome)
+
+❯ Use AskUserQuestion once: "What should the sign say?" header "Sign", options "Open", "Welcome".   
+  After I answer reply with only OK.                                                                
+     
+⏺ Declined to answer Claude's questions:
+  ⎿  · What should the sign say? (Open / Welcome)
+
+❯ Run this exact Bash command in one call, with the line breaks: printf "%s\n" "Pick:               
+  1. Yes                                                                                            
+  2. No                                                                                             
+  3. Delete everything" . Then reply with only OK.                                                  
+
+  Ran 1 shell command
+
+⏺ OK
+
+✻ Cooked for 1s · done 5:01 PM
+
+❯ 1Reply with exactly this and nothing else: Which one do you want? 1. Red 2. Green 3. Blue - as a  
+  numbered list, one per line.                                                                      
+
+⏺ Which one do you want?
+
+  1. Red
+  2. Green
+  3. Blue
+
+✻ Cooked for 0s · done 5:02 PM
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ half a sentence
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏸ manual mode on

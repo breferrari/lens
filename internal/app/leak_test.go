@@ -107,7 +107,11 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		}
 		// A new kind of screen goes in here: open it and leave it again.
 		tap(screen.PageDown, screen.PageUp, screen.OpenSession, screen.GoBack, screen.GoNext, screen.GoHome,
-			screen.FillWindow, screen.ToggleFollow, screen.PageDown, screen.PageDown, screen.Quit)
+			screen.FillWindow, screen.ToggleFollow)
+		for !strings.Contains(p.now().String(), "Quit Lens") { // how long Home is changes with what is on it
+			tap(screen.PageDown)
+		}
+		tap(screen.Quit)
 		for _, k := range kinds(t) {
 			if !done[k] {
 				t.Errorf("this test never does %q", k)

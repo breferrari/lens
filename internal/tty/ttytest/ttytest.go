@@ -39,7 +39,13 @@ func New(t *testing.T) (outside, inside *os.File) {
 // Resize gives a pane another size. It sends no signal.
 func Resize(t *testing.T, f *os.File, w, h uint16) {
 	t.Helper()
-	size := struct{ Row, Col, X, Y uint16 }{h, w, 0, 0}
+	ResizePixels(t, f, w, h, 0, 0)
+}
+
+// ResizePixels also says how large the pane is in pixels.
+func ResizePixels(t *testing.T, f *os.File, w, h, x, y uint16) {
+	t.Helper()
+	size := struct{ Row, Col, X, Y uint16 }{h, w, x, y}
 	control(t, f, syscall.TIOCSWINSZ, unsafe.Pointer(&size))
 }
 

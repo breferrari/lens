@@ -77,8 +77,10 @@ type pane struct {
 	t      *testing.T
 	events chan tty.Event
 	w, h   int
-	mu     sync.Mutex
-	last   *screen.Frame
+
+	cellW, cellH int
+	mu           sync.Mutex
+	last         *screen.Frame
 }
 
 func (p *pane) Draw(f *screen.Frame) error {
@@ -96,8 +98,26 @@ func (p *pane) now() *screen.Frame {
 	return p.last
 }
 
-func (p *pane) Size() (int, int, error) { return p.w, p.h, nil }
-func (p *pane) Forget()                 {}
+func (p *pane) Size() (int, int, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.w, p.h, nil
+}
+
+func (p *pane) Cell() (int, int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.cellW, p.cellH
+}
+
+// resize gives it another size, in cells and in pixels for each.
+func (p *pane) resize(w, h, cellW, cellH int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.w, p.h, p.cellW, p.cellH = w, h, cellW, cellH
+}
+
+func (p *pane) Forget() {}
 
 func (p *pane) Read(ctx context.Context, to func(tty.Event)) error {
 	for {

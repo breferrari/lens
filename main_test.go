@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -16,9 +17,11 @@ import (
 
 	"github.com/breferrari/lens/internal/app"
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/reader"
 	"github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/tty/ttytest"
 	"github.com/breferrari/lens/internal/world"
+	"github.com/breferrari/lens/internal/world/reference"
 )
 
 func TestMain(m *testing.M) {
@@ -60,7 +63,7 @@ type started struct {
 	seen    string
 }
 
-func start(t *testing.T, w *world.World, how string) *started {
+func start(t *testing.T, w *world.World, how string, env ...string) *started {
 	t.Helper()
 	self, err := os.Executable()
 	if err != nil {
@@ -68,7 +71,7 @@ func start(t *testing.T, w *world.World, how string) *started {
 	}
 	outside, inside := ttytest.New(t)
 	l := &started{t: t, Cmd: exec.CommandContext(t.Context(), self), outside: outside, inside: inside, before: ttytest.Settings(t, inside), said: &strings.Builder{}, got: make(chan string, 1000)}
-	l.Env = append(w.Env(), "LENS_TEST_RUN="+how)
+	l.Env = append(append(w.Env(), "LENS_TEST_RUN="+how), env...)
 	l.Stdin, l.Stdout, l.Stderr = inside, inside, l.said
 	if err := l.Start(); err != nil {
 		t.Fatal(err)
@@ -104,6 +107,38 @@ func (l *started) send(s string) {
 	l.t.Helper()
 	if _, err := io.WriteString(l.outside, s); err != nil {
 		l.t.Fatal(err)
+	}
+}
+
+func (l *started) tap(row int) {
+	l.t.Helper()
+	time.Sleep(400 * time.Millisecond) // not for something to happen: Lens refuses a tap just after a move
+	l.send(fmt.Sprintf("\x1b[<0;5;%dM\x1b[<0;5;%dm", row, row))
+}
+
+// rowOf waits until some texts are on the screen, and gives the row of the last one. What is drawn arrives in pieces.
+func (l *started) rowOf(texts ...string) (row int) {
+	l.t.Helper()
+	limit := time.After(10 * time.Second)
+	for {
+		term := reference.NewTerminal(50, 40)
+		if _, err := io.WriteString(term, l.seen); err != nil {
+			l.t.Fatal(err)
+		}
+		lines, all := term.Screen().Lines(), strings.HasSuffix(l.seen, "\x1b[?2026l")
+		for _, x := range texts {
+			row = 1 + slices.IndexFunc(lines, func(line string) bool { return strings.Contains(line, x) })
+			all = all && row > 0
+		}
+		if all {
+			return row
+		}
+		select {
+		case s := <-l.got:
+			l.seen += s
+		case <-limit:
+			l.t.Fatalf("%q did not come. There is:\n%s", texts, strings.Join(lines, "\n"))
+		}
 	}
 }
 
@@ -214,16 +249,12 @@ func TestAFileOpensInThePane(t *testing.T) {
 	}
 	l := start(t, w, "yes")
 	l.waitFor("only-here")
-	tap := func(row int) {
-		time.Sleep(400 * time.Millisecond) // not for something to happen: Lens refuses a tap just after a move
-		l.send(fmt.Sprintf("\x1b[<0;5;%dM\x1b[<0;5;%dm", row, row))
-	}
 	name, _, _ := strings.Cut(l.seen, "docs-site")
 	row := lastRow(name)
 	l.seen = ""
-	tap(row)
+	l.tap(row)
 	l.waitFor("is new.")
-	tap(4)
+	l.tap(4)
 	l.waitFor("found it")
 	l.waitFor("~/dev/docs-site/src/only-here.txt")
 	l.send("q")
@@ -232,6 +263,90 @@ func TestAFileOpensInThePane(t *testing.T) {
 	}
 	if k := w.Typed(); len(k) > 0 {
 		t.Errorf("it typed %v", k)
+	}
+}
+
+// Home has a button for the folder in LENS_PICTURES. It opens the gallery, and however Lens ends then, the pane has no
+// picture any more and there is no file that was not there before.
+func TestNoPictureIsLeft(t *testing.T) {
+	t.Parallel()
+	for name, end := range map[string]func(l *started){
+		"after q":            func(l *started) { l.send("q") },
+		"when told to end":   func(l *started) { _ = l.Process.Signal(syscall.SIGTERM) },
+		"when the pane goes": func(l *started) { _ = l.Process.Signal(syscall.SIGHUP) },
+		"when it is killed":  func(l *started) { _ = l.Process.Kill() },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			w := made(t)
+			temp, album := t.TempDir(), filepath.Join(w.Home, "my pictures")
+			if err := os.Mkdir(album, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			for n, png := range reference.Album() {
+				if err := os.WriteFile(filepath.Join(album, n), []byte(png), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.WriteFile(filepath.Join(w.Bin, "magick"), []byte("#!/bin/sh\ncat\n"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			before := files(t, w.Home, temp)
+			l := start(t, w, "yes", "LENS_PICTURES="+album, "TMPDIR="+temp)
+			l.tap(l.rowOf("storefront", "9 pictures")) // the sessions come later and move the button
+			l.waitFor("Snow")
+			l.waitFor("\x1b_Ga=T,")
+			end(l)
+			_ = l.Wait() // how it ended is told by TestThePaneIsUsableAgain
+			if name != "when it is killed" {
+				l.waitFor(back)
+				if strings.LastIndex(l.seen, "\x1b_Ga=d,d=A") < strings.LastIndex(l.seen, "\x1b_Ga=T") {
+					t.Error("the pictures stay in the pane")
+				}
+			}
+			if after := files(t, w.Home, temp); !slices.Equal(after, before) {
+				t.Errorf("there is now %q, and before there was %q", after, before)
+			}
+		})
+	}
+}
+
+// files is every file in some folders.
+func files(t *testing.T, in ...string) (out []string) {
+	t.Helper()
+	for _, d := range in {
+		err := filepath.WalkDir(d, func(p string, _ os.DirEntry, err error) error {
+			out = append(out, p)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	return out
+}
+
+func TestTheFolderOfPicturesIsBesideLens(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if self, err = filepath.EvalSymlinks(self); err != nil {
+		t.Fatal(err)
+	}
+	here, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for set, want := range map[string]reader.Album{
+		"":         {Dir: filepath.Join(filepath.Dir(self), "pictures"), Unset: true},
+		"some/new": {Dir: filepath.Join(here, "some/new")},
+		"/there":   {Dir: "/there"},
+	} {
+		t.Setenv("LENS_PICTURES", set)
+		if got, err := pictures(reader.Files{}); got != want || err != nil {
+			t.Errorf("LENS_PICTURES=%q: got %+v, %v, want %+v", set, got, err, want)
+		}
 	}
 }
 

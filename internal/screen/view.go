@@ -20,7 +20,9 @@ type View struct {
 	Earlier []Earlier      // for Home, the newest first
 	Looking bool           // something is being opened
 	Scroll  int            // rows
-	Back    bool           // whether there is something to go back to
+	CellW   int            // the size of a cell in pixels, to keep the shape of a picture; 0 if it is not known
+	CellH   int
+	Back    bool // whether there is something to go back to
 	Next    bool
 	Follow  bool
 	Note    string // one line above the bar

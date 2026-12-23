@@ -311,7 +311,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - **FR-019**: Lens MUST open issues, pull requests, files, folders, pictures, commits, and notes by name, from a button, from a reference inside a text, and from the command line.
 - **FR-020**: Back MUST return to the previous screen at the same place.
 - **FR-021**: Text from outside MUST be shown without its control codes, and never run.
-- **FR-022**: Files over 2 MB and binary files MUST be named and not drawn.
+- **FR-022**: Files over 2 MB and binary files MUST be named and not drawn. Pictures have a limit of their own: 100 MB.
 - **FR-039**: Home MUST have a button for the folder of pictures when it holds any. A folder that is mostly pictures MUST open as a gallery.
 
 **Pull requests and worktrees**

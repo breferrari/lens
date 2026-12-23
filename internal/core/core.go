@@ -148,8 +148,9 @@ func (s Session) Question() string {
 type Picture struct {
 	Now      time.Time
 	Sessions Source[[]Session]
-	Panes    error  // why the terminal did not answer
-	Own      PaneID // the pane Lens is in, or empty if that is not certain
+	Panes    error       // why the terminal did not answer
+	Own      PaneID      // the pane Lens is in, or empty if that is not certain
+	Pictures Source[int] // how many the folder of pictures holds
 }
 
 // PaneOf is the pane a process runs in, or empty unless it is exactly one.

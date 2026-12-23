@@ -36,15 +36,26 @@ func (f Files) colour(ctx context.Context, name, text string) (out, why string) 
 	c.Stdin = strings.NewReader(text)
 	c.WaitDelay = time.Second
 	b, err := c.Output()
-	switch {
-	case ctx.Err() != nil:
-		return "", "bat took too long"
-	case errors.Is(err, exec.ErrNotFound), errors.Is(err, fs.ErrNotExist):
-		return "", "bat is not installed"
-	case err != nil, count(string(b)) != count(text): // the user's settings for bat may leave lines out
+	if why := failure(ctx, "bat", err); why != "" {
+		return "", why
+	}
+	if count(string(b)) != count(text) { // the user's settings for bat may leave lines out
 		return "", "bat failed"
 	}
 	return string(b), ""
+}
+
+// failure says in words why a helper gave nothing.
+func failure(ctx context.Context, program string, err error) string {
+	switch {
+	case ctx.Err() != nil:
+		return program + " took too long"
+	case errors.Is(err, exec.ErrNotFound), errors.Is(err, fs.ErrNotExist):
+		return program + " is not installed"
+	case err != nil:
+		return program + " failed"
+	}
+	return ""
 }
 
 func count(text string) int { return strings.Count(strings.TrimSuffix(text, "\n"), "\n") }

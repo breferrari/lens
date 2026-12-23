@@ -118,6 +118,9 @@ func (l *loop) entry(i int) {
 
 // read opens what a text or a list names, and stays here if it cannot.
 func (l *loop) read(r core.Ref) {
+	if !l.home && r.In == "" && l.pages[l.at].ref.Kind == r.Kind { // a page about one repository means that one
+		r.In = l.pages[l.at].ref.In
+	}
 	l.beside(r, true, func(d core.Document, err error) {
 		if err != nil {
 			l.view.Note = failed(r, err)
@@ -148,7 +151,7 @@ func (l *loop) refresh() {
 
 // beside opens something without holding up the loop. If the user went elsewhere meanwhile, then is not called.
 func (l *loop) beside(r core.Ref, loud bool, then func(core.Document, error)) {
-	opener, folders := l.Openers[r.Kind], l.folders()
+	opener, folders := l.Openers[r.Kind], l.folders(r.Kind)
 	if opener == nil {
 		then(core.Document{}, errors.New("nothing here can open it yet"))
 		return
@@ -193,8 +196,9 @@ func why(err error) string {
 }
 
 // folders is where a name on this page is looked for. A session means its own folder first. Otherwise it is as in the
-// prototype: the panes in their order and then the settings. Beside the file itself comes last.
-func (l *loop) folders() (out []string) {
+// prototype: the panes in their order and then the settings. Beside the file itself comes last. A number or a commit is
+// looked for only where somebody works, or every number would be one in the notes too.
+func (l *loop) folders(kind core.RefKind) (out []string) {
 	add := func(d string) {
 		if d != "" && !slices.Contains(out, d) {
 			out = append(out, d)
@@ -211,6 +215,9 @@ func (l *loop) folders() (out []string) {
 		if p.ID != l.view.Picture.Own {
 			add(p.Folder)
 		}
+	}
+	if kind == core.RefIssue || kind == core.RefCommit {
+		return out
 	}
 	for _, d := range l.Folders {
 		add(d)

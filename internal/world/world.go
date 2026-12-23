@@ -120,8 +120,8 @@ func (w *World) build() error {
 			return err
 		}
 	}
-	for name, kind := range map[string]Kind{"shop-api": Permission, "storefront": Question, "docs-site": Busy} {
-		if err := w.Show(name, kind); err != nil {
+	for i, kind := range []Kind{Permission, Question, Busy} { // always in this order, because Rex lists its panes in theirs
+		if err := w.Show(names[i], kind); err != nil {
 			return err
 		}
 	}

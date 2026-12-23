@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-23T17:04:54Z'
-updated_date: '2026-12-23T18:18:16Z'
+updated_date: '2026-12-23T21:52:31Z'
 field_updated_at:
-  content: '2026-12-23T18:18:16.870Z'
   status: '2026-12-23T18:18:16.870Z'
   assignee: '2026-12-23T18:18:16.870Z'
+  content: '2026-12-23T21:52:31.818Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -59,3 +59,21 @@ The shape:
 
 Order, each test first: core, world, git, github, app, main, comparison with the saved screens.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Evidence, by criterion:
+
+1. TestAnIssueAndAPullRequestOpen, TestTheChecksInWords, TestACommitOpens, and the comparison in 7
+2. TestFindRefs, TestTappingAName, TestFromASessionToAPullRequestToItsIssue (the second tap lands beside the number), TestACommitThatASessionNamed
+3. TestANumberInSeveralRepositoriesAsksWhichOne, TestANumberInSeveralRepositoriesLetsTheUserChoose
+4. TestWhereANumberIsLookedFor, in internal/github. Files in LENS_CODE came with LENS-18. "shop-api #42" with the name of a project opens, but only what is mentioned on Home and what is copied will name it so (LENS-22, LENS-28): a tap in a text means only the number, as in the prototype
+5. TestInvariant8LensSaysThatGitHubDidNotAnswer
+6. TestInvariant5WhatGitHubSaysIsOnlyText, TestInvariant5ACommitIsOnlyText, TestInvariant5AnIssueCannotReachTheTerminal, TestInvariant8GitHubThatDoesNotAnswerSaysSo, TestInvariant8GitThatFailsSaysSo
+7. TestIssuesAndCommitsLookLikeThePrototype: issue, several-repositories, commit and pull-request-no-session. Left out: only the bar
+
+Also run by hand: the built program in the invented world at both widths, and once the real gh, reading only.
+
+Found on the way: the invented world put its panes in a random order, so the saved screen several-repositories could not be made again every time. The order is fixed now.
+<!-- SECTION:NOTES:END -->

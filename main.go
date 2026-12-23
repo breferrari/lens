@@ -14,6 +14,8 @@ import (
 	"github.com/breferrari/lens/internal/claude"
 	"github.com/breferrari/lens/internal/control"
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/git"
+	"github.com/breferrari/lens/internal/github"
 	"github.com/breferrari/lens/internal/reader"
 	"github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/tty"
@@ -51,11 +53,17 @@ func run(args []string) (err error) {
 	if code == "" {
 		code = filepath.Join(home, "dev")
 	}
+	files := reader.Files{Home: home}
+	repos := git.Repos{Lines: files.Code}
 	return show(app.App{
 		Terminal: rex.Terminal{Dry: os.Getenv("LENS_DRY")},
 		Agent:    claude.Agent{Dir: filepath.Join(home, ".claude")},
-		Openers:  map[core.RefKind]core.Opener{core.RefFile: reader.Files{Home: home}},
-		Folders:  []string{os.Getenv("LENS_NOTES"), code},
+		Openers: map[core.RefKind]core.Opener{
+			core.RefFile:   files,
+			core.RefIssue:  github.Client{Code: code, Markdown: reader.Markdown, Distinct: repos.Distinct},
+			core.RefCommit: repos,
+		},
+		Folders: []string{os.Getenv("LENS_NOTES"), code},
 	})
 }
 

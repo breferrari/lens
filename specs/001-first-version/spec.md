@@ -263,6 +263,8 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - The terminal, GitHub or git is slow or hangs: Lens keeps working and says which source is late.
 - An optional helper is missing: only what needs it is missing, and Lens says so when it is tapped.
 - A name in a text leads out of the project: it opens, and the page shows its whole path.
+- A number is looked for in several repositories and one does not answer: what the others have opens, and Lens says which one was left out.
+- A text says in which repository a number is, and it is not there: Lens says that nothing was found, and does not open the same number of another one.
 - A page was opened before and can no longer be read: it keeps what it showed, and says so.
 - A named pipe or a device is tapped: it is named and not read.
 - Claude Code changes how it draws prompts: Lens offers no answers and says that it cannot read this version.

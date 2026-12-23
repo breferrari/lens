@@ -18,6 +18,8 @@ import (
 	"github.com/breferrari/lens/internal/app"
 	"github.com/breferrari/lens/internal/claude"
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/git"
+	"github.com/breferrari/lens/internal/github"
 	"github.com/breferrari/lens/internal/reader"
 	"github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/rex/rextest"
@@ -77,6 +79,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer w.Close()
+	hash := lastCommit(t, w, "shop-api")
 	// The first session names a folder with one file in it, and a script stands in for bat.
 	said, err := filepath.Glob(filepath.Join(w.Home, ".claude/projects/*shop-api/*.jsonl"))
 	if err != nil || len(said) != 1 {
@@ -84,7 +87,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 	}
 	bat := filepath.Join(w.Home, "bat")
 	for file, text := range map[string]string{
-		said[0]: `{"type":"assistant","message":{"content":[{"type":"text","text":"See parts.d for more."}]}}` + "\n",
+		said[0]: `{"type":"assistant","message":{"content":[{"type":"text","text":"See parts.d for more, #42, and the commit ` + hash.Name + `."}]}}` + "\n",
 		filepath.Join(w.Home, "dev/shop-api/parts.d/a.ts"): "export const a = 1\n",
 		bat: "#!/bin/sh\ncat\n",
 	} {
@@ -92,6 +95,9 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	files, env := reader.Files{Home: w.Home, Bat: bat}, w.Env()
+	repos := git.Repos{Env: env, Lines: files.Code}
+	hub := github.Client{Command: filepath.Join(w.Bin, "gh"), Env: env, Code: filepath.Join(w.Home, "dev"), Markdown: reader.Markdown, Distinct: repos.Distinct}
 	synctest.Test(t, func(t *testing.T) {
 		p := &pane{t: t, events: make(chan tty.Event), w: 50, h: 20}
 		ctx, stop := context.WithCancel(t.Context())
@@ -101,29 +107,33 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			ended <- app.App{
 				Terminal: rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()},
 				Agent:    claude.Agent{Dir: filepath.Join(w.Home, ".claude")},
-				Openers:  map[core.RefKind]core.Opener{core.RefFile: reader.Files{Home: w.Home, Bat: bat}},
+				Openers:  map[core.RefKind]core.Opener{core.RefFile: files, core.RefIssue: hub, core.RefCommit: repos},
 				Pane:     p,
 			}.Run(ctx)
 		}()
 
 		done := map[screen.ActionKind]bool{}
+		first := func(what string, does func(screen.Action) bool) {
+			t.Helper()
+			time.Sleep(3 * time.Second) // past the last move, and past a look
+			for _, a := range p.now().Taps {
+				if does(a.Do) {
+					p.send(tty.Event{Kind: tty.Press, X: a.X, Y: a.Y}, tty.Event{Kind: tty.Release, X: a.X, Y: a.Y})
+					done[a.Do.Kind] = true
+					return
+				}
+			}
+			t.Fatalf("nothing on the screen does %q:\n%s", what, p.now())
+		}
 		tap := func(list ...screen.ActionKind) {
 			t.Helper()
 			for _, k := range list {
-				time.Sleep(3 * time.Second) // past the last move, and past a look
-				var at *screen.Tap
-				for _, a := range p.now().Taps {
-					if a.Do.Kind == k {
-						at = &a
-						break
-					}
-				}
-				if at == nil {
-					t.Fatalf("nothing on the screen does %q:\n%s", k, p.now())
-				}
-				p.send(tty.Event{Kind: tty.Press, X: at.X, Y: at.Y}, tty.Event{Kind: tty.Release, X: at.X, Y: at.Y})
-				done[k] = true
+				first(string(k), func(a screen.Action) bool { return a.Kind == k })
 			}
+		}
+		open := func(k core.RefKind) {
+			t.Helper()
+			first("open a "+string(k), func(a screen.Action) bool { return a.Ref.Kind == k })
 		}
 		// A new kind of screen goes in here: open it and leave it again.
 		tap(screen.PageDown, screen.PageUp, screen.OpenSession, screen.GoBack, screen.GoNext, screen.GoHome,
@@ -132,7 +142,13 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		p.shows("parts.d/", "a.ts")
 		tap(screen.OpenRef)
 		p.shows("export const a")
-		tap(screen.GoBack, screen.GoBack, screen.GoHome)
+		tap(screen.GoBack, screen.GoBack)
+		open(core.RefIssue)
+		p.shows("acme/shop-api pull request")
+		tap(screen.GoBack)
+		open(core.RefCommit)
+		p.shows("commit in shop-api")
+		tap(screen.GoBack, screen.GoHome)
 		for !strings.Contains(p.now().String(), "opened earlier") {
 			tap(screen.PageDown)
 		}

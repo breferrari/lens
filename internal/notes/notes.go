@@ -120,6 +120,21 @@ func (f Folder) list(ctx context.Context) ([]string, error) {
 	return got.notes, got.failed
 }
 
+// Names gives the names of all notes, but not README, which says nothing. If a part of the folder could not be read,
+// there is an error beside the others.
+func (f Folder) Names(ctx context.Context) (names []string, err error) {
+	if f.Dir == "" {
+		return nil, nil
+	}
+	all, err := f.list(ctx)
+	for _, n := range all {
+		if n = bare(path.Base(n)); !strings.EqualFold(n, "readme") {
+			names = append(names, n)
+		}
+	}
+	return names, err
+}
+
 // reason is an error without the path.
 func reason(err error) error {
 	if p, ok := errors.AsType[*fs.PathError](err); ok {

@@ -27,6 +27,8 @@ var (
 	look string
 	//go:embed send.lua
 	send string
+	//go:embed text.lua
+	textScript string
 
 	lookScript, sendScript = withShared(look), withShared(send)
 )
@@ -52,8 +54,9 @@ func (Terminal) Abilities() core.Abilities {
 }
 
 type pane struct {
-	Session, ID, Failed string
-	Process             struct {
+	Session, Label, Window string
+	ID, Failed             string
+	Process                struct {
 		Child, Foreground process
 		Ancestors         []process
 	}
@@ -91,7 +94,7 @@ func (t Terminal) Panes(ctx context.Context) ([]core.Pane, error) {
 	}
 	var out []core.Pane
 	for _, p := range got.Panes {
-		q := core.Pane{ID: core.PaneID(p.Session + "/" + p.ID), Folder: p.Process.Foreground.CWD}
+		q := core.Pane{ID: core.PaneID(p.Session + "/" + p.ID), Folder: p.Process.Foreground.CWD, Group: p.Session, Label: p.Label, Window: p.Window}
 		for _, x := range append([]process{p.Process.Child, p.Process.Foreground}, p.Process.Ancestors...) {
 			if x.PID > 0 {
 				q.PIDs = append(q.PIDs, x.PID)
@@ -142,6 +145,48 @@ func (t Terminal) Look(ctx context.Context, id core.PaneID) (core.Seen, error) {
 		s.Lines = append(s.Lines, core.Line{Text: text(l), Raw: l})
 	}
 	return s, nil
+}
+
+// Read gives the last lines of panes, in their order.
+func (t Terminal) Read(ctx context.Context, ids []core.PaneID) ([]core.Text, error) {
+	args := struct {
+		Panes []target `json:"panes"`
+		Lines int      `json:"lines"`
+	}{Lines: core.LinesRead}
+	out := make([]core.Text, len(ids))
+	var asked []int
+	for i, id := range ids {
+		at, err := find(id)
+		if err != nil {
+			out[i].Err = err
+			continue
+		}
+		args.Panes, asked = append(args.Panes, at), append(asked, i)
+	}
+	if len(asked) == 0 {
+		return out, ctx.Err()
+	}
+	var got struct {
+		Texts []struct{ Text, Failed string }
+	}
+	if err := t.script(ctx, textScript, args, &got); err != nil {
+		return nil, err // what it is about stands beside it, and there is little room
+	}
+	if len(got.Texts) != len(asked) {
+		return nil, errors.New("rex left some out")
+	}
+	for i, x := range got.Texts {
+		at := &out[asked[i]]
+		switch {
+		case strings.Contains(x.Failed, "not_found"):
+			at.Err = core.ErrGone
+		case x.Failed != "":
+			at.Err = errors.New(core.Clean(x.Failed))
+		default:
+			at.Text = core.Readable(x.Text)
+		}
+	}
+	return out, nil
 }
 
 var skip = regexp.MustCompile(`\x1b\[(\d*)C`)

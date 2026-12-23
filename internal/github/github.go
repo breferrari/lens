@@ -143,6 +143,9 @@ func real(name string) bool {
 	return !slices.ContainsFunc(strings.Split(name, "/"), func(s string) bool { return s == "." || s == ".." })
 }
 
+// Project says whether one of the user's projects has that name.
+func (c Client) Project(name string) bool { return c.project(name) != "" }
+
 func choice(r core.Ref, found []core.Document) core.Document {
 	d := core.Document{Ref: r, Title: r.Name, Sub: "exists in several repos open here"}
 	for _, f := range found {

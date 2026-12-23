@@ -258,7 +258,7 @@ func why(err error) string {
 }
 
 // folders is where a name on this page is looked for. A session means its own folder first. Otherwise it is as in the
-// prototype: the panes in their order and then the settings. Beside the file itself comes last. A number or a commit is
+// prototype: the panes beside Lens, the others, and then the settings. Beside the file itself comes last. A number or a commit is
 // looked for only where somebody works, or every number would be one in the notes too.
 func (l *loop) folders(kind core.RefKind) (out []string) {
 	add := func(d string) {
@@ -273,7 +273,8 @@ func (l *loop) folders(kind core.RefKind) (out []string) {
 			}
 		}
 	}
-	for _, p := range l.found.Panes {
+	beside, _ := core.Beside(l.found.Panes, l.view.Picture.Own, l.Watch) // without them the order is that of the terminal
+	for _, p := range slices.Concat(beside, l.found.Panes) {
 		if p.ID != l.view.Picture.Own {
 			add(p.Folder)
 		}

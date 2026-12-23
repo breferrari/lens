@@ -5,6 +5,7 @@ package core
 import (
 	"cmp"
 	"context"
+	"errors"
 	"regexp"
 	"slices"
 	"strings"
@@ -70,6 +71,9 @@ type Pane struct {
 	PIDs    []int
 	Records []Record
 	Err     error // why its records could not be read; the other panes are not affected
+
+	Group, Label string // the session of the terminal it is in, and the name of that
+	Window       string
 }
 
 // Terminal is where panes live. It grows with each task that needs more of the contract.
@@ -78,6 +82,9 @@ type Terminal interface {
 	Panes(context.Context) ([]Pane, error)
 	// Look reads a pane once. A pane that is gone is an error, not an empty screen.
 	Look(context.Context, PaneID) (Seen, error)
+	// Read gives the end of what several panes hold, with what has scrolled out of sight, in their order. It changes
+	// nothing in them.
+	Read(context.Context, []PaneID) ([]Text, error)
 	// SendIf types, once, if the pane still has the record of Seen and still shows its Part.
 	SendIf(context.Context, PaneID, Seen, Part, Input) (Outcome, error)
 	Zoom(context.Context, PaneID) error  // fill the window with a pane, or put it back
@@ -85,6 +92,18 @@ type Terminal interface {
 	// Events tells what happens until the context ends, or until it cannot, and then says why. It needs Status.
 	Events(context.Context, func(Event)) error
 }
+
+// LinesRead is how many lines of each pane Read gives at most.
+const LinesRead = 120
+
+// Text is what a pane holds, safe to show, or why it could not be read. The other panes are not affected.
+type Text struct {
+	Text string
+	Err  error // ErrGone if there is no such pane any more
+}
+
+// ErrGone says that a pane was closed.
+var ErrGone = errors.New("the pane is gone")
 
 // Agent is a kind of coding agent. It never talks to a terminal.
 type Agent interface {
@@ -182,6 +201,7 @@ type Picture struct {
 	Prompts  map[string]Prompt // what each session that asks has open, by the id of the session
 	Pictures Source[int]       // how many the folder of pictures holds
 	Repos    []Repo            // where somebody works
+	Mentions Source[[]Mention] // what the panes beside Lens name. With a value and an error, some could not be read
 	NoRepos  error             // why some of them may be missing
 	Panes    error             // why the terminal did not answer
 	Own      PaneID            // the pane Lens is in, or empty if that is not certain

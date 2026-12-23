@@ -293,7 +293,9 @@ func TestNoPictureIsLeft(t *testing.T) {
 			}
 			before := files(t, w.Home, temp)
 			l := start(t, w, "yes", "LENS_PICTURES="+album, "TMPDIR="+temp)
-			l.tap(l.rowOf("#42", "#87", "9 pictures")) // the pull requests come later and move the button
+			l.rowOf("#42", "#87", "Not all read") // what comes later and moves the button: Lens is not in its pane here
+			l.send("\x1b[6~")
+			l.tap(l.rowOf("9 pictures"))
 			l.waitFor("Snow")
 			l.waitFor("\x1b_Ga=T,")
 			end(l)

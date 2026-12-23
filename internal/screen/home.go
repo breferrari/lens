@@ -96,7 +96,7 @@ func (f *Frame) home(v View) {
 		}
 	}
 	rows, first := waitingRows(p, waiting, w)
-	rest := slices.Concat(pullRows(v, w), sessionRows(others, p, w), moreRows(v, w))
+	rest := slices.Concat(pullRows(v, w), sessionRows(others, p, w), mentionRows(v, w, f.H), moreRows(v, w))
 	rows = append(rows, rest...)
 	sum, end := summary(p, len(waiting)), f.H-barHeight(w, f.H)-1
 	top := f.headerHeight()
@@ -139,7 +139,7 @@ func needs(rows []row, i int) int {
 // answers. All of that is one tap away.
 func smallRows(v View, waiting, others []core.Session, w int) (rows []row) {
 	p := v.Picture
-	for _, text := range append(failures(p), pullFailures(p)...) {
+	for _, text := range slices.Concat(failures(p), pullFailures(p), mentionFailures(p)) {
 		rows = append(rows, row{1, false, func(f *Frame, y int) { f.put(1, y, clip(text, w-2), Style{FG: bad}) }})
 	}
 	if nothing(p, waiting) {
@@ -160,6 +160,9 @@ func smallRows(v View, waiting, others []core.Session, w int) (rows []row) {
 	}
 	for _, s := range others {
 		button(tileBG, line{title(s), look(s)}, Action{Kind: OpenSession, Session: s.ID})
+	}
+	for _, c := range smallMentions(v) {
+		button(tileBG, line{c.text, Style{Bold: true, FG: Color{Kind: Palette, R: 6}}}, c.do)
 	}
 	for _, e := range v.Earlier {
 		button(tileBG, line{e.Title, Style{Bold: true}}, Action{Kind: OpenEarlier, Page: e.Page})

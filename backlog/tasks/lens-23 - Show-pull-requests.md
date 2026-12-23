@@ -4,9 +4,9 @@ title: Show pull requests
 status: To Do
 assignee: []
 created_date: '2026-12-23T17:05:05Z'
-updated_date: '2026-12-23T17:22:40Z'
+updated_date: '2026-12-23T22:02:42Z'
 field_updated_at:
-  content: '2026-12-23T17:22:40.988Z'
+  content: '2026-12-23T22:02:42.517Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -38,4 +38,5 @@ Reading only. Merging comes with its own task. FR-004, FR-023, story 4.
 - [ ] #5 TestInvariant5: titles, texts and comments are shown without control codes
 - [ ] #6 Home counts how many are ready to merge, as the prototype does
 - [ ] #7 Its screens match the saved ones at 50 and 104 columns. The plan lists each difference with its reason
+- [ ] #8 A cancelled check does not count as green. The plan lists this as a difference, with its reason
 <!-- AC:END -->

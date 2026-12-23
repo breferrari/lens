@@ -1,0 +1,183 @@
+{
+ "Pane": "made-up",
+ "Before": [
+  {
+   "ID": "2026-12-23T22:49:22.638192+01:00",
+   "State": "asking",
+   "Kind": "permission",
+   "Msg": "approve Bash: touch w1",
+   "PID": 4242
+  }
+ ],
+ "After": [
+  {
+   "ID": "2026-12-23T22:49:22.638192+01:00",
+   "State": "asking",
+   "Kind": "permission",
+   "Msg": "approve Bash: touch w1",
+   "PID": 4242
+  }
+ ],
+ "Lines": [
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "⏺ OK yes",
+   "Raw": "\u001b[0m\u001b[38;2;255;255;255m⏺\u001b[1C\u001b[0mOK\u001b[1Cyes"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "✻ Cooked for 0s · done 10:48 PM",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m✻\u001b[1CCooked for 0s · done 10:48 PM\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "❯ Start \"sleep 12\" with Bash in the background and reply OK. When it has finished, run exactly      ",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m\u001b[48;2;50;50;50m❯ \u001b[0m\u001b[38;2;255;255;255m\u001b[48;2;50;50;50mStart \"sleep 12\" with Bash in the background and reply OK. When it has finished, run exactly \u001b[0m\u001b[48;2;50;50;50m     \u001b[0m"
+  },
+  {
+   "Text": "  \"touch w1\" with Bash, then reply OK.                                                              ",
+   "Raw": "\u001b[0m\u001b[48;2;50;50;50m  \u001b[0m\u001b[38;2;255;255;255m\u001b[48;2;50;50;50m\"touch w1\" with Bash, then reply OK.\u001b[0m\u001b[48;2;50;50;50m                                                              \u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  Ran 1 shell command",
+   "Raw": "  \u001b[0m\u001b[38;2;168;168;168mRan \u001b[0m\u001b[1m\u001b[38;2;168;168;168m1\u001b[0m\u001b[38;2;168;168;168m shell command\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "⏺ OK",
+   "Raw": "\u001b[0m\u001b[38;2;255;255;255m⏺\u001b[0m OK"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "✻ Brewed for 3s · done 10:49 PM",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m✻\u001b[1CBrewed for 3s · done 10:49 PM\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "⏺ Background command \"Start a 12-second sleep in the background\" completed (exit code 0)",
+   "Raw": "\u001b[0m\u001b[38;2;78;186;101m⏺\u001b[1C\u001b[0mBackground\u001b[1Ccommand\u001b[1C\"Start\u001b[1Ca\u001b[1C12-second\u001b[1Csleep\u001b[1Cin\u001b[1Cthe\u001b[1Cbackground\"\u001b[1Ccompleted\u001b[1C(exit\u001b[1Ccode\u001b[1C0)"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "⏺ Creating the file w1",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m⏺\u001b[1C\u001b[0mCreating\u001b[1Cthe\u001b[1Cfile\u001b[1Cw1"
+  },
+  {
+   "Text": "  ⎿  $ touch w1",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m  ⎿  $ touch w1\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "Raw": "\u001b[0m\u001b[38;2;177;185;249m────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[0m"
+  },
+  {
+   "Text": " Bash command",
+   "Raw": "\u001b[1C\u001b[0m\u001b[1m\u001b[38;2;177;185;249mBash command\u001b[0m"
+  },
+  {
+   "Text": " Create the file w1 ",
+   "Raw": " \u001b[0m\u001b[38;2;168;168;168mCreate the file w1\u001b[0m "
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   "Raw": "\u001b[0m\u001b[38;2;80;80;80m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\u001b[0m"
+  },
+  {
+   "Text": " touch w1",
+   "Raw": " touch w1"
+  },
+  {
+   "Text": "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   "Raw": "\u001b[0m\u001b[38;2;80;80;80m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": " Do you want to proceed?",
+   "Raw": "\u001b[1CDo\u001b[1Cyou\u001b[1Cwant\u001b[1Cto\u001b[1Cproceed?"
+  },
+  {
+   "Text": "   1. Yes",
+   "Raw": "   \u001b[0m\u001b[38;2;168;168;168m1. Yes\u001b[0m"
+  },
+  {
+   "Text": "   2. Yes, and always allow access to /made/up/shop ",
+   "Raw": "   \u001b[0m\u001b[38;2;168;168;168m2. Yes, and always allow access to \u001b[0m\u001b[1m\u001b[38;2;168;168;168m/made/up/shop\u001b[0m\u001b[38;2;168;168;168m \u001b[0m"
+  },
+  {
+   "Text": "      from this project",
+   "Raw": "      \u001b[0m\u001b[38;2;168;168;168mfrom this project\u001b[0m"
+  },
+  {
+   "Text": "   3. Yes, and switch to auto mode · auto mode handles these prompts for you",
+   "Raw": "\u001b[3C\u001b[0m\u001b[38;2;168;168;168m3. Yes, and switch to auto mode · auto mode handles these prompts for you\u001b[0m"
+  },
+  {
+   "Text": "   4. No",
+   "Raw": "\u001b[1C  \u001b[0m\u001b[38;2;168;168;168m4. No\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  Send or clear your message to answer · ctrl+s to stash",
+   "Raw": " \u001b[1C\u001b[0m\u001b[38;2;168;168;168mSend or clear your message to answer · ctrl+s to stash\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "Raw": "\u001b[0m\u001b[38;2;136;136;136m────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[0m"
+  },
+  {
+   "Text": "❯ Reply 2 of 3, or 1",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m❯ \u001b[0mReply 2\u001b[1Cof\u001b[1C3,\u001b[1Cor\u001b[1C1"
+  },
+  {
+   "Text": "────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "Raw": "\u001b[0m\u001b[38;2;136;136;136m────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[0m"
+  },
+  {
+   "Text": "  ⏸ manual mode on",
+   "Raw": "\u001b[1C \u001b[0m\u001b[38;2;168;168;168m⏸ manual mode on\u001b[0m"
+  }
+ ]
+}

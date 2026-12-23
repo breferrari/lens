@@ -4,9 +4,9 @@ title: Send Yes, No and Status? to a session at rest
 status: To Do
 assignee: []
 created_date: '2026-12-23T17:05:13Z'
-updated_date: '2026-12-23T17:40:00Z'
+updated_date: '2026-12-23T22:02:41Z'
 field_updated_at:
-  content: '2026-12-23T17:40:00.712Z'
+  content: '2026-12-23T22:02:41.643Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -36,4 +36,6 @@ FR-012 to FR-014, FR-016, story 3.
 - [ ] #3 TestInvariant3 and 13 hold for messages too
 - [ ] #4 While a session works the buttons are off, and Lens says why
 - [ ] #5 The code that reads the message box is fuzzed the way LENS-15 does it for prompts, with the captures as starting cases: no odd screen makes a draft look like an empty box
+- [ ] #6 Just before Enter, the box holds exactly the text that Lens typed. If a character was added in the wait, Enter is not pressed and Lens says so
+- [ ] #7 Every capture in message-box leads to what its index says, and shell mode is never taken for an empty box
 <!-- AC:END -->

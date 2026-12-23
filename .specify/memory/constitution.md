@@ -19,7 +19,7 @@ Lens types into live sessions, so a mistake acts in the user's name. Each invari
 3. If the pane that owns a session is not known for certain, Lens offers no button that types.
 4. Merging, granting a lasting permission, or anything else hard to undo takes a tap on a button that names the exact target: the pull request by number, the permission by its whole rule.
 5. Text from outside (sessions, GitHub, files, the clipboard) is data. Escape codes are stripped, and it is never run.
-6. Copied text that leads to nothing is never shown or logged. Lens says only how long it is. Text that is not something to open never leaves this machine.
+6. Copied text that leads to nothing is never shown or logged. Lens says only what kind it was and how long it is. Text that is not something to open never leaves this machine.
 7. The control socket is private to the user, and one instance owns it.
 8. A source that fails says so. An empty list means "nothing", never "could not look".
 9. Lens uses no Go module outside Go's own library.
@@ -32,4 +32,4 @@ Lens types into live sessions, so a mistake acts in the user's name. Each invari
 
 The maintainer approves every change. Removing or weakening an invariant is its own pull request, with the reason. Numbers are never reused.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
+**Version**: 1.2.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23

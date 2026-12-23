@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -48,6 +49,9 @@ func prompt(s core.Session, seen core.Seen) (core.Prompt, string) {
 	r, why := asked(s.PID, seen)
 	if why != "" {
 		return core.Prompt{}, why
+	}
+	if core.Clean(r.Msg) != r.Msg || strings.ContainsFunc(r.Msg, invisible) {
+		return core.Prompt{}, unsafe
 	}
 	var k kind
 	switch {
@@ -137,7 +141,7 @@ func find(screen []core.Line, question bool) (d dialog, why string) {
 		}
 	}
 	in := lines[top+1 : end]
-	for _, l := range in {
+	for _, l := range lines[top+1 : end+1] {
 		if l != "" && l[0] != ' ' && !rule(l, '╌') {
 			return d, notWhole // everything in a prompt is indented, so this is from somewhere else
 		}
@@ -145,12 +149,16 @@ func find(screen []core.Line, question bool) (d dialog, why string) {
 	if slices.ContainsFunc(in, folded) {
 		return d, hidden
 	}
+	d.width = columns(lines[top])
+	if slices.ContainsFunc(in, func(l string) bool { return columns(l) > d.width }) {
+		return d, notWhole
+	}
 	n := 0
 	for _, l := range lines[end+1:] {
 		if l = strings.TrimSpace(l); l != "" {
 			n++
 		}
-		if n > around || strings.HasPrefix(l, "❯") || strings.HasPrefix(l, "⏺") {
+		if n > around || strings.HasPrefix(l, "❯") || strings.HasPrefix(l, "⏺") || strings.HasPrefix(l, "╌") {
 			return d, notLast
 		}
 	}
@@ -162,6 +170,9 @@ func find(screen []core.Line, question bool) (d dialog, why string) {
 	}
 	d.part = core.Part{From: top, To: end + 1}
 	d.keys = strings.Join(strings.Fields(strings.Join(lines[top+1+k:end+1], " ")), " ")
+	if k == 0 || in[k-1] != "" || strings.Count(d.keys, last) != 1 {
+		return d, notWhole
+	}
 	for k > 0 && in[k-1] == "" {
 		k--
 	}
@@ -185,7 +196,7 @@ func find(screen []core.Line, question bool) (d dialog, why string) {
 			return d, unreadable
 		}
 	}
-	d.above, d.width = in[:first], len(lines[top])
+	d.above = in[:first]
 	return d, ""
 }
 
@@ -285,6 +296,7 @@ type kind struct {
 	no           string                              // how "no" is written
 	grants       []grant                             // the lasting answers it can have
 	keys         string                              // how the last line begins
+	file         bool                                // it shows the lines of a file, with their numbers
 	same         func(head, body, end []string) bool // compares the parts between the title and the question
 	rule         func(text string) string            // the whole rule of a lasting answer, or "" if it is not known
 }
@@ -299,7 +311,7 @@ func permission(msg, folder string) (kind, string) {
 	}
 	k := kind{titles: []string{"Tool use"}, asks: []string{"Do you want to proceed?"}, grants: []grant{dontAsk}, no: "No", keys: "tab to amend · "}
 	if x, ok := strings.CutPrefix(what, "Bash: "); ok {
-		k.titles, k.grants, k.rule = []string{"Bash command"}, []grant{accessTo, autoMode}, shellRule
+		k.titles, k.grants, k.rule = []string{"Bash command"}, []grant{accessTo, autoMode}, shellRule(folder)
 		k.same = func(_, body, _ []string) bool { return is(body, x) }
 		return k, ""
 	}
@@ -309,6 +321,7 @@ func permission(msg, folder string) (kind, string) {
 			k.asks = append(k.asks, "Do you want to create "+name+"?", "Do you want to overwrite "+name+"?")
 		}
 		k.same, k.grants, k.rule = sameFile(x, folder), []grant{editMode}, editRule
+		k.file = true
 		return k, ""
 	}
 	if x, ok := strings.CutPrefix(what, "Update: "); ok {
@@ -317,6 +330,7 @@ func permission(msg, folder string) (kind, string) {
 			k.asks = append(k.asks, "Do you want to make this edit to "+name+"?")
 		}
 		k.same, k.grants, k.rule = sameFile(x, folder), []grant{editMode}, editRule
+		k.file = true
 		return k, ""
 	}
 	if x, ok := strings.CutPrefix(what, "Read: "); ok {
@@ -359,7 +373,7 @@ func (d dialog) permission(k kind) (answers []core.Answer, byHand []string, why 
 			lines = append(lines, i)
 		}
 	}
-	if len(lines) != 2 || len(d.above[lines[0]]) != d.width || len(d.above[lines[1]]) != d.width || lines[0] == 0 || !d.numbered() || !strings.HasPrefix(d.keys, k.keys) {
+	if len(lines) != 2 || columns(d.above[lines[0]]) != d.width || columns(d.above[lines[1]]) != d.width || lines[0] == 0 || !d.numbered() || !strings.HasPrefix(d.keys, k.keys) {
 		return nil, nil, unreadable
 	}
 	title, _, _ := strings.Cut(strings.TrimSpace(strings.TrimSuffix(d.above[0], report)), " · from the ")
@@ -380,7 +394,13 @@ func (d dialog) permission(k kind) (answers []core.Answer, byHand []string, why 
 	case a < 0 || a%len(k.titles) != t || plain(body) == "" || !k.same(head, body, end[:ask]):
 		return nil, nil, mismatch
 	}
+	if k.file && !counted(body, title == "Create file") {
+		return nil, nil, hidden
+	}
 	n := len(d.rows) - 1
+	if n != len(k.grants)+1 { // with a row less, "3. No" may be from another prompt, where the real 3 grants something
+		return nil, nil, unreadable
+	}
 	if d.rows[0].text() != "Yes" || d.rows[n].text() != k.no {
 		return nil, nil, unreadable
 	}
@@ -390,14 +410,14 @@ func (d dialog) permission(k kind) (answers []core.Answer, byHand []string, why 
 	for i, r := range d.rows {
 		x := core.Answer{Key: r.key, Text: r.text()}
 		if i > 0 && i < n {
-			x.Lasting, x.Rule = true, k.rule(strings.Join(r.lines, "\n"))
+			x.Lasting, x.Rule = true, k.rule(x.Text)
 			if !strings.HasPrefix(x.Text, "Yes, ") {
 				return nil, nil, unreadable
 			}
 			if x.Rule == "" && k.torn(x.Text) {
 				return nil, nil, mismatch
 			}
-			if x.Rule == "" || strings.Contains(x.Rule, "…") {
+			if x.Rule == "" || strings.ContainsAny(x.Rule, "…\n") || core.Clean(x.Rule) != x.Rule || strings.ContainsFunc(x.Rule, invisible) {
 				byHand = append(byHand, x.Text)
 				continue
 			}
@@ -417,6 +437,35 @@ var (
 	readingOf = grant{"Yes, allow reading from", "during this session"}
 	dontAsk   = grant{"Yes, and don't ask again for", ""}
 )
+
+var line = regexp.MustCompile(`^( *([0-9]+)) (.?)`)
+
+// counted says whether no line of a file is missing, as far as its numbers tell. In a change, removed and added lines have
+// their own numbers, so only lines of the same sort that follow each other are compared.
+func counted(body []string, whole bool) bool {
+	gutter, last, sort := 0, 0, ""
+	for i, l := range body {
+		m := line.FindStringSubmatch(l)
+		if i == 0 && m != nil {
+			gutter = len(m[1])
+		}
+		if m == nil || len(m[1]) != gutter {
+			if i == 0 {
+				return false
+			}
+			continue // a long line goes on
+		}
+		n, err := strconv.Atoi(m[2])
+		if whole {
+			m[3] = ""
+		}
+		if err != nil || (i > 0 || whole) && m[3] == sort && n != last+1 {
+			return false
+		}
+		last, sort = n, m[3]
+	}
+	return true
+}
 
 // torn says whether an answer belongs to another kind of prompt, or lost its end. Then two are drawn over each other.
 func (k kind) torn(text string) bool {
@@ -455,11 +504,14 @@ func fetch(k kind, address string) (kind, string) {
 	k.same = func(head, body, _ []string) bool {
 		b := plain(body)
 		return is(head, "Claude wants to fetch content from "+u.Host) &&
-			(strings.HasPrefix(b, "url:"+bare+"prompt:") || strings.HasPrefix(b, "url:"+bare+"/prompt:"))
+			(begins(b, "url:"+bare+"prompt:") || begins(b, "url:"+bare+"/prompt:"))
 	}
 	k.rule = exactly("Yes, and don't ask again for " + u.Host)
 	return k, ""
 }
+
+// begins says whether a text starts like this and goes on.
+func begins(s, with string) bool { return len(s) > len(with) && strings.HasPrefix(s, with) }
 
 // sameTool compares a tool with its record. The record has its name, "set_price", and the screen its title, "Set Price".
 func sameTool(server, tool string, head, body, end []string) bool {
@@ -488,14 +540,16 @@ func sameTool(server, tool string, head, body, end []string) bool {
 
 func loose(s string) string { return strings.ToLower(strings.NewReplacer("_", "", "-", "").Replace(s)) }
 
-var allow = regexp.MustCompile(`(?s)^Yes, and always allow access to\s(/.*)\sfrom\sthis\sproject$`)
-
-// shellRule keeps the line breaks in a folder: the pane broke it there, and there may have been a space.
-func shellRule(text string) string {
-	if m := allow.FindStringSubmatch(text); m != nil {
-		return "always allow access to " + m[1] + " from this project"
+// shellRule knows a folder only if it is the one the session works in, as in every capture. The record does not name it, and
+// a folder that lost a part on screen looks like another folder.
+func shellRule(folder string) func(string) string {
+	access, auto := exactly(accessTo.from+" "+folder+" "+accessTo.to), exactly("Yes, and switch to auto mode · auto mode handles these prompts for you")
+	return func(text string) string {
+		if rule := access(text); rule != "" && filepath.IsAbs(folder) {
+			return rule
+		}
+		return auto(text)
 	}
-	return exactly("Yes, and switch to auto mode · auto mode handles these prompts for you")(text)
 }
 
 var editRule = exactly("Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)")
@@ -557,9 +611,26 @@ func folded(l string) bool {
 	return strings.HasPrefix(l, "↑ ") || strings.HasPrefix(l, "↓ ") || strings.HasPrefix(l, "…") || l == "..." || strings.Contains(l, "ctrl+o to expand")
 }
 
-// invisible is what a person cannot see but a computer reads. The joiner inside emoji is left alone.
+// invisible is what a person cannot see but a computer reads. What emoji are made with is left alone.
 func invisible(r rune) bool {
-	return r != '\u200d' && unicode.In(r, unicode.Cf, unicode.Other_Default_Ignorable_Code_Point)
+	switch r {
+	case '\u200d', '\ufe0e', '\ufe0f':
+		return false
+	case '\u2800': // an empty braille sign, which looks like a space
+		return true
+	}
+	return unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp, unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector)
+}
+
+// columns is how wide a text is at least. Some signs take two columns, and are counted as one.
+func columns(s string) int {
+	n := 0
+	for _, r := range s {
+		if !unicode.In(r, unicode.M, unicode.Cf) {
+			n++
+		}
+	}
+	return n
 }
 
 func option(l string, indent int) (row, bool) {

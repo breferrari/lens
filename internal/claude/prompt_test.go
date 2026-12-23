@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"cmp"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -25,6 +26,9 @@ var why = map[string]string{
 	"part of the prompt is hidden":            hidden,
 }
 
+// folder is where the sessions ran whose captures do not record it. It stands on their first screens.
+const folder = "/invented/made-up-folder-made-up-folder-made-up-folder-made-u"
+
 type capture struct {
 	session core.Session
 	seen    core.Seen
@@ -33,7 +37,7 @@ type capture struct {
 }
 
 // load reads every capture, with the terminal's words translated as internal/rex does it.
-func load(t *testing.T) map[string]capture {
+func load(t testing.TB) map[string]capture {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join(captures, "index.json"))
 	if err != nil {
@@ -67,7 +71,7 @@ func load(t *testing.T) map[string]capture {
 			r = append(r, core.Record{ID: x.UpdatedAt, State: states[x.State], Kind: x.Kind, Msg: core.Clean(x.Msg), PID: x.Owner.PID})
 		}
 		out[name] = capture{
-			session: core.Session{PID: c.SessionPID, Folder: c.CWD},
+			session: core.Session{PID: c.SessionPID, Folder: cmp.Or(c.CWD, folder)},
 			seen:    core.Seen{Pane: "p", Before: r, After: slices.Clone(r), Lines: screen(string(text))},
 			offer:   c.Want.Offer, refuse: c.Want.Refuse,
 		}
@@ -210,7 +214,6 @@ func TestInvariant2NoOfferOverTypedText(t *testing.T) {
 // Invariant 4: whatever grants more than this one request is marked, and says all that it grants.
 func TestInvariant4LastingAnswersNameTheirWholeRule(t *testing.T) {
 	t.Parallel()
-	const folder = "/invented/made-up-folder-made-up-folder-made-up-folder-made-u"
 	bash := []string{"always allow access to " + folder + " from this project", "switch to auto mode · auto mode handles these prompts for you"}
 	edits := []string{"switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)"}
 	site := []string{"don't ask again for example.com"}
@@ -219,8 +222,7 @@ func TestInvariant4LastingAnswersNameTheirWholeRule(t *testing.T) {
 	search := []string{"don't ask again for Web Search in this project"}
 	rules := map[string][]string{
 		"permission": bash, "numbered-command": bash, "resumed": bash, "same-1": bash, "same-2": bash, "subagent": bash,
-		"small-50x40": {"always allow access to /invented/made-up-folder-made-up-folder-mad\ne-up-folder-made-u from this project", bash[1]},
-		"edit":        edits, "edit-50": edits, "write": edits, "write-50": edits, "overwrite": edits, "overwrite-50": edits,
+		"small-50x40": bash, "edit": edits, "edit-50": edits, "write": edits, "write-50": edits, "overwrite": edits, "overwrite-50": edits,
 		"fetch": site, "fetch-50": site, "read-outside": outside, "read-outside-50": outside,
 		"mcp": tool, "mcp-50": tool, "long-mcp": tool, "search": search, "search-50": search,
 		"question": nil, "question-barred": nil,
@@ -256,7 +258,7 @@ func TestInvariant4UnknownRuleIsNotOffered(t *testing.T) {
 	for name, c := range map[string]struct{ capture, old, new, held string }{
 		"a rule nobody knows":      {"permission", "Yes, and switch to auto mode · auto mode handles these prompts for you", "Yes, and never ask again", "Yes, and never ask again"},
 		"a folder cut short":       {"permission", "-made-u\n", "-ma…\n", ""},
-		"a folder without a place": {"permission", "/invented/made-up-folder-made-up-folder-made-up-folder-made-u", "this folder", "Yes, and always allow access to this folder from this project"},
+		"a folder without a place": {"permission", folder, "this folder", "Yes, and always allow access to this folder from this project"},
 		"another site":             {"fetch", "again for example.com", "again for example.org", "Yes, and don't ask again for example.org"},
 		"every site":               {"fetch", "again for example.com", "again for any site", "Yes, and don't ask again for any site"},
 		"another folder":           {"read-outside", "-/outside\n", "-\n", ""},
@@ -404,14 +406,15 @@ func (c capture) without(i int) capture {
 func bash(command string, lines ...string) capture {
 	r := []core.Record{{ID: "1", State: core.Asking, Kind: "permission", Msg: "approve Bash: " + command, PID: 7}}
 	rule, dash := strings.Repeat("─", 50), strings.Repeat("╌", 50)
-	text := slices.Concat([]string{rule, " Bash command", " Say it", "", dash}, lines, []string{dash, "", " Do you want to proceed?", " ❯ 1. Yes", "   2. No", "", " tab to amend · esc to cancel"})
-	return capture{session: core.Session{PID: 7}, seen: core.Seen{Before: r, After: r, Lines: screen(strings.Join(text, "\n"))}}
+	text := slices.Concat([]string{rule, " Bash command", " Say it", "", dash}, lines, []string{dash, "", " Do you want to proceed?", " ❯ 1. Yes",
+		"   2. Yes, and always allow access to /shop from", "      this project", "   3. Yes, and switch to auto mode · auto mode", "      handles these prompts for you", "   4. No", "", " tab to amend · esc to cancel"})
+	return capture{session: core.Session{PID: 7, Folder: "/shop"}, seen: core.Seen{Before: r, After: r, Lines: screen(strings.Join(text, "\n"))}}
 }
 
 func question(msg string, lines ...string) capture {
 	r := []core.Record{{ID: "1", State: core.Asking, Kind: "question", Msg: msg, PID: 7}}
 	text := slices.Concat([]string{strings.Repeat("─", 50), "  Ask · Sign", ""}, lines, []string{"", "  enter to select · esc to cancel"})
-	return capture{session: core.Session{PID: 7}, seen: core.Seen{Before: r, After: r, Lines: screen(strings.Join(text, "\n"))}}
+	return capture{session: core.Session{PID: 7, Folder: "/shop"}, seen: core.Seen{Before: r, After: r, Lines: screen(strings.Join(text, "\n"))}}
 }
 
 func TestCommandsOnScreen(t *testing.T) {
@@ -420,17 +423,20 @@ func TestCommandsOnScreen(t *testing.T) {
 		c    capture
 		want string
 	}{
-		"wide characters, wrapped":     {bash("echo 日本語日本語 🙂 é", " echo 日本語日", " 本語 🙂 é"), ""},
-		"a prompt inside the command":  {bash("echo ❯ 1. Yes 2. No esc to cancel", " │ echo", " │  ❯ 1. Yes", " │    2. No", " │ esc to cancel"), ""},
-		"one letter differs":           {bash("echo a", " echo b"), mismatch},
-		"nothing in it":                {bash("", ""), mismatch},
-		"lines folded away":            {bash("echo a", " echo a", " … +12 lines (ctrl+o to expand)"), hidden},
-		"cut at the end":               {bash("echo a…", " echo a…"), hidden},
-		"a character nobody can see":   {bash("echo a\u200bb", " echo a\u200bb"), unsafe},
-		"a filler that looks like air": {bash("echo a\u3164b", " echo a\u3164b"), unsafe},
+		"wide characters, wrapped":       {bash("echo 日本語日本語 🙂 é", " echo 日本語日", " 本語 🙂 é"), ""},
+		"a prompt inside the command":    {bash("echo ❯ 1. Yes 2. No esc to cancel", " │ echo", " │  ❯ 1. Yes", " │    2. No", " │ esc to cancel"), ""},
+		"one letter differs":             {bash("echo a", " echo b"), mismatch},
+		"nothing in it":                  {bash("", ""), mismatch},
+		"lines folded away":              {bash("echo a", " echo a", " … +12 lines (ctrl+o to expand)"), hidden},
+		"cut at the end":                 {bash("echo a…", " echo a…"), hidden},
+		"a character nobody can see":     {bash("echo a\u200bb", " echo a\u200bb"), unsafe},
+		"a sign that looks like a space": {bash("echo a\u2800b", " echo a\u2800b"), unsafe},
+		"another sign for a line end":    {bash("echo a\u2028b", " echo a\u2028b"), unsafe},
+		"a selector nobody can see":      {bash("echo a\U000e0101b", " echo a\U000e0101b"), unsafe},
+		"a filler that looks like air":   {bash("echo a\u3164b", " echo a\u3164b"), unsafe},
 	} {
 		p := x.c.read()
-		if p.Refusal != x.want || (x.want == "") != (len(p.Answers) == 2) {
+		if p.Refusal != x.want || (x.want == "") != (len(p.Answers) == 4) {
 			t.Errorf("%s: got %q, %q; want %q", name, p.Refusal, offered(p), x.want)
 		}
 	}
@@ -598,6 +604,73 @@ func TestDamageNeverChangesWhatAKeyMeans(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// What fuzzing found. Each of these was offered once, and the key would have done something else than Lens said, or for
+// something else than Lens showed.
+func TestScreensThatOnceMisled(t *testing.T) {
+	t.Parallel()
+	all := load(t)
+	part := func(name string) string {
+		text := texts(all[name].seen.Lines)
+		return text[strings.LastIndex(text, "\n────")+1:]
+	}
+	swap := func(name, old, new string) string {
+		text := part(name)
+		if !strings.Contains(text, old) {
+			t.Fatalf("%q is not in %s", old, name)
+		}
+		return strings.Replace(text, old, new, 1)
+	}
+	for name, x := range map[string]struct{ capture, screen, want string }{
+		"a shell prompt that lost its third row": {"permission", swap("permission", "   3. Yes, and switch to auto mode · auto mode handles these prompts for you\n   4. No", "   3. No"), unreadable},
+		"a file that lost its first line":        {"write", swap("write", "  1 apple\n", ""), hidden},
+		"a file with a line twice":               {"write", swap("write", "  2 pear\n", "  2 pear\n  2 pear\n"), hidden},
+		"a change that lost a line":              {"overwrite", swap("overwrite", part("overwrite")[strings.Index(part("overwrite"), "  2 -2"):strings.Index(part("overwrite"), "  3 -three")], ""), hidden},
+		"a page without what it is asked":        {"fetch", swap("fetch", "prompt: title", "prompt:"), mismatch},
+		"the rest of another prompt below":       {"edit", part("edit") + "\n │ 2. No\n" + strings.Repeat("╌", 100), notLast},
+		"a line wider than the prompt":           {"edit-50", swap("edit-50", " 1  one", " 1  one"+strings.Repeat(" and one", 6)), notWhole},
+		"the last lines of three prompts":        {"permission", swap("permission", "4. No\n\n", "4. No\n") + strings.Repeat("\n tab to amend · esc to cancel", 2), notWhole},
+		"a last line from somewhere else":        {"fetch", swap("fetch", "\n enter to", "\nenter to"), notWhole},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			refused(t, all[x.capture].with(x.screen).read(), x.want)
+		})
+	}
+}
+
+// Invariant 4: only the screen names the folder of a shell permission, so one that is not the session's is left to the pane.
+func TestInvariant4DamagedFolderIsNotOffered(t *testing.T) {
+	t.Parallel()
+	all := load(t)
+	const row = "      /invented/made-up-folder-made-up-folder-mad\n"
+	for name, x := range map[string]struct{ capture, old, new string }{
+		"cut at its end":         {"permission", "-made-u\n", "-made\n"},
+		"a line of it twice":     {"small-50x40", row, row + row},
+		"cut inside":             {"small-50x40", "-mad\n", "-ma\n"},
+		"overdrawn":              {"small-50x40", "      e-up-folder-ma", "      commands) for "},
+		"another whole folder":   {"permission", folder, "/etc"},
+		"its first line is gone": {"small-50x40", row, "      /"},
+	} {
+		c := all[x.capture]
+		text := texts(c.seen.Lines)
+		i := strings.LastIndex(text, x.old)
+		if i < 0 {
+			t.Fatalf("%q is not in %s", x.old, x.capture)
+		}
+		p := c.with(text[:i] + x.new + text[i+len(x.old):]).read()
+		if got := offered(p); len(got) != 3 || got[0] != "1 Yes" || !strings.HasPrefix(got[1], "3 ") || len(p.ByHand) != 1 {
+			t.Errorf("%s: got %q, %q, by hand %q", name, p.Refusal, got, p.ByHand)
+		}
+	}
+	c := all["permission"]
+	c.session.Folder = ""
+	for _, text := range []string{texts(c.seen.Lines), strings.ReplaceAll(texts(c.seen.Lines), " "+folder, "")} {
+		if p := c.with(text).read(); len(p.Answers) != 3 || len(p.ByHand) != 1 {
+			t.Errorf("no folder is known: got %q, %q", p.Refusal, offered(p))
+		}
 	}
 }
 

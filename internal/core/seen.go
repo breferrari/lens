@@ -47,6 +47,7 @@ type Prompt struct {
 	Part    Part
 	Request string // everything the user has to read before answering
 	Answers []Answer
+	ByHand  []string // rows that are no answers here, only a way to the pane: free text, or a permission whose rule is not known
 	Refusal string
 }
 
@@ -54,7 +55,7 @@ type Prompt struct {
 type Answer struct {
 	Key, Text, More string
 	Lasting         bool   // grants more than this one request
-	Rule            string // for a lasting one: all that it grants, with the name of the tool, folder or site
+	Rule            string // for a lasting one: all that it grants, with the name of the tool, folder or site. A line break is where the pane broke a name
 }
 
 // Box is the message box of a session.

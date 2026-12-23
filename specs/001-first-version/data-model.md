@@ -10,7 +10,7 @@ All of it lives in `core`, in memory. Names here are the ones in the code.
 | `Seen` | one look at a pane: the record before, the screen, the record after | Usable only if both records are the same |
 | `Record` | state, kind, message, process, id | The id changes each time something is asked |
 | `Part` | the lines of a `Seen` that must not change before sending, with their colours | Whole, and there only once |
-| `Prompt` | the `Seen` it came from, its `Part`, the request, answers, or the reason it cannot be answered | Has answers or a reason, never both |
+| `Prompt` | the `Seen` it came from, its `Part`, the request, answers, the rows that only lead to the pane, or the reason it cannot be answered | Has answers or a reason, never both |
 | `Answer` | what it says, the key, whether it is lasting, and the whole rule | Lasting without a rule: not offered |
 | `Box` | the message box and its `Part`: empty, a draft, or cannot tell | Only "empty" types |
 | `Message` | the exact words, the session, and what they are about | Shown before the confirming tap |

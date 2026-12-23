@@ -80,6 +80,7 @@ type Terminal interface {
 // Agent is a kind of coding agent. It never talks to a terminal.
 type Agent interface {
 	Sessions(context.Context) ([]Session, error)
+	Prompt(Session, Seen) Prompt
 }
 
 // State is what a session is doing. It decides what is shown, and is never enough for typing.

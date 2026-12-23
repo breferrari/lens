@@ -129,7 +129,7 @@ func TestAFolderOfPicturesIsAGallery(t *testing.T) {
 	put(t, filepath.Join(dir, "half/a.png"), encoded(t, 3, 2, asPNG))
 	put(t, filepath.Join(dir, "half/notes.md"), "")
 	put(t, filepath.Join(dir, "half/.hidden"), "")
-	if d := open(t, a.Files, "~/half", 0); !d.Gallery || len(d.Items) != 1 || d.Sub != "~/half · 1 more that is no picture" {
+	if d := open(t, a.Files, "~/half", 0); !d.Gallery || len(d.Items) != 1 || d.Sub != "1 more that is no picture · ~/half" {
 		t.Errorf("half: got %+v", d)
 	}
 	put(t, filepath.Join(dir, "half/more/b.txt"), "")
@@ -138,7 +138,7 @@ func TestAFolderOfPicturesIsAGallery(t *testing.T) {
 		t.Errorf("a quarter: got %+v", d)
 	}
 	a.Dir = filepath.Join(dir, "half") // the folder from the settings is a gallery as soon as it holds one
-	if d := openPictures(t, a, ""); !d.Gallery || len(d.Items) != 1 || d.Sub != "~/half · 3 more that are no pictures" {
+	if d := openPictures(t, a, ""); !d.Gallery || len(d.Items) != 1 || d.Sub != "3 more that are no pictures · ~/half" {
 		t.Errorf("the folder of pictures: got %+v", d)
 	}
 }
@@ -152,7 +152,7 @@ func TestAGalleryHasALimitAndSaysSo(t *testing.T) {
 	}
 	a.Dir = filepath.Join(dir, "many")
 	d := openPictures(t, a, "")
-	if len(d.Items) != 40 || d.Sub != "~/many · the first 40 of 57" || d.Items[0].Title != "00" {
+	if len(d.Items) != 40 || d.Sub != "the first 40 of 57 · ~/many" || d.Items[0].Title != "00" {
 		t.Errorf("got %d, %q, %q", len(d.Items), d.Sub, d.Items[0].Title)
 	}
 	if n, err := a.Count(t.Context()); n != 57 || err != nil {

@@ -135,7 +135,7 @@ func (r Repos) changes(ctx context.Context, dir string) (core.Document, error) {
 	said, cut := beginning(said)
 	diff, more := beginning(diff)
 	if cut || more {
-		d.Sub += " · only the beginning"
+		d.Sub = "only the beginning · " + d.Sub // before the path, whose end is cut in a narrow pane
 	}
 	head := plain(core.Readable(said) + "\n")
 	if diff == "" {

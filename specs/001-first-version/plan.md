@@ -208,6 +208,7 @@ LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 - **The tile of a permission on Home** begins with what is asked for, as the terminal's record says it.
 - **The words of a message** stand above the bar once it is chosen, as "types: ...". The prototype sends "Where are we? Short answer." for "Status?" without showing it.
 - **"Status?" is dim while a session works.** A tap says why. The prototype types it then too, and a question could open under it.
+- **What is left out of a folder or of changes** is said before the path, not after it. A long path would hide it.
 - **Wide characters** take the columns that Rex gives them. The prototype counts `✅` as one column and a joined emoji as several.
 
 ## Order of work

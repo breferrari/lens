@@ -86,7 +86,7 @@ func TestAFolderIsAList(t *testing.T) {
 	for i := range most + 5 {
 		put(t, filepath.Join(dir, "full", strings.Repeat("a", i+1)), "")
 	}
-	if d := open(t, f, "~/full", 0); len(d.Items) != most || d.Sub != "~/full · the first 200 of 205" {
+	if d := open(t, f, "~/full", 0); len(d.Items) != most || d.Sub != "the first 200 of 205 · ~/full" {
 		t.Errorf("got %d entries under %q", len(d.Items), d.Sub)
 	}
 }

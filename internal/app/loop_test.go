@@ -37,6 +37,8 @@ func (a *agent) Sessions(context.Context) ([]core.Session, error) {
 // Prompt is not asked for by the loop yet.
 func (*agent) Prompt(core.Session, core.Seen) core.Prompt { return core.Prompt{} }
 
+func (*agent) Box(core.Session, core.Seen) core.Box { return core.Box{} }
+
 func (a *agent) say(list ...core.Session) {
 	a.mu.Lock()
 	defer a.mu.Unlock()

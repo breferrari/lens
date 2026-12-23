@@ -45,6 +45,7 @@ type App struct {
 	Openers  map[core.RefKind]core.Opener       // what opens each kind of thing that a text or a list names
 	Pictures func(context.Context) (int, error) // counts those in the folder of pictures; nil if there is none
 	Folders  []string                           // where a name is looked for after the folders of the panes
+	Markdown func(string) []core.Paragraph      // draws what a session said; nil means as plain text
 	Home     string                             // the home folder, to shorten names
 	PID      int                                // of Lens, to know its own pane
 	Now      func() time.Time                   // what the screens call now; nil means the clock
@@ -90,6 +91,7 @@ type loop struct {
 	counted time.Time // when the pictures were counted last
 	counts  bool      // it is being done
 	chosen  *choice
+	said    said
 	sending bool // an answer is on its way
 	start   func(func(context.Context) func())
 }
@@ -392,7 +394,14 @@ func (l *loop) key(name string) {
 		*l.scroll() += l.frame.Step
 	default:
 		if name >= "1" && name <= "9" && len(name) == 1 {
-			if !l.press(func(a screen.Action) bool { return a.Kind == screen.Choose && a.Answer == name }) {
+			n := int(name[0] - '0')
+			if !l.press(func(a screen.Action) bool {
+				if a.Kind == screen.Choose && a.Prompt == "" { // a message has no key of its own, so they are counted
+					n--
+					return n == 0
+				}
+				return a.Kind == screen.Choose && a.Answer == name
+			}) {
 				l.entry(int(name[0] - '1'))
 			}
 		}
@@ -407,7 +416,7 @@ func (l *loop) do(a screen.Action) {
 		l.open(l.session(a.Session))
 	case screen.Choose:
 		l.choose(a)
-	case screen.Confirm:
+	case screen.Confirm, screen.TypeOnly:
 		l.confirm(a)
 	case screen.GoToPane:
 		l.goToPane(a.Session)

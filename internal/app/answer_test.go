@@ -305,3 +305,78 @@ func TestATerminalWithoutStatusGetsNoAnswers(t *testing.T) {
 		}
 	})
 }
+
+func TestAMessageIsSentWithTwoTaps(t *testing.T) {
+	inWorld(t, world.RealRest, func(p *pane, w *world.World) {
+		p.shows("Should I open a pull request?", "○ Yes", "○ No")
+		p.tap(p.button(screen.Choose, "yes"))
+		p.shows("● Yes", "types: yes", "Send it", "Type it")
+		time.Sleep(3 * time.Second)
+		if got := typed(w); got != "" {
+			t.Errorf("one tap typed %q", got)
+		}
+		p.tap(p.button(screen.Confirm, "yes"))
+		time.Sleep(3 * time.Second)
+		if got := typed(w); got != "yes\r" {
+			t.Errorf("typed %q, want yes and Enter", got)
+		}
+		p.shows("sent", "working")
+	})
+	inWorld(t, world.RealRest, func(p *pane, w *world.World) {
+		p.key("2") // the second one
+		time.Sleep(time.Second)
+		p.tap(p.button(screen.TypeOnly, "no"))
+		time.Sleep(3 * time.Second)
+		if got := typed(w); got != "no" {
+			t.Errorf("typed %q, want no, without Enter", got)
+		}
+		p.shows("typed into the prompt, not sent")
+	})
+}
+
+func TestInvariant2NoMessageOverADraft(t *testing.T) {
+	inWorld(t, world.RealRest, func(p *pane, w *world.World) {
+		for draft, want := range map[string]string{
+			"hello": "it has an unsent draft: nothing was typed", "": "cannot read its message box: nothing typed",
+		} {
+			screenful := strings.Repeat("─", 40) + "\n❯\u00a0" + draft + "\n" + strings.Repeat("─", 40) + "\x1b[2;8H"
+			if draft == "" {
+				screenful = "no box at all"
+			}
+			w.Program("storefront").Draw(screenful)
+			p.tap(p.button(screen.Choose, "yes"))
+			time.Sleep(time.Second)
+			p.tap(p.button(screen.Confirm, "yes"))
+			time.Sleep(3 * time.Second)
+			p.shows(want)
+			if got := typed(w); got != "" || p.has(screen.Confirm) {
+				t.Errorf("%q was typed, and it is still chosen: %v", got, p.has(screen.Confirm))
+			}
+		}
+	})
+}
+
+func TestInvariant13NoMessageWhileItWorks(t *testing.T) {
+	inWorld(t, world.Busy, func(p *pane, w *world.World) {
+		p.tap(p.button(screen.Choose, "Where are we? Short answer."))
+		p.shows("it is working, so a question could come up")
+		p.key("1", "enter")
+		if p.has(screen.Confirm) {
+			t.Errorf("it can be sent:\n%s", p.now())
+		}
+	})
+	// It starts to work between the two taps.
+	inWorld(t, world.RealRest, func(p *pane, w *world.World) {
+		p.tap(p.button(screen.Choose, "yes"))
+		time.Sleep(400 * time.Millisecond)
+		do := p.button(screen.Confirm, "yes")
+		if err := w.Show("storefront", world.Busy); err != nil {
+			t.Fatal(err)
+		}
+		p.tap(do)
+		time.Sleep(3 * time.Second)
+		if got := typed(w); got != "" || p.has(screen.Confirm) {
+			t.Errorf("%q was typed, and it is still chosen: %v", got, p.has(screen.Confirm))
+		}
+	})
+}

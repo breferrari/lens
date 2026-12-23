@@ -29,6 +29,8 @@ The tests in `internal/terminaltest` check this for each one:
 9. `Events` ends when its context ends, and leaves no process behind. If it cannot go on, it ends with an error, and Lens starts it again later.
 10. `Events` tells of a change in any session, and never because Lens looked.
 
+11. For a message box, `SendIf` also types nothing when the cursor is not where it was in `seen`. Before Enter, exactly the text must stand in the box, leaving out white space. Otherwise Enter is not pressed and the result is unclear.
+
 ## The invented second terminal
 
 It has no `Status` and no `Focus`. On it, these tests must pass:

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/breferrari/lens/internal/core"
@@ -15,11 +16,11 @@ const (
 
 const questionChanged = "that question has changed, nothing was sent"
 
-// choice is the answer that the first tap marked.
+// choice is what the first tap marked.
 type choice struct {
 	session string
-	prompt  core.Prompt
-	key     string
+	prompt  core.Prompt // none for a message
+	key     string      // of the answer, or the words of the message
 }
 
 // choose marks an answer. The tap names the question it was meant for.
@@ -28,6 +29,14 @@ func (l *loop) choose(a screen.Action) {
 		return
 	}
 	s, _ := l.view.Picture.Session(a.Session)
+	if a.Prompt == "" {
+		if why := s.NoMessage(); why != "" {
+			l.view.Note = why
+			return
+		}
+		l.chosen = &choice{session: a.Session, key: a.Answer}
+		return
+	}
 	p, why := l.view.Picture.Asked(s)
 	switch {
 	case why != "":
@@ -46,6 +55,12 @@ func (l *loop) recheck() {
 		return
 	}
 	s, _ := l.view.Picture.Session(c.session)
+	if c.prompt.ID() == "" {
+		if why := s.NoMessage(); why != "" {
+			l.chosen, l.view.Note = nil, why
+		}
+		return
+	}
 	if p, why := l.view.Picture.Asked(s); why != "" || !p.Same(c.prompt) {
 		l.chosen = nil
 		l.view.Note = questionChanged
@@ -60,6 +75,12 @@ func (l *loop) confirm(a screen.Action) {
 		return
 	}
 	s, _ := l.view.Picture.Session(c.session)
+	if a.Prompt == "" {
+		if l.recheck(); l.chosen != nil {
+			l.say(s, c.key, a.Kind == screen.Confirm)
+		}
+		return
+	}
 	p, why := l.view.Picture.Asked(s)
 	if why != "" || !p.Same(c.prompt) {
 		l.recheck()
@@ -85,6 +106,54 @@ func (l *loop) confirm(a screen.Action) {
 			})
 		}
 	})
+}
+
+// say types a message into the message box of a session at rest, and sends it if asked to.
+func (l *loop) say(s core.Session, words string, enter bool) {
+	l.sending, l.view.Note = true, "sending…"
+	l.start(func(ctx context.Context) func() {
+		note := l.typed(ctx, s, words, enter)
+		return func() {
+			l.calmly(func() {
+				l.sending, l.chosen, l.view.Note, l.news = false, nil, note, true
+				l.catchUp()
+			})
+		}
+	})
+}
+
+// typed looks at everything again before it types: what the session's own file says, the record, and the message box.
+func (l *loop) typed(ctx context.Context, s core.Session, words string, enter bool) string {
+	list, err := l.Agent.Sessions(ctx)
+	i := slices.IndexFunc(list, func(x core.Session) bool { return x.ID == s.ID && x.PID == s.PID })
+	if i < 0 {
+		if err != nil {
+			return "nothing was typed: " + err.Error()
+		}
+		return "nothing was typed: this session has ended"
+	}
+	seen, err := l.Terminal.Look(ctx, s.Pane)
+	if err != nil {
+		return "nothing was typed: " + err.Error()
+	}
+	box := l.Agent.Box(list[i], seen)
+	switch box.State {
+	case core.BoxDraft:
+		return "it has an unsent draft: nothing was typed"
+	case core.BoxUnclear:
+		return "cannot read its message box: nothing typed"
+	}
+	switch o, err := l.Terminal.SendIf(ctx, s.Pane, seen, box.Part, core.Input{Text: words, Enter: enter, Shows: box.Sign + words}); {
+	case o == core.Changed:
+		return "it changed just then: nothing was typed"
+	case o == core.Sent && enter:
+		return "sent"
+	case o == core.Sent:
+		return "typed into the prompt, not sent"
+	case err != nil:
+		return err.Error()
+	}
+	return "not sure whether it arrived, look in its pane"
 }
 
 // send types the answer and says what became of it. It runs beside the loop.

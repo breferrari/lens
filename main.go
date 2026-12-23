@@ -68,6 +68,7 @@ func run(args []string) (err error) {
 	}
 	return show(app.App{
 		Home:     home,
+		Markdown: reader.Markdown,
 		Terminal: rex.Terminal{Dry: os.Getenv("LENS_DRY")},
 		Agent:    claude.New(filepath.Join(home, ".claude")),
 		Openers: map[core.RefKind]core.Opener{

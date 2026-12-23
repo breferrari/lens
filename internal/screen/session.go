@@ -2,6 +2,7 @@ package screen
 
 import (
 	"cmp"
+	"slices"
 	"strings"
 
 	"github.com/breferrari/lens/internal/core"
@@ -33,14 +34,23 @@ func (f *Frame) session(v View) {
 		f.question(v, s, goTo)
 		return
 	}
-	text, scroll := said(s), v.Scroll
+	text, scroll := v.Said, v.Scroll
+	if len(text) == 0 {
+		text = plain(said(s))
+	}
 	if s.NoTyping != "" {
-		text += "\n\nNo answers: " + s.NoTyping
+		text = append(slices.Clone(text), plain("\nNo answers: "+s.NoTyping)...)
 	}
 	if v.Fresh && s.Question() != "" {
 		scroll = 1 << 30 // it asks at the end
 	}
-	f.choices(text, scroll, f.only(v, s, goTo), v.Chosen)
+	var list []option
+	if s.Pane != "" {
+		for _, m := range s.Messages() {
+			list = append(list, option{title: m.Name, do: Action{Kind: Choose, Session: s.ID, Answer: m.Words}, short: true, off: s.NoMessage() != ""})
+		}
+	}
+	f.choices(text, scroll, append(list, f.only(v, s, goTo)...), v.Chosen)
 }
 
 func said(s core.Session) string { return cmp.Or(s.Last, "It has not said anything yet.") }
@@ -79,7 +89,7 @@ func (f *Frame) question(v View, s core.Session, goTo option) {
 			text.WriteString("\n- " + r)
 		}
 		if f.fits(list) {
-			f.choices(text.String(), v.Scroll, list, v.Chosen)
+			f.choices(plain(text.String()), v.Scroll, list, v.Chosen)
 			return
 		}
 		why = "this pane is too small to show each answer whole"
@@ -101,7 +111,7 @@ func (f *Frame) question(v View, s core.Session, goTo option) {
 	if v.Fresh {
 		scroll = 1 << 30 // the question and the reason are at the end
 	}
-	f.choices(text+"No answers: "+why, scroll, way, "")
+	f.choices(plain(text+"No answers: "+why), scroll, way, "")
 }
 
 // flush moves a text to the left edge without changing how its lines stand to each other.
@@ -125,6 +135,7 @@ type option struct {
 	title, more string
 	do          Action
 	short       bool // its name says it all, so it may be small, in the middle
+	off         bool // a tap only says why
 }
 
 // lines is all that the button says, never cut.
@@ -174,10 +185,10 @@ func (f *Frame) fits(list []option) bool {
 
 // choices draws a text with buttons below it. They stay in place if that leaves room for the text. Otherwise they
 // scroll with it, and one that is not there whole is not there at all.
-func (f *Frame) choices(text string, scroll int, list []option, chosen string) {
-	var ps []core.Paragraph
-	for l := range strings.SplitSeq(core.Readable(text), "\n") {
-		ps = append(ps, core.Paragraph{Spans: []core.Span{{Text: l}}})
+func (f *Frame) choices(ps []core.Paragraph, scroll int, list []option, chosen string) {
+	if f.beside(list) {
+		f.row(ps, scroll, list, chosen)
+		return
 	}
 	each, all := f.tall(list)
 	rows, room := f.lay(ps), f.room()
@@ -201,6 +212,59 @@ func (f *Frame) choices(text string, scroll int, list []option, chosen string) {
 	}
 }
 
+// beside says whether small buttons fit next to each other with their whole names.
+func (f *Frame) beside(list []option) bool {
+	if len(list) == 0 || f.room() < 8 {
+		return false
+	}
+	for i, at := range f.columns(list) {
+		if !list[i].short || Width("○ "+list[i].title) > at.w {
+			return false
+		}
+	}
+	return true
+}
+
+func (f *Frame) columns(list []option) []span {
+	var lengths []int
+	for _, o := range list {
+		lengths = append(lengths, len(o.title))
+	}
+	return spread(len(list), f.W, lengths)
+}
+
+func (f *Frame) row(ps []core.Paragraph, scroll int, list []option, chosen string) {
+	const h = 3
+	rows, room := f.lay(ps), f.room()-h-1
+	f.paint(ps, rows, 0, f.scrolled(scroll, len(rows), room, room-2), room)
+	for i, at := range f.columns(list) {
+		f.small(at, bodyTop+room+1, h, list[i], chosen)
+	}
+}
+
+func (f *Frame) small(at span, y, h int, o option, chosen string) {
+	bg, look := tileBG, Style{Bold: true}
+	if o.do.Kind == Choose && o.do.Answer == chosen {
+		bg = hotBG
+	}
+	if o.off {
+		bg, look = offBG, dim
+	}
+	lines := o.lines(at.w, chosen)
+	for i := range lines {
+		lines[i].Style = look
+	}
+	f.block(at.x, y, at.w, h, bg, lines, true)
+	f.Taps = append(f.Taps, Tap{X: at.x, Y: y, W: at.w, H: h, Do: o.do})
+}
+
+func plain(text string) (ps []core.Paragraph) {
+	for l := range strings.SplitSeq(core.Readable(text), "\n") {
+		ps = append(ps, core.Paragraph{Spans: []core.Span{{Text: l}}})
+	}
+	return ps
+}
+
 func (f *Frame) option(y, h int, o option, chosen string) {
 	bg := tileBG
 	if o.do.Kind == Choose && o.do.Answer == chosen {
@@ -208,8 +272,7 @@ func (f *Frame) option(y, h int, o option, chosen string) {
 	}
 	lines := o.lines(f.W-2, chosen)
 	if o.short {
-		f.block(1, y, f.W-2, h, bg, lines, true)
-		f.Taps = append(f.Taps, Tap{X: 1, Y: y, W: f.W - 2, H: h, Do: o.do})
+		f.small(span{1, f.W - 2}, y, h, o, chosen)
 		return
 	}
 	f.tile(1, y, f.W-2, h, bg, lines, o.do)

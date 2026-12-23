@@ -13,17 +13,18 @@ import (
 type View struct {
 	Picture core.Picture
 	Can     core.Abilities
-	Session string         // the session whose page is open
-	Home    string         // the home folder, to shorten names
-	Chosen  string         // the key of the answer that is marked
-	Sending bool           // it is on its way
-	Doc     *core.Document // what is open, if it is no session. Without both it is Home
-	Fresh   bool           // it was just opened, so it starts where it says and not at Scroll
-	Failed  string         // why it could not be read again
-	Earlier []Earlier      // for Home, the newest first
-	Looking bool           // something is being opened
-	Scroll  int            // rows
-	CellW   int            // the size of a cell in pixels, to keep the shape of a picture; 0 if it is not known
+	Session string           // the session whose page is open
+	Said    []core.Paragraph // what it last said, if that is more than plain text
+	Home    string           // the home folder, to shorten names
+	Chosen  string           // the answer that is marked: its key, or the words of the message
+	Sending bool             // it is on its way
+	Doc     *core.Document   // what is open, if it is no session. Without both it is Home
+	Fresh   bool             // it was just opened, so it starts where it says and not at Scroll
+	Failed  string           // why it could not be read again
+	Earlier []Earlier        // for Home, the newest first
+	Looking bool             // something is being opened
+	Scroll  int              // rows
+	CellW   int              // the size of a cell in pixels, to keep the shape of a picture; 0 if it is not known
 	CellH   int
 	Back    bool // whether there is something to go back to
 	Next    bool
@@ -90,6 +91,14 @@ func (f *Frame) bar(v View) {
 	if v.Looking {
 		note = "looking…"
 	}
+	s, _ := v.Picture.Session(v.Session)
+	message := v.Chosen != "" && s.State != core.Asking
+	whole := !message || Width("types: "+v.Chosen) <= f.W-2
+	if message && note == "" {
+		if note = "types: " + v.Chosen; !whole {
+			note = "this pane is too narrow to show the words"
+		}
+	}
 	f.put(1, y-1, clip(note, f.W-2), Style{FG: Color{Kind: Palette, R: 3}})
 
 	home := button{"⌂", "Home", Action{Kind: GoHome}, v.Session != "" || v.Doc != nil, false}
@@ -120,8 +129,15 @@ func (f *Frame) bar(v View) {
 		list[6].icon = "●"
 	}
 	if v.Chosen != "" && v.Session != "" { // only what matters now, as large as it can be
-		do := Action{Kind: Confirm, Session: v.Session, Prompt: v.Picture.Prompts[v.Session].ID(), Answer: v.Chosen}
-		list = []button{list[0], {"➤", "Choose it", do, !v.Sending, true}}
+		do := Action{Kind: Confirm, Session: v.Session, Answer: v.Chosen}
+		if message {
+			draft := do
+			draft.Kind = TypeOnly
+			list = []button{list[0], {"✎", "Type it", draft, whole && !v.Sending, false}, {"➤", "Send it", do, whole && !v.Sending, true}}
+		} else {
+			do.Prompt = v.Picture.Prompts[v.Session].ID()
+			list = []button{list[0], {"➤", "Choose it", do, !v.Sending, true}}
+		}
 	} else if f.W < 50 { // the least a finger can hit is 5 columns, so what is needed least goes: Follow, Next, Full, Up
 		most := []ActionKind{GoBack, GoHome, PageDown, PageUp, FillWindow, GoNext}
 		most = most[:max(0, min(len(most), (f.W-1)/6))]

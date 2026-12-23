@@ -33,8 +33,8 @@ type Action struct {
 	Session string
 	Ref     core.Ref // for OpenRef
 	Page    int      // for OpenEarlier
-	Prompt  string   // for Choose and Confirm: which question it was meant for
-	Answer  string   // and the key of the answer
+	Prompt  string   // for Choose and Confirm: which question it was meant for, or "" for a message
+	Answer  string   // and the key of the answer, or the words of the message
 }
 
 // ActionKind names an action.
@@ -43,10 +43,11 @@ type ActionKind string
 // OpenSession shows one session.
 const OpenSession ActionKind = "open session"
 
-// What a question can do. Only Confirm types something.
+// What a session can be told. Only Confirm and TypeOnly type something.
 const (
 	Choose   ActionKind = "choose"
 	Confirm  ActionKind = "confirm"
+	TypeOnly ActionKind = "type it without sending"
 	GoToPane ActionKind = "go to its pane"
 )
 

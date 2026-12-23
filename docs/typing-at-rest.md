@@ -1,8 +1,8 @@
 # Can Lens type into a session at rest?
 
-The result of LENS-25, measured on 2026-12-23 with Claude Code 2.1.357 and Rex 1.0.1, in three throwaway sessions in safe mode, with one small model. FR-015 asks for it.
+The result of LENS-25, measured on 2026-12-23 with Claude Code 2.1.357 and Rex 1.0.1, in throwaway sessions in safe mode, with one small model. LENS-26 added the cursor, from a fourth session. FR-015 asks for it.
 
-**Yes, if the message box is empty beyond doubt, and if Lens looks at it once more just before Enter.** `SendIf` does not do the second yet. Without it, words that somebody types in the pane at that moment are sent along with Lens's own.
+**Yes, if the message box is empty beyond doubt, and if Lens looks at it once more just before Enter.** Without the second, words that somebody types in the pane at that moment are sent along with Lens's own.
 
 ## When the box is empty
 
@@ -11,18 +11,20 @@ All of this must be true. Otherwise there is a draft, or Lens cannot tell, and i
 1. Rex's record and the session file both say that it is at rest.
 2. The last two full lines on screen have exactly one row between them.
 3. That row begins with `❯`. Nothing follows it, or only faint text, which is a suggestion.
-4. The line below says `? for shortcuts`.
+4. The cursor is in that row, in the third column: behind the sign and a space.
 
 | What is there | How it looks |
 |---|---|
 | Nothing, before the first message | `❯` and a faint suggestion |
 | Nothing, later | `❯` alone |
 | A draft | `❯` and plain text. More lines make the box higher |
-| **Only a space, or empty lines** | `❯` without any text, as if it were empty. But `? for shortcuts` is gone |
+| **Only a space, or empty lines** | `❯` without any text, as if it were empty. But the cursor is further to the right |
 | Pasted text | `❯ [Pasted text #1 +10 lines]` |
 | A draft too long to show | Many rows, and the line above them says how much is hidden: `─── ↑ 1 more ───` |
+| **Only a space, with the cursor moved back before it** | The one thing that cannot be told from an empty box. The message then has a space more at its end |
 | **Shell mode** | `!` and the same faint suggestion as an empty box. A message there would run as a command |
-| A menu, the help or the transcript | No box, or other lines below it. With a menu open, Rex still says "at rest", but the session file says "waiting" |
+| The help | An empty box with other lines below it. A text that comes now closes the help and stands in the box |
+| A menu or the transcript | No box, or other lines below it. With a menu open, Rex still says "at rest", but the session file says "waiting" |
 | A draft put away with ctrl+s | An empty box, and "draft stashed" above it. Typing there is fine |
 
 The captures are in [`message-box`](../internal/world/testdata/claude-code-2.1.357/message-box), and `index.json` says what each one should lead to. A capture of the prompt history is left out, because it lists prompts from other projects.
@@ -63,9 +65,12 @@ Nothing was approved or run. The digits were ignored, the prompt was declined, a
 
 ## Not tried
 
-- **A session with the user's own setup.** A status line may take the place of `? for shortcuts`. Then Lens cannot tell a single space from an empty box, and must not type. LENS-13 counts how often that line is there.
 - A session woken by another session, or by a message from a phone.
 - Vim mode, other languages of Claude Code, and other versions.
 - How often the gap is hit in a real session under stress. For prompts, the [stress test](../specs/001-first-version/research.md) used a made-up program.
 
-Used: 3 sessions, 10 messages, and 4 times that a session woke by a timer. While they are open, throwaway sessions show up in the maintainer's own Lens like any other, also as waiting for an answer.
+**Not the hint below the box.** The first version of this report used `? for shortcuts`, which goes away as soon as anything is typed. But a status line or a mode such as auto mode takes its place, so in a session with its own setup it is mostly not there at all.
+
+**Tried with the real program:** Lens's own parts typed "yes" without Enter, refused to type over that, sent one message, and answered one question. The question was asked in plan mode, where a line that names the file of the plan stands above it. Lens refused it at first, and knows that line now.
+
+Used: 4 sessions, 12 messages, and 4 times that a session woke by a timer. While they are open, throwaway sessions show up in the maintainer's own Lens like any other, also as waiting for an answer.

@@ -178,6 +178,8 @@ LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 - **An answer is never cut.** A long one takes more rows, and a lasting permission says all that it grants, with the name of the tool in place of "this tool".
 - **What cannot be answered** shows the screen of its pane and the reason in one line, and starts at the end. The prototype shows its own reading of the question.
 - **The tile of a permission on Home** begins with what is asked for, as the terminal's record says it.
+- **The words of a message** stand above the bar once it is chosen, as "types: ...". The prototype sends "Where are we? Short answer." for "Status?" without showing it.
+- **"Status?" is dim while a session works.** A tap says why. The prototype types it then too, and a question could open under it.
 - **Wide characters** take the columns that Rex gives them. The prototype counts `✅` as one column and a joined emoji as several.
 
 ## Order of work

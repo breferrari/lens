@@ -1209,5 +1209,32 @@
         "3 No"
       ]
     }
+  },
+  "question-planning": {
+    "what": "a question in plan mode: the plan is named above it",
+    "sessionPid": 23574,
+    "status": "waiting",
+    "waitingFor": "input needed",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "question",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "answer: Tea or coffee? (Tea · Coffee · Water)",
+        "updated_at": "2026-12-23T16:59:36.485645+01:00",
+        "owner": {
+          "pid": 23574,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Tea",
+        "2 Coffee",
+        "3 Water"
+      ]
+    }
   }
 }

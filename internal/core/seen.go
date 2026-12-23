@@ -15,7 +15,11 @@ type Seen struct {
 	Pane          PaneID
 	Before, After []Record
 	Lines         []Line
+	Cursor        Cell // zero if the terminal did not tell
 }
+
+// Cell is a place on the screen, counted from 1.
+type Cell struct{ Row, Col int }
 
 // Record is the one record that held during the whole look, by the rule of open. Without it, nothing about the
 // pane is certain.
@@ -62,6 +66,10 @@ func (p Part) Of(s Seen) ([]Line, bool) {
 type Input struct {
 	Text  string
 	Enter bool // press Enter after it
+
+	// Shows is for a message box, "" for a prompt. Then the cursor must still be where it was, and before Enter exactly
+	// this must stand between the first and the last line of the Part, leaving out white space.
+	Shows string
 }
 
 // Outcome is what became of an Input. The zero value is the careful one: a result nobody set never looks harmless.
@@ -118,7 +126,8 @@ type Answer struct {
 // Box is the message box of a session.
 type Box struct {
 	State BoxState
-	Part  Part
+	Part  Part   // the line above it, its row, and the line below
+	Sign  string // what stands before the text in it
 }
 
 // BoxState says what is in a message box. The zero value is "cannot tell", and only an empty box may be typed into.

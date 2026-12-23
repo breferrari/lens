@@ -16,9 +16,10 @@ local function split(text)
 end
 -- Rex 1.0.1 gives the scrollback and the visible rows as one text, a line for each row, empty ones too. So the
 -- visible rows are the last ones, as many as the pane is high. A long text comes in pieces: only its end is read.
+-- After them comes where the cursor is, counted from 1.
 local function screen()
 	for _ = 1, 3 do
-		local size, f = ask("size"), ask("format", { format = "vt", max_bytes = 65536 })
+		local size, f = ask("size"), ask("format", { format = "vt", extra_cursor = true, max_bytes = 65536 })
 		local lines = not f.id and split(f.content)
 		local bytes = 65536
 		while not lines do
@@ -38,7 +39,10 @@ local function screen()
 			if #lines < size.rows then error("the pane gave fewer lines than it has", 0) end
 			local rows = {}
 			for i = #lines - size.rows + 1, #lines do rows[#rows + 1] = lines[i] end
-			return rows
+			local last, row, col = rows[#rows]:match("^(.*)\27%[(%d+);(%d+)H$")
+			if not last then return rows end
+			rows[#rows] = last
+			return rows, { row = tonumber(row), col = tonumber(col) }
 		end
 	end
 	error("the pane keeps changing its size", 0)

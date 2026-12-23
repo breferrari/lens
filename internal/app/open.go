@@ -283,10 +283,29 @@ func (l *loop) show() {
 		return
 	}
 	p := l.pages[l.at]
+	v.Said = l.markup(p.session)
 	v.Session, v.Scroll, v.Doc, v.Failed, v.Fresh = p.session, p.scroll, p.doc, p.failed, p.fresh
 	if p.session == "" && p.doc == nil {
 		v.Doc = &core.Document{Title: p.title}
 	}
+}
+
+// said is the last text of a session and how it is drawn.
+type said struct {
+	text string
+	list []core.Paragraph
+}
+
+// markup draws what a session said, once for each text.
+func (l *loop) markup(id string) []core.Paragraph {
+	s, _ := l.view.Picture.Session(id)
+	if l.Markdown == nil || s.Last == "" {
+		return nil
+	}
+	if l.said.text != s.Last {
+		l.said = said{s.Last, l.Markdown(s.Last)}
+	}
+	return l.said.list
 }
 
 // shown keeps where the page really is, once it was drawn.

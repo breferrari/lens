@@ -225,7 +225,7 @@ func TestInvariant4LastingAnswersNameTheirWholeRule(t *testing.T) {
 		"small-50x40": bash, "edit": edits, "edit-50": edits, "write": edits, "write-50": edits, "overwrite": edits, "overwrite-50": edits,
 		"fetch": site, "fetch-50": site, "read-outside": outside, "read-outside-50": outside,
 		"mcp": tool, "mcp-50": tool, "long-mcp": tool, "search": search, "search-50": search,
-		"question": nil, "question-barred": nil,
+		"question": nil, "question-barred": nil, "question-planning": nil,
 	}
 	for name, c := range load(t) {
 		if c.refuse != "" {

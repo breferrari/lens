@@ -90,6 +90,7 @@ type Terminal interface {
 type Agent interface {
 	Sessions(context.Context) ([]Session, error)
 	Prompt(Session, Seen) Prompt
+	Box(Session, Seen) Box // the message box of a session at rest
 }
 
 // State is what a session is doing. It decides what is shown, and is never enough for typing.
@@ -143,6 +144,32 @@ func (s Session) Question() string {
 		return ""
 	}
 	return text[from+1:]
+}
+
+// Message is something that can be said to a session at rest.
+type Message struct{ Name, Words string }
+
+// Messages are those Lens offers.
+func (s Session) Messages() []Message {
+	if s.Question() != "" {
+		return []Message{{"Yes", "yes"}, {"No", "no"}}
+	}
+	return []Message{{"Status?", "Where are we? Short answer."}}
+}
+
+// NoMessage is why nothing can be said to a session now, or "". Its message box is looked at just before typing.
+func (s Session) NoMessage() string {
+	switch {
+	case s.State == Working:
+		return "it is working, so a question could come up"
+	case s.State == Asking:
+		return "it has a question open: answer that first"
+	case !s.MayType():
+		return cmp.Or(s.NoTyping, "its pane is not certain")
+	case s.State != AtRest:
+		return "its state is not known yet"
+	}
+	return ""
 }
 
 // Picture is everything the screens show.

@@ -98,7 +98,7 @@ func TestAnIssueAndAPullRequestOpen(t *testing.T) {
 	t.Parallel()
 	s := made(t)
 	d := s.open("#42", "", s.in("shop-api")...)
-	if d.Title != "#42 fix: keep the cart after signing in" || d.Sub != "acme/shop-api pull request" || d.Ref != number("acme/shop-api#42", "acme/shop-api") {
+	if d.Title != "#42 fix: keep the cart after signing in" || d.Sub != "acme/shop-api pull request" || d.State != "can be merged" || d.Ref != number("acme/shop-api#42", "acme/shop-api") {
 		t.Errorf("got %q, %q, %+v", d.Title, d.Sub, d.Ref)
 	}
 	if got := text(d); !strings.HasPrefix(got, "OPEN · by ada · +128 -31 · checks green\n\n\nSummary\n") || !strings.HasSuffix(got, "nothing is doubled\n") {
@@ -272,17 +272,125 @@ func TestTheChecksInWords(t *testing.T) {
 		return check{Name: name, WorkflowName: "ci", Conclusion: conclusion, StartedAt: at}
 	}
 	for want, list := range map[string][]check{
-		"":                       nil,
-		"checks green":           {c("a", "SUCCESS", ""), c("b", "SKIPPED", ""), {Context: "c", State: "SUCCESS"}},
-		"1 check failing":        {c("a", "FAILURE", ""), c("b", "", "")},
-		"4 checks failing":       {c("a", "TIMED_OUT", ""), c("b", "STARTUP_FAILURE", ""), c("c", "ACTION_REQUIRED", ""), {Context: "c", State: "ERROR"}},
-		"1 check running":        {c("a", "", ""), c("b", "SUCCESS", "")},
-		"3 checks running":       {c("a", "", ""), {Context: "c", State: "PENDING"}, {Context: "d", State: "EXPECTED"}},
-		"checks green after all": {c("a", "SUCCESS", "2026-01-02"), c("a", "FAILURE", "2026-01-01")},
+		"":                                 nil,
+		"checks green":                     {c("a", "SUCCESS", ""), c("b", "SKIPPED", ""), {Context: "c", State: "SUCCESS"}},
+		"1 check failing, 1 running":       {c("a", "FAILURE", ""), c("b", "", "")},
+		"4 checks failing":                 {c("a", "TIMED_OUT", ""), c("b", "STARTUP_FAILURE", ""), c("c", "ACTION_REQUIRED", ""), {Context: "c", State: "ERROR"}},
+		"1 check running":                  {c("a", "", ""), c("b", "SUCCESS", "")},
+		"3 checks running":                 {c("a", "", ""), {Context: "c", State: "PENDING"}, {Context: "d", State: "EXPECTED"}},
+		"checks green after all":           {c("a", "SUCCESS", "2026-01-02"), c("a", "FAILURE", "2026-01-01")},
+		"checks green after a second push": {c("a", "SUCCESS", "2026-01-02"), c("a", "CANCELLED", "2026-01-01")},
+		"1 check cancelled":                {c("a", "SUCCESS", ""), c("b", "CANCELLED", "")},
+		"1 check failing, 2 cancelled, 1 running": {c("a", "FAILURE", ""), c("b", "CANCELLED", ""), c("c", "STALE", ""), c("d", "", "")},
 	} {
-		if got := inWords(list); got != strings.TrimSuffix(want, " after all") {
+		facts := Client{Markdown: reader.Markdown}.text(thing{State: "OPEN", Checks: list}, true)[0].Spans
+		got := ""
+		if len(facts) > 4 {
+			got = facts[len(facts)-1].Text
+		}
+		if want, _, _ = strings.Cut(want, " after"); got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
+	}
+}
+
+// What can be done with one, in the words of the prototype.
+func TestWhereAPullRequestStands(t *testing.T) {
+	t.Parallel()
+	c := func(list ...string) (out []check) {
+		for i, x := range list {
+			out = append(out, check{Name: string(rune('a' + i)), Conclusion: x})
+		}
+		return out
+	}
+	for _, x := range []struct {
+		merge  string
+		draft  bool
+		checks []check
+		stage  core.Stage
+		say    string
+	}{
+		{"CLEAN", false, c("SUCCESS", "SKIPPED"), core.Ready, "can be merged"},
+		{"CLEAN", false, nil, core.Ready, "can be merged"},
+		{"HAS_HOOKS", false, nil, core.Ready, "can be merged"},
+		{"CLEAN", false, c("SUCCESS", "CANCELLED"), core.Ready, "can be merged, 1 check cancelled"},
+		{"BLOCKED", false, c("", "", "SUCCESS"), core.Running, "2 checks running"},
+		{"UNKNOWN", false, c("SUCCESS"), core.Unsettled, "GitHub is still checking it"},
+		{"BEHIND", false, c("SUCCESS"), core.Behind, "behind its base branch"},
+		{"UNSTABLE", false, c("FAILURE", ""), core.Failing, "1 check failing, 1 running"},
+		{"UNSTABLE", false, c("CANCELLED"), core.Failing, "1 check cancelled"},
+		{"UNSTABLE", false, c("ODD"), core.Failing, "a check did not pass"},
+		{"DIRTY", false, c("FAILURE"), core.Conflicts, "has conflicts"},
+		{"BLOCKED", false, c("SUCCESS"), core.Blocked, "blocked by the repository rules"},
+		{"", false, nil, core.Blocked, "blocked by the repository rules"},
+		{"CLEAN", true, nil, core.Draft, "draft"},
+		{"DIRTY", true, nil, core.Draft, "draft, has conflicts"},
+	} {
+		if stage, say := (thing{IsDraft: x.draft, Merge: x.merge, Checks: x.checks}).stands(); stage != x.stage || say != x.say {
+			t.Errorf("%+v: got %d, %q", x, stage, say)
+		}
+	}
+}
+
+func (s shop) repo(name string) core.Repo { return core.Repo{Name: name, Folders: s.in(name)} }
+
+func TestTheOpenPullRequests(t *testing.T) {
+	t.Parallel()
+	s := made(t)
+	got, err := s.Pulls(t.Context(), s.repo("storefront"))
+	want := []core.Pull{
+		{Ref: number("acme/storefront#87", "acme/storefront"), Number: 87, Title: "feat: show delivery dates at checkout", Stage: core.Running, State: "2 checks running"},
+		{Ref: number("acme/storefront#81", "acme/storefront"), Number: 81, Title: "chore: update the icon set", Stage: core.Failing, State: "1 check failing"},
+	}
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("got %+v, %v", got, err)
+	}
+	if a := s.asked(); len(a) != 1 || !strings.Contains(a[0], ": pr list ") {
+		t.Errorf("ran %q", a)
+	}
+	// What Home names is what opens.
+	if d := s.open(want[0].Ref.Name, want[0].Ref.In); d.Ref != want[0].Ref || d.State != "2 checks running" {
+		t.Errorf("got %+v, %q", d.Ref, d.State)
+	}
+	if got, err := s.Pulls(t.Context(), s.repo("docs-site")); err != nil || len(got) != 0 {
+		t.Errorf("one without any: got %+v, %v", got, err)
+	}
+}
+
+// Invariant 8: only a GitHub that answered can say that there are none.
+func TestInvariant8AListThatCouldNotBeRead(t *testing.T) {
+	t.Parallel()
+	s := made(t)
+	for says, want := range map[string]string{
+		`echo "no git remotes found" >&2; exit 1`: "",
+		`echo "none of the git remotes configured for this repository point to a known GitHub host." >&2; exit 1`: "",
+		`echo "GraphQL: Could not resolve to a Repository with the name 'acme/x'. (repository)" >&2; exit 1`:      "GitHub does not show this repository to you",
+		`exit 1`:                "GitHub did not answer",
+		`exit 4`:                "gh is not signed in to GitHub",
+		`echo '[{"number":1}]'`: "GitHub's answer could not be read",
+		`echo '[{"number":1},'`: "GitHub's answer could not be read",
+	} {
+		s.Command = s.script(says)
+		got, err := s.Pulls(t.Context(), s.repo("shop-api"))
+		if len(got) != 0 || (err == nil) != (want == "") || err != nil && err.Error() != want {
+			t.Errorf("%s: got %+v, %v, want %q", says, got, err, want)
+		}
+	}
+	s.Command, s.Limit = s.script("exec sleep 60"), 300*time.Millisecond
+	if _, err := s.Pulls(t.Context(), s.repo("shop-api")); err == nil || err.Error() != "GitHub did not answer in time" {
+		t.Errorf("got %v", err)
+	}
+}
+
+func TestInvariant5TitlesInTheListAreOnlyText(t *testing.T) {
+	t.Parallel()
+	s := made(t)
+	s.Command = s.script(`cat <<'JSON'
+[{"number":7,"title":"one\u001b]52;c;aGk=\u0007 \u001b[2Jtwo\n\u202ethree","url":"https://github.com/acme/shop-api/pull/7"}]
+JSON`)
+	got, err := s.Pulls(t.Context(), s.repo("shop-api"))
+	if err != nil || len(got) != 1 || got[0].Title != "one two three" {
+		t.Errorf("got %+v, %v", got, err)
 	}
 }
 

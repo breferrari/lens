@@ -7,9 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -92,9 +90,12 @@ func start(t *testing.T, w *world.World, how string, env ...string) *started {
 	return l
 }
 
+// patient is long enough for a busy computer, where Lens may ask a second time, a minute later.
+const patient = 90 * time.Second
+
 func (l *started) waitFor(text string) {
 	l.t.Helper()
-	limit := time.After(10 * time.Second)
+	limit := time.After(patient)
 	for !strings.Contains(l.seen, text) {
 		select {
 		case s := <-l.got:
@@ -121,7 +122,7 @@ func (l *started) tap(row int) {
 // rowOf waits until some texts are on the screen, and gives the row of the last one. What is drawn arrives in pieces.
 func (l *started) rowOf(texts ...string) (row int) {
 	l.t.Helper()
-	limit := time.After(10 * time.Second)
+	limit := time.After(patient)
 	for {
 		term := reference.NewTerminal(50, 40)
 		if _, err := io.WriteString(term, l.seen); err != nil {
@@ -250,9 +251,7 @@ func TestAFileOpensInThePane(t *testing.T) {
 		}
 	}
 	l := start(t, w, "yes")
-	l.waitFor("only-here")
-	name, _, _ := strings.Cut(l.seen, "docs-site")
-	row := lastRow(name)
+	row := l.rowOf("#42", "#87", "only-here") // the pull requests come later and move the session
 	l.seen = ""
 	l.tap(row)
 	l.waitFor("is new.")
@@ -294,7 +293,7 @@ func TestNoPictureIsLeft(t *testing.T) {
 			}
 			before := files(t, w.Home, temp)
 			l := start(t, w, "yes", "LENS_PICTURES="+album, "TMPDIR="+temp)
-			l.tap(l.rowOf("storefront", "9 pictures")) // the sessions come later and move the button
+			l.tap(l.rowOf("#42", "#87", "9 pictures")) // the pull requests come later and move the button
 			l.waitFor("Snow")
 			l.waitFor("\x1b_Ga=T,")
 			end(l)
@@ -349,19 +348,4 @@ func TestTheFolderOfPicturesIsBesideLens(t *testing.T) {
 			t.Errorf("LENS_PICTURES=%q: got %+v, %v, want %+v", set, got, err, want)
 		}
 	}
-}
-
-var place = regexp.MustCompile(`\x1b\[(\d+);\d+H`)
-
-// lastRow is where the cursor was put last.
-func lastRow(drawn string) int {
-	m := place.FindAllStringSubmatch(drawn, -1)
-	if m == nil {
-		return 0
-	}
-	row, err := strconv.Atoi(m[len(m)-1][1])
-	if err != nil {
-		return 0
-	}
-	return row
 }

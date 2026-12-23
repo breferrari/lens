@@ -3,6 +3,7 @@ package screen
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -95,7 +96,7 @@ func (f *Frame) home(v View) {
 		}
 	}
 	rows, first := waitingRows(p, waiting, w)
-	rest := append(sessionRows(others, p, w), moreRows(v, w)...)
+	rest := slices.Concat(pullRows(v, w), sessionRows(others, p, w), moreRows(v, w))
 	rows = append(rows, rest...)
 	sum, end := summary(p, len(waiting)), f.H-barHeight(w, f.H)-1
 	top := f.headerHeight()
@@ -138,7 +139,7 @@ func needs(rows []row, i int) int {
 // answers. All of that is one tap away.
 func smallRows(v View, waiting, others []core.Session, w int) (rows []row) {
 	p := v.Picture
-	for _, text := range failures(p) {
+	for _, text := range append(failures(p), pullFailures(p)...) {
 		rows = append(rows, row{1, false, func(f *Frame, y int) { f.put(1, y, clip(text, w-2), Style{FG: bad}) }})
 	}
 	if nothing(p, waiting) {
@@ -149,6 +150,13 @@ func smallRows(v View, waiting, others []core.Session, w int) (rows []row) {
 	}
 	for _, s := range waiting {
 		button(hotBG, line{title(s), Style{Bold: true}}, Action{Kind: OpenSession, Session: s.ID})
+	}
+	list, more := pulls(v)
+	for _, q := range list {
+		button(tileBG, line{pullTitle(q) + ": " + q.Title, tone(q.Stage)}, Action{Kind: OpenRef, Ref: q.Ref})
+	}
+	if more > 0 {
+		button(tileBG, line{morePulls(more), Style{Bold: true}}, Action{Kind: AllPulls})
 	}
 	for _, s := range others {
 		button(tileBG, line{title(s), look(s)}, Action{Kind: OpenSession, Session: s.ID})
@@ -161,13 +169,17 @@ func smallRows(v View, waiting, others []core.Session, w int) (rows []row) {
 }
 
 func summary(p core.Picture, waiting int) string {
+	said := fmt.Sprintf("%d waiting on you", waiting)
 	switch {
 	case !p.Sessions.Known():
-		return "could not look yet"
+		said = "could not look yet"
 	case waiting == 0:
-		return "nothing waiting"
+		said = "nothing waiting"
 	}
-	return fmt.Sprintf("%d waiting on you", waiting)
+	if n, known := ready(p); known {
+		said += fmt.Sprintf(" · %d ready to merge", n)
+	}
+	return said
 }
 
 func (f *Frame) largeName() bool { return f.W >= 84 && f.H >= 40 }

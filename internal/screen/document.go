@@ -41,7 +41,7 @@ func (f *Frame) room() int { return max(0, f.H-bodyTop-barHeight(f.W, f.H)-2) }
 
 func (f *Frame) document(v View) {
 	d := v.Doc
-	f.head(d.Title, d.Sub, v.Failed)
+	f.head(d.Title, about(v), v.Failed)
 	switch {
 	case d.Gallery:
 		f.gallery(v)

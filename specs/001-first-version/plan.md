@@ -135,6 +135,8 @@ A new kind of thing to read is a new kind of `Ref`, the place in `core.FindRefs`
 
 When the user goes anywhere else, what is being opened is given up. So a late result never pulls anyone away. A page keeps its place, shows at once when the user comes back, and is read again beside that. If this fails, it keeps what it had and says so in its second line. Pages far back drop their text and keep their place.
 
+**The list of pull requests.** Git says which repository each folder of a session or a pane belongs to, and `gh` lists the open pull requests of each. Every repository is a source of its own, asked beside the others, so a slow one holds up nobody and a failed one keeps its last list. The age in the heading is that of the oldest answer. A repository without a remote on GitHub has none, and that is no failure. One that GitHub does not show to the signed-in user is.
+
 **Pictures.** `magick` draws every format but SVG, and `rsvg-convert` draws SVG. A `core.Image` is the PNG that comes out, at most 1600 pixels wide and high, or 480 in a gallery.
 
 - *No file is written.* The picture goes in and out through pipes, and `magick` may not write temporary files. So none is left, also when Lens is killed. See [research.md](./research.md).
@@ -162,7 +164,12 @@ LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 
 - **Next, a seventh button in the bar,** beside Back. The prototype goes forward only by key. At 50 columns each button is then 6 columns wide instead of 7.
 - **Why code has no colours,** in the line above the bar, when `bat` is missing or fails. The prototype says nothing, but the spec asks for the reason when a helper is missing.
-- **The checks of a pull request:** "1 check running", where the prototype says "1 checks". A check that waits for somebody to act counts as failing, as in the prototype's own list of pull requests; its page said "checks green".
+- **The checks of a pull request:** "1 check running", where the prototype says "1 checks". A check that waits for somebody to act counts as failing, as in the prototype's own list of pull requests; its page said "checks green". The page counts what runs beside what fails, as the list does.
+- **A cancelled check is not green.** It says "1 check cancelled" and stands with the failing ones, because it did not pass and somebody has to start it again. The prototype's page said "checks green", and its list "blocked by the repository rules". If GitHub says that it can be merged all the same, it says both.
+- **The second line of a pull request** says where it stands, which sessions are open for it, and its repository, in that order, because the end is cut at 50 columns. The prototype leaves out the repository if a session is open, and the state if none is.
+- **Which repository GitHub did not answer for,** since when and why, in a row below the heading of the pull requests. The prototype says only that one did not. At 50 columns the heading then has no time, because the prototype's is cut in the middle.
+- **Pull requests that never came** have a heading that says so, and the summary gives no number before the first answer. The prototype shows nothing and says "0 ready to merge".
+- **"3 more pull requests",** a button after the first eight. The prototype leaves the others out and does not say so.
 - **"Only the beginning"** in the second line of a commit that is too long to draw whole. The prototype cuts it at the same place and does not say so.
 - **Why a picture cannot be drawn,** in the place of the picture. The prototype leaves the place empty.
 - **How many entries a gallery leaves out,** in its second line, when there are more than 40 pictures or other files beside them. The prototype says nothing.

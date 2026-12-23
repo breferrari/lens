@@ -24,7 +24,7 @@ const (
 	most     = 200_000 // bytes of a commit that are drawn
 )
 
-// Repos opens commits.
+// Repos opens commits, and tells which repository a folder belongs to.
 type Repos struct {
 	Command string        // "" means git, wherever the PATH has it
 	Env     []string      // nil means the environment of Lens
@@ -96,7 +96,7 @@ func (r Repos) Distinct(ctx context.Context, folders []string) (out []string) {
 		if !filepath.IsAbs(dir) {
 			continue
 		}
-		at, err := r.run(ctx, dir, "rev-parse", "--path-format=absolute", "--git-common-dir")
+		at, err := r.shared(ctx, dir)
 		if e, ok := errors.AsType[*failure](err); ok && e.noRepository() {
 			continue
 		}
@@ -109,6 +109,44 @@ func (r Repos) Distinct(ctx context.Context, folders []string) (out []string) {
 		out = append(out, dir)
 	}
 	return out
+}
+
+// shared is the folder that all worktrees of a repository have in common.
+func (r Repos) shared(ctx context.Context, dir string) (string, error) {
+	at, err := r.run(ctx, dir, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	return strings.TrimSuffix(at, "\n"), err
+}
+
+// Repositories finds the repository of each folder, in their order. Folders without one are left out. If git could not
+// tell about a folder, err says why, and the others are there.
+func (r Repos) Repositories(ctx context.Context, folders []string) (out []core.Repo, err error) {
+	ctx, stop := context.WithTimeout(ctx, cmp.Or(r.Limit, patience))
+	defer stop()
+	for _, dir := range folders {
+		if !filepath.IsAbs(dir) {
+			continue
+		}
+		at, failed := r.shared(ctx, dir)
+		if ctx.Err() != nil {
+			return out, errors.New("git did not answer in time")
+		}
+		if failed != nil {
+			if e, ok := errors.AsType[*failure](failed); !ok || !e.noRepository() {
+				err = cmp.Or(err, failed)
+			}
+			continue
+		}
+		i := slices.IndexFunc(out, func(o core.Repo) bool { return o.Dir == at })
+		if i < 0 {
+			name := strings.TrimSuffix(filepath.Base(at), ".git") // one without files of its own is often called so
+			if name == "" {
+				name = filepath.Base(filepath.Dir(at))
+			}
+			i, out = len(out), append(out, core.Repo{Dir: at, Name: core.Readable(name)})
+		}
+		out[i].Folders = append(out[i].Folders, dir)
+	}
+	return out, err
 }
 
 // failure is a git that ended with an error.

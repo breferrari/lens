@@ -1,0 +1,103 @@
+50 columns, 40 rows
+
+  1 | LENS  nothing waiting · 1 ready to merge         |
+    |.aaaa.............................................|
+  2 |                                                  |
+    |..................................................|
+  3 | WAITING ON YOU                                   |
+    |.bbbbbbb.bb.bbb...................................|
+  4 |  ✓ Nothing. Questions and prompts show up here.  |
+    |..c..........bbbbbbbbb.bbb.bbbbbbb.bbbb.bb.bbbbb..|
+  5 |                                                  |
+    |..................................................|
+  6 | PULL REQUESTS · as of 10:00                      |
+    |.bbbb.bbbbbbbb.b.bb.bb.bbbbb......................|
+  7 |  ● #42 can be merged                             |
+    |.dedeeedeeedeedeeeeeedddddddddddddddddddddddddddd.|
+  8 |  fix: keep the cart after signing in             |
+    |.dffffdffffdfffdffffdfffffdfffffffdffdddddddddddd.|
+  9 |  shop-api                                        |
+    |.dddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 10 |                                                  |
+    |..................................................|
+ 11 |  ● #87 2 checks running                          |
+    |.dgdgggdgdggggggdgggggggddddddddddddddddddddddddd.|
+ 12 |  feat: show delivery dates at checkout           |
+    |.dfffffdffffdffffffffdfffffdffdffffffffdddddddddd.|
+ 13 |  storefront                                      |
+    |.dddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 14 |                                                  |
+    |..................................................|
+ 15 |  ● #81 1 check failing                           |
+    |.dhdhhhdhdhhhhhdhhhhhhhdddddddddddddddddddddddddd.|
+ 16 |  chore: update the icon set                      |
+    |.dffffffdffffffdfffdffffdfffddddddddddddddddddddd.|
+ 17 |  storefront                                      |
+    |.dddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 18 |                                                  |
+    |..................................................|
+ 19 | SESSIONS                                         |
+    |.bbbbbbbb.........................................|
+ 20 |  ● docs-site: working                            |
+    |.didiiiiiiiiiidiiiiiiiddddddddddddddddddddddddddd.|
+ 21 |  The search page now loads in half the time. C…  |
+    |.dfffdffffffdffffdfffdfffffdffdffffdfffdfffffdffd.|
+ 22 |  last prompt 4 min ago                           |
+    |.dddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 23 |                                                  |
+    |..................................................|
+ 24 |  ● shop-api: finished                            |
+    |.djdjjjjjjjjjdjjjjjjjjddddddddddddddddddddddddddd.|
+ 25 |  The cart page is done.                          |
+    |.dfffdffffdffffdffdfffffddddddddddddddddddddddddd.|
+ 26 |  6 min ago                                       |
+    |.dddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 27 |                                                  |
+    |..................................................|
+ 28 |  ● storefront: finished                          |
+    |.djdjjjjjjjjjjjdjjjjjjjjddddddddddddddddddddddddd.|
+ 29 |  The cart page is done.                          |
+    |.dfffdffffdffffdffdfffffddddddddddddddddddddddddd.|
+ 30 |  6 min ago                                       |
+    |.dddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 31 |                                                  |
+    |..................................................|
+ 32 |                                                  |
+    |..................................................|
+ 33 |                                                  |
+    |..................................................|
+ 34 |                                                  |
+    |..................................................|
+ 35 |                                                  |
+    |..................................................|
+ 36 |                                                  |
+    |..................................................|
+ 37 | ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄ |
+    |.kkkkkkk.kkkkkkk.kkkkkkk.lllllll.lllllll.mmmmmmmm.|
+ 38 |    ‹       ⌂       ▲       ▼       ⤢       ●     |
+    |.nnnonnn.nnnonnn.nnnonnn.pppqppp.pppqppp.rrrsrrrr.|
+ 39 |  Back    Home     Up     Down    Full    Follow  |
+    |.noooonn.noooonn.nnoonnn.ppppppp.ppppppp.rrrrrrrr.|
+ 40 | ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀ |
+    |.kkkkkkk.kkkkkkk.kkkkkkk.lllllll.lllllll.mmmmmmmm.|
+
+styles
+a fg=#89dceb bold
+b dim
+c fg=green
+d bg=#2a2b3c
+e fg=#a6e3a1 bg=#2a2b3c bold
+f bg=#2a2b3c dim
+g fg=#f9e2af bg=#2a2b3c bold
+h fg=#f38ba8 bg=#2a2b3c bold
+i fg=#89dceb bg=#2a2b3c bold
+j bg=#2a2b3c bold dim
+k fg=#1e1f2c
+l fg=#3a3c54
+m fg=#31568c
+n bg=#1e1f2c
+o bg=#1e1f2c dim
+p bg=#3a3c54
+q bg=#3a3c54 bold
+r bg=#31568c
+s bg=#31568c bold

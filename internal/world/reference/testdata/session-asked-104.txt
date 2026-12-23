@@ -1,0 +1,102 @@
+104 columns, 44 rows
+
+  1 | storefront                                                                                             |
+    |.aaaaaaaaaa.............................................................................................|
+  2 | ~/dev/storefront · asked you something                                                                 |
+    |.bbbbbbbbbbbbbbbb.b.bbbbb.bbb.bbbbbbbbb.................................................................|
+  3 |────────────────────────────────────────────────────────────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+  5 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+  6 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+  7 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+  8 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+  9 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 10 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 11 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 12 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 13 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 14 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 15 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 16 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 17 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 18 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 19 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 20 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 21 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 22 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 23 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 24 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 25 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 26 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 27 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 28 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 29 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 30 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 31 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 32 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 33 |  - One more part of the page loads only when somebody looks at it                                      |
+    |........................................................................................................|
+ 34 |                                                                                                        |
+    |........................................................................................................|
+ 35 |  Should I open a pull request?                                                                         |
+    |........................................................................................................|
+ 36 |                                                                                                        |
+    |........................................................................................................|
+ 37 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.cccccccccccccccccccccccccccccccccc.|
+ 38 |               ○ Yes                             ○ No                           ○ Go to pane            |
+    |.ccccccccccccccdcdddcccccccccccccc.ccccccccccccccdcddccccccccccccccc.cccccccccccdcddcddcddddccccccccccc.|
+ 39 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.cccccccccccccccccccccccccccccccccc.|
+ 40 |                                                                                                        |
+    |........................................................................................................|
+ 41 |                                                                                                        |
+    |........................................................................................................|
+ 42 |                                                                                                        |
+    |.eeeeeeeeeeeeeeee.fffffffffffffffff.eeeeeeeeeeeeeeee.gggggggggggggggg.eeeeeeeeeeeeeeee.ffffffffffffffff.|
+ 43 |      ‹ Back          ⌂ Home 2            ▲ Up            ▼ Down           ⤢ Full          ● Follow     |
+    |.eeeeehehhhheeeee.ffffifiiiififffff.eeeeeehehheeeeee.gggggjgjjjjggggg.eeeeehehhhheeeee.ffffifiiiiiiffff.|
+ 44 |                                                                                                        |
+    |.eeeeeeeeeeeeeeee.fffffffffffffffff.eeeeeeeeeeeeeeee.gggggggggggggggg.eeeeeeeeeeeeeeee.ffffffffffffffff.|
+
+styles
+a bold
+b dim
+c bg=#2a2b3c
+d bg=#2a2b3c bold
+e bg=#3a3c54
+f bg=#31568c
+g bg=#1e1f2c
+h bg=#3a3c54 bold
+i bg=#31568c bold
+j bg=#1e1f2c dim

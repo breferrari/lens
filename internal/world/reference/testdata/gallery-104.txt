@@ -1,0 +1,110 @@
+104 columns, 44 rows
+picture at row 4, column 2: 27 columns, 8 rows, from 320x200 pixels
+picture at row 4, column 36: 25 columns, 8 rows, from 300x200 pixels
+picture at row 4, column 70: 11 columns, 8 rows, from 200x300 pixels
+picture at row 14, column 2: 16 columns, 8 rows, from 240x240 pixels
+picture at row 14, column 36: 33 columns, 6 rows, from 400x150 pixels
+picture at row 14, column 70: 24 columns, 8 rows, from 310x210 pixels
+picture at row 24, column 2: 25 columns, 8 rows, from 330x220 pixels
+picture at row 24, column 36: 24 columns, 8 rows, from 340x230 pixels
+picture at row 24, column 70: 24 columns, 8 rows, from 350x240 pixels
+
+  1 | Pictures                                                                                               |
+    |.aaaaaaaa...............................................................................................|
+  2 | ~/pictures                                                                                             |
+    |.bbbbbbbbbb.............................................................................................|
+  3 |────────────────────────────────────────────────────────────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+  5 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+  6 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+  7 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+  8 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+  9 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 10 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 11 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 12 |  Morning                           Noon                              Evening                           |
+    |.deeeeeeeddddddddddddddddddddddddd.deeeedddddddddddddddddddddddddddd.deeeeeeeddddddddddddddddddddddddd..|
+ 13 |                                                                                                        |
+    |........................................................................................................|
+ 14 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 15 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 16 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 17 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 18 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 19 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 20 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 21 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 22 |  Night                             Sea                               Forest                            |
+    |.deeeeeddddddddddddddddddddddddddd.deeeddddddddddddddddddddddddddddd.deeeeeedddddddddddddddddddddddddd..|
+ 23 |                                                                                                        |
+    |........................................................................................................|
+ 24 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 25 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 26 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 27 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 28 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 29 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 30 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 31 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc.ccccccccccccccccccccccccccccccccc..|
+ 32 |  Desert                            Snow                              Rain                              |
+    |.deeeeeedddddddddddddddddddddddddd.deeeedddddddddddddddddddddddddddd.deeeedddddddddddddddddddddddddddd..|
+ 33 |                                                                                                        |
+    |........................................................................................................|
+ 34 |                                                                                                        |
+    |........................................................................................................|
+ 35 |                                                                                                        |
+    |........................................................................................................|
+ 36 |                                                                                                        |
+    |........................................................................................................|
+ 37 |                                                                                                        |
+    |........................................................................................................|
+ 38 |                                                                                                        |
+    |........................................................................................................|
+ 39 |                                                                                                        |
+    |........................................................................................................|
+ 40 |                                                                                                        |
+    |........................................................................................................|
+ 41 |                                                                                                        |
+    |........................................................................................................|
+ 42 |                                                                                                        |
+    |.dddddddddddddddd.fffffffffffffffff.gggggggggggggggg.gggggggggggggggg.dddddddddddddddd.ffffffffffffffff.|
+ 43 |      ‹ Back          ⌂ Home 2            ▲ Up            ▼ Down           ⤢ Full          ● Follow     |
+    |.dddddedeeeeddddd.ffffhfhhhhfhfffff.ggggggigiigggggg.gggggigiiiiggggg.dddddedeeeeddddd.ffffhfhhhhhhffff.|
+ 44 |                                                                                                        |
+    |.dddddddddddddddd.fffffffffffffffff.gggggggggggggggg.gggggggggggggggg.dddddddddddddddd.ffffffffffffffff.|
+
+styles
+a bold
+b dim
+c bg=#2a2b3c
+d bg=#3a3c54
+e bg=#3a3c54 bold
+f bg=#31568c
+g bg=#1e1f2c
+h bg=#31568c bold
+i bg=#1e1f2c dim

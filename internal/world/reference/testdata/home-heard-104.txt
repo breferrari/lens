@@ -1,0 +1,121 @@
+104 columns, 44 rows
+
+  1 |                                                                                                        |
+    |........................................................................................................|
+  2 |  █   █▀▀ █▄ █ █▀▀    Now                                                                               |
+    |..a...bcd.ef.g.hij....kkk...............................................................................|
+  3 |  █   █▀▀ █ ▀█ ▀▀█    2 waiting on you · 1 ready to merge                                               |
+    |..a...bcd.e.lg.hij....m.mmmmmmm.mm.mmm.m.m.mmmmm.mm.mmmmm...............................................|
+  4 |  ▀▀▀ ▀▀▀ ▀  ▀ ▀▀▀                                                                                      |
+    |..ano.bcd.e..g.hij......................................................................................|
+  5 |                                                                                                        |
+    |........................................................................................................|
+  6 | WAITING ON YOU                                                                                         |
+    |.mmmmmmm.mm.mmm.........................................................................................|
+  7 |  ● shop-api: wants permission                        ● storefront: has a question                      |
+    |.pqpqqqqqqqqqpqqqqqpqqqqqqqqqqpppppppppppppppppppppp.pqpqqqqqqqqqqqpqqqpqpqqqqqqqqppppppppppppppppppppp.|
+  8 |  npm run migrate · Apply the new orders table · B…   What should the empty cart show?                  |
+    |.ppppppppppppppppppppppppppppppppppppppppppppppppppp.pppppppppppppppppppppppppppppppppppppppppppppppppp.|
+  9 |  2 min ago                                           2 min ago                                         |
+    |.ppppppppppppppppppppppppppppppppppppppppppppppppppp.pppppppppppppppppppppppppppppppppppppppppppppppppp.|
+ 10 |                                                                                                        |
+    |........................................................................................................|
+ 11 | PULL REQUESTS · as of 10:00                                                                            |
+    |.mmmm.mmmmmmmm.m.mm.mm.mmmmm............................................................................|
+ 12 |  ● #42 can be merged                                 ● #87 2 checks running                            |
+    |.rsrsssrsssrssrssssssrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr.rtrtttrtrttttttrtttttttrrrrrrrrrrrrrrrrrrrrrrrrrrr.|
+ 13 |  fix: keep the cart after signing in                 feat: show delivery dates at checkout             |
+    |.ruuuuruuuuruuuruuuuruuuuuruuuuuuuruurrrrrrrrrrrrrrr.ruuuuuruuuuruuuuuuuuruuuuuruuruuuuuuuurrrrrrrrrrrr.|
+ 14 |  shop-api                                            storefront                                        |
+    |.rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr.rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr.|
+ 15 |                                                                                                        |
+    |........................................................................................................|
+ 16 |  ● #81 1 check failing                                                                                 |
+    |.rvrvvvrvrvvvvvrvvvvvvvrrrrrrrrrrrrrrrrrrrrrrrrrrrrr....................................................|
+ 17 |  chore: update the icon set                                                                            |
+    |.ruuuuuuruuuuuuruuuruuuuruuurrrrrrrrrrrrrrrrrrrrrrrr....................................................|
+ 18 |  storefront                                                                                            |
+    |.rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr....................................................|
+ 19 |                                                                                                        |
+    |........................................................................................................|
+ 20 | SESSIONS                                                                                               |
+    |.mmmmmmmm...............................................................................................|
+ 21 |  ● docs-site: working                                                                                  |
+    |.rwrwwwwwwwwwwrwwwwwwwrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr....................................................|
+ 22 |  The search page now loads in half the time. Chec…                                                     |
+    |.ruuuruuuuuuruuuuruuuruuuuuruuruuuuruuuruuuuuruuuuur....................................................|
+ 23 |  last prompt 4 min ago                                                                                 |
+    |.rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr....................................................|
+ 24 |                                                                                                        |
+    |........................................................................................................|
+ 25 | MENTIONED IN YOUR OTHER PANES                                                                          |
+    |.mmmmmmmmm.mm.mmmm.mmmmm.mmmmm..........................................................................|
+ 26 |                                                                                                        |
+    |.rrrrrrrrrrrr.rrrrrrrrrrrrrrrrr.........................................................................|
+ 27 |     #42        src/search.ts                                                                           |
+    |.rrrrxxxrrrrr.rrxxxxxxxxxxxxxrr.........................................................................|
+ 28 |                                                                                                        |
+    |.rrrrrrrrrrrr.rrrrrrrrrrrrrrrrr.........................................................................|
+ 29 |                                                                                                        |
+    |........................................................................................................|
+ 30 |                                                                                                        |
+    |........................................................................................................|
+ 31 |                                                                                                        |
+    |........................................................................................................|
+ 32 |                                                                                                        |
+    |........................................................................................................|
+ 33 |                                                                                                        |
+    |........................................................................................................|
+ 34 | WORKTREES                                                                                              |
+    |.mmmmmmmmm..............................................................................................|
+ 35 |  docs-site                                           shop-api                                          |
+    |.ryyyyyyyyyrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr.ryyyyyyyyrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr.|
+ 36 |  1 worktree · 0 with uncommitted changes             3 worktrees · 1 with uncommitted changes          |
+    |.ruruuuuuuuurururuuuuruuuuuuuuuuuruuuuuuurrrrrrrrrrr.ruruuuuuuuuurururuuuuruuuuuuuuuuuruuuuuuurrrrrrrrr.|
+ 37 |                                                                                                        |
+    |........................................................................................................|
+ 38 |  storefront                                                                                            |
+    |.ryyyyyyyyyyrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr....................................................|
+ 39 |  4 worktrees · 1 with uncommitted changes                                                              |
+    |.ruruuuuuuuuurururuuuuruuuuuuuuuuuruuuuuuurrrrrrrrrr....................................................|
+ 40 |                                                                                                        |
+    |........................................................................................................|
+ 41 | last heard: selection, 18 characters                                                                   |
+    |.mmmm.mmmmmm.mmmmmmmmmm.mm.mmmmmmmmmm...................................................................|
+ 42 |                                                                                                        |
+    |.zzzzzzzzzzzzzzzz.zzzzzzzzzzzzzzzz.zzzzzzzzzzzzzzzz.AAAAAAAAAAAAAAAA.AAAAAAAAAAAAAAAA.ppppppppppppppppp.|
+ 43 |      ‹ Back           ⌂ Home            ▲ Up            ▼ Down           ⤢ Full          ● Follow      |
+    |.zzzzzBzBBBBzzzzz.zzzzzBzBBBBzzzzz.zzzzzzBzBBzzzzzz.AAAAACACCCCAAAAA.AAAAACACCCCAAAAA.ppppqpqqqqqqppppp.|
+ 44 |                                                                                                        |
+    |.zzzzzzzzzzzzzzzz.zzzzzzzzzzzzzzzz.zzzzzzzzzzzzzzzz.AAAAAAAAAAAAAAAA.AAAAAAAAAAAAAAAA.ppppppppppppppppp.|
+
+styles
+a fg=#89dceb
+b fg=#9acfee
+c fg=#9ecbef
+d fg=#a2c8f0
+e fg=#aac1f1
+f fg=#aebef2
+g fg=#b6b7f3
+h fg=#bfb0f5
+i fg=#c3adf6
+j fg=#c7a9f6
+k bold
+l fg=#b2baf3
+m dim
+n fg=#8dd9ec
+o fg=#91d5ed
+p bg=#31568c
+q bg=#31568c bold
+r bg=#2a2b3c
+s fg=#a6e3a1 bg=#2a2b3c bold
+t fg=#f9e2af bg=#2a2b3c bold
+u bg=#2a2b3c dim
+v fg=#f38ba8 bg=#2a2b3c bold
+w fg=#89dceb bg=#2a2b3c bold
+x fg=cyan bg=#2a2b3c bold
+y bg=#2a2b3c bold
+z bg=#1e1f2c
+A bg=#3a3c54
+B bg=#1e1f2c dim
+C bg=#3a3c54 bold

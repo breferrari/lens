@@ -1,0 +1,104 @@
+104 columns, 44 rows
+
+  1 | storefront                                                                                             |
+    |.aaaaaaaaaa.............................................................................................|
+  2 | ~/dev/storefront · has a question                                                                      |
+    |.bbbbbbbbbbbbbbbb.b.bbb.b.bbbbbbbb......................................................................|
+  3 |────────────────────────────────────────────────────────────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |  Ask · Empty cart                                                                                      |
+    |........................................................................................................|
+  5 |  What should the empty cart show?                                                                      |
+    |........................................................................................................|
+  6 |                                                                                                        |
+    |........................................................................................................|
+  7 |                                                                                                        |
+    |........................................................................................................|
+  8 |                                                                                                        |
+    |........................................................................................................|
+  9 |                                                                                                        |
+    |........................................................................................................|
+ 10 |                                                                                                        |
+    |........................................................................................................|
+ 11 |                                                                                                        |
+    |........................................................................................................|
+ 12 |                                                                                                        |
+    |........................................................................................................|
+ 13 |                                                                                                        |
+    |........................................................................................................|
+ 14 |                                                                                                        |
+    |........................................................................................................|
+ 15 |                                                                                                        |
+    |........................................................................................................|
+ 16 |                                                                                                        |
+    |........................................................................................................|
+ 17 |                                                                                                        |
+    |........................................................................................................|
+ 18 |                                                                                                        |
+    |........................................................................................................|
+ 19 |                                                                                                        |
+    |........................................................................................................|
+ 20 |                                                                                                        |
+    |........................................................................................................|
+ 21 |                                                                                                        |
+    |........................................................................................................|
+ 22 |                                                                                                        |
+    |........................................................................................................|
+ 23 |                                                                                                        |
+    |........................................................................................................|
+ 24 |                                                                                                        |
+    |........................................................................................................|
+ 25 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 26 |  ○ Products they might like                                                                            |
+    |.dedeeeeeeeedeeeedeeeeedeeeeddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 27 |  Based on what they looked at last.                                                                    |
+    |.dfffffdffdffffdffffdffffffdffdfffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 28 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 29 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 30 |  ○ Their last order                                                                                    |
+    |.dedeeeeedeeeedeeeeeddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 31 |  One tap to buy it again.                                                                              |
+    |.dfffdfffdffdfffdffdffffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 32 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 33 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 34 |  ○ Just a friendly message                                                                             |
+    |.dedeeeededeeeeeeeedeeeeeeedddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 35 |  Quickest to build.                                                                                    |
+    |.dffffffffdffdffffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 36 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 37 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 38 |  ○ Type something                                                                                      |
+    |.dedeeeedeeeeeeeeeddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 39 |  goes to that pane                                                                                     |
+    |.dffffdffdffffdffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 40 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 41 |                                                                                                        |
+    |........................................................................................................|
+ 42 |                                                                                                        |
+    |.gggggggggggggggg.hhhhhhhhhhhhhhhhh.iiiiiiiiiiiiiiii.iiiiiiiiiiiiiiii.gggggggggggggggg.hhhhhhhhhhhhhhhh.|
+ 43 |      ‹ Back          ⌂ Home 2            ▲ Up            ▼ Down           ⤢ Full          ● Follow     |
+    |.gggggjgjjjjggggg.hhhhkhkkkkhkhhhhh.iiiiiililliiiiii.iiiiililllliiiii.gggggjgjjjjggggg.hhhhkhkkkkkkhhhh.|
+ 44 |                                                                                                        |
+    |.gggggggggggggggg.hhhhhhhhhhhhhhhhh.iiiiiiiiiiiiiiii.iiiiiiiiiiiiiiii.gggggggggggggggg.hhhhhhhhhhhhhhhh.|
+
+styles
+a bold
+b dim
+c fg=#2a2b3c
+d bg=#2a2b3c
+e bg=#2a2b3c bold
+f bg=#2a2b3c dim
+g bg=#3a3c54
+h bg=#31568c
+i bg=#1e1f2c
+j bg=#3a3c54 bold
+k bg=#31568c bold
+l bg=#1e1f2c dim

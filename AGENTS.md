@@ -41,6 +41,7 @@ A small fix skips step 1. For anything larger, open an issue before you build it
 tools/check                            # everything CI checks: format, linters, tests, build, guard
 go test ./internal/world -run Name     # one test
 go run ./internal/world/invent prototype/lens   # run a command in the invented world
+go run ./internal/world/reference/save -check   # does the prototype still draw its saved screens? without -check, save them again
 tools/backlog task list --ready --plain      # what can be taken now
 ```
 
@@ -51,6 +52,7 @@ Use `tools/backlog` to change tasks, not an editor. It runs a pinned Backlog.md 
 - **Go:** follow [`docs/go.md`](docs/go.md).
 - **Test first.** Watch it fail for the right reason before writing the code.
 - **Never answer or merge in a live session to test.** Use the invented world: made-up projects, sessions, Rex and `gh` that behave like the real ones and touch nothing real. `internal/world` builds it. Its question screens are placeholders, so no test of reading a question may rest on them: use the real captures in `internal/world/testdata`, explained in [`docs/reading-a-question.md`](docs/reading-a-question.md).
+- **A screen of the Go version is compared with the prototype's**, cell by cell: `reference.Check(t, "home", got)`. `internal/world/reference` lists the screens and holds them. Leave out only an area that the plan says is different.
 - **To learn how the real Claude Code behaves, use a throwaway session**, with the yes of the person whose account it is, because it uses their quota. Start it in an empty folder outside any repository, in its own Rex session, and ask it only for harmless commands. Send keys only to a pane you created, and close only what you started. Check a capture for account names, paths and other private text before it becomes test data.
 - **This repository is public.** No local paths, no private project names, no real screenshots. Pictures come from the invented world. Say why the design is what it is, not why the project is worth building.
 - No AI attribution and no agent session links, anywhere. `.claude/scripts/guard.mjs` checks commits, pushes and GitHub posts. Private words go in `.private-words`, which git ignores; one list in any worktree serves them all. If the guard says it could not check something, check it yourself before going on.

@@ -1,0 +1,96 @@
+50 columns, 40 rows
+picture at row 5, column 3: 23 columns, 7 rows, from 320x200 pixels
+picture at row 15, column 3: 9 columns, 7 rows, from 200x300 pixels
+picture at row 25, column 3: 39 columns, 7 rows, from 400x150 pixels
+
+  1 | Which picture fits best?                         |
+    |.aaaaa.aaaaaaa.aaaa.aaaaa.........................|
+  2 | Tap one, then send it                            |
+    |.bbb.bbbb.bbbb.bbbb.bb............................|
+  3 |──────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |  ○ 01 Morning                                    |
+    |.cdcddcdddddddccccccccccccccccccccccccccccccccccc.|
+  5 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+  6 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+  7 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+  8 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+  9 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 10 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 11 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 12 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 13 |                                                  |
+    |..................................................|
+ 14 |  ● 03 Evening                                    |
+    |.fgfggfgggggggfffffffffffffffffffffffffffffffffff.|
+ 15 |                                                  |
+    |.ffffffffffffffffffffffffffffffffffffffffffffffff.|
+ 16 |                                                  |
+    |.ffffffffffffffffffffffffffffffffffffffffffffffff.|
+ 17 |                                                  |
+    |.ffffffffffffffffffffffffffffffffffffffffffffffff.|
+ 18 |                                                  |
+    |.ffffffffffffffffffffffffffffffffffffffffffffffff.|
+ 19 |                                                  |
+    |.ffffffffffffffffffffffffffffffffffffffffffffffff.|
+ 20 |                                                  |
+    |.ffffffffffffffffffffffffffffffffffffffffffffffff.|
+ 21 |                                                  |
+    |.ffffffffffffffffffffffffffffffffffffffffffffffff.|
+ 22 |                                                  |
+    |.ffffffffffffffffffffffffffffffffffffffffffffffff.|
+ 23 |                                                  |
+    |..................................................|
+ 24 |  ○ 05 Sea                                        |
+    |.cdcddcdddccccccccccccccccccccccccccccccccccccccc.|
+ 25 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 26 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 27 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 28 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 29 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 30 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 31 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 32 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 33 |                                                  |
+    |..................................................|
+ 34 |                                                  |
+    |..................................................|
+ 35 |                                                  |
+    |..................................................|
+ 36 |                                                  |
+    |..................................................|
+ 37 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.hhhhhhhhhhhhhhh.hhhhhhhhhhhhhhhh.iiiiiiiiiiiiiii.|
+ 38 |        ‹               ✎                ➤        |
+    |.cccccccdccccccc.cccccccdcccccccc.fffffffgfffffff.|
+ 39 |      Back           Type it          Send it     |
+    |.ccccccccccccccc.cccccccccccccccc.fffffffffffffff.|
+ 40 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.hhhhhhhhhhhhhhh.hhhhhhhhhhhhhhhh.iiiiiiiiiiiiiii.|
+
+styles
+a bold
+b dim
+c bg=#3a3c54
+d bg=#3a3c54 bold
+e bg=#2a2b3c
+f bg=#31568c
+g bg=#31568c bold
+h fg=#3a3c54
+i fg=#31568c

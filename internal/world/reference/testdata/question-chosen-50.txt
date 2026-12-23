@@ -1,0 +1,96 @@
+50 columns, 40 rows
+
+  1 | storefront                                       |
+    |.aaaaaaaaaa.......................................|
+  2 | ~/dev/storefront · has a question                |
+    |.bbbbbbbbbbbbbbbb.b.bbb.b.bbbbbbbb................|
+  3 |──────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |  Ask · Empty cart                                |
+    |..................................................|
+  5 |  What should the empty cart show?                |
+    |..................................................|
+  6 |                                                  |
+    |..................................................|
+  7 |                                                  |
+    |..................................................|
+  8 |                                                  |
+    |..................................................|
+  9 |                                                  |
+    |..................................................|
+ 10 |                                                  |
+    |..................................................|
+ 11 |                                                  |
+    |..................................................|
+ 12 |                                                  |
+    |..................................................|
+ 13 |                                                  |
+    |..................................................|
+ 14 |                                                  |
+    |..................................................|
+ 15 |                                                  |
+    |..................................................|
+ 16 |                                                  |
+    |..................................................|
+ 17 |                                                  |
+    |..................................................|
+ 18 |                                                  |
+    |..................................................|
+ 19 |                                                  |
+    |..................................................|
+ 20 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 21 |  ○ Products they might like                      |
+    |.dedeeeeeeeedeeeedeeeeedeeeeddddddddddddddddddddd.|
+ 22 |  Based on what they looked at last.              |
+    |.dfffffdffdffffdffffdffffffdffdfffffddddddddddddd.|
+ 23 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 24 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.gggggggggggggggggggggggggggggggggggggggggggggggg.|
+ 25 |  ● Their last order                              |
+    |.hihiiiiihiiiihiiiiihhhhhhhhhhhhhhhhhhhhhhhhhhhhh.|
+ 26 |  One tap to buy it again.                        |
+    |.hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh.|
+ 27 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.gggggggggggggggggggggggggggggggggggggggggggggggg.|
+ 28 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 29 |  ○ Just a friendly message                       |
+    |.dedeeeededeeeeeeeedeeeeeeedddddddddddddddddddddd.|
+ 30 |  Quickest to build.                              |
+    |.dffffffffdffdffffffddddddddddddddddddddddddddddd.|
+ 31 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 32 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 33 |  ○ Type something                                |
+    |.dedeeeedeeeeeeeeeddddddddddddddddddddddddddddddd.|
+ 34 |  goes to that pane                               |
+    |.dffffdffdffffdffffdddddddddddddddddddddddddddddd.|
+ 35 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 36 |                                                  |
+    |..................................................|
+ 37 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.jjjjjjjjjjjjjjjjjjjjjjj.gggggggggggggggggggggggg.|
+ 38 |            ‹                       ➤             |
+    |.kkkkkkkkkkklkkkkkkkkkkk.hhhhhhhhhhhihhhhhhhhhhhh.|
+ 39 |          Back                  Choose it         |
+    |.kkkkkkkkkkkkkkkkkkkkkkk.hhhhhhhhhhhhhhhhhhhhhhhh.|
+ 40 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.jjjjjjjjjjjjjjjjjjjjjjj.gggggggggggggggggggggggg.|
+
+styles
+a bold
+b dim
+c fg=#2a2b3c
+d bg=#2a2b3c
+e bg=#2a2b3c bold
+f bg=#2a2b3c dim
+g fg=#31568c
+h bg=#31568c
+i bg=#31568c bold
+j fg=#3a3c54
+k bg=#3a3c54
+l bg=#3a3c54 bold

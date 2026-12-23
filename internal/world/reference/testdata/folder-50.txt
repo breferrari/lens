@@ -1,0 +1,97 @@
+50 columns, 40 rows
+
+  1 | shelf/                                           |
+    |.aaaaaa...........................................|
+  2 | ~/shelf                                          |
+    |.bbbbbbb..........................................|
+  3 |──────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+  5 |  Links.md                                        |
+    |.cddddddddccccccccccccccccccccccccccccccccccccccc.|
+  6 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+  7 |                                                  |
+    |..................................................|
+  8 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+  9 |  Plan for the cart.md                            |
+    |.cddddcdddcdddcdddddddccccccccccccccccccccccccccc.|
+ 10 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 11 |                                                  |
+    |..................................................|
+ 12 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 13 |  addresses.txt                                   |
+    |.cdddddddddddddcccccccccccccccccccccccccccccccccc.|
+ 14 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 15 |                                                  |
+    |..................................................|
+ 16 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 17 |  cart.ts                                         |
+    |.cdddddddcccccccccccccccccccccccccccccccccccccccc.|
+ 18 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 19 |                                                  |
+    |..................................................|
+ 20 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 21 |  checkout.ts                                     |
+    |.cdddddddddddcccccccccccccccccccccccccccccccccccc.|
+ 22 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 23 |                                                  |
+    |..................................................|
+ 24 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 25 |  data.bin                                        |
+    |.cddddddddccccccccccccccccccccccccccccccccccccccc.|
+ 26 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 27 |                                                  |
+    |..................................................|
+ 28 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 29 |  delivery.ts                                     |
+    |.cdddddddddddcccccccccccccccccccccccccccccccccccc.|
+ 30 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 31 |                                                  |
+    |..................................................|
+ 32 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 33 |  large.txt                                       |
+    |.cdddddddddcccccccccccccccccccccccccccccccccccccc.|
+ 34 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 35 |                                                  |
+    |..................................................|
+ 36 |                                                  |
+    |..................................................|
+ 37 | ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄ |
+    |.eeeeeee.fffffff.ggggggg.eeeeeee.eeeeeee.ffffffff.|
+ 38 |    ‹      ⌂ 2      ▲       ▼       ⤢       ●     |
+    |.hhhihhh.jjkjkjj.lllmlll.hhhihhh.hhhihhh.jjjkjjjj.|
+ 39 |  Back    Home     Up     Down    Full    Follow  |
+    |.hhhhhhh.jjjjjjj.llmmlll.hhhhhhh.hhhhhhh.jjjjjjjj.|
+ 40 | ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀ |
+    |.eeeeeee.fffffff.ggggggg.eeeeeee.eeeeeee.ffffffff.|
+
+styles
+a bold
+b dim
+c bg=#2a2b3c
+d bg=#2a2b3c bold
+e fg=#3a3c54
+f fg=#31568c
+g fg=#1e1f2c
+h bg=#3a3c54
+i bg=#3a3c54 bold
+j bg=#31568c
+k bg=#31568c bold
+l bg=#1e1f2c
+m bg=#1e1f2c dim

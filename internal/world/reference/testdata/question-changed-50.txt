@@ -1,0 +1,100 @@
+50 columns, 40 rows
+
+  1 | storefront                                       |
+    |.aaaaaaaaaa.......................................|
+  2 | ~/dev/storefront · has a question                |
+    |.bbbbbbbbbbbbbbbb.b.bbb.b.bbbbbbbb................|
+  3 |──────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |  Ask · Shop name                                 |
+    |..................................................|
+  5 |  What should the sign say?                       |
+    |..................................................|
+  6 |                                                  |
+    |..................................................|
+  7 |                                                  |
+    |..................................................|
+  8 |                                                  |
+    |..................................................|
+  9 |                                                  |
+    |..................................................|
+ 10 |                                                  |
+    |..................................................|
+ 11 |                                                  |
+    |..................................................|
+ 12 |                                                  |
+    |..................................................|
+ 13 |                                                  |
+    |..................................................|
+ 14 |                                                  |
+    |..................................................|
+ 15 |                                                  |
+    |..................................................|
+ 16 |                                                  |
+    |..................................................|
+ 17 |                                                  |
+    |..................................................|
+ 18 |                                                  |
+    |..................................................|
+ 19 |                                                  |
+    |..................................................|
+ 20 |                                                  |
+    |..................................................|
+ 21 |                                                  |
+    |..................................................|
+ 22 |                                                  |
+    |..................................................|
+ 23 |                                                  |
+    |..................................................|
+ 24 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 25 |  ○ Open                                          |
+    |.cdcddddccccccccccccccccccccccccccccccccccccccccc.|
+ 26 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 27 |                                                  |
+    |..................................................|
+ 28 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 29 |  ○ Welcome                                       |
+    |.cdcdddddddcccccccccccccccccccccccccccccccccccccc.|
+ 30 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 31 |                                                  |
+    |..................................................|
+ 32 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 33 |  ○ Type something                                |
+    |.cdcddddcdddddddddccccccccccccccccccccccccccccccc.|
+ 34 |  goes to that pane                               |
+    |.cffffcffcffffcffffcccccccccccccccccccccccccccccc.|
+ 35 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 36 | that question has changed, nothing was sent      |
+    |.gggg.gggggggg.ggg.gggggggg.ggggggg.ggg.gggg......|
+ 37 | ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄ |
+    |.hhhhhhh.iiiiiii.jjjjjjj.jjjjjjj.hhhhhhh.iiiiiiii.|
+ 38 |    ‹      ⌂ 2      ▲       ▼       ⤢       ●     |
+    |.kkklkkk.mmnmnmm.ooopooo.ooopooo.kkklkkk.mmmnmmmm.|
+ 39 |  Back    Home     Up     Down    Full    Follow  |
+    |.kkkkkkk.mmmmmmm.ooppooo.oppppoo.kkkkkkk.mmmmmmmm.|
+ 40 | ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀ |
+    |.hhhhhhh.iiiiiii.jjjjjjj.jjjjjjj.hhhhhhh.iiiiiiii.|
+
+styles
+a bold
+b dim
+c bg=#2a2b3c
+d bg=#2a2b3c bold
+e fg=#2a2b3c
+f bg=#2a2b3c dim
+g fg=yellow
+h fg=#3a3c54
+i fg=#31568c
+j fg=#1e1f2c
+k bg=#3a3c54
+l bg=#3a3c54 bold
+m bg=#31568c
+n bg=#31568c bold
+o bg=#1e1f2c
+p bg=#1e1f2c dim

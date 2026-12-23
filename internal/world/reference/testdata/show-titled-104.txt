@@ -1,0 +1,109 @@
+104 columns, 44 rows
+
+  1 | The code of the cart                                                                                   |
+    |.aaa.aaaa.aa.aaa.aaaa...................................................................................|
+  2 | ~/shelf/cart.ts                                                                                        |
+    |.bbbbbbbbbbbbbbb........................................................................................|
+  3 |────────────────────────────────────────────────────────────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |     1 import { save } from './store'                                                                   |
+    |.....c.dddddd.e.eeee.e.dddd.fffffffff...................................................................|
+  5 |     2                                                                                                  |
+    |.....c..................................................................................................|
+  6 |     3 // A cart holds items by their number.                                                           |
+    |.....c.gg.g.gggg.ggggg.ggggg.gg.ggggg.ggggggg...........................................................|
+  7 |     4 export type Item = { id: number; count: number; name: string }                                   |
+    |.....c.dddddd.hhhh.iiii.d.e.eed.iiiiiie.eeeeed.iiiiiie.eeeed.iiiiii.e...................................|
+  8 |     5                                                                                                  |
+    |.....c..................................................................................................|
+  9 |     6 /** add an item, and save the cart. */                                                           |
+    |.....c.ggg.ggg.gg.ggggg.ggg.gggg.ggg.ggggg.gg...........................................................|
+ 10 |     7 export async function add(cart: Map<number, Item>, item: Item) {                                 |
+    |.....c.dddddd.ddddd.hhhhhhhh.iiiejjjjd.iiieiiiiiie.iiiiee.jjjjd.iiiie.e.................................|
+ 11 |     8   const old = cart.get(item.id)                                                                  |
+    |.....c...hhhhh.eee.d.eeeeehhheeeeeeeee..................................................................|
+ 12 |     9   if (old && old.count > 99) throw new Error(`too many of ${item.name}`)                         |
+    |.....c...dd.eeee.dd.eeeeeeeee.d.kke.ddddd.ddd.iiiiieffff.ffff.ff.ffeeeefffffffe.........................|
+ 13 |    10   cart.set(item.id, { ...item, count: (old?.count ?? 0) + 1 })                                   |
+    |....cc...eeeeehhheeeeeeeee.e.dddeeeee.eeeeee.eeeeeeeeeee.dd.ke.d.k.ee...................................|
+ 14 |    11   return await save(cart)                                                                        |
+    |....cc...dddddd.ddddd.iiiieeeeee........................................................................|
+ 15 |    12 }                                                                                                |
+    |....cc.e................................................................................................|
+ 16 |    13                                                                                                  |
+    |....cc..................................................................................................|
+ 17 |    14 /** remove an item, and save the cart. */                                                        |
+    |....cc.ggg.gggggg.gg.ggggg.ggg.gggg.ggg.ggggg.gg........................................................|
+ 18 |    15 export async function remove(cart: Map<number, Item>, item: Item) {                              |
+    |....cc.dddddd.ddddd.hhhhhhhh.iiiiiiejjjjd.iiieiiiiiie.iiiiee.jjjjd.iiiie.e..............................|
+ 19 |    16   const old = cart.get(item.id)                                                                  |
+    |....cc...hhhhh.eee.d.eeeeehhheeeeeeeee..................................................................|
+ 20 |    17   if (old && old.count > 99) throw new Error(`too many of ${item.name}`)                         |
+    |....cc...dd.eeee.dd.eeeeeeeee.d.kke.ddddd.ddd.iiiiieffff.ffff.ff.ffeeeefffffffe.........................|
+ 21 |    18   cart.set(item.id, { ...item, count: (old?.count ?? 0) + 1 })                                   |
+    |....cc...eeeeehhheeeeeeeee.e.dddeeeee.eeeeee.eeeeeeeeeee.dd.ke.d.k.ee...................................|
+ 22 |    19   return await save(cart)                                                                        |
+    |....cc...dddddd.ddddd.iiiieeeeee........................................................................|
+ 23 |    20 }                                                                                                |
+    |....cc.e................................................................................................|
+ 24 |    21                                                                                                  |
+    |....cc..................................................................................................|
+ 25 |    22 /** replace an item, and save the cart. */                                                       |
+    |....cc.ggg.ggggggg.gg.ggggg.ggg.gggg.ggg.ggggg.gg.......................................................|
+ 26 |    23 export async function replace(cart: Map<number, Item>, item: Item) {                             |
+    |....cc.dddddd.ddddd.hhhhhhhh.iiiiiiiejjjjd.iiieiiiiiie.iiiiee.jjjjd.iiiie.e.............................|
+ 27 |    24   const old = cart.get(item.id)                                                                  |
+    |....cc...hhhhh.eee.d.eeeeehhheeeeeeeee..................................................................|
+ 28 |    25   if (old && old.count > 99) throw new Error(`too many of ${item.name}`)                         |
+    |....cc...dd.eeee.dd.eeeeeeeee.d.kke.ddddd.ddd.iiiiieffff.ffff.ff.ffeeeefffffffe.........................|
+ 29 |    26   cart.set(item.id, { ...item, count: (old?.count ?? 0) + 1 })                                   |
+    |....cc...eeeeehhheeeeeeeee.e.dddeeeee.eeeeee.eeeeeeeeeee.dd.ke.d.k.ee...................................|
+ 30 |    27   return await save(cart)                                                                        |
+    |....cc...dddddd.ddddd.iiiieeeeee........................................................................|
+ 31 |    28 }                                                                                                |
+    |....cc.e................................................................................................|
+ 32 |    29                                                                                                  |
+    |....cc..................................................................................................|
+ 33 |    30 /** merge an item, and save the cart. */                                                         |
+    |....cc.ggg.ggggg.gg.ggggg.ggg.gggg.ggg.ggggg.gg.........................................................|
+ 34 |    31 export async function merge(cart: Map<number, Item>, item: Item) {                               |
+    |....cc.dddddd.ddddd.hhhhhhhh.iiiiiejjjjd.iiieiiiiiie.iiiiee.jjjjd.iiiie.e...............................|
+ 35 |    32   const old = cart.get(item.id)                                                                  |
+    |....cc...hhhhh.eee.d.eeeeehhheeeeeeeee..................................................................|
+ 36 |    33   if (old && old.count > 99) throw new Error(`too many of ${item.name}`)                         |
+    |....cc...dd.eeee.dd.eeeeeeeee.d.kke.ddddd.ddd.iiiiieffff.ffff.ff.ffeeeefffffffe.........................|
+ 37 |    34   cart.set(item.id, { ...item, count: (old?.count ?? 0) + 1 })                                   |
+    |....cc...eeeeehhheeeeeeeee.e.dddeeeee.eeeeee.eeeeeeeeeee.dd.ke.d.k.ee...................................|
+ 38 |    35   return await save(cart)                                                                        |
+    |....cc...dddddd.ddddd.iiiieeeeee........................................................................|
+ 39 |    36 }                                                                                                |
+    |....cc.e................................................................................................|
+ 40 |                                                                                                        |
+    |........................................................................................................|
+ 41 |                                                                                                        |
+    |........................................................................................................|
+ 42 |                                                                                                        |
+    |.llllllllllllllll.mmmmmmmmmmmmmmmmm.nnnnnnnnnnnnnnnn.llllllllllllllll.llllllllllllllll.mmmmmmmmmmmmmmmm.|
+ 43 |      ‹ Back          ⌂ Home 2            ▲ Up            ▼ Down           ⤢ Full          ● Follow     |
+    |.llllloloooolllll.mmmmpmppppmpmmmmm.nnnnnnqnqqnnnnnn.llllloloooolllll.llllloloooolllll.mmmmpmppppppmmmm.|
+ 44 |                                                                                                        |
+    |.llllllllllllllll.mmmmmmmmmmmmmmmmm.nnnnnnnnnnnnnnnn.llllllllllllllll.llllllllllllllll.mmmmmmmmmmmmmmmm.|
+
+styles
+a bold
+b dim
+c fg=246
+d fg=203
+e fg=231
+f fg=186
+g fg=242
+h fg=81
+i fg=149
+j fg=208
+k fg=141
+l bg=#3a3c54
+m bg=#31568c
+n bg=#1e1f2c
+o bg=#3a3c54 bold
+p bg=#31568c bold
+q bg=#1e1f2c dim

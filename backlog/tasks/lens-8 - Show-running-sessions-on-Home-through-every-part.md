@@ -1,9 +1,14 @@
 ---
 id: LENS-8
 title: Show running sessions on Home, through every part
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-23T17:04:24Z'
+updated_date: '2026-12-23T17:07:05Z'
+field_updated_at:
+  status: '2026-12-23T17:07:05.958Z'
+  assignee: '2026-12-23T17:07:05.958Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -17,6 +22,9 @@ ordinal: 8000
 workflow_history:
   - at: '2026-12-23T17:04:26Z'
     status: To Do
+  - at: '2026-12-23T17:07:05Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

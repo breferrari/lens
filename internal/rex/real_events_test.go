@@ -4,6 +4,7 @@ package rex_test
 
 import (
 	"bufio"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -73,7 +74,7 @@ func (s server) run(args ...string) error {
 func TestRealRexTellsWhatChanged(t *testing.T) {
 	t.Parallel()
 	s := newServer(t)
-	const asks = `while read -r l; do printf '\033]7501;state=blocked:kind=question:app=test:msg=aGk=\033\\'; done`
+	const asks = `while read -r l; do [ -n "$l" ] && printf '\033]52;c;%s\033\\' "$l"; printf '\033]7501;state=blocked:kind=question:app=test:msg=aGk=\033\\'; done`
 	names := []string{"one", "two"} // one command hears both
 	for _, name := range names {
 		if err := s.run("new", name, "--", "/bin/sh", "-c", asks); err != nil {
@@ -88,6 +89,9 @@ func TestRealRexTellsWhatChanged(t *testing.T) {
 			return s.run("send-key", "-s", names[turn%2], "Enter")
 		},
 		Listening: listening(t, "rex"),
+		Copy: func(text string) error { // as a program copies
+			return errors.Join(s.run("send", "-s", "one", base64.StdEncoding.EncodeToString([]byte(text))), s.run("send-key", "-s", "one", "Enter"))
+		},
 	})
 }
 

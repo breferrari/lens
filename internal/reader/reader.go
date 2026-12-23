@@ -168,7 +168,7 @@ func (f Files) find(name string, folders []string) (path string, info fs.FileInf
 		if err == nil {
 			return p, info, nil
 		}
-		if !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) {
+		if !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) && !errors.Is(err, syscall.ENAMETOOLONG) {
 			failed = cmp.Or(failed, reason(err))
 		}
 	}

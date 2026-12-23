@@ -3,6 +3,7 @@ package terminaltest
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -74,6 +75,8 @@ type Told struct {
 	// Only for a terminal with Status:
 	Change    func() error // makes a program ask something new
 	Listening func() int   // how many processes run for Events
+
+	Copy func(text string) error // copies a text out of a pane, for a terminal with Follow
 }
 
 // Events checks that a terminal tells what changed, and ends when it is told to.
@@ -100,6 +103,38 @@ func Events(t *testing.T, c Told) {
 		l.quiet(t, "a look")
 		l.change(t, c)
 	})
+	if (c.Copy != nil) != (c.Terminal.Abilities().Why(core.Follow) == "") {
+		t.Error("whether it tells what is copied is not what it says")
+	}
+	if c.Copy != nil {
+		t.Run("tells what was copied, and where", func(t *testing.T) {
+			l := listen(t, c.Terminal)
+			l.change(t, c)
+			const text = "See #42 \"now\",\nand é."
+			if err := c.Copy(text); err != nil {
+				t.Fatal(err)
+			}
+			for late := time.After(10 * time.Second); ; {
+				select {
+				case e := <-l.events:
+					if e.Kind == core.StatusChanged {
+						continue
+					}
+					panes, err := c.Terminal.Panes(t.Context())
+					if err != nil {
+						t.Fatal(err)
+					}
+					in := slices.IndexFunc(panes, func(p core.Pane) bool { return p.ID == e.Pane && p.Group == e.Group })
+					if e.Text.Text() != text || in < 0 {
+						t.Errorf("it told %q of pane %q in %q, which is number %d", e.Text.Text(), e.Pane, e.Group, in)
+					}
+				case <-late:
+					t.Error("a text was copied, and it told nothing")
+				}
+				return
+			}
+		})
+	}
 	t.Run("stops listening when told to, and leaves no process", func(t *testing.T) {
 		l := listen(t, c.Terminal)
 		l.change(t, c)

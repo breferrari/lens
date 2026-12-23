@@ -90,7 +90,8 @@ type Terminal interface {
 	SendIf(context.Context, PaneID, Seen, Part, Input) (Outcome, error)
 	Zoom(context.Context, PaneID) error  // fill the window with a pane, or put it back
 	Focus(context.Context, PaneID) error // go to a pane
-	// Events tells what happens until the context ends, or until it cannot, and then says why. It needs Status.
+	// Events tells what happens until the context ends, or until it cannot, and then says why. It needs
+	// Status or Follow.
 	Events(context.Context, func(Event)) error
 }
 

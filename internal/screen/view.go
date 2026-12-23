@@ -35,6 +35,7 @@ type View struct {
 	Back        bool // whether there is something to go back to
 	Next        bool
 	Follow      bool
+	Heard       string // what kind of text was copied elsewhere last, and how long it is
 	Note        string // one line above the bar
 }
 
@@ -155,7 +156,11 @@ func (f *Frame) bar(v View) {
 	if note == "" && v.Which != nil {
 		note = "choose the session"
 	}
-	f.put(1, y-1, clip(note, f.W-2), noteLook)
+	if note == "" && v.Heard != "" {
+		f.put(1, y-1, clip("last heard: "+v.Heard, f.W-2), dim)
+	} else {
+		f.put(1, y-1, clip(note, f.W-2), noteLook)
+	}
 
 	home := button{"⌂", "Home", Action{Kind: GoHome}, v.Session != "" || v.Doc != nil || v.Ask != nil, false}
 	n := 0

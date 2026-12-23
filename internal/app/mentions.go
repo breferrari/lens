@@ -204,10 +204,8 @@ func (l *loop) find(ctx context.Context, text string, folders []string, notes ti
 					if len(f.Name) < 3 { // as in the prototype: "#1" is mostly the first of a few things
 						continue
 					}
-					if p := before.FindStringSubmatch(line[:f.From]); p != nil && l.Known.Project != nil && l.Known.Project(p[1]) {
-						m.Text = p[1] + " " + f.Name
-						m.Ref.Name = m.Text
-					}
+					m.Ref.Name = l.inProject(line, f)
+					m.Text = m.Ref.Name
 				}
 			case core.RefFile:
 				if l.Known.File == nil || !dotted.MatchString(f.Name) {

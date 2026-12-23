@@ -45,6 +45,7 @@ func TestRexTellsWhatChanged(t *testing.T) {
 		Terminal: term, Broken: command(t, "echo no server >&2; exit 1"), Hangs: hangs(t),
 		Change:    func() error { return w.Show("storefront", world.Question) },
 		Listening: listening(t, term.Command),
+		Copy:      func(text string) error { w.Program("shop-api").Copy("selection_copied", text); return nil },
 	})
 }
 
@@ -73,9 +74,10 @@ func TestWhichEventsOfRexCount(t *testing.T) {
 			`{"type":"session_event","payload":{"session_id":"s","event":{"type":"client_connected","payload":{"client_id":"c"}}}}`,
 			`{"type":"session_event","payload":{"session_id":"s","event":{"type":"client_disconnected","payload":{"client_id":"c"}}}}`,
 		}, 0},
-		"text that was copied":         {[]string{wrapped("selection_copied", `{"text":"program_status_changed"}`)}, 0},
-		"what a newer Rex may send":    {[]string{`{"type":"new"}`, `[]`, `not JSON, program_status_changed`, ``, status("idle")}, 1},
-		"a line too long for a status": {[]string{wrapped("selection_copied", `{"text":"`+strings.Repeat("x", 300_000)+`"}`), status("idle")}, 1},
+		"text that was copied":      {[]string{wrapped("selection_copied", `{"text":"program_status_changed"}`)}, 1},
+		"what a newer Rex may send": {[]string{`{"type":"new"}`, `[]`, `not JSON, program_status_changed`, ``, status("idle")}, 1},
+		"a text that is very long":  {[]string{wrapped("selection_copied", `{"text":"`+strings.Repeat("x", 300_000)+`"}`), status("idle")}, 2},
+		"nothing was copied":        {[]string{wrapped("clipboard_written", `{"text":""}`), wrapped("selection_copied", `{}`)}, 0},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -92,6 +94,25 @@ func TestWhichEventsOfRexCount(t *testing.T) {
 				t.Error("it stopped by itself, and gave no reason")
 			}
 		})
+	}
+}
+
+func TestWhatWasCopied(t *testing.T) {
+	t.Parallel()
+	for line, want := range map[string]core.EventKind{
+		wrapped("selection_copied", `{"text":"a \u001b[2J\"b"}`):                   core.TextSelected,
+		wrapped("clipboard_written", `{"text":"a \u001b[2J\"b","id":1,"bytes":9}`): core.TextCopied,
+		wrapped("url_clicked", `{"url":"a \u001b[2J\"b"}`):                         core.LinkClicked,
+	} {
+		f := filepath.Join(t.TempDir(), "lines")
+		if err := os.WriteFile(f, []byte(line+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		var got []core.Event
+		_ = command(t, "cat '"+f+"'").Events(t.Context(), func(e core.Event) { got = append(got, e) }) // it ended, which is another test
+		if len(got) != 1 || got[0].Kind != want || got[0].Pane != "s/b" || got[0].Group != "s" || got[0].Text.Text() != "a \x1b[2J\"b" {
+			t.Errorf("got %v, want one %s of 9 characters", got, want)
+		}
 	}
 }
 

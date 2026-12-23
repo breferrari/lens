@@ -59,11 +59,15 @@ type Pane struct {
 type Key struct{ Session, Text string }
 
 type state struct {
-	Panes []*Pane
-	Keys  []Key
-	Turn  int // counts what was asked or said, so that every record is a new one
-	Looks int // counts the scripts that ran: each one attaches to the session, and the real Rex tells that too
+	Panes  []*Pane
+	Keys   []Key
+	Turn   int // counts what was asked or said, so that every record is a new one
+	Copies []copied
+	Looks  int // counts the scripts that ran: each one attaches to the session, and the real Rex tells that too
 }
+
+// copied is a text that left a pane, in the words of Rex.
+type copied struct{ Pane, Name, Text string }
 
 // stamp makes a record a new one, even if it says the same as the one before.
 func (st *state) stamp(l *Look) {
@@ -190,6 +194,15 @@ func (s Store) Draw(id, screen string, r *Record) error {
 			return nil
 		}
 		return fmt.Errorf("no pane %q", id)
+	})
+}
+
+// Copy tells that a text left a pane. The name is that of the event: "selection_copied", "clipboard_written" or
+// "url_clicked".
+func (s Store) Copy(id, name, text string) error {
+	return s.with(true, func(st *state) error {
+		st.Copies = append(st.Copies, copied{id, name, text})
+		return nil
 	})
 }
 
@@ -532,7 +545,7 @@ func (s Store) events(say func(any) error) error {
 	inSession := func(event map[string]any) error {
 		return say(map[string]any{"type": "session_event", "payload": map[string]any{"session_id": session, "event": event}})
 	}
-	looks, told := -1, map[string]map[string]string{} // -1: what is there at the start is not told
+	looks, copies, told := -1, 0, map[string]map[string]string{} // -1: what is there at the start is not told
 	for ; os.Getppid() != 1; time.Sleep(10 * time.Millisecond) {
 		var now state
 		if err := s.with(false, func(st *state) error { now = *st; return nil }); err != nil {
@@ -577,7 +590,16 @@ func (s Store) events(say func(any) error) error {
 			}
 			told[p.ID] = there
 		}
-		looks = now.Looks
+		for _, c := range now.Copies[min(copies, len(now.Copies)):] {
+			key := "text"
+			if c.Name == "url_clicked" {
+				key = "url"
+			}
+			if err := status(c.Pane, c.Name, map[string]any{key: c.Text, "id": 1}); err != nil {
+				return err
+			}
+		}
+		looks, copies = now.Looks, len(now.Copies)
 	}
 	return nil
 }

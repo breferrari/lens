@@ -10,15 +10,15 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/breferrari/lens/internal/core"
 )
 
-const longest = 64 << 10 // bytes of a line that can be about a status; longer ones are texts that somebody copied
-
-// Events tells when a program in any session is in another state or asks something new. One command hears all sessions,
+// Events tells when a program in any session is in another state or asks something new, and what is copied, selected or
+// clicked in any pane. One command hears all sessions,
 // also those that start later. It has no time limit, because it is meant to run as long as Lens does.
 func (t Terminal) Events(ctx context.Context, to func(core.Event)) error {
 	c := exec.CommandContext(ctx, cmp.Or(t.Command, "rex"), "events", "--all", "--json")
@@ -48,18 +48,12 @@ func (t Terminal) Events(ctx context.Context, to func(core.Event)) error {
 
 // tell reads the lines of rex and passes on those that are news.
 func tell(from io.Reader, to func(core.Event)) error {
-	in := bufio.NewReaderSize(from, longest)
+	in := bufio.NewReader(from)
 	last := map[string]string{} // the state of each record
 	for {
-		line, err := in.ReadSlice('\n')
-		if errors.Is(err, bufio.ErrBufferFull) {
-			for errors.Is(err, bufio.ErrBufferFull) {
-				_, err = in.ReadSlice('\n')
-			}
-			line = nil
-		}
-		if isNews(line, last) {
-			to(core.Event{Kind: core.StatusChanged})
+		line, err := in.ReadBytes('\n')
+		if e, ok := news(line, last); ok {
+			to(e)
 		}
 		if errors.Is(err, io.EOF) {
 			return nil
@@ -70,37 +64,56 @@ func tell(from io.Reader, to func(core.Event)) error {
 	}
 }
 
-// isNews says whether a line tells of another state or of a new question. Rex also tells what was copied, which goes
-// no further than here, and that a client came or left, which every look of Lens causes.
-func isNews(line []byte, last map[string]string) bool {
-	if !bytes.Contains(line, []byte(`"program_status_`)) {
-		return false
+// copies is what Rex calls each way a text comes out of a pane.
+var copies = map[string]core.EventKind{
+	"clipboard_written": core.TextCopied, "selection_copied": core.TextSelected, "url_clicked": core.LinkClicked,
+}
+
+// told says whether a line can be news, before all of it is read. Most are about other things.
+var told = regexp.MustCompile(`"(?:program_status_|clipboard_written"|selection_copied"|url_clicked")`)
+
+// news is what a line tells: another state, a new question, or a text that was copied. Rex also tells that a client
+// came or left, which every look of Lens causes. No error here may hold a piece of the line: it could be a password.
+func news(line []byte, last map[string]string) (none core.Event, ok bool) {
+	if !told.Match(line) {
+		return none, false
 	}
 	type block struct {
 		ID      string `json:"block_id"`
 		Name    string
 		Payload struct {
-			ID     string
-			Record struct{ State string }
+			ID        json.RawMessage // of a copied text it is a number
+			Record    struct{ State string }
+			Text, URL string
 		}
 	}
 	var e struct {
-		Payload struct{ Event struct{ Payload block } }
+		Payload struct {
+			Session string `json:"session_id"`
+			Event   struct{ Payload block }
+		}
 	}
 	if json.Unmarshal(line, &e) != nil {
-		return false
+		return none, false
 	}
-	switch b := e.Payload.Event.Payload; b.Name {
+	b := e.Payload.Event.Payload
+	changed := core.Event{Kind: core.StatusChanged}
+	switch b.Name {
 	case "program_status_removed":
 		clear(last) // it can name several, and forgetting too much only costs one more look
-		return true
+		return changed, true
 	case "program_status_changed":
-		record, state := b.ID+" "+b.Payload.ID, b.Payload.Record.State
+		record, state := b.ID+" "+string(b.Payload.ID), b.Payload.Record.State
 		if last[record] == state && states[state] != core.Asking { // a program that works says so again and again
-			return false
+			return none, false
 		}
 		last[record] = state
-		return true
+		return changed, true
 	}
-	return false
+	text := cmp.Or(b.Payload.Text, b.Payload.URL)
+	kind := copies[b.Name]
+	if kind == "" || text == "" {
+		return none, false
+	}
+	return core.Event{Kind: kind, Pane: paneID(e.Payload.Session, b.ID), Group: e.Payload.Session, Text: core.NewCopied(text)}, true
 }

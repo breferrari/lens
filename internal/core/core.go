@@ -75,6 +75,7 @@ type Pane struct {
 type Terminal interface {
 	Abilities() Abilities
 	Panes(context.Context) ([]Pane, error)
+	Zoom(context.Context, PaneID) error // fill the window with a pane, or put it back
 }
 
 // Agent is a kind of coding agent. It never talks to a terminal.
@@ -115,7 +116,21 @@ func (s Session) Waiting() bool { return s.State == Asking }
 type Picture struct {
 	Now      time.Time
 	Sessions Source[[]Session]
-	Panes    error // why the terminal did not answer
+	Panes    error  // why the terminal did not answer
+	Own      PaneID // the pane Lens is in, or empty if that is not certain
+}
+
+// PaneOf is the pane a process runs in, or empty unless it is exactly one.
+func PaneOf(pid int, panes []Pane) (at PaneID) {
+	for _, p := range panes {
+		if slices.Contains(p.PIDs, pid) {
+			if at != "" {
+				return ""
+			}
+			at = p.ID
+		}
+	}
+	return at
 }
 
 // Place finds the pane of each session and decides whether anything may be typed there. Who waits comes first.
@@ -145,7 +160,7 @@ func place(s *Session, panes []Pane, can Abilities) {
 		}
 	}
 	if len(at) != 1 {
-		s.NoTyping = "it is not certain which pane it is in"
+		s.NoTyping = "its pane is not certain"
 		return
 	}
 	s.Pane = at[0].ID
@@ -154,7 +169,7 @@ func place(s *Session, panes []Pane, can Abilities) {
 		return
 	}
 	if at[0].Err != nil {
-		s.NoTyping = "the terminal could not read its state"
+		s.NoTyping = "its state could not be read"
 		return
 	}
 	var own []Record
@@ -169,7 +184,7 @@ func place(s *Session, panes []Pane, can Abilities) {
 	}
 	switch {
 	case state == Unknown:
-		s.NoTyping = "the terminal does not know its state yet"
+		s.NoTyping = "its state is not known yet"
 	case state != s.State:
 		s.State, s.NoTyping = state, "its state just changed"
 	default:

@@ -28,7 +28,7 @@ type Terminal struct {
 // Abilities is what this version of Lens uses of Rex. Each task that brings more of the contract adds its own.
 func (Terminal) Abilities() core.Abilities {
 	const later = "Lens cannot do that yet"
-	return core.Abilities{core.Status: "", core.Send: later, core.Focus: later, core.Zoom: later, core.Follow: later}
+	return core.Abilities{core.Status: "", core.Send: later, core.Focus: later, core.Zoom: "", core.Follow: later}
 }
 
 type pane struct {
@@ -77,6 +77,16 @@ func (t Terminal) Panes(ctx context.Context) ([]core.Pane, error) {
 	return out, nil
 }
 
+// Zoom fills the window with a pane, or puts it back.
+func (t Terminal) Zoom(ctx context.Context, id core.PaneID) error {
+	session, block, ok := strings.Cut(string(id), "/")
+	if !ok || session == "" || block == "" { // without a name rex would take the pane that has the focus
+		return fmt.Errorf("%q is not a pane of rex", id)
+	}
+	_, err := t.run(ctx, nil, "zoom", "-s", session, "-b", block)
+	return err
+}
+
 // script runs one of the scripts inside Rex. What it needs goes through the input, never the command line,
 // where every other program could read it.
 func (t Terminal) script(ctx context.Context, lua string, args, into any) error {
@@ -84,6 +94,17 @@ func (t Terminal) script(ctx context.Context, lua string, args, into any) error 
 	if err != nil {
 		return err
 	}
+	o, err := t.run(ctx, in, "do", "-e", lua, "--args", "-")
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(o, into); err != nil {
+		return fmt.Errorf("read what rex answered: %w", err)
+	}
+	return nil
+}
+
+func (t Terminal) run(ctx context.Context, in []byte, args ...string) ([]byte, error) {
 	limit, command := t.Limit, t.Command
 	if limit == 0 {
 		limit = 10 * time.Second
@@ -93,21 +114,15 @@ func (t Terminal) script(ctx context.Context, lua string, args, into any) error 
 	}
 	ctx, stop := context.WithTimeout(ctx, limit)
 	defer stop()
-	c := exec.CommandContext(ctx, command, "do", "-e", lua, "--args", "-")
+	c := exec.CommandContext(ctx, command, args...)
 	c.Env, c.Stdin = t.Env, bytes.NewReader(in)
 	c.WaitDelay = time.Second // a child that keeps the output open must not hold Lens up
 	o, err := c.Output()
 	if ctx.Err() != nil {
-		return fmt.Errorf("rex did not answer in time: %w", ctx.Err())
+		return nil, fmt.Errorf("rex did not answer in time: %w", ctx.Err())
 	}
 	if e, ok := errors.AsType[*exec.ExitError](err); ok {
-		return fmt.Errorf("rex: %s: %w", core.Clean(strings.TrimSpace(string(e.Stderr))), err)
+		return nil, fmt.Errorf("rex: %s: %w", core.Clean(strings.TrimSpace(string(e.Stderr))), err)
 	}
-	if err != nil {
-		return err
-	}
-	if err := json.Unmarshal(o, into); err != nil {
-		return fmt.Errorf("read what rex answered: %w", err)
-	}
-	return nil
+	return o, err
 }

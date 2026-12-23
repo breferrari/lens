@@ -24,6 +24,16 @@ var (
 	unknown = core.Session{ID: "d", Name: "odd", Since: now.Add(-50 * time.Hour)}
 )
 
+// content is what can be tapped above the bar.
+func content(f *Frame) (out []Tap) {
+	for _, a := range f.Taps {
+		if !a.Bar {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
 func has(t *testing.T, f *Frame, want ...string) {
 	t.Helper()
 	for _, w := range want {
@@ -36,14 +46,14 @@ func has(t *testing.T, f *Frame, want ...string) {
 func TestHome(t *testing.T) {
 	t.Parallel()
 	for _, size := range [][2]int{{50, 40}, {104, 44}} {
-		f := Home(picture(asks, works, rests, unknown), size[0], size[1])
+		f := Draw(View{Picture: picture(asks, works, rests, unknown)}, size[0], size[1])
 		has(t, f, "1 waiting on you", "● shop: has a question", "Working on it.", "2 min ago",
 			"● docs: working", "last prompt 1 h 4 min ago", "● site: finished", "just now", "● odd: not known", "2 d ago")
 		text := f.String()
 		if strings.Index(text, "shop") > strings.Index(text, "docs") {
 			t.Errorf("who waits is not first:\n%s", text)
 		}
-		if len(f.Taps) != 4 || f.Taps[0].Do != (Action{OpenSession, "a"}) {
+		if len(content(f)) != 5 || content(f)[4].Do.Kind != Quit || f.Taps[0].Do != (Action{OpenSession, "a"}) {
 			t.Errorf("got taps %+v", f.Taps)
 		}
 		for _, a := range f.Taps {
@@ -58,13 +68,13 @@ func TestHomeSaysWhyNothingCanBeAnswered(t *testing.T) {
 	t.Parallel()
 	s := asks
 	s.NoTyping = "cannot tell which question is open"
-	has(t, Home(picture(s), 50, 40), "No answers: cannot tell which question is open", "2 min ago")
+	has(t, Draw(View{Picture: picture(s)}, 50, 40), "No answers: cannot tell which question is open", "2 min ago")
 }
 
 // Invariant 8: a source that failed is never shown as an empty list.
 func TestInvariant8HomeNamesWhatFailed(t *testing.T) {
 	t.Parallel()
-	has(t, Home(picture(), 50, 40), "nothing waiting", "✓ Nothing.")
+	has(t, Draw(View{Picture: picture()}, 50, 40), "nothing waiting", "✓ Nothing.")
 
 	var never core.Picture
 	never.Sessions.Set(nil, errors.New("no such folder"), now)
@@ -82,7 +92,7 @@ func TestInvariant8HomeNamesWhatFailed(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			f := Home(c.p, 60, 40)
+			f := Draw(View{Picture: c.p}, 60, 40)
 			has(t, f, c.want...)
 			if name != "terminal is gone" && strings.Contains(f.String(), "✓ Nothing") {
 				t.Errorf("it says that nothing waits:\n%s", f)
@@ -97,7 +107,7 @@ func TestHomeNeverBreaks(t *testing.T) {
 	odd.Name, odd.Last = "日本🙂e\u0301\x1b[2J", strings.Repeat("長い", 80)
 	for w := range 121 {
 		for h := range 50 {
-			f := Home(picture(odd, asks, works), w, h)
+			f := Draw(View{Picture: picture(odd, asks, works)}, w, h)
 			for y, r := range f.Rows {
 				n := 0
 				for _, c := range r {

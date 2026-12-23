@@ -26,10 +26,10 @@ func TestPlaceDecidesWhatIsShownAndWhetherItMayType(t *testing.T) {
 		"both say asking":             {Asking, []Record{rec(Asking, 7)}, full, Asking, true, ""},
 		"both say at rest":            {AtRest, []Record{rec(AtRest, 7)}, full, AtRest, true, ""},
 		"they disagree":               {Working, []Record{rec(Asking, 7)}, full, Asking, false, "its state just changed"},
-		"no record":                   {Asking, nil, full, Asking, false, "the terminal does not know its state yet"},
-		"a record of another program": {Asking, []Record{rec(AtRest, 8)}, full, Asking, false, "the terminal does not know its state yet"},
-		"a state nobody knows":        {Asking, []Record{rec(Unknown, 7)}, full, Asking, false, "the terminal does not know its state yet"},
-		"two records":                 {Asking, []Record{rec(Asking, 7), rec(AtRest, 7)}, full, Asking, false, "the terminal does not know its state yet"},
+		"no record":                   {Asking, nil, full, Asking, false, "its state is not known yet"},
+		"a record of another program": {Asking, []Record{rec(AtRest, 8)}, full, Asking, false, "its state is not known yet"},
+		"a state nobody knows":        {Asking, []Record{rec(Unknown, 7)}, full, Asking, false, "its state is not known yet"},
+		"two records":                 {Asking, []Record{rec(Asking, 7), rec(AtRest, 7)}, full, Asking, false, "its state is not known yet"},
 		"a terminal without Status":   {Asking, nil, Abilities{Status: noStatus, Send: ""}, Asking, false, noStatus},
 		"a terminal that cannot type": {Asking, []Record{rec(Asking, 7)}, Abilities{Status: "", Send: "it is read only"}, Asking, false, "it is read only"},
 		"an ability nobody mentioned": {Asking, []Record{rec(Asking, 7)}, Abilities{Status: ""}, Asking, false, "this terminal does not say whether it can do that"},
@@ -78,7 +78,7 @@ func TestInvariant3PaneOnlyWhenCertain(t *testing.T) {
 func TestAPaneThatCannotBeReadAllowsNoTyping(t *testing.T) {
 	t.Parallel()
 	got := Place([]Session{{PID: 7, State: Asking}}, []Pane{{ID: "p", PIDs: []int{7}, Err: errors.New("stopped")}}, full)[0]
-	if got.MayType() || got.Pane != "p" || !got.Waiting() || got.NoTyping != "the terminal could not read its state" {
+	if got.MayType() || got.Pane != "p" || !got.Waiting() || got.NoTyping != "its state could not be read" {
 		t.Errorf("got %+v", got)
 	}
 }

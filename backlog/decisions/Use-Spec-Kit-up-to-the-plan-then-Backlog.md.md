@@ -19,6 +19,6 @@ Spec Kit shapes a feature: spec, then plan. Backlog.md holds tasks, order, state
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-The Spec Kit steps that need tasks.md are removed, and split-plan replaces them. Updating Spec Kit may bring them back: remove them again.
+The Spec Kit steps that need tasks.md are removed, and split-plan replaces them. That is the tasks, implement, analyze and converge skills, and .specify/workflows, which ran them. The tasks template and setup-tasks.sh are still there and unused. Updating Spec Kit may bring the removed ones back: remove them again.
 <!-- SECTION:CONSEQUENCES:END -->
 

@@ -4,6 +4,9 @@ title: Save the prototype's screens as the reference
 status: To Do
 assignee: []
 created_date: '2026-12-23T14:49:39Z'
+updated_date: '2026-12-23T15:44:00Z'
+field_updated_at:
+  content: '2026-12-23T15:44:00.637Z'
 labels: []
 dependencies:
   - LENS-3
@@ -24,4 +27,5 @@ The look stays. The Go version is compared with these.
 <!-- AC:BEGIN -->
 - [ ] #1 Every prototype screen is saved from the invented world at 50 and 104 columns, with colours
 - [ ] #2 A test can compare a Go screen with its reference and name the first cell that differs
+- [ ] #3 The screens and their heights are listed first, and the clock is fixed so that times do not differ between runs
 <!-- AC:END -->

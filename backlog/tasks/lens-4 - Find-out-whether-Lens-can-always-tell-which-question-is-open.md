@@ -4,6 +4,9 @@ title: Find out whether Lens can always tell which question is open
 status: To Do
 assignee: []
 created_date: '2026-12-23T14:49:39Z'
+updated_date: '2026-12-23T15:43:59Z'
+field_updated_at:
+  content: '2026-12-23T15:43:59.966Z'
 labels: []
 dependencies:
   - LENS-2
@@ -19,7 +22,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-If this is not reliable, answering by tap is not safe. Compare Rex's program status (blocked) with what the screen shows.
+If this is not reliable, answering by tap is not safe. Compare Rex's program status (blocked) with what the screen shows. The screens come from a throwaway Claude Code session, as AGENTS.md allows, because invented ones prove nothing about the real program.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -27,4 +30,8 @@ If this is not reliable, answering by tap is not safe. Compare Rex's program sta
 - [ ] #1 Covered: question, permission prompt, multi-select, free text, a question that changes just before the answer, an unsent draft
 - [ ] #2 The report says what works, what does not, and how a wrong read is prevented
 - [ ] #3 Brenno has seen the result before any feature spec is written
+- [ ] #4 The pass mark is zero wrong sends. Refusing is acceptable, and the report says how often it happens
+- [ ] #5 Also covered: two identical prompts in a row, a pane too small to show the whole question, an ordinary numbered list, a resumed session, and a pane whose Claude has exited
+- [ ] #6 The gap between the check and the key is measured, and the report says what a late key does
+- [ ] #7 The report says how Lens notices a screen it does not know, so that it stops offering answers and says so
 <!-- AC:END -->

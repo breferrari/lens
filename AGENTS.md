@@ -33,10 +33,10 @@ go test ./...                          # tests
 go vet ./... && gofmt -l .             # both must print nothing
 go build -o lens .                     # build
 node .claude/scripts/guard.test.mjs    # the publishing guard
-backlog task list --ready --plain      # what can be taken now
+tools/backlog task list --ready --plain      # what can be taken now
 ```
 
-Use the `backlog` command to change tasks, not an editor. `backlog instructions` explains it.
+Use `tools/backlog` to change tasks, not an editor. It runs a pinned Backlog.md through `npx`. Spec Kit needs no install either: its skills and scripts are in the repository. `tools/backlog instructions` explains it.
 
 ## Rules
 

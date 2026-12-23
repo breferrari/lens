@@ -6,15 +6,15 @@ description: Turn an approved plan (specs/NNN-name/plan.md) into Backlog.md task
 # split-plan
 
 1. **Check the plan is approved.** If Brenno has not approved it, stop and ask.
-2. **Look for tasks that exist:** `backlog task list --search "NNN-name" --plain`. Add what is missing, never a second copy.
+2. **Look for tasks that exist:** `tools/backlog task list --search "NNN-name" --plain`. Add what is missing, never a second copy.
 3. **Cut it into tasks.** Each one is one pull request that leaves Lens working. A task that touches an invariant names it in its criteria.
 4. **Show Brenno the list** (title, criteria, what waits on what) and wait for his yes.
 5. **Create them** in order, each with:
 
    ```sh
-   backlog task create "Add ..." -d "why, and what is not obvious" \
+   tools/backlog task create "Add ..." -d "why, and what is not obvious" \
      --ac "something a test or a person can check" --dep lens-N \
      --ref specs/NNN-name/spec.md
    ```
 
-6. **Check:** `backlog task list --ready --plain` shows only tasks that can start now, and every requirement in the spec is covered by a task. Name any that is not.
+6. **Check:** `tools/backlog task list --ready --plain` shows only tasks that can start now, and every requirement in the spec is covered by a task. Name any that is not.

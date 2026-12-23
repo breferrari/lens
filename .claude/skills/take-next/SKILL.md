@@ -7,7 +7,7 @@ description: Take the next ready task from Backlog.md and carry it to one pull r
 
 One task, one worktree, one pull request.
 
-1. **Find it.** `git fetch`, then `backlog task list --ready --json`. Take the first. If none is ready, say what blocks the rest and stop.
+1. **Find it.** `git fetch`, then `tools/backlog task list --ready --json`. Take the first. If none is ready, say what blocks the rest and stop.
 2. **Claim it.** Make a worktree beside this one from `origin/lets-go`. In it, set the task to In Progress and assign it.
 3. **Plan.** Read the task, its spec and the constitution. Write a short plan in the task, show it, and **wait for Brenno's yes**. No answer is not a yes.
 4. **Build, test first.** One failing test per criterion, failing for the right reason. Each invariant touched has its `TestInvariant<N>` test.
@@ -17,7 +17,7 @@ One task, one worktree, one pull request.
 
 ## A question comes up
 
-Put it in the task with `backlog task ask` and take another ready task. Answer it yourself only when the spec, the constitution or a decision already does.
+Put it in the task with `tools/backlog task ask` and take another ready task. Answer it yourself only when the spec, the constitution or a decision already does.
 
 ## Stop and ask when
 

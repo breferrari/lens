@@ -1,9 +1,14 @@
 ---
 id: LENS-9
 title: Run as a pane with taps, keys and the bar
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-23T17:04:27Z'
+updated_date: '2026-12-23T17:18:45Z'
+field_updated_at:
+  status: '2026-12-23T17:18:45.805Z'
+  assignee: '2026-12-23T17:18:45.805Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -17,6 +22,9 @@ ordinal: 9000
 workflow_history:
   - at: '2026-12-23T17:04:29Z'
     status: To Do
+  - at: '2026-12-23T17:18:45Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

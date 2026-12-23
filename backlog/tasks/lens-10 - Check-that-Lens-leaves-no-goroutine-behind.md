@@ -1,13 +1,24 @@
 ---
-id: DRAFT-2
+id: LENS-10
 title: Check that Lens leaves no goroutine behind
-status: Draft
+status: To Do
 assignee: []
 created_date: '2026-12-23T16:13:51Z'
+updated_date: '2026-12-23T17:04:32Z'
+field_updated_at:
+  content: '2026-12-23T17:04:32.603Z'
 labels: []
-dependencies: []
+milestone: m-0
+dependencies:
+  - LENS-9
+references:
+  - specs/001-first-version/spec.md
+  - specs/001-first-version/plan.md
 priority: medium
 type: task
+workflow_history:
+  - at: '2026-12-23T17:04:31Z'
+    status: To Do
 ---
 
 ## Description

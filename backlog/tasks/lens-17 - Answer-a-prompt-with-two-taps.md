@@ -1,12 +1,13 @@
 ---
 id: LENS-17
 title: Answer a prompt with two taps
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T17:04:49Z'
-updated_date: '2026-12-23T21:40:54Z'
+updated_date: '2026-12-23T22:12:01Z'
 field_updated_at:
   content: '2026-12-23T21:40:54.152Z'
+  status: '2026-12-23T22:12:01.948Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -24,6 +25,9 @@ ordinal: 15000
 workflow_history:
   - at: '2026-12-23T17:04:51Z'
     status: To Do
+  - at: '2026-12-23T22:12:01Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

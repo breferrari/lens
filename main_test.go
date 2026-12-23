@@ -256,7 +256,6 @@ func TestAFileOpensInThePane(t *testing.T) {
 	l.waitFor("is new.")
 	l.tap(4)
 	l.waitFor("found it")
-	l.waitFor("~/dev/docs-site/src/only-here.txt")
 	l.send("q")
 	if err := l.Wait(); err != nil {
 		t.Errorf("%v: %s", err, l.said)

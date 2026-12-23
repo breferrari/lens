@@ -41,7 +41,7 @@ func (Agent) Prompt(s core.Session, seen core.Seen) core.Prompt {
 	if why != "" {
 		p = core.Prompt{Refusal: why}
 	}
-	p.Seen = seen
+	p.Seen, p.Short = seen, short(seen)
 	return p
 }
 
@@ -74,6 +74,19 @@ func prompt(s core.Session, seen core.Seen) (core.Prompt, string) {
 		p.Answers, p.ByHand, why = d.permission(k)
 	}
 	return p, why
+}
+
+// short is what the record says, without the words that are the same for all.
+func short(seen core.Seen) string {
+	r, _ := seen.Record()
+	msg := core.Readable(r.Msg)
+	if q, ok := strings.CutPrefix(msg, "answer: "); ok {
+		if i := strings.LastIndex(q, "? ("); i >= 0 { // its answers follow
+			q = q[:i+1]
+		}
+		return q
+	}
+	return strings.TrimPrefix(strings.TrimPrefix(msg, "approve "), "Bash: ")
 }
 
 // asked gives the one record that asks. Others may stand beside it: while a subagent asks, the session has one that

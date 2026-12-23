@@ -45,6 +45,7 @@ type App struct {
 	Openers  map[core.RefKind]core.Opener       // what opens each kind of thing that a text or a list names
 	Pictures func(context.Context) (int, error) // counts those in the folder of pictures; nil if there is none
 	Folders  []string                           // where a name is looked for after the folders of the panes
+	Home     string                             // the home folder, to shorten names
 	PID      int                                // of Lens, to know its own pane
 	Now      func() time.Time                   // what the screens call now; nil means the clock
 }
@@ -88,6 +89,8 @@ type loop struct {
 	quit    bool
 	counted time.Time // when the pictures were counted last
 	counts  bool      // it is being done
+	chosen  *choice
+	sending bool // an answer is on its way
 	start   func(func(context.Context) func())
 }
 
@@ -192,7 +195,10 @@ func (l *loop) look() {
 		found := Look(ctx, l.Terminal, l.Agent, last, all)
 		return func() {
 			l.looking, l.found = false, found
-			l.calmly(func() { Update(&l.view.Picture, found, l.can, l.PID, l.Now()) })
+			l.calmly(func() {
+				Update(&l.view.Picture, found, l.can, l.PID, l.Now())
+				l.recheck()
+			})
 			l.catchUp()
 		}
 	})
@@ -281,6 +287,10 @@ func (l *loop) draw() error {
 		v.Next = l.at < len(l.pages)-1
 	}
 	l.show()
+	v.Home, v.Chosen, v.Sending = l.Home, "", l.sending
+	if l.chosen != nil {
+		v.Chosen = l.chosen.key
+	}
 	f := screen.Draw(*v, w, h)
 	l.shown(f.Scroll)
 	now := time.Now()
@@ -360,6 +370,8 @@ func (l *loop) input(e tty.Event) {
 
 func (l *loop) key(name string) {
 	switch name {
+	case "enter":
+		l.press(func(a screen.Action) bool { return a.Kind == screen.Confirm })
 	case "h":
 		l.do(screen.Action{Kind: screen.GoHome})
 	case "left", "backspace":
@@ -380,7 +392,9 @@ func (l *loop) key(name string) {
 		*l.scroll() += l.frame.Step
 	default:
 		if name >= "1" && name <= "9" && len(name) == 1 {
-			l.entry(int(name[0] - '1'))
+			if !l.press(func(a screen.Action) bool { return a.Kind == screen.Choose && a.Answer == name }) {
+				l.entry(int(name[0] - '1'))
+			}
 		}
 	}
 }
@@ -391,6 +405,12 @@ func (l *loop) do(a screen.Action) {
 	case screen.OpenSession:
 		l.leave()
 		l.open(l.session(a.Session))
+	case screen.Choose:
+		l.choose(a)
+	case screen.Confirm:
+		l.confirm(a)
+	case screen.GoToPane:
+		l.goToPane(a.Session)
 	case screen.OpenRef:
 		l.leave()
 		l.read(a.Ref)

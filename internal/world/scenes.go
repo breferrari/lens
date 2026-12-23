@@ -1,6 +1,7 @@
 package world
 
 import (
+	_ "embed" // for the captures
 	"strings"
 	"time"
 
@@ -9,7 +10,7 @@ import (
 
 // scene is one state of a Claude Code session: its screen, its session file and its status record.
 //
-// The screens are placeholders, written by hand. They show Lens something to draw. They say nothing about how
+// The screens are placeholders, written by hand. They show Lens something to draw, except in the two real ones. They say nothing about how
 // the real program draws a question, so no test of reading a question may rest on them (LENS-4 captures real ones).
 type scene struct {
 	screen, said    string
@@ -18,6 +19,12 @@ type scene struct {
 	record          rextest.Record
 	keys            []string // what answers it
 }
+
+//go:embed testdata/claude-code-2.1.357/question.txt
+var realQuestion string
+
+//go:embed testdata/claude-code-2.1.357/mcp-50.txt
+var realPermission string
 
 var rule = strings.Repeat("─", 78)
 
@@ -56,6 +63,16 @@ var scenes = map[Kind]scene{
 		said:   "Working on it.", status: "waiting", waiting: "input needed", ago: 2 * time.Minute,
 		record: rextest.Record{State: "blocked", Kind: "question", Msg: "What should the sign say?"},
 		keys:   []string{"1", "2"},
+	},
+	RealQuestion: {
+		screen: realQuestion, said: "Working on it.", status: "waiting", waiting: "input needed", ago: 2 * time.Minute,
+		record: rextest.Record{State: "blocked", Kind: "question", Msg: "answer: What should the empty cart show? (Products they might like · Their last order · A friendly message)"},
+		keys:   []string{"1", "2", "3"},
+	},
+	RealPermission: {
+		screen: realPermission, said: "Working on it.", status: "waiting", waiting: "permission prompt", ago: 2 * time.Minute,
+		record: rextest.Record{State: "blocked", Kind: "permission", Msg: "approve shop - set_price (MCP)"},
+		keys:   []string{"1", "2", "3"},
 	},
 	Draft: {
 		screen: "The cart page is done.\n\n" + rule + "\n❯ also check the empty\n" + rule,

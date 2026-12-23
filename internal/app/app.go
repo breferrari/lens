@@ -17,6 +17,7 @@ type Found struct {
 	Panes      []core.Pane
 	NoSessions error // why the agent did not answer, or not in full
 	NoPanes    error
+	Prompts    map[string]core.Prompt // by the id of the session
 	asked      bool
 }
 
@@ -29,18 +30,43 @@ func Look(ctx context.Context, term core.Terminal, agent core.Agent, last Found,
 		both.Go(func() { now.Panes, now.NoPanes = term.Panes(ctx) })
 		now.Sessions, now.NoSessions = agent.Sessions(ctx)
 		both.Wait()
+		now.Prompts = prompts(ctx, term, agent, now, nil)
 		return now
 	}
 	now.Sessions, now.NoSessions = agent.Sessions(ctx)
 	if last.NoPanes != nil || !reflect.DeepEqual(now.Sessions, last.Sessions) {
 		now.Panes, now.NoPanes = term.Panes(ctx)
+		last.Prompts = nil
 	}
+	now.Prompts = prompts(ctx, term, agent, now, last.Prompts)
 	return now
+}
+
+// prompts reads what is asked. What could be read stays as it was until something changes, because it is checked again
+// before anything is typed. What could not be read is tried again: it may have been only half drawn.
+func prompts(ctx context.Context, term core.Terminal, agent core.Agent, now Found, last map[string]core.Prompt) map[string]core.Prompt {
+	out := map[string]core.Prompt{}
+	for _, s := range core.Place(now.Sessions, now.Panes, term.Abilities()) {
+		if s.State != core.Asking || s.Pane == "" {
+			continue
+		}
+		p, known := last[s.ID]
+		if !known || p.Refusal != "" {
+			if seen, err := term.Look(ctx, s.Pane); err != nil {
+				p = core.Prompt{Refusal: "its pane could not be read: " + err.Error()}
+			} else {
+				p = agent.Prompt(s, seen)
+			}
+		}
+		out[s.ID] = p
+	}
+	return out
 }
 
 // Update puts what was found into the picture. What failed is in it with its reason.
 func Update(p *core.Picture, f Found, can core.Abilities, pid int, now time.Time) {
 	p.Now, p.Panes, p.Own = now, f.NoPanes, core.PaneOf(pid, f.Panes)
+	p.Prompts = f.Prompts
 	placed := core.Place(f.Sessions, f.Panes, can)
 	p.Sessions.Set(placed, f.NoSessions, now)
 	if f.NoSessions != nil && len(placed) > 0 { // some could be read: show those, and that others could not

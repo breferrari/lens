@@ -1,5 +1,7 @@
 package core
 
+import "slices"
+
 // The types that a terminal, an agent and the screens share when something is asked or typed.
 
 // Line is one line of a pane.
@@ -88,17 +90,29 @@ func (o Outcome) String() string {
 type Prompt struct {
 	Seen    Seen
 	Part    Part
+	Short   string // what is asked, in one line. Only to be shown
 	Request string // everything the user has to read before answering
 	Answers []Answer
 	ByHand  []string // rows that are no answers here, only a way to the pane: free text, or a permission whose rule is not known
 	Refusal string
 }
 
+// ID changes each time something is asked. It is empty if it is not certain what was open.
+func (p Prompt) ID() string {
+	r, _ := p.Seen.Record()
+	return r.ID
+}
+
+// Same says whether a later look found the same question with the same answers.
+func (p Prompt) Same(q Prompt) bool {
+	return p.ID() != "" && p.ID() == q.ID() && p.Request == q.Request && p.Refusal == q.Refusal && slices.Equal(p.Answers, q.Answers)
+}
+
 // Answer is one choice.
 type Answer struct {
 	Key, Text, More string
 	Lasting         bool   // grants more than this one request
-	Rule            string // for a lasting one: all that it grants, with the name of the tool, folder or site. A line break is where the pane broke a name
+	Rule            string // for a lasting one: all that it grants, with the name of the tool, folder or site
 }
 
 // Box is the message box of a session.

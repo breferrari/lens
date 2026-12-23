@@ -82,16 +82,26 @@ type piece struct{ in, from, to int }
 
 // text draws the paragraphs from a row on, or from the start of one of them if that is not negative.
 func (f *Frame) text(list []core.Paragraph, mark, start, scroll int) {
+	rows, room := f.lay(list), f.room()
+	if start >= 0 {
+		for i, r := range rows {
+			if r.in == start {
+				scroll = i
+				break
+			}
+		}
+	}
+	f.paint(list, rows, mark, f.scrolled(scroll, len(rows), room, room-2), room)
+}
+
+// lay breaks paragraphs into rows.
+func (f *Frame) lay(list []core.Paragraph) (rows []piece) {
 	w := f.W - 3
 	if w < 1 {
-		return
+		return nil
 	}
 	wrapped := min(w, reading)
-	var rows []piece
 	for i, p := range list {
-		if i == start {
-			scroll = len(rows)
-		}
 		if p.Cut {
 			rows = append(rows, piece{in: i})
 			continue
@@ -100,8 +110,13 @@ func (f *Frame) text(list []core.Paragraph, mark, start, scroll int) {
 			rows = append(rows, piece{i, b[0], b[1]})
 		}
 	}
-	room := f.room()
-	from := f.scrolled(scroll, len(rows), room, room-2)
+	return rows
+}
+
+// paint draws the rows that there is room for, from one on.
+func (f *Frame) paint(list []core.Paragraph, rows []piece, mark, from, room int) {
+	w := f.W - 3
+	wrapped := min(w, reading)
 	last := min(from+room, len(rows))
 	for first := from; first < last; {
 		p := list[rows[first].in]

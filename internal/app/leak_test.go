@@ -124,9 +124,12 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer w.Close()
+	if err := w.Show("storefront", world.RealQuestion); err != nil {
+		t.Fatal(err)
+	}
 	hash := lastCommit(t, w, "shop-api")
-	// The first session names a folder with one file in it, and scripts stand in for bat and magick.
-	said, err := filepath.Glob(filepath.Join(w.Home, ".claude/projects/*shop-api/*.jsonl"))
+	// One session names a folder with one file in it, and scripts stand in for bat and magick.
+	said, err := filepath.Glob(filepath.Join(w.Home, ".claude/projects/*docs-site/*.jsonl"))
 	if err != nil || len(said) != 1 {
 		t.Fatalf("found %q, %v", said, err)
 	}
@@ -134,7 +137,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 	album := filepath.Join(w.Home, "pictures")
 	for file, text := range map[string]string{
 		said[0]: `{"type":"assistant","message":{"content":[{"type":"text","text":"See parts.d for more, #42, and the commit ` + hash.Name + `."}]}}` + "\n",
-		filepath.Join(w.Home, "dev/shop-api/parts.d/a.ts"): "export const a = 1\n",
+		filepath.Join(w.Home, "dev/docs-site/parts.d/a.ts"): "export const a = 1\n",
 		bat:                                    "#!/bin/sh\ncat\n",
 		magick:                                 "#!/bin/sh\ncat\n",
 		filepath.Join(album, "01 Morning.png"): reference.Album()["01 Morning.png"],
@@ -189,7 +192,13 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		// A new kind of screen goes in here: open it and leave it again.
 		tap(screen.PageDown, screen.PageUp, screen.OpenSession, screen.GoBack, screen.GoNext, screen.GoHome,
 			screen.FillWindow, screen.ToggleFollow)
-		tap(screen.OpenSession, screen.OpenRef)
+		works := func() {
+			t.Helper()
+			first("open docs-site", func(a screen.Action) bool { return a.Session == "docs-site-0000" })
+		}
+		tap(screen.GoHome)
+		works()
+		tap(screen.OpenRef)
 		p.shows("parts.d/", "a.ts")
 		tap(screen.OpenRef)
 		p.shows("export const a")
@@ -218,6 +227,10 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		for !strings.Contains(p.now().String(), "Quit Lens") { // how long Home is changes with what is on it
 			tap(screen.PageDown)
 		}
+		tap(screen.GoHome)
+		first("open a question", func(a screen.Action) bool { return a.Session == "storefront-0000" })
+		tap(screen.GoToPane, screen.Choose, screen.Confirm)
+		p.shows("chosen: Products they might like")
 		if !term.runs.Load() {
 			t.Error("nobody listens to Rex, so this test would not see it left behind")
 		}

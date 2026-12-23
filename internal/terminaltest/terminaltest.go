@@ -150,9 +150,9 @@ type Plain struct {
 	Hang   bool
 }
 
-// Abilities leaves out Status and Focus.
+// Abilities leaves out Status, Focus and Follow.
 func (Plain) Abilities() core.Abilities {
-	return core.Abilities{core.Status: NoStatus, core.Send: "", core.Focus: "this terminal cannot go to a pane", core.Zoom: "", core.Follow: ""}
+	return core.Abilities{core.Status: NoStatus, core.Send: "", core.Focus: "this terminal cannot go to a pane", core.Zoom: "", core.Follow: "this terminal does not tell what is copied"}
 }
 
 func (p Plain) wait(ctx context.Context) error {
@@ -227,7 +227,7 @@ func (p Plain) Focus(context.Context, core.PaneID) error {
 	return errors.New(p.Abilities().Why(core.Focus))
 }
 
-// Events is not there without Status.
+// Events is not there without Status and Follow.
 func (Plain) Events(context.Context, func(core.Event)) error { return errors.New(NoStatus) }
 
 var _ core.Terminal = Plain{}

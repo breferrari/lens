@@ -211,6 +211,13 @@ func (p Program) Ask(screen string) {
 	p.draw(screen, &rextest.Record{State: "blocked", Kind: "question", App: "test", Msg: "hi"})
 }
 
+// Copy tells that a text was copied out of its pane, with the terminal's own name for how.
+func (p Program) Copy(how, text string) {
+	if err := p.store.Copy(p.id, how, text); err != nil {
+		panic(err)
+	}
+}
+
 // Beside reports a second thing under a name, as a session does for a subagent. Without a state it takes it back.
 func (p Program) Beside(name, state string) {
 	if err := p.store.Report(p.id, name, rextest.Record{State: state, App: "test"}); err != nil {

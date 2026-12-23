@@ -109,6 +109,7 @@ type loop struct {
 	which   *string // set while the user chooses a session: what to say to it, or "" to go there
 	said    said
 	named   mentions
+	heard   heard
 	sending bool // an answer is on its way
 	start   func(func(context.Context) func())
 }
@@ -154,8 +155,9 @@ func (a App) Run(ctx context.Context) error {
 	tick := time.NewTicker(again)
 	defer tick.Stop()
 
-	changed := make(chan struct{})
-	if l.can.Why(core.Status) == "" {
+	changed := make(chan core.Event)
+	l.view.Follow = l.can.Why(core.Follow) == ""
+	if l.view.Follow || l.can.Why(core.Status) == "" {
 		l.listen(changed)
 	}
 	requests := make(chan core.Request)
@@ -175,7 +177,11 @@ func (a App) Run(ctx context.Context) error {
 			f()
 		case r := <-requests:
 			l.calmly(func() { l.take(r) })
-		case <-changed:
+		case e := <-changed:
+			if e.Kind != core.StatusChanged {
+				l.calmly(func() { l.follow(e) })
+				break
+			}
 			l.news = true
 			l.catchUp()
 		case <-l.soon.C:
@@ -246,11 +252,11 @@ func (l *loop) catchUp() {
 
 // listen lets the terminal say when something changed. Without that Lens still looks every 2 seconds, so a failure
 // is not shown: if the terminal is gone, the look says so.
-func (l *loop) listen(changed chan<- struct{}) {
+func (l *loop) listen(changed chan<- core.Event) {
 	l.start(func(ctx context.Context) func() {
-		_ = l.Terminal.Events(ctx, func(core.Event) {
+		_ = l.Terminal.Events(ctx, func(e core.Event) {
 			select {
-			case changed <- struct{}{}:
+			case changed <- e:
 			case <-ctx.Done():
 			}
 		})
@@ -500,7 +506,7 @@ func (l *loop) do(a screen.Action) {
 	case screen.FillWindow:
 		l.zoom()
 	case screen.ToggleFollow:
-		l.view.Note = "Follow: " + l.can.Why(core.Follow)
+		l.toggleFollow()
 	case screen.Quit:
 		l.quit = true
 	}

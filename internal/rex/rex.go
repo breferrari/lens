@@ -49,8 +49,7 @@ type Terminal struct {
 
 // Abilities is what this version of Lens uses of Rex. Each task that brings more of the contract adds its own.
 func (Terminal) Abilities() core.Abilities {
-	const later = "Lens cannot do that yet"
-	return core.Abilities{core.Status: "", core.Send: "", core.Focus: "", core.Zoom: "", core.Follow: later}
+	return core.Abilities{core.Status: "", core.Send: "", core.Focus: "", core.Zoom: "", core.Follow: ""}
 }
 
 type pane struct {
@@ -86,6 +85,8 @@ type process struct {
 	CWD string
 }
 
+func paneID(session, block string) core.PaneID { return core.PaneID(session + "/" + block) }
+
 // Panes is every pane of every Rex session.
 func (t Terminal) Panes(ctx context.Context) ([]core.Pane, error) {
 	var got struct{ Panes []pane }
@@ -94,7 +95,7 @@ func (t Terminal) Panes(ctx context.Context) ([]core.Pane, error) {
 	}
 	var out []core.Pane
 	for _, p := range got.Panes {
-		q := core.Pane{ID: core.PaneID(p.Session + "/" + p.ID), Inside: p.ID, Folder: p.Process.Foreground.CWD, Group: p.Session, Label: p.Label, Window: p.Window}
+		q := core.Pane{ID: paneID(p.Session, p.ID), Inside: p.ID, Folder: p.Process.Foreground.CWD, Group: p.Session, Label: p.Label, Window: p.Window}
 		for _, x := range append([]process{p.Process.Child, p.Process.Foreground}, p.Process.Ancestors...) {
 			if x.PID > 0 {
 				q.PIDs = append(q.PIDs, x.PID)

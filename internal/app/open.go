@@ -215,6 +215,11 @@ func (l *loop) reread() {
 // beside opens the first of these that is there, without holding up the loop. It tells which one it was, or which one
 // could not be looked for. If the user went elsewhere meanwhile, then is not called.
 func (l *loop) beside(refs []core.Ref, loud bool, then func(core.Ref, core.Document, error)) {
+	l.seek(refs, "", loud, then)
+}
+
+// seek is beside with a folder to look in before all others.
+func (l *loop) seek(refs []core.Ref, near string, loud bool, then func(core.Ref, core.Document, error)) {
 	var turns []func(context.Context) (core.Document, error)
 	for _, r := range refs {
 		if r.Kind == core.RefTrees { // what Lens knows already
@@ -226,6 +231,9 @@ func (l *loop) beside(refs []core.Ref, loud bool, then func(core.Ref, core.Docum
 		if opener == nil {
 			then(r, core.Document{}, errors.New("nothing here can open it yet"))
 			return
+		}
+		if near != "" {
+			folders = slices.Insert(slices.DeleteFunc(folders, func(d string) bool { return d == near }), 0, near)
 		}
 		turns = append(turns, func(ctx context.Context) (core.Document, error) { return opener.Open(ctx, r, folders) })
 	}

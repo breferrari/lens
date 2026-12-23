@@ -10,7 +10,7 @@ What `core` asks of a terminal. Rex is the first.
 | `SendIf(pane, seen, part, input)` | sent; changed: nothing was typed; failed: nothing was typed, with the reason; or unclear: it is not known whether it arrived, with the reason. `part` is the lines that must be the same | `Send` |
 | `Focus(pane)` | | `Focus` |
 | `Zoom(pane)` | | `Zoom` |
-| `Events` | status changed; later also text copied, link clicked | `Status` for the first, `Follow` for the others |
+| `Events` | status changed; text copied, text selected or link clicked, with the pane, its session and the text | `Status` for the first, `Follow` for the others |
 
 - **`Status`** is the ability to say which question is open and when it changed. Answering a prompt needs `Status` and `Send`. So does a message to a session at rest, in this version.
 - An ability that is missing carries a short reason for the user.
@@ -31,10 +31,11 @@ The tests in `internal/terminaltest` check this for each one:
 10. `Events` tells of a change in any session, and never because Lens looked.
 11. For a message box, `SendIf` also types nothing when the cursor is not where it was in `seen`. Before Enter, exactly the text must stand in the box, leaving out white space. Otherwise Enter is not pressed and the result is unclear.
 12. `Read` gives the panes in the order they were asked for. One that is gone or cannot be read takes nothing from the others, and it changes nothing in any of them.
+13. With `Follow`, `Events` gives a copied text as it was, with the pane it came from, as `Panes` names it. The text is in no error.
 
 ## The invented second terminal
 
-It has no `Status` and no `Focus`. On it, these tests must pass:
+It has no `Status`, no `Focus` and no `Follow`. On it, these tests must pass:
 
 - a session that asks is at the top of Home, with what is on its screen, no answers, and the reason
 - a session at rest is shown as at rest, and offers no message, with the reason

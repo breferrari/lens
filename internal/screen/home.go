@@ -201,7 +201,7 @@ func waitingRows(p core.Picture, list []core.Session, w int) []row {
 		rows = append(rows, row{2, false, func(f *Frame, y int) {
 			x := f.put(2, y, "✓", Style{FG: green})
 			x = f.put(x, y, " Nothing. ", Style{})
-			f.put(x, y, clip("Questions and prompts show up here.", f.W-4-x), dim)
+			f.put(x, y, clip("Questions and prompts show up here.", f.W-2-x), dim)
 		}})
 	}
 	var c []card

@@ -25,10 +25,11 @@ Tasks live only in `backlog/`: no `tasks.md`, no roadmap file, no task status in
 ## How work moves
 
 1. **Shape:** `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`. The maintainer approves the spec, then the plan. Stop after the plan.
-2. **Split:** `/split-plan` turns the plan into tasks.
+2. **Split:** `/split-plan` turns the plan into tasks. Then `/check-spec` reports what does not fit, before the first one is taken.
 3. **Build:** `/next-task` takes one task to a pull request.
 4. **Merge:** the maintainer merges. An agent never merges without their yes for that pull request.
 5. **Clean up:** once it is merged, `tools/clean-up` removes the task's worktree and local branch. `--dry-run` only shows. What it leaves for you to decide, never force.
+6. **Look back:** when a feature's tasks are all done, `/find-gaps` compares the code with the spec. What is missing becomes new tasks after the maintainer's yes.
 
 A small fix skips step 1. For anything larger, open an issue before you build it.
 

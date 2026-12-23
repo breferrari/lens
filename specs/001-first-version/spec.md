@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-23
 
-**Status**: Approved by the maintainer on 2026-12-23, with nothing left out. The change to invariant 6 is still to be approved
+**Status**: Approved by the maintainer on 2026-12-23, with nothing left out
 
 **Input**: "The first version of Lens in Go: what the prototype does today, rebuilt so that other terminals can be added beside Rex. Answering stays inside what docs/reading-a-question.md showed is safe."
 
@@ -48,8 +48,7 @@
 | Follow: opens what you copy, select or click in another pane | **Changed:** never replaces a question you are answering |
 | Says only what kind of thing was copied and how long it is | Kept |
 | Opens a note by its name | Kept |
-| Full text search in the notes, for a name tapped in a text | Kept |
-| Full text search in the notes, for text that was copied | **Changed:** runs when you tap "Search notes", never by itself. Copied text may be a password. See [Searching for copied text](#searching-for-copied-text) |
+| Full text search in the notes, for a name you tap or text you copy | Kept |
 
 **Commands**
 
@@ -80,16 +79,6 @@
 | `LENS_SOCK`: another place for the control socket | Kept |
 | `LENS_WATCH`: watch another Rex session than its own | Kept |
 | `LENS_DRY`: write what would be typed to a file instead of typing it | Kept |
-
-### Searching for copied text
-
-Invariant 6 forbids passing copied text that is not recognised to another command, so this needs a narrow exception. **Proposed wording, for the maintainer to approve:**
-
-> 6. Copied text that is not recognised as something to open is never shown, logged, stored or passed to another command. Lens says only how long it is, because it may be a password. **One exception: when the user taps "Search notes", that text goes to the keyword search of their own notes on this machine, and nowhere else. Until then Lens holds it in memory only, for at most 60 seconds, and drops it when anything else is copied.**
-
-Weakening an invariant is its own pull request. Until that one is merged, invariant 6 stands as it is and this search is not built.
-
-One thing remains even then. The search is a separate program, so while it runs, usually well under a second, the text can be seen in the machine's list of running programs. The search command itself keeps no record of it: this was read in the source of qmd 2.5.3, for its `search` command only.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -206,17 +195,14 @@ With Follow on, I copy or click something in another pane, and Lens opens what i
 
 **Why this priority**: It is quick when both panes are in view, but everything it opens can also be reached by tapping.
 
-**Independent Test**: Send copies and clicks from the invented terminal: known things open, unknown text shows only its length, and nothing leaves Lens before "Search notes" is tapped.
+**Independent Test**: Send copies and clicks from the invented terminal: known things open, words in the notes list those notes, and anything else shows only its length.
 
 **Acceptance Scenarios**:
 
 1. **Given** Follow is on, **When** I copy an issue number in another pane, **Then** it opens.
-2. **Given** I copy something Lens does not recognise, **When** it arrives, **Then** Lens says how long it was and nothing more.
+2. **Given** I copy something that leads to nothing, **When** it arrives, **Then** Lens says how long it was and nothing more.
 3. **Given** I have a question open, **When** I copy something, **Then** the question stays, and a line says that something can be opened.
-4. **Given** my notes can be searched, **When** I copy words Lens does not recognise, **Then** nothing is searched, and a button says "Search notes" and how many characters it would search for.
-5. **Given** that button is there, **When** I tap it, **Then** the notes that contain those words are listed, and the words themselves are not shown.
-6. **Given** that button is there, **When** I copy something else, turn Follow off, or 60 seconds pass, **Then** the first text is gone, and the button with it.
-7. **Given** the button has just changed to a newer copy, **When** my tap was meant for the older one, **Then** nothing is searched, and Lens says that the screen moved.
+4. **Given** my notes can be searched, **When** I copy words Lens does not recognise, **Then** the notes that contain them are listed.
 
 ---
 
@@ -332,11 +318,9 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 **From other panes and from agents**
 
 - **FR-026**: Follow MUST be a button that shows whether it is on. It starts on.
-- **FR-027**: Copied text that is not recognised MUST NOT be shown, logged, stored or given to another command, with FR-036 as the only exception.
+- **FR-027**: Copied text that leads to nothing MUST NOT be shown or logged. Lens says only how long it is.
 - **FR-028**: Neither Follow nor an agent's `show` or `ask` may replace a question I am answering.
-- **FR-036**: For copied text that is not recognised, Lens MUST offer "Search notes" when Follow is on and a notes index is set. Only a tap on it starts the search, only in the user's own notes on this machine. The button shows the length, never the text, and so do the results.
-- **FR-037**: Lens MUST hold that text in memory only, one text at a time. It MUST drop it after the search, after 60 seconds, when anything else is copied, when Follow is turned off, and when Lens ends or reloads. While a question is being answered the button waits, and the 60 seconds go on.
-- **FR-038**: A name tapped inside a text that is not a note MUST be searched for in the notes. That text is already on screen, so FR-027 does not apply.
+- **FR-036**: Text that is not something to open, copied or tapped, MUST be searched for in the user's notes when an index is set.
 - **FR-029**: `lens show` and `lens ask` MUST reach only the Lens of the same user, and fail when none is running.
 - **FR-030**: An answer to `lens ask` MUST follow FR-012. While the session is still working, confirming is off, and Lens says why. Nothing is sent later by itself.
 

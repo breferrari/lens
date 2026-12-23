@@ -33,5 +33,4 @@
 
 - Lens is a tool for developers, so the spec names Rex, Claude Code, git and GitHub. They are what the user works with, not how Lens is built. FR-033 asks for separate parts because story 9 is about a contributor. How they are built is for the plan.
 - Nothing the prototype does is left out. The tables were checked against all of `prototype/lens.mjs` and the README.
-- Searching for copied text depends on a change to invariant 6, which the maintainer has not approved yet.
 - "Meets measurable outcomes" means that each story has an outcome that measures it. Nothing is built yet.

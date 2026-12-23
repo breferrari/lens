@@ -14,7 +14,7 @@ It reports and stops. Files and tasks stay as they are, also when the fix is obv
    ```
 
    Without a plan or without tasks, say so and stop. Note the commit you read.
-2. **Requirements to tasks.** A requirement is every numbered requirement, success criterion, scenario, edge case and table row. Split one that asks for several things into its parts. A part is covered when a task's criterion asks for it, or a task names its number or its story without limiting it ("FR-001 for sessions" covers sessions only). An edge case or table row is also covered by a covered requirement that says the same. A task that only checks the finished program does not cover what has to be built.
+2. **Requirements to tasks.** A requirement is every numbered requirement, success criterion, scenario, edge case and table row. Split one that asks for several things into its parts. A part is covered when a task's criterion asks for it, or when a task names its number or its story and the part belongs to what that task's title says. An edge case or table row is also covered by a covered requirement that says the same. A task that only checks the finished program does not cover what has to be built.
 3. **Tasks to requirements.** Each task serves a requirement, an invariant or a step of the plan. Each step of the plan has a task.
 4. **Tasks to invariants.** For each invariant, find the tasks whose work could break it. Each names it by number in its criteria, because the test of an earlier task covers only what existed then, and one in a later task comes too late. The exception is a test that by its own words covers all code to come, such as one that reads every import.
 5. **Contradictions.** Two places that cannot both be true: in the spec, the plan, the constitution or the tasks. A task that promises something which needs work from a task it does not wait for is one too.
@@ -23,10 +23,10 @@ It reports and stops. Files and tasks stay as they are, also when the fix is obv
 
 ## The report
 
-Start with the counts: requirements, tasks and invariants checked, and from which commit. Then the findings, most serious first: contradictions with an invariant, other contradictions, requirements or steps of the plan without a task, invariants not named, tasks without a requirement, vague wording.
+Start with the counts: requirements (before splitting), tasks and invariants checked, and from which commit. Then the findings, most serious first: contradictions with an invariant, other contradictions, requirements or steps of the plan without a task, invariants not named, tasks without a requirement, vague wording.
 
 | Finding | Evidence | What happens if it stays |
 |---|---|---|
 | one sentence | the requirement, task and criterion or invariant by number, with the words that clash or are missing | one sentence |
 
-One cause is one finding, with every task it touches. A finding without evidence, a matter of taste or a better idea is not a finding. If there are none, say "Nothing found" after the counts.
+One cause is one finding, with every task it touches. For invariants not named, that is one finding for each invariant. A finding without evidence, a matter of taste or a better idea is not a finding. If there are none, say "Nothing found" after the counts.

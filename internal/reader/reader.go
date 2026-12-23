@@ -60,7 +60,7 @@ func (f Files) Open(ctx context.Context, r core.Ref, folders []string) (core.Doc
 		if r.Line > 0 {
 			d.Title = core.Ref{Name: d.Title, Line: r.Line}.String()
 		}
-		d.Text, d.Note = f.code(ctx, name, core.Readable(got.text))
+		d.Text, d.Note = f.Code(ctx, name, core.Readable(got.text))
 		if err := ctx.Err(); err != nil {
 			return core.Document{}, err
 		}

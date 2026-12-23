@@ -94,9 +94,10 @@ func TestAListScrollsByWholeEntries(t *testing.T) {
 
 func TestTappingAName(t *testing.T) {
 	t.Parallel()
-	d := says("See src/cart.ts:30 or #42 here.", "b.md", "", "", "a very long line so that this/name/is/broken/in/two.go")
+	d := says("See src/cart.ts:30 or #42 [[c]]", "b.md", "", "", "a very long line so that this/name/is/broken/in/two.go")
 	f := Draw(View{Doc: &d}, 40, 40)
 	cart := openFile(core.Ref{Kind: core.RefFile, Name: "src/cart.ts", Line: 30})
+	issue := openFile(core.Ref{Kind: core.RefIssue, Name: "#42"})
 	long := openFile(file("this/name/is/broken/in/two.go"))
 	for _, c := range []struct {
 		x, y int
@@ -105,8 +106,10 @@ func TestTappingAName(t *testing.T) {
 		{6, 3, cart}, {19, 3, cart}, // its first and last letter
 		{34, 8, long}, {35, 8, Action{}}, // four columns beside it, and five
 		{2, 3, openFile(file("b.md"))}, // the one below is nearer
-		{24, 3, Action{}},              // on #42, which leads nowhere yet, though a file stands near
-		{12, 4, cart},                  // below it, where nothing else is near
+		{24, 3, issue}, {26, 3, issue},
+		{25, 4, issue},    // below it
+		{28, 3, Action{}}, // on a note, which leads nowhere yet, though a number stands near
+		{12, 4, cart},     // below it, where nothing else is near
 		{3, 4, openFile(file("b.md"))},
 		{3, 5, openFile(file("b.md"))},
 		{3, 6, Action{}}, {39, 3, Action{}},

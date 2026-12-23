@@ -153,6 +153,40 @@ func TestStandInsRefuseWhatTheyDoNotKnow(t *testing.T) {
 	}
 }
 
+// It answers as the real one does, because Lens tells "not there" from a failure by its words.
+func TestGhKnowsIssuesAndRepositories(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	shop := filepath.Join(w.Home, "dev", "shop-api")
+	for _, c := range []struct {
+		args       string
+		says, errs string
+	}{
+		{"issue view 39", `"url":"https://github.com/acme/shop-api/issues/39"`, ""},
+		{"issue view 39 -R acme/docs-site", `"url":"https://github.com/acme/docs-site/issues/39"`, ""},
+		{"issue view 39 --json number --repo=acme/docs-site", `"url":"https://github.com/acme/docs-site/issues/39"`, ""},
+		{"issue view 42", `"url":"https://github.com/acme/shop-api/pull/42"`, ""},
+		{"pr view 87 --repo=acme/storefront", `"number":87`, ""},
+		{"pr view 39", "", "GraphQL: Could not resolve to a PullRequest with the number of 39. (repository.pullRequest)"},
+		{"issue view 999", "", "GraphQL: Could not resolve to an issue or pull request with the number of 999. (repository.issue)"},
+		{"pr view 42 --repo=acme/nothing", "", "GraphQL: Could not resolve to a Repository with the name 'acme/nothing'. (repository)"},
+	} {
+		x := exec.Command(filepath.Join(w.Bin, "gh"), strings.Fields(c.args)...)
+		x.Dir, x.Env = shop, w.Env()
+		var errs strings.Builder
+		x.Stderr = &errs
+		o, err := x.Output()
+		if (err == nil) != (c.errs == "") || !strings.Contains(string(o), c.says) || strings.TrimSpace(errs.String()) != c.errs {
+			t.Errorf("gh %s: %v, %s%s", c.args, err, o, errs.String())
+		}
+	}
+	x := exec.Command(filepath.Join(w.Bin, "gh"), "pr", "view", "42")
+	x.Dir, x.Env = t.TempDir(), w.Env()
+	if o, err := x.CombinedOutput(); err == nil || !strings.Contains(string(o), "not a git repository") {
+		t.Errorf("outside a repository: %v, %s", err, o)
+	}
+}
+
 // A gh that could not write its answer must not look like one that had nothing to say.
 func TestGhFailsWhenItsAnswerIsNotWritten(t *testing.T) {
 	t.Parallel()

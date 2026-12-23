@@ -141,9 +141,11 @@ func Width(s string) (n int) {
 	return n
 }
 
+func oneLine(s string) string { return strings.ReplaceAll(core.Readable(s), "\n", " ") }
+
 // clip makes a text one line that is at most w wide.
 func clip(s string, w int) string {
-	s = strings.ReplaceAll(core.Readable(s), "\n", " ")
+	s = oneLine(s)
 	if Width(s) <= w {
 		return s
 	}

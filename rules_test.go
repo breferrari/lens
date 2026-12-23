@@ -73,12 +73,14 @@ var allowed = map[string]string{
 	"internal/core":    "",
 	"internal/rex":     "internal/core",
 	"internal/claude":  "internal/core",
+	"internal/git":     "internal/core",
+	"internal/github":  "internal/core",
 	"internal/reader":  "internal/core",
 	"internal/screen":  "internal/core",
 	"internal/tty":     "internal/screen",
 	"internal/control": "",
 	"internal/app":     "internal/core internal/screen internal/tty internal/control",
-	".":                "internal/app internal/claude internal/control internal/core internal/reader internal/rex internal/screen internal/tty",
+	".":                "internal/app internal/claude internal/control internal/core internal/git internal/github internal/reader internal/rex internal/screen internal/tty",
 
 	// for tests and for invent only: no part of Lens is allowed to import them, because none lists them
 	"internal/rex/rextest":  "",

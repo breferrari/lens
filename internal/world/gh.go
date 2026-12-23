@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -21,20 +22,38 @@ type login struct {
 	Login string `json:"login"`
 }
 type pull struct {
-	Number    int      `json:"number"`
-	Title     string   `json:"title"`
-	Merge     string   `json:"mergeStateStatus"`
-	Head      string   `json:"headRefName"`
-	Checks    []check  `json:"statusCheckRollup"`
-	Additions int      `json:"additions"`
-	Deletions int      `json:"deletions"`
-	Body      string   `json:"body"`
-	Draft     bool     `json:"isDraft"`
-	State     string   `json:"state"`
-	URL       string   `json:"url"`
-	Labels    []string `json:"labels"`
-	Comments  []string `json:"comments"`
-	Author    login    `json:"author"`
+	Number    int       `json:"number"`
+	Title     string    `json:"title"`
+	Merge     string    `json:"mergeStateStatus"`
+	Head      string    `json:"headRefName"`
+	Checks    []check   `json:"statusCheckRollup"`
+	Additions int       `json:"additions"`
+	Deletions int       `json:"deletions"`
+	Body      string    `json:"body"`
+	Draft     bool      `json:"isDraft"`
+	State     string    `json:"state"`
+	URL       string    `json:"url"`
+	Labels    []label   `json:"labels"`
+	Comments  []comment `json:"comments"`
+	Author    login     `json:"author"`
+}
+type label struct {
+	Name string `json:"name"`
+}
+type comment struct {
+	Author login  `json:"author"`
+	At     string `json:"createdAt"`
+	Body   string `json:"body"`
+}
+type issue struct {
+	Number   int       `json:"number"`
+	Title    string    `json:"title"`
+	State    string    `json:"state"`
+	Body     string    `json:"body"`
+	URL      string    `json:"url"`
+	Labels   []label   `json:"labels"`
+	Comments []comment `json:"comments"`
+	Author   login     `json:"author"`
 }
 
 func ck(name, conclusion string) check {
@@ -52,36 +71,67 @@ var pulls = map[string][]pull{
 	},
 }
 
-// gh answers "pr list" and "pr view NUMBER" for the project it runs in, and refuses the rest.
+// theIssue is in every project, so that a number can be in several.
+var theIssue = issue{
+	Number: 39, Title: "The cart is empty after signing in", State: "OPEN",
+	Body:   "I put three things in the cart. Then I signed in, and the cart was empty.\n\n1. Add something\n2. Sign in\n3. Look at the cart",
+	Labels: []label{{"bug"}, {"cart"}}, Author: login{"grace"},
+	Comments: []comment{{login{"ada"}, "2025-12-30T09:00:00Z", "I can see it too. It happens only with a guest cart."}},
+}
+
+// gh answers "pr list", "pr view NUMBER" and "issue view NUMBER" for the project it runs in or that --repo names, and
+// refuses the rest. It fails with the words of the real one.
 func gh(args []string) int {
 	fail := func(text string) int { fmt.Fprintln(os.Stderr, text); return 1 }
-	o, err := exec.Command("git", "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
-	if err != nil {
-		return fail("not a git repository")
-	}
-	repo := filepath.Base(filepath.Dir(strings.TrimSpace(string(o))))
-	list := []pull{}
-	for _, q := range pulls[repo] {
-		q.State, q.URL, q.Author = "OPEN", fmt.Sprintf("https://github.com/acme/%s/pull/%d", repo, q.Number), login{"ada"}
-		q.Labels, q.Comments = []string{}, []string{}
-		list = append(list, q)
-	}
 	say := func(v any) int {
 		if err := json.NewEncoder(os.Stdout).Encode(v); err != nil {
 			return fail("write the answer: " + err.Error())
 		}
 		return 0
 	}
+	repo := ""
+	for i, a := range args {
+		if v, ok := strings.CutPrefix(a, "--repo="); ok {
+			repo = v
+		} else if a == "-R" && i+1 < len(args) {
+			repo = args[i+1]
+		}
+	}
+	if repo == "" {
+		o, err := exec.Command("git", "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+		if err != nil {
+			return fail("failed to run git: fatal: not a git repository (or any of the parent directories): .git")
+		}
+		repo = "acme/" + filepath.Base(filepath.Dir(strings.TrimSpace(string(o))))
+	}
+	owner, name, _ := strings.Cut(repo, "/")
+	if owner != "acme" || !slices.Contains(names, name) {
+		return fail("GraphQL: Could not resolve to a Repository with the name '" + repo + "'. (repository)")
+	}
+	list := []pull{}
+	for _, q := range pulls[name] {
+		q.State, q.URL, q.Author = "OPEN", fmt.Sprintf("https://github.com/%s/pull/%d", repo, q.Number), login{"ada"}
+		q.Labels, q.Comments = []label{}, []comment{}
+		list = append(list, q)
+	}
 	if len(args) >= 2 && args[0] == "pr" && args[1] == "list" {
 		return say(list)
 	}
-	if len(args) >= 3 && args[0] == "pr" && args[1] == "view" {
-		for _, q := range list {
-			if strconv.Itoa(q.Number) == args[2] {
-				return say(q)
-			}
-		}
-		return fail("no pull request " + args[2])
+	if len(args) < 3 || args[0] != "pr" && args[0] != "issue" || args[1] != "view" {
+		return fail("the stand-in does not know: gh " + strings.Join(args, " "))
 	}
-	return fail("the stand-in does not know: gh " + strings.Join(args, " "))
+	for _, q := range list {
+		if strconv.Itoa(q.Number) == args[2] {
+			return say(q)
+		}
+	}
+	if args[0] == "pr" {
+		return fail("GraphQL: Could not resolve to a PullRequest with the number of " + args[2] + ". (repository.pullRequest)")
+	}
+	if args[2] == strconv.Itoa(theIssue.Number) {
+		i := theIssue
+		i.URL = fmt.Sprintf("https://github.com/%s/issues/%d", repo, i.Number)
+		return say(i)
+	}
+	return fail("GraphQL: Could not resolve to an issue or pull request with the number of " + args[2] + ". (repository.issue)")
 }

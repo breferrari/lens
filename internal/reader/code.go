@@ -16,9 +16,9 @@ import (
 
 const patience = 5 * time.Second // with bat, before the text is shown without colours
 
-// code gives the lines of a text that is clean already, with colours and line numbers if bat can make them. If not, it
-// says why.
-func (f Files) code(ctx context.Context, name, text string) (lines []core.Paragraph, note string) {
+// Code gives the lines of a text that is Readable already, with colours and line numbers if bat can make them. If not, it
+// says why. The name tells bat what kind of text it is.
+func (f Files) Code(ctx context.Context, name, text string) (lines []core.Paragraph, note string) {
 	out, why := f.colour(ctx, name, text)
 	if why != "" {
 		out, note = text, "no colours: "+why

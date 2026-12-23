@@ -138,6 +138,10 @@ When the user goes anywhere else, what is being opened is given up. So a late re
 
 **Where a name in a text is looked for,** in this order: as a full path or from the home folder, in the folders of the other panes, in `LENS_NOTES` and `LENS_CODE`, and beside the file that names it. In what a session said, the folder of that session comes first. The rule about the file itself and the one about sessions are new; the rest is the prototype's. A name may lead out of the project. It opens, because only a tap opens it and it is only shown, and the second line has its whole path.
 
+**Which repository a number means.** A text can say it, as `acme/shop-api#42`, as a link, or with the name of a project in `LENS_CODE`. Then only that one is asked: the prototype went on to other repositories, and could open another `#42` than the one named. On the page of an issue or pull request, its own repository comes first. Otherwise every repository of the other panes is asked, once each, and if several have the number the user chooses. `gh` has no code for "not there", so Lens knows it by its words, and takes everything else for a failure. If only some of them fail, what the others have opens, with a line that says which one was left out.
+
+**A commit in a text** is 7 to 40 digits and letters from a to f, with both among them, and not a part of a longer name. The prototype knew commits only on Home and in copied text, but the spec asks for them in texts too. Opening one runs no command from the settings of its repository, and asks no server for what is missing.
+
 **Restart in place.** `lens reload` first starts the new program once with `lens version`. If that works, Lens restores the terminal and replaces itself, so the pane and its settings stay. If not, it says why and goes on.
 
 ## Where it differs from the prototype's screens
@@ -146,6 +150,8 @@ LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 
 - **Next, a seventh button in the bar,** beside Back. The prototype goes forward only by key. At 50 columns each button is then 6 columns wide instead of 7.
 - **Why code has no colours,** in the line above the bar, when `bat` is missing or fails. The prototype says nothing, but the spec asks for the reason when a helper is missing.
+- **The checks of a pull request:** "1 check running", where the prototype says "1 checks". A check that waits for somebody to act counts as failing, as in the prototype's own list of pull requests; its page said "checks green".
+- **"Only the beginning"** in the second line of a commit that is too long to draw whole. The prototype cuts it at the same place and does not say so.
 - **"Quit Lens" at the end of Home,** not in the bar, so nobody hits it by accident.
 - "Merge #42" with the session's name, and the whole rule on a button that grants something lasting. A long rule makes the button taller.
 - The exact words before the confirming tap, and the choice between two sessions of one repository.

@@ -22,6 +22,11 @@ func Shelf() map[string]string {
 //go:embed shelf/cart.ts.ansi
 var Colours string
 
+// CommitColours is the same for the commit of the saved screens, as Lens gives it to bat. The name was commit.diff.
+//
+//go:embed shelf/commit.diff.ansi
+var CommitColours string
+
 const planText = `---
 status: draft
 ---

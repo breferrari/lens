@@ -57,22 +57,6 @@ func album(_ context.Context, s *stage) error {
 	return nil
 }
 
-// issues adds what the stand-in for gh does not have: number 39, an issue in every project.
-func issues(_ context.Context, s *stage) error {
-	const answer = `{"number":39,"title":"The cart is empty after signing in","state":"OPEN","url":"https://github.com/acme/REPO/issues/39",` +
-		`"body":"I put three things in the cart. Then I signed in, and the cart was empty.\n\n1. Add something\n2. Sign in\n3. Look at the cart","labels":[{"name":"bug"},{"name":"cart"}],` +
-		`"author":{"login":"grace"},"comments":[{"author":{"login":"ada"},"createdAt":"2025-12-30T09:00:00Z","body":"I can see it too. It happens only with a guest cart."}]}`
-	return s.instead("gh", `if [ "$1 $2 $3" = "issue view 39" ]; then
-	repo=$(basename "$PWD")
-	while [ $# -gt 0 ]; do [ "$1" = -R ] && repo=${2#*/}; shift; done
-	sed "s/REPO/$repo/" <<'JSON'
-`+answer+`
-JSON
-	exit
-fi
-exec "$real" "$@"`)
-}
-
 // copied makes the stand-in for Rex report that a text was copied in another pane.
 func copied(_ context.Context, s *stage) error {
 	event := `{"payload":{"event":{"type":"block_event","payload":{"name":"selection_copied","payload":{"text":"nothing Lens knows"},"block_id":"` + s.Block("storefront") + `"}}}}`

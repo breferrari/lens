@@ -7,9 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -45,8 +47,10 @@ type Look struct {
 type Pane struct {
 	ID, Name, CWD string
 	PID           int
+	Rows          int // how much of the screen is visible; the lines before are the scrollback. 0 is all of it
 	Now           Look
-	Next          map[string]Look // what one typed text leads to
+	Beside        map[string]Record // what the program reports under a name of its own, as for a subagent
+	Next          map[string]Look   // what one typed text leads to
 }
 
 // Key is something that was typed.
@@ -74,15 +78,39 @@ func (p *Pane) process() map[string]any {
 	return map[string]any{"foreground": map[string]any{"pid": p.PID, "name": "claude", "cwd": p.CWD}, "ancestors": []any{}, "home": filepath.Dir(filepath.Dir(p.CWD))}
 }
 
+// reported is every record of a pane, the one without a name first.
+func (p *Pane) reported() (all []Record) {
+	if p.Now.Record != nil {
+		all = append(all, *p.Now.Record)
+	}
+	for _, name := range slices.Sorted(maps.Keys(p.Beside)) {
+		all = append(all, p.Beside[name])
+	}
+	return all
+}
+
+// open copies same in send.lua: which record counts.
+func (p *Pane) open(asking string) (Record, bool) {
+	all := p.reported()
+	if a := slices.DeleteFunc(slices.Clone(all), func(r Record) bool { return r.State != asking }); len(a) > 0 {
+		all = a
+	}
+	if len(all) != 1 {
+		return Record{}, false
+	}
+	return all[0], true
+}
+
 // records is what the program in a pane reported.
 func (p *Pane) records() []any {
-	if p.Now.Record == nil {
-		return []any{}
+	out := []any{}
+	for _, r := range p.reported() {
+		out = append(out, struct {
+			Record
+			Owner map[string]any `json:"owner"`
+		}{r, map[string]any{"pid": p.PID, "name": "claude"}})
 	}
-	return []any{struct {
-		Record
-		Owner map[string]any `json:"owner"`
-	}{*p.Now.Record, map[string]any{"pid": p.PID, "name": "claude"}}}
+	return out
 }
 
 // Store is the file the stand-in answers from. Each call of the command is its own process.
@@ -140,6 +168,61 @@ func (s Store) Put(p Pane) error {
 		st.Panes = append(st.Panes, &p)
 		return nil
 	})
+}
+
+// Draw clears the screen of a pane and draws on it, as a program does. What was there goes to the scrollback.
+// With a record, the program also reports that.
+func (s Store) Draw(id, screen string, r *Record) error {
+	return s.with(true, func(st *state) error {
+		for _, p := range st.Panes {
+			if p.ID != id {
+				continue
+			}
+			lines := append(p.lines(), strings.Split(screen, "\n")...)
+			p.Now.Screen = strings.Join(append(lines, make([]string, max(0, p.Rows-strings.Count(screen, "\n")-1))...), "\n")
+			if r != nil {
+				p.Now.Record = r
+				st.stamp(&p.Now)
+			}
+			return nil
+		}
+		return fmt.Errorf("no pane %q", id)
+	})
+}
+
+// Report adds a record under a name, or replaces it. Without a state it takes it away.
+func (s Store) Report(id, name string, r Record) error {
+	return s.with(true, func(st *state) error {
+		for _, p := range st.Panes {
+			if p.ID != id {
+				continue
+			}
+			if r.State == "" {
+				delete(p.Beside, name)
+				return nil
+			}
+			l := Look{Record: &r}
+			st.stamp(&l)
+			if p.Beside == nil {
+				p.Beside = map[string]Record{}
+			}
+			p.Beside[name] = *l.Record
+			return nil
+		}
+		return fmt.Errorf("no pane %q", id)
+	})
+}
+
+// lines is the screen with its scrollback.
+func (p *Pane) lines() []string { return strings.Split(p.Now.Screen, "\n") }
+
+// visible is the screen without its scrollback.
+func (p *Pane) visible() []string {
+	l := p.lines()
+	if p.Rows > 0 && len(l) > p.Rows {
+		l = l[len(l)-p.Rows:]
+	}
+	return append(l, make([]string, max(0, p.Rows-len(l)))...)
 }
 
 // Keys returns everything typed so far, in order.
@@ -210,6 +293,20 @@ func (s Store) answer(args []string) error {
 			return nil
 		})
 	}
+	var in input
+	given := func() error { // what a script is given comes through the input
+		if at["--args"] != "-" {
+			return refusal{2, "the stand-in reads arguments only from the input"}
+		}
+		if err := json.NewDecoder(os.Stdin).Decode(&in); err != nil {
+			return err
+		}
+		if in.Session != session {
+			return refusal{1, fmt.Sprintf("session.attach: session %q not found", in.Session)}
+		}
+		at["-b"] = in.Block
+		return nil
+	}
 
 	switch call := strings.Join(words[:min(3, len(words))], " "); {
 	case call == "whoami":
@@ -254,6 +351,18 @@ func (s Store) answer(args []string) error {
 			}
 			return say(map[string]any{"panes": panes})
 		})
+	case call == "do" && strings.HasPrefix(at["-e"], "-- look:"):
+		if err := given(); err != nil {
+			return err
+		}
+		return pane(false, func(_ *state, p *Pane) error {
+			return say(map[string]any{"before": p.records(), "lines": p.visible(), "after": p.records()})
+		})
+	case call == "do" && strings.HasPrefix(at["-e"], "-- send:"):
+		if err := given(); err != nil {
+			return err
+		}
+		return s.send(in, pane, typed, say)
 	case strings.HasPrefix(call, "block call "):
 		return pane(false, func(_ *state, p *Pane) error {
 			switch words[2] {
@@ -268,4 +377,60 @@ func (s Store) answer(args []string) error {
 		})
 	}
 	return refusal{1, "the stand-in does not know: rex " + strings.Join(args, " ")}
+}
+
+// input is what the scripts look and send are given.
+type input struct {
+	Session, Block, ID, Text, Asking string
+	Part                             []string
+	Enter, Dry                       bool
+}
+
+// send copies send.lua: the same checks in the same order, and the same wait before Enter.
+func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, typed func(string) error, say func(any) error) error {
+	type result struct {
+		Outcome string `json:"outcome"`
+		Why     string `json:"why,omitempty"`
+	}
+	same := func(p *Pane) bool { r, ok := p.open(in.Asking); return ok && r.At == in.ID }
+	ok := false
+	if err := pane(false, func(_ *state, p *Pane) error {
+		n, lines := 0, p.visible()
+		for i := range lines {
+			if i+len(in.Part) <= len(lines) && slices.Equal(lines[i:i+len(in.Part)], in.Part) {
+				n++
+			}
+		}
+		ok = n == 1 && same(p)
+		return nil
+	}); err != nil {
+		return say(result{"failed", err.Error()})
+	}
+	if !ok {
+		return say(result{Outcome: "changed"})
+	}
+	write := func(text string) error {
+		if in.Dry {
+			return nil
+		}
+		return typed(text)
+	}
+	if in.Text != "" {
+		if err := write(in.Text); err != nil {
+			return say(result{"unclear", err.Error()})
+		}
+	}
+	if in.Enter {
+		if in.Text != "" {
+			time.Sleep(300 * time.Millisecond)
+			ok = false
+			if err := pane(false, func(_ *state, p *Pane) error { ok = same(p); return nil }); err != nil || !ok {
+				return say(result{"unclear", "the text is typed, but Enter was not pressed, because something else was asked"})
+			}
+		}
+		if err := write("\r"); err != nil {
+			return say(result{"unclear", err.Error()})
+		}
+	}
+	return say(result{Outcome: "sent"})
 }

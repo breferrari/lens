@@ -1,15 +1,15 @@
 ---
 id: LENS-16
 title: Send only if nothing changed
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-23T17:04:46Z'
-updated_date: '2026-12-23T17:25:24Z'
+updated_date: '2026-12-23T17:41:24Z'
 field_updated_at:
-  status: '2026-12-23T17:25:15.027Z'
+  status: '2026-12-23T17:41:24.187Z'
   assignee: '2026-12-23T17:25:15.027Z'
-  content: '2026-12-23T17:25:24.600Z'
+  content: '2026-12-23T17:41:24.187Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -26,6 +26,10 @@ workflow_history:
   - at: '2026-12-23T17:25:15Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-23T17:41:24Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -36,11 +40,11 @@ One Rex script checks and sends, because the gap is then about 0.3 ms instead of
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 TestInvariant1: nothing is typed when the record or the marked lines differ, or the lines are missing, cut off or there twice
-- [ ] #2 A change outside the marked lines does not stop it
-- [ ] #3 The input is typed exactly once and never appears in the list of running programs
-- [ ] #4 The same tests pass on the stand-in and, in a scratch pane without an agent, on the real Rex
-- [ ] #5 With LENS_DRY every check runs, and the file gets what would have been typed
+- [x] #1 TestInvariant1: nothing is typed when the record or the marked lines differ, or the lines are missing, cut off or there twice
+- [x] #2 A change outside the marked lines does not stop it
+- [x] #3 The input is typed exactly once and never appears in the list of running programs
+- [x] #4 The same tests pass on the stand-in and, in a scratch pane without an agent, on the real Rex
+- [x] #5 With LENS_DRY every check runs, and the file gets what would have been typed
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -53,3 +57,12 @@ One Rex script checks and sends, because the gap is then about 0.3 ms instead of
 5. LENS_DRY becomes a field of rex.Terminal: the same script with the write left out, then the file.
 6. The race of the research again, with and without comparing the lines.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+TestInvariant1RexSendsOnlyIfNothingChanged and TestInvariant1RealRexSendsOnlyIfNothingChanged hold criteria 1 and 2, TestRexPassesTheContract and TestRealRexPassesTheContract criteria 3 and 4, TestDry and TestRealRexDry criterion 5.
+Taking one check at a time out of the scripts made the real Rex tests fail each time.
+The race of the research again: 5 of 1069 answers on the wrong question with the finished code, 4 of 532 without comparing the lines.
+A pane can have two records while a subagent asks (found in LENS-14). The one that asks counts.
+<!-- SECTION:NOTES:END -->

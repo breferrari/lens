@@ -4,9 +4,12 @@ package rex_test
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -17,14 +20,34 @@ import (
 	"github.com/breferrari/lens/internal/terminaltest"
 )
 
-// The same contract against the real Rex, in a session of its own without an agent. It is closed afterwards.
-//
-//	go test -tags realrex ./internal/rex
-func TestRealRexPassesTheContract(t *testing.T) {
-	t.Parallel()
-	note := filepath.Join(t.TempDir(), "pid")
-	program := `echo $$ > "$0"; printf '\033]7501;state=blocked:kind=question:app=test:msg=aGk=\033\\'; exec cat`
-	o, err := exec.Command("rex", "new", "lens-test", "--json", "--", "/bin/sh", "-c", program, note).Output()
+// shell is a small program in a Rex session of its own. It draws what the test writes into one pipe, and keeps
+// what is typed into it in a file.
+type shell struct {
+	t   *testing.T
+	dir string
+	pid int
+}
+
+const steered = `cd "$0" && stty raw -echo && mkfifo pipe && { while [ -p pipe ]; do cat pipe; done & } && echo $$ > pid && exec cat > keys`
+
+func start(t *testing.T) shell {
+	t.Helper()
+	p := shell{t: t, dir: t.TempDir()}
+	session(t, "/bin/sh", "-c", steered, p.dir)
+	for end := time.Now().Add(5 * time.Second); p.pid == 0 && time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		b, _ := os.ReadFile(filepath.Join(p.dir, "pid")) // not there until the program has started
+		p.pid, _ = strconv.Atoi(strings.TrimSpace(string(b)))
+	}
+	if p.pid == 0 {
+		t.Fatal("the program did not start")
+	}
+	return p
+}
+
+// session runs a program in a Rex session of its own, and closes that afterwards.
+func session(t *testing.T, program ...string) {
+	t.Helper()
+	o, err := exec.Command("rex", append([]string{"new", "lens-test", "--json", "--"}, program...)...).Output()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,14 +62,117 @@ func TestRealRexPassesTheContract(t *testing.T) {
 			t.Errorf("could not close the test session: %v", err)
 		}
 	})
-	pid := 0
-	for end := time.Now().Add(5 * time.Second); pid == 0 && time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
-		b, _ := os.ReadFile(note) // not there until the program has started
-		pid, _ = strconv.Atoi(strings.TrimSpace(string(b)))
+}
+
+const blocked = "\x1b]7501;state=blocked:kind=question:app=test:msg=aGk=\x1b\\"
+
+func (p shell) Draw(screen string) {
+	// Clearing alone would erase what is there. Line ends at the bottom move it to the scrollback first.
+	p.write("\x1b[999;1H" + strings.Repeat("\n", 60) + "\x1b[H\x1b[2J" + strings.ReplaceAll(screen, "\n", "\r\n"))
+}
+
+func (p shell) Beside(name, state string) {
+	if state == "" {
+		state = "clear"
 	}
+	p.write("\x1b]7501;state=" + state + ":id=" + name + "\x1b\\")
+}
+
+func (p shell) write(codes string) {
+	f, err := os.OpenFile(filepath.Join(p.dir, "pipe"), os.O_WRONLY, 0)
+	if err != nil {
+		p.t.Error(err)
+		return
+	}
+	_, err = f.WriteString(codes)
+	if err := errors.Join(err, f.Close()); err != nil {
+		p.t.Error(err)
+	}
+}
+
+func (p shell) Ask(screen string) { p.Draw(blocked + screen) }
+
+func (p shell) Typed() string {
+	b, err := os.ReadFile(filepath.Join(p.dir, "keys"))
+	if err != nil {
+		p.t.Error(err)
+	}
+	return string(b)
+}
+
+func realCase(t *testing.T) terminaltest.Case {
+	t.Helper()
+	p := start(t)
+	p.Ask("")
 	time.Sleep(300 * time.Millisecond) // Rex has to read the report too
-	terminaltest.Run(t, terminaltest.Case{
-		Terminal: rex.Terminal{}, PID: pid, State: core.Asking,
+	return terminaltest.Case{
+		Terminal: rex.Terminal{}, PID: p.pid, State: core.Asking, Asks: "blocked", Works: "working", Program: p,
 		Broken: command(t, "exit 1"), Hangs: command(t, "sleep 20"),
-	})
+	}
+}
+
+// The same tests as for the stand-in, against the real Rex, in sessions of their own without an agent.
+//
+//	go test -tags realrex ./internal/rex
+func TestRealRexPassesTheContract(t *testing.T) {
+	t.Parallel()
+	terminaltest.Run(t, realCase(t))
+}
+
+func TestInvariant1RealRexSendsOnlyIfNothingChanged(t *testing.T) {
+	t.Parallel()
+	terminaltest.Invariant1(t, realCase(t))
+}
+
+func TestRealRexDry(t *testing.T) {
+	t.Parallel()
+	dry(t, realCase(t))
+}
+
+// Rex answers with all of the scrollback, and refuses if that is more than a megabyte.
+func TestRealRexFindsTheVisibleRowsBelowALongScrollback(t *testing.T) {
+	t.Parallel()
+	c := realCase(t)
+	id := paneOf(t, c)
+	plain := func(i int) string {
+		return fmt.Sprintf("\x1b[3%dmline %d 漢字 ─────────────\x1b[0m and more", i%7+1, i)
+	}
+	bright := func(i int) string { // so many colours that 24 rows take more than the first piece that is read
+		var l strings.Builder
+		for x := range 78 {
+			fmt.Fprintf(&l, "\x1b[38;2;%d;200;200;48;2;200;%d;200m%d", 100+x, 100+x, (x+i)%10)
+		}
+		return l.String() + "\x1b[0m"
+	}
+	for _, x := range []struct {
+		lines int
+		draw  func(int) string
+	}{{0, plain}, {5, plain}, {500, plain}, {2000, plain}, {30000, plain}, {200, bright}} { // up to about 2 MB
+		lines := x.lines
+		var talk strings.Builder
+		for i := range lines {
+			talk.WriteString(x.draw(i) + "\n")
+		}
+		end := fmt.Sprintf("the last of %d", lines)
+		c.Program.Draw(talk.String() + end)
+		var s core.Seen
+		for stop := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+			var err error
+			if s, err = c.Terminal.Look(t.Context(), id); err != nil {
+				t.Fatal(err)
+			}
+			if slices.ContainsFunc(s.Lines, func(l core.Line) bool { return l.Text == end }) {
+				break
+			}
+			if time.Now().After(stop) {
+				t.Fatalf("%d lines: the end is not there: %+v", lines, s.Lines)
+			}
+		}
+		if len(s.Lines) != 24 {
+			t.Errorf("%d lines: got %d rows, want the 24 of a session without a window", lines, len(s.Lines))
+		}
+		if lines > 24 && (s.Lines[23].Text != end || s.Lines[0].Text != core.Clean(x.draw(lines-23))) {
+			t.Errorf("%d lines: got %q to %q", lines, s.Lines[0].Text, s.Lines[23].Text)
+		}
+	}
 }

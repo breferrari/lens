@@ -3,8 +3,10 @@
 package terminaltest
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -17,11 +19,24 @@ type Case struct {
 	Terminal core.Terminal
 	PID      int           // the program's process
 	State    core.State    // what it reported, if the terminal has Status
+	Asks     string        // the terminal's own word for core.Asking
+	Works    string        // and for core.Working
 	Broken   core.Terminal // the same terminal, when it cannot be reached
 	Hangs    core.Terminal // the same terminal, when it never answers; it must give up within 5 seconds
+	Program  Program       // the program, if the terminal has Status and Send
 }
 
-// Run checks a terminal against the contract.
+// Program is what runs in the pane, steered by the test.
+type Program interface {
+	Draw(screen string) // clears the screen and draws this. What was there goes to the scrollback
+	Ask(screen string)  // the same, and reports that it asks something new
+	Typed() string      // everything that has arrived so far
+
+	// Beside reports a second thing under a name, in the terminal's own word for the state, or takes it back with "".
+	Beside(name, state string)
+}
+
+// Run checks a terminal against the contract. One with Status and Send has to pass Invariant1 too.
 func Run(t *testing.T, c Case) {
 	t.Helper()
 	can := c.Terminal.Abilities()
@@ -96,6 +111,12 @@ func Run(t *testing.T, c Case) {
 			t.Error("it went on after it was told to stop")
 		}
 	})
+	looks(t, c)
+	if can.Why(core.Status) != "" || can.Why(core.Send) != "" {
+		neverTypes(t, c)
+		return
+	}
+	types(t, c)
 }
 
 // NoStatus is the reason the invented terminal gives.
@@ -103,9 +124,10 @@ const NoStatus = "cannot tell which question is open"
 
 // Plain is an invented terminal that lists panes and little else.
 type Plain struct {
-	List []core.Pane
-	Err  error
-	Hang bool
+	List   []core.Pane
+	Screen []string // what every pane shows
+	Err    error
+	Hang   bool
 }
 
 // Abilities leaves out Status and Focus.
@@ -113,18 +135,42 @@ func (Plain) Abilities() core.Abilities {
 	return core.Abilities{core.Status: NoStatus, core.Send: "", core.Focus: "this terminal cannot go to a pane", core.Zoom: "", core.Follow: ""}
 }
 
-// Panes is the list it was made with.
-func (p Plain) Panes(ctx context.Context) ([]core.Pane, error) {
+func (p Plain) wait(ctx context.Context) error {
 	if p.Hang {
 		ctx, stop := context.WithTimeout(ctx, 10*time.Millisecond)
 		defer stop()
 		<-ctx.Done()
-		return nil, ctx.Err()
+		return ctx.Err()
 	}
-	if err := ctx.Err(); err != nil {
+	return cmp.Or(ctx.Err(), p.Err)
+}
+
+// Panes is the list it was made with.
+func (p Plain) Panes(ctx context.Context) ([]core.Pane, error) {
+	if err := p.wait(ctx); err != nil {
 		return nil, err
 	}
-	return slices.Clone(p.List), p.Err
+	return slices.Clone(p.List), nil
+}
+
+// Look has the screen and no records.
+func (p Plain) Look(ctx context.Context, id core.PaneID) (core.Seen, error) {
+	if err := p.wait(ctx); err != nil {
+		return core.Seen{}, err
+	}
+	if !slices.ContainsFunc(p.List, func(q core.Pane) bool { return q.ID == id }) {
+		return core.Seen{}, fmt.Errorf("no pane %q", id)
+	}
+	s := core.Seen{Pane: id}
+	for _, l := range p.Screen {
+		s.Lines = append(s.Lines, core.Line{Text: core.Clean(l), Raw: l})
+	}
+	return s, nil
+}
+
+// SendIf never types, because without Status it cannot know what is open.
+func (Plain) SendIf(context.Context, core.PaneID, core.Seen, core.Part, core.Input) (core.Outcome, error) {
+	return core.Failed, errors.New(NoStatus)
 }
 
 // Zoom only checks that the pane is there.

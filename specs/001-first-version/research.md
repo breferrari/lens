@@ -4,7 +4,7 @@ Measured on 2026-12-23 with Rex 1.0.1 and Go 1.27.5 on macOS, in scratch panes w
 
 ## Sending only if nothing changed
 
-**Decision**: one script run with `rex do` reads the record and the screen, compares them with what the user saw, and types. Only the prompt or the message box is compared, because a status line may change by itself. The test below compared the record twice and read the screen in between. Comparing the lines as well was not timed.
+**Decision**: one script run with `rex do` reads the record and the screen, compares them with what the user saw, and types. Only the prompt or the message box is compared, because a status line may change by itself. The test below compared the record twice and read the screen in between.
 
 **Rationale**: a call inside a script takes about 0.3 ms, against about 30 ms for a new `rex` command. A test program asked a new question every 80 ms on average, and noted which question each key landed on:
 
@@ -14,6 +14,19 @@ Measured on 2026-12-23 with Rex 1.0.1 and Go 1.27.5 on macOS, in scratch panes w
 | One script | 746 | 2 | 29 ms |
 
 Real questions change far less often, so these are not real error rates. They compare the two ways.
+
+**Measured again with the finished code,** which compares the lines too. The screen is read first and the record last, so nothing comes between the record and the key:
+
+| Way | Sent | On the wrong question | Refused | Whole answer takes |
+|---|---|---|---|---|
+| The record and the lines, two runs | 1069 | 5 | 509 | 28 ms |
+| The record only | 532 | 4 | 243 | 28 ms |
+
+So comparing the lines does not make the gap longer, as far as these numbers can show. The test is `TestRace` in `internal/rex`.
+
+**What is visible**: Rex 1.0.1 gives the scrollback and the visible rows as one text, one line for each row, empty rows too. The visible part is its last lines, as many as the pane is high. The option to ask for the visible part alone is documented, but this version ignores it. A text of more than a megabyte is refused as a whole, so the scripts read only its end.
+
+**A long scrollback costs time**: Rex writes out all of it for each look. That took about 2 ms with 1,000 lines, 6 with 10,000 and 37 with 100,000. In that time the screen can change without being noticed, for example when the cursor moves. A new question is still noticed, because the record is read after it.
 
 **Alternatives**: Rex has no conditional send of its own. Talking to its socket directly would be as fast, but the protocol is not documented.
 

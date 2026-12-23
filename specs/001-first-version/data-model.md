@@ -7,9 +7,10 @@ All of it lives in `core`, in memory. Names here are the ones in the code.
 | `Source[T]` | the last value, when it came, and the error of the last try | "Late" and "failed" come from these. A value that never came is not an empty one |
 | `Session` | id, name, folder, repository, state, last message, since when, pane, and whether Lens may type there, with the reason if not | The pane is empty unless it is certain |
 | `State` | asking, working, at rest, unknown | Decides what is shown. It is never enough for typing |
-| `Seen` | one look at a pane: the record before, the screen, the record after | Usable only if both records are the same |
-| `Record` | state, kind, message, process, id | The id changes each time something is asked |
+| `Seen` | one look at a pane: the record before, the screen, the record after | Usable only if the record that counts is the same both times |
+| `Record` | state, kind, message, process, id | The id changes each time something is asked. **A pane can have several.** Exactly one that asks counts, whatever is beside it: while a subagent asks, its session also reports that it works. If none asks, there must be only one |
 | `Part` | the lines of a `Seen` that must not change before sending, with their colours | Whole, and there only once |
+| `Outcome` | what became of what was typed: unclear, sent, changed, failed | Only "changed" and "failed" mean that nothing was typed |
 | `Prompt` | the `Seen` it came from, its `Part`, the request, answers, the rows that only lead to the pane, or the reason it cannot be answered | Has answers or a reason, never both |
 | `Answer` | what it says, the key, whether it is lasting, and the whole rule | Lasting without a rule: not offered |
 | `Box` | the message box and its `Part`: empty, a draft, or cannot tell | Only "empty" types |
@@ -43,6 +44,6 @@ Two sources can speak: the agent's own session file, and the terminal's record. 
 | missing, though this terminal has `Status` | the session file's state | off |
 | the terminal has no `Status` | the session file's state | off, and Lens says that this terminal cannot tell which question is open |
 
-- The record counts only if its process is the session's.
+- A record counts only if its process is the session's. Of several, the one that asks counts, as above. Two that ask, or several without one that asks: the state is not known.
 - **Waiting,** as Home shows it: asking, or at rest with a last message that ends in a question.
 - So a waiting session is at the top of Home on every terminal, also where Lens cannot answer it.

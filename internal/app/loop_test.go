@@ -175,7 +175,7 @@ func run(t *testing.T, test func(p *pane, a *agent, c *counting)) {
 		p := &pane{t: t, events: make(chan tty.Event), w: 50, h: 40}
 		a := &agent{}
 		a.say(session("a", core.Working), session("bb", core.Working))
-		c := &counting{Plain: terminaltest.Plain{List: []core.Pane{{ID: "mine", PIDs: []int{99}}}}}
+		c := &counting{List: []core.Pane{{ID: "mine", PIDs: []int{99}}}}
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
 		go func() { ended <- app.App{Terminal: c, Agent: a, Pane: p, PID: 99}.Run(ctx) }()
@@ -255,7 +255,7 @@ func TestScrolling(t *testing.T) {
 }
 
 func TestInvariant12ATapJustAfterAMoveDoesNothing(t *testing.T) {
-	const said = "The screen moved just then"
+	const said = "the list moved just then"
 	for _, c := range []struct {
 		wait time.Duration
 		acts bool

@@ -270,7 +270,7 @@ func (l *loop) input(e tty.Event) {
 		switch {
 		case d.drag:
 		case d.tooSoon:
-			l.view.Note = "The screen moved just then. Tap again."
+			l.view.Note = "the list moved just then, tap again"
 		case d.do != nil:
 			l.do(d.do.Do)
 		}

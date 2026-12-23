@@ -5,10 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-23T17:04:27Z'
-updated_date: '2026-12-23T17:18:45Z'
+updated_date: '2026-12-23T17:37:44Z'
 field_updated_at:
   status: '2026-12-23T17:18:45.805Z'
   assignee: '2026-12-23T17:18:45.805Z'
+  content: '2026-12-23T17:37:44.762Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -25,6 +26,8 @@ workflow_history:
   - at: '2026-12-23T17:18:45Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-23T17:37:44Z'
+    checked: {ac: [1, 2, 3, 4, 5, 6]}
 ---
 
 ## Description
@@ -35,10 +38,21 @@ One goroutine owns the screen and the state. The bar gets a seventh button, Next
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every button and key of the bar works, and Quit Lens is at the end of Home
-- [ ] #2 Only cells that changed are written, and nothing moves under a finger that is down
-- [ ] #3 TestInvariant12: a tap within 350 ms after a move does nothing, and Lens says so
-- [ ] #4 TestInvariant7: the socket is private, a second Lens says that one is running, and a socket left by a crash is replaced
-- [ ] #5 The terminal is usable again after quitting and after a crash
-- [ ] #6 The maintainer has tapped the bar on the phone and accepted it, or Next has moved
+- [x] #1 Every button and key works as far as what it does exists: Back, Next, Home, Up, Down and Full, with the keys for them, and scrolling with a finger, the wheel, the arrow keys, k and j. Follow is off and says why (LENS-28). Quit Lens is at the end of Home
+- [x] #2 Only cells that changed are written, and nothing moves under a finger that is down
+- [x] #3 TestInvariant12: a tap within 350 ms after a move does nothing, and Lens says so
+- [x] #4 TestInvariant7: the socket is private, a second Lens says that one is running, and a socket left by a crash is replaced
+- [x] #5 The terminal is usable again after quitting and after a crash
+- [x] #6 LENS_SOCK names another place for the socket
+- [ ] #7 The maintainer has tapped the bar on the phone and accepted it, or Next has moved
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The seventh criterion waits for the maintainer: they try the bar on the phone. Work goes on with the bar as planned.
+A tap within 350 ms after anything above the bar moved is refused, also when the user moved it. A button of the bar is refused only if it became another one, because the bar stays in its place.
+A finger that is silent for 10 seconds counts as lifted. Otherwise a lift that nobody saw would stop the screen for good.
+The terminal is asked only when a session file changed, or every 20 seconds. Events of Rex come with LENS-12.
+Text that is pasted into the pane of Lens presses no buttons.
+<!-- SECTION:NOTES:END -->

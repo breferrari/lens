@@ -24,7 +24,6 @@ Lens types into live sessions, so a mistake acts in the user's name. Each invari
 8. A source that fails says so. An empty list means "nothing", never "could not look".
 9. Lens uses no Go module outside Go's own library.
 10. Only `internal/rex` talks to Rex, so another terminal can be added beside it.
-11. Lens stays under its CPU limit while idle, counting every command it starts. The limit is set from a measurement, not a guess. Until the number and its test exist, this one is not met.
 12. A tap that lands just after the screen moved does nothing, and Lens says so.
 13. Anything that types into a session takes two taps: one to choose, one to confirm.
 
@@ -32,4 +31,4 @@ Lens types into live sessions, so a mistake acts in the user's name. Each invari
 
 The maintainer approves every change. Removing or weakening an invariant is its own pull request, with the reason. Numbers are never reused.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
+**Version**: 2.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23

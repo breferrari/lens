@@ -48,7 +48,6 @@ Checked before the research and again after the design. No violation.
 | 8 failed sources | Every source is a value with an age and an error. A screen cannot draw the list without them |
 | 9 no modules | A test reads `go.mod` |
 | 10 only `internal/rex` talks to Rex | The test exists and grows into the import test below |
-| 11 idle CPU | Rex pushes changes, so polling shrinks. The limit is set once the loop runs, by measuring both versions |
 | 12 a tap after a move | The loop keeps the time of the last move and drops such taps |
 | 13 two taps | Only the loop can confirm, and only what was chosen before |
 

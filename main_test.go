@@ -2,10 +2,13 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -193,4 +196,56 @@ func TestInvariant7ASecondLensSaysThatOneIsRunning(t *testing.T) {
 	if err := third.Wait(); err != nil {
 		t.Errorf("%v: %s", err, third.said)
 	}
+}
+
+// A session names a file, a tap opens it, and it is found in the folder of that session.
+func TestAFileOpensInThePane(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	said, err := filepath.Glob(filepath.Join(w.Home, ".claude/projects/*docs-site/*.jsonl"))
+	if err != nil || len(said) != 1 {
+		t.Fatalf("found %q, %v", said, err)
+	}
+	const says = `{"type":"assistant","message":{"content":[{"type":"text","text":"src/only-here.txt is new."}]}}`
+	for file, text := range map[string]string{said[0]: says + "\n", filepath.Join(w.Home, "dev/docs-site/src/only-here.txt"): "found it\n"} {
+		if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	l := start(t, w, "yes")
+	l.waitFor("only-here")
+	tap := func(row int) {
+		time.Sleep(400 * time.Millisecond) // not for something to happen: Lens refuses a tap just after a move
+		l.send(fmt.Sprintf("\x1b[<0;5;%dM\x1b[<0;5;%dm", row, row))
+	}
+	name, _, _ := strings.Cut(l.seen, "docs-site")
+	row := lastRow(name)
+	l.seen = ""
+	tap(row)
+	l.waitFor("is new.")
+	tap(4)
+	l.waitFor("found it")
+	l.waitFor("~/dev/docs-site/src/only-here.txt")
+	l.send("q")
+	if err := l.Wait(); err != nil {
+		t.Errorf("%v: %s", err, l.said)
+	}
+	if k := w.Typed(); len(k) > 0 {
+		t.Errorf("it typed %v", k)
+	}
+}
+
+var place = regexp.MustCompile(`\x1b\[(\d+);\d+H`)
+
+// lastRow is where the cursor was put last.
+func lastRow(drawn string) int {
+	m := place.FindAllStringSubmatch(drawn, -1)
+	if m == nil {
+		return 0
+	}
+	row, err := strconv.Atoi(m[len(m)-1][1])
+	if err != nil {
+		return 0
+	}
+	return row
 }

@@ -12,9 +12,14 @@ import (
 type View struct {
 	Picture core.Picture
 	Can     core.Abilities
-	Session string // the session whose page is open; "" is Home
-	Scroll  int    // rows
-	Back    bool   // whether there is something to go back to
+	Session string         // the session whose page is open
+	Doc     *core.Document // what is open, if it is no session. Without both it is Home
+	Fresh   bool           // it was just opened, so it starts where it says and not at Scroll
+	Failed  string         // why it could not be read again
+	Earlier []Earlier      // for Home, the newest first
+	Looking bool           // something is being opened
+	Scroll  int            // rows
+	Back    bool           // whether there is something to go back to
 	Next    bool
 	Follow  bool
 	Note    string // one line above the bar
@@ -35,10 +40,13 @@ const (
 // Draw draws what is open, with the bar below it.
 func Draw(v View, w, h int) *Frame {
 	f := blank(w, h)
-	if v.Session == "" {
-		f.home(v)
-	} else {
+	switch {
+	case v.Doc != nil:
+		f.document(v)
+	case v.Session != "":
 		f.session(v)
+	default:
+		f.home(v)
 	}
 	f.bar(v)
 	return f
@@ -72,9 +80,13 @@ type button struct {
 func (f *Frame) bar(v View) {
 	h := barHeight(f.W, f.H)
 	y, narrow := f.H-h, f.W < 70
-	f.put(1, y-1, clip(v.Note, f.W-2), Style{FG: Color{Kind: Palette, R: 3}})
+	note := v.Note
+	if v.Looking {
+		note = "looking…"
+	}
+	f.put(1, y-1, clip(note, f.W-2), Style{FG: Color{Kind: Palette, R: 3}})
 
-	home := button{"⌂", "Home", Action{Kind: GoHome}, v.Session != "", false}
+	home := button{"⌂", "Home", Action{Kind: GoHome}, v.Session != "" || v.Doc != nil, false}
 	n := 0
 	for _, s := range v.Picture.Sessions.Value {
 		if s.Waiting() {
@@ -121,7 +133,7 @@ func (f *Frame) bar(v View) {
 		f.block(at.x, y, at.w, h, bg, lines, true)
 		// A missing ability still answers a tap, with the reason. The others have nothing to say.
 		if b.on || b.do.Kind == FillWindow || b.do.Kind == ToggleFollow {
-			f.Taps = append(f.Taps, Tap{at.x, y, at.w, h, b.do, true})
+			f.Taps = append(f.Taps, Tap{X: at.x, Y: y, W: at.w, H: h, Do: b.do, Bar: true})
 		}
 	}
 }
@@ -166,19 +178,16 @@ func (f *Frame) session(v View) {
 			text += "\n\nNo answers: " + s.NoTyping
 		}
 	}
+	failed := ""
 	if err := v.Picture.Sessions.Err; err != nil {
-		sub = "Could not read the sessions: " + err.Error()
+		failed = "Could not read the sessions: " + err.Error()
 	}
-	f.put(1, 0, clip(title, f.W-2), Style{Bold: true})
-	f.put(1, 1, clip(sub, f.W-2), dim)
-	f.put(0, 2, strings.Repeat("─", f.W), dim)
-	const top = 3
-	room := max(0, f.H-barHeight(f.W, f.H)-1-top)
-	lines := wrap(core.Clean(text), min(f.W-3, 110))
-	from := f.scrolled(v.Scroll, len(lines), room, room-2)
-	for i := 0; i < room && from+i < len(lines); i++ {
-		f.put(2, top+i, lines[from+i], Style{})
+	f.head(title, sub, failed)
+	var list []core.Paragraph
+	for l := range strings.SplitSeq(core.Readable(text), "\n") {
+		list = append(list, core.Paragraph{Spans: []core.Span{{Text: l}}})
 	}
+	f.text(list, 0, -1, v.Scroll)
 }
 
 func does(s core.Session) string {
@@ -195,27 +204,41 @@ func does(s core.Session) string {
 
 // wrap breaks a text into lines of at most w columns, between words where it can.
 func wrap(s string, w int) (out []string) {
+	for l := range strings.SplitSeq(s, "\n") {
+		for _, b := range breaks(l, w) {
+			out = append(out, l[b[0]:b[1]])
+		}
+	}
+	return out
+}
+
+// breaks says where the rows of one line begin and end, in bytes. Spaces at an end belong to no row.
+func breaks(l string, w int) (out [][2]int) {
 	if w < 1 {
 		return nil
 	}
-	for l := range strings.SplitSeq(s, "\n") {
-		now, n := "", 0
-		for _, word := range strings.SplitAfter(l, " ") {
-			if n > 0 && n+Width(strings.TrimRight(word, " ")) > w {
-				out, now, n = append(out, strings.TrimRight(now, " ")), "", 0
-			}
-			for _, r := range word {
-				if n+runeWidth(r) > w {
-					if r == ' ' {
-						continue
-					}
-					out, now, n = append(out, now), "", 0
-				}
-				now += string(r)
-				n += runeWidth(r)
-			}
+	from, end, n, at := 0, 0, 0, 0 // the row so far, how wide it is, and the word
+	for word := range strings.SplitAfterSeq(l, " ") {
+		if n > 0 && n+Width(strings.TrimRight(word, " ")) > w {
+			out, from, end, n = append(out, trimmed(l, from, end)), at, at, 0
 		}
-		out = append(out, strings.TrimRight(now, " "))
+		for i, r := range word {
+			if n+runeWidth(r) > w {
+				if r == ' ' {
+					continue
+				}
+				if n > 0 {
+					out, from, n = append(out, trimmed(l, from, end)), at+i, 0
+				}
+			}
+			n += runeWidth(r)
+			end = at + i + len(string(r))
+		}
+		at += len(word)
 	}
-	return out
+	return append(out, trimmed(l, from, min(end, len(l))))
+}
+
+func trimmed(l string, from, end int) [2]int {
+	return [2]int{from, from + len(strings.TrimRight(l[from:end], " "))}
 }

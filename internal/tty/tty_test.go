@@ -181,3 +181,12 @@ func TestOpenNeedsATerminal(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+func TestEveryLookIsWritten(t *testing.T) {
+	t.Parallel()
+	f := &screen.Frame{W: 1, H: 1, Rows: [][]screen.Cell{{{Text: "a", Bold: true, Dim: true, Italic: true, Underline: true}}}}
+	var b strings.Builder
+	if err := Print(&b, f); err != nil || !strings.Contains(b.String(), "\x1b[0;1;2;3;4ma") {
+		t.Errorf("got %q, %v", b.String(), err)
+	}
+}

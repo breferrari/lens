@@ -17,7 +17,8 @@ All of it lives in `core`, in memory. Names here are the ones in the code.
 | `Message` | the exact words, the session, and what they are about | Shown before the confirming tap |
 | `Pull` | number, title, state in words, order, branch, repository | |
 | `Worktree` | branch, folder, changes, whether the folder is missing | |
-| `Ref` | the text, its kind, and where it was seen | |
+| `Ref` | the kind of thing, its name, and a line | Can be compared. A kind that nothing opens yet leads nowhere, and keeps a tap from opening its neighbour |
+| `Document` | title, where it is, and lines with their looks or a list of `Ref`s | No codes and no widths. Its text is clean before it gets here |
 | `Copied` | text from another pane | Printing it in any form gives its length only |
 | `Abilities` | what a terminal can do, each with the reason if not | See the terminal contract |
 

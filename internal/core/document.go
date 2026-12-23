@@ -1,0 +1,95 @@
+package core
+
+import (
+	"context"
+	"strings"
+	"unicode"
+)
+
+// Document is something to read or to choose from, as data: it holds no codes for the terminal and no widths, so any
+// part can make one and only the screen decides how it is drawn.
+type Document struct {
+	Ref   Ref // what it is, in full, so that it can be opened again
+	Title string
+	Sub   string // the line below the title: where it is
+	Text  []Paragraph
+	Items []Item // a list to choose from, in place of Text
+	Mark  int    // the line to point at, from 1; 0 is none
+	Start int    // the line to open at, from 0
+	Note  string // something to say once, when it opens
+}
+
+// Paragraph is one line of a text, however many rows it takes on the screen.
+type Paragraph struct {
+	Spans  []Span
+	Indent int  // columns that every row but the first is moved in
+	Cut    bool // stays on one row, and what does not fit is not shown: for code
+}
+
+// Span is a piece of a line that looks the same all along. Its text is safe to show.
+type Span struct {
+	Text string
+	Style
+}
+
+// Item is one entry of a list.
+type Item struct {
+	Title, Sub string
+	Open       Ref
+}
+
+// Opener turns what a Ref names into a document. A name that is not complete is looked for in the folders, in their
+// order. If there is nothing by that name, the error is fs.ErrNotExist.
+type Opener interface {
+	Open(ctx context.Context, r Ref, folders []string) (Document, error)
+}
+
+// Color is a colour of the terminal's palette, or an exact one. The zero value is the terminal's own.
+type Color struct {
+	Kind    ColorKind
+	R, G, B uint8 // for Palette, only R: the number of the colour
+}
+
+// ColorKind says how to read a Color.
+type ColorKind uint8
+
+const (
+	Default ColorKind = iota
+	Palette
+	Exact
+)
+
+// Style is how a letter looks.
+type Style struct {
+	FG, BG                       Color
+	Bold, Dim, Italic, Underline bool
+}
+
+// Readable is Clean for a text that is only read. It also takes out what is invisible and could reorder or hide what
+// stands beside it, and a code without an end hides no more than its own line. Do not use it on a question that can be
+// answered: there an invisible character is a reason to refuse, so it has to stay where it can be found.
+func Readable(s string) string {
+	var b strings.Builder
+	for i, l := range strings.Split(s, "\n") {
+		if i > 0 {
+			b.WriteByte('\n')
+		}
+		b.WriteString(strings.Map(func(r rune) rune {
+			if invisible(r) {
+				return -1
+			}
+			return r
+		}, Clean(l)))
+	}
+	return b.String()
+}
+
+func invisible(r rune) bool {
+	switch r {
+	case 0x200c, 0x200d: // shape the letters beside them, in Persian and in emoji
+		return false
+	case 0x2028, 0x2029: // line ends that only some programs see
+		return true
+	}
+	return unicode.Is(unicode.Cf, r) && !unicode.Is(unicode.Prepended_Concatenation_Mark, r) // which can be seen
+}

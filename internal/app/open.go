@@ -1,0 +1,249 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"io/fs"
+	"path/filepath"
+	"slices"
+	"time"
+
+	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/screen"
+)
+
+const (
+	patience = 15 * time.Second // with something that opens
+	offered  = 6                // pages that Home offers to open again
+	around   = 10               // pages on each side of the open one that are kept in memory
+)
+
+// page is something that was opened. It lives as long as the user can come back to it.
+type page struct {
+	number  int
+	title   string
+	session string         // or
+	doc     *core.Document // which is nil once it is far away
+	ref     core.Ref
+	failed  string // why it could not be read again
+	fresh   bool   // not drawn yet
+	scroll  int
+}
+
+// visit is a page in the order the user went. The same page can be in it twice, and is at the same place in both.
+type visit struct {
+	*page
+	entry bool // opened from Home, so Back goes there
+}
+
+// opening is what runs beside the loop until something is open. Its number changes when the user goes elsewhere.
+type opening struct {
+	number int
+	stop   context.CancelFunc
+	loud   bool // the screen says so
+}
+
+// leave gives up what is being opened: the user goes somewhere else.
+func (l *loop) leave() {
+	if l.opening.stop != nil {
+		l.opening.stop()
+	}
+	l.opening = opening{number: l.opening.number + 1}
+}
+
+// open adds a page after the one that is open, and forgets those that Next would have gone to.
+func (l *loop) open(p *page) {
+	next := 0
+	if len(l.pages) > 0 {
+		next = l.at + 1
+	}
+	l.pages = append(l.pages[:next], visit{p, l.home})
+	if len(l.pages) > keep {
+		l.pages = l.pages[1:]
+	}
+	l.at, l.home = len(l.pages)-1, false
+	l.earlier = slices.DeleteFunc(l.earlier, func(q *page) bool { return q.title == p.title })
+	l.earlier = slices.Insert(l.earlier, 0, p)
+	l.earlier = l.earlier[:min(len(l.earlier), offered)]
+	l.forget()
+}
+
+// forget drops what pages far from this one hold. They are read again when the user comes back. A page that is also near
+// keeps it.
+func (l *loop) forget() {
+	near := l.pages[max(0, l.at-around):min(len(l.pages), l.at+around+1)]
+	for _, v := range l.pages {
+		if !slices.ContainsFunc(near, func(n visit) bool { return n.page == v.page }) {
+			v.doc = nil
+		}
+	}
+}
+
+func (l *loop) newPage() *page {
+	l.opened++
+	return &page{number: l.opened, fresh: true}
+}
+
+func (l *loop) session(id string) *page {
+	p := l.newPage()
+	p.session, p.title = id, "a session"
+	for _, s := range l.view.Picture.Sessions.Value {
+		if s.ID == id {
+			p.title = s.Name
+		}
+	}
+	return p
+}
+
+// again opens a page that Home offered.
+func (l *loop) again(number int) {
+	for _, p := range l.earlier {
+		if p.number == number {
+			l.open(p)
+			l.refresh()
+			return
+		}
+	}
+}
+
+// entry opens one entry of a list, from 0.
+func (l *loop) entry(i int) {
+	if l.home {
+		return
+	}
+	if d := l.pages[l.at].doc; d != nil && i < len(d.Items) {
+		l.do(screen.Action{Kind: screen.OpenRef, Ref: d.Items[i].Open})
+	}
+}
+
+// read opens what a text or a list names, and stays here if it cannot.
+func (l *loop) read(r core.Ref) {
+	l.beside(r, true, func(d core.Document, err error) {
+		if err != nil {
+			l.view.Note = failed(r, err)
+			return
+		}
+		p := l.newPage()
+		p.title, p.ref, p.doc = d.Title, d.Ref, &d
+		l.open(p)
+		l.view.Note = d.Note
+	})
+}
+
+// refresh reads the open page again, because an agent may have changed it. What it showed stays there until then, and
+// also if it cannot be read any more.
+func (l *loop) refresh() {
+	if l.home || l.pages[l.at].session != "" {
+		return
+	}
+	p := l.pages[l.at].page
+	l.beside(p.ref, p.doc == nil, func(d core.Document, err error) {
+		if err != nil {
+			p.failed = "Could not be read again: " + why(err)
+			return
+		}
+		p.doc, p.failed = &d, ""
+	})
+}
+
+// beside opens something without holding up the loop. If the user went elsewhere meanwhile, then is not called.
+func (l *loop) beside(r core.Ref, loud bool, then func(core.Document, error)) {
+	opener, folders := l.Openers[r.Kind], l.folders()
+	if opener == nil {
+		then(core.Document{}, errors.New("nothing here can open it yet"))
+		return
+	}
+	stopped, stop := context.WithCancel(context.Background())
+	l.opening.stop, l.opening.loud = stop, loud
+	number := l.opening.number
+	l.start(func(ctx context.Context) func() {
+		ctx, end := context.WithTimeout(ctx, patience)
+		defer end()
+		defer context.AfterFunc(stopped, end)()
+		d, err := opener.Open(ctx, r, folders)
+		return func() {
+			l.calmly(func() {
+				if l.opening.number == number {
+					l.leave()
+					then(d, err)
+				}
+			})
+		}
+	})
+}
+
+func failed(r core.Ref, err error) string {
+	if filepath.IsAbs(r.Name) {
+		r.Name = filepath.Base(r.Name)
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		return "nothing found for " + r.String()
+	}
+	return "could not open " + r.String() + ": " + why(err)
+}
+
+func why(err error) string {
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return "it is gone"
+	case errors.Is(err, context.DeadlineExceeded):
+		return "it took too long"
+	}
+	return err.Error()
+}
+
+// folders is where a name on this page is looked for. A session means its own folder first. Otherwise it is as in the
+// prototype: the panes in their order and then the settings. Beside the file itself comes last.
+func (l *loop) folders() (out []string) {
+	add := func(d string) {
+		if d != "" && !slices.Contains(out, d) {
+			out = append(out, d)
+		}
+	}
+	if !l.home {
+		for _, s := range l.view.Picture.Sessions.Value {
+			if s.ID == l.pages[l.at].session {
+				add(s.Folder)
+			}
+		}
+	}
+	for _, p := range l.found.Panes {
+		if p.ID != l.view.Picture.Own {
+			add(p.Folder)
+		}
+	}
+	for _, d := range l.Folders {
+		add(d)
+	}
+	if !l.home && l.pages[l.at].ref.Kind == core.RefFile {
+		add(filepath.Dir(l.pages[l.at].ref.Name))
+	}
+	return out
+}
+
+// show puts what is open into the view.
+func (l *loop) show() {
+	v := &l.view
+	v.Session, v.Doc, v.Failed, v.Fresh, v.Earlier, v.Looking = "", nil, "", false, nil, l.opening.loud
+	if l.home {
+		v.Scroll = l.homeTop
+		for _, p := range l.earlier {
+			v.Earlier = append(v.Earlier, screen.Earlier{Page: p.number, Title: p.title})
+		}
+		return
+	}
+	p := l.pages[l.at]
+	v.Session, v.Scroll, v.Doc, v.Failed, v.Fresh = p.session, p.scroll, p.doc, p.failed, p.fresh
+	if p.session == "" && p.doc == nil {
+		v.Doc = &core.Document{Title: p.title}
+	}
+}
+
+// shown keeps where the page really is, once it was drawn.
+func (l *loop) shown(scroll int) {
+	if l.home {
+		l.homeTop = scroll
+	} else if p := l.pages[l.at]; p.session != "" || p.doc != nil {
+		p.scroll, p.fresh = scroll, false
+	}
+}

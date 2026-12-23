@@ -13,6 +13,8 @@ import (
 	"github.com/breferrari/lens/internal/app"
 	"github.com/breferrari/lens/internal/claude"
 	"github.com/breferrari/lens/internal/control"
+	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/reader"
 	"github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/tty"
 )
@@ -45,7 +47,16 @@ func run(args []string) (err error) {
 	}
 	defer func() { err = errors.Join(err, socket.Close()) }()
 
-	return show(app.App{Terminal: rex.Terminal{Dry: os.Getenv("LENS_DRY")}, Agent: claude.Agent{Dir: filepath.Join(home, ".claude")}})
+	code := os.Getenv("LENS_CODE")
+	if code == "" {
+		code = filepath.Join(home, "dev")
+	}
+	return show(app.App{
+		Terminal: rex.Terminal{Dry: os.Getenv("LENS_DRY")},
+		Agent:    claude.Agent{Dir: filepath.Join(home, ".claude")},
+		Openers:  map[core.RefKind]core.Opener{core.RefFile: reader.Files{Home: home}},
+		Folders:  []string{os.Getenv("LENS_NOTES"), code},
+	})
 }
 
 // show runs Lens in this pane and gives the pane back, however it ends.

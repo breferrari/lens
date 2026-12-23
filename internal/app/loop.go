@@ -38,14 +38,10 @@ type App struct {
 	Agent    core.Agent
 	Pane     Pane
 	Resized  <-chan os.Signal
-	PID      int              // of Lens, to know its own pane
-	Now      func() time.Time // what the screens call now; nil means the clock
-}
-
-type page struct {
-	session string
-	scroll  int
-	entry   bool // opened from Home, so Back goes there
+	Openers  map[core.RefKind]core.Opener // what opens each kind of thing that a text or a list names
+	Folders  []string                     // where a name is looked for after the folders of the panes
+	PID      int                          // of Lens, to know its own pane
+	Now      func() time.Time             // what the screens call now; nil means the clock
 }
 
 // finger is one that is down.
@@ -68,7 +64,10 @@ type loop struct {
 	App
 	can     core.Abilities
 	view    screen.View
-	pages   []page
+	pages   []visit
+	earlier []*page // for Home, the newest first
+	opened  int     // pages so far, for their numbers
+	opening opening
 	at      int // the open page, or the one that Next opens from Home
 	home    bool
 	homeTop int
@@ -200,13 +199,13 @@ func (l *loop) draw() error {
 		return err
 	}
 	v := &l.view
-	v.Can, v.Back = l.can, !l.home
-	v.Session, v.Scroll, v.Next = "", l.homeTop, len(l.pages) > 0
+	v.Can, v.Back, v.Next = l.can, !l.home, len(l.pages) > 0
 	if !l.home {
-		v.Session, v.Scroll, v.Next = l.pages[l.at].session, l.pages[l.at].scroll, l.at < len(l.pages)-1
+		v.Next = l.at < len(l.pages)-1
 	}
+	l.show()
 	f := screen.Draw(*v, w, h)
-	*l.scroll() = f.Scroll
+	l.shown(f.Scroll)
 	now := time.Now()
 	l.before = slices.DeleteFunc(l.before, func(o old) bool { return !now.Before(o.until) })
 	if l.frame != nil && !slices.Equal(l.frame.Taps, f.Taps) {
@@ -266,7 +265,8 @@ func (l *loop) input(e tty.Event) {
 		if d == nil {
 			return
 		}
-		l.lift()
+		l.down = nil
+		defer l.lift() // the tap was meant for what was there before that
 		switch {
 		case d.drag:
 		case d.tooSoon:
@@ -298,9 +298,13 @@ func (l *loop) key(name string) {
 	case "q", "ctrl-c":
 		l.do(screen.Action{Kind: screen.Quit})
 	case "up", "k":
-		*l.scroll()--
+		*l.scroll() -= l.frame.Step
 	case "down", "j":
-		*l.scroll()++
+		*l.scroll() += l.frame.Step
+	default:
+		if name >= "1" && name <= "9" && len(name) == 1 {
+			l.entry(int(name[0] - '1'))
+		}
 	}
 }
 
@@ -308,21 +312,33 @@ func (l *loop) do(a screen.Action) {
 	l.view.Note = ""
 	switch a.Kind {
 	case screen.OpenSession:
-		l.open(page{session: a.Session})
+		l.leave()
+		l.open(l.session(a.Session))
+	case screen.OpenRef:
+		l.leave()
+		l.read(a.Ref)
+	case screen.OpenEarlier:
+		l.leave()
+		l.again(a.Page)
 	case screen.GoHome:
+		l.leave()
 		l.home, l.homeTop = true, 0
 	case screen.GoBack:
+		l.leave()
 		if !l.home && l.at > 0 && !l.pages[l.at].entry {
 			l.at--
 		} else {
 			l.home = true
 		}
+		l.refresh()
 	case screen.GoNext:
+		l.leave()
 		if l.home {
 			l.home = len(l.pages) == 0
 		} else if l.at < len(l.pages)-1 {
 			l.at++
 		}
+		l.refresh()
 	case screen.PageUp:
 		*l.scroll() -= l.frame.Page
 	case screen.PageDown:
@@ -334,19 +350,6 @@ func (l *loop) do(a screen.Action) {
 	case screen.Quit:
 		l.quit = true
 	}
-}
-
-func (l *loop) open(p page) {
-	next := 0
-	if len(l.pages) > 0 {
-		next = l.at + 1
-	}
-	p.entry = l.home
-	l.pages = append(l.pages[:next], p)
-	if len(l.pages) > keep {
-		l.pages = l.pages[1:]
-	}
-	l.at, l.home = len(l.pages)-1, false
 }
 
 func (l *loop) zoom() {

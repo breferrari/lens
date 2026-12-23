@@ -201,6 +201,12 @@ func code(s screen.Style) string {
 	if s.Dim {
 		c += ";2"
 	}
+	if s.Italic {
+		c += ";3"
+	}
+	if s.Underline {
+		c += ";4"
+	}
 	return c + color(s.FG, 3) + color(s.BG, 4) + "m"
 }
 

@@ -126,6 +126,18 @@ A message to a session at rest takes the same path, with the message box in plac
 
 Lines outside, such as a status line, may change. The marked lines must be there once and whole. If they are missing, cut off or there twice, nothing is sent.
 
+**Opening something to read.** Three parts meet in one type, `core.Document`: a title, a line that says where it is, and then either lines with their looks or a list whose entries each name what they open. It holds no codes, no widths and no functions.
+
+- *What to open* is a `core.Ref`: a kind, a name and perhaps a line. It is data that can be compared, so it can sit in a tap area.
+- *Who opens it:* `main.go` gives the loop one `core.Opener` for each kind. It runs beside the loop with a time limit.
+- *Who draws it:* `screen` breaks the lines for the width, and makes tap areas of the entries and of the names in the text.
+
+A new kind of thing to read is a new kind of `Ref`, the place in `core.FindRefs` that recognises it, an opener, and one line in `main.go`. The loop and the screen stay as they are, unless it draws something new, such as a picture.
+
+When the user goes anywhere else, what is being opened is given up. So a late result never pulls anyone away. A page keeps its place, shows at once when the user comes back, and is read again beside that. If this fails, it keeps what it had and says so in its second line. Pages far back drop their text and keep their place.
+
+**Where a name in a text is looked for,** in this order: as a full path or from the home folder, in the folders of the other panes, in `LENS_NOTES` and `LENS_CODE`, and beside the file that names it. In what a session said, the folder of that session comes first. The rule about the file itself and the one about sessions are new; the rest is the prototype's. A name may lead out of the project. It opens, because only a tap opens it and it is only shown, and the second line has its whole path.
+
 **Restart in place.** `lens reload` first starts the new program once with `lens version`. If that works, Lens restores the terminal and replaces itself, so the pane and its settings stay. If not, it says why and goes on.
 
 ## Where it differs from the prototype's screens
@@ -133,6 +145,7 @@ Lines outside, such as a status line, may change. The marked lines must be there
 LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 
 - **Next, a seventh button in the bar,** beside Back. The prototype goes forward only by key. At 50 columns each button is then 6 columns wide instead of 7.
+- **Why code has no colours,** in the line above the bar, when `bat` is missing or fails. The prototype says nothing, but the spec asks for the reason when a helper is missing.
 - **"Quit Lens" at the end of Home,** not in the bar, so nobody hits it by accident.
 - "Merge #42" with the session's name, and the whole rule on a button that grants something lasting. A long rule makes the button taller.
 - The exact words before the confirming tap, and the choice between two sessions of one repository.

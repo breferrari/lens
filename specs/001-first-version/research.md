@@ -4,7 +4,7 @@ Measured on 2026-12-23 with Rex 1.0.1 and Go 1.27.5 on macOS, in scratch panes w
 
 ## Sending only if nothing changed
 
-**Decision**: one script run with `rex do` reads the record and the screen, compares them with what the user saw, and types.
+**Decision**: one script run with `rex do` reads the record and the screen, compares them with what the user saw, and types. Only the prompt or the message box is compared, because a status line may change by itself. The test below compared the record twice and read the screen in between. Comparing the lines as well was not timed.
 
 **Rationale**: a call inside a script takes about 0.3 ms, against about 30 ms for a new `rex` command. A test program asked a new question every 80 ms on average, and noted which question each key landed on:
 

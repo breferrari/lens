@@ -38,12 +38,12 @@ Checked before the research and again after the design. No violation.
 
 | Rule | How the plan meets it |
 |---|---|
-| 1 same question | `SendIf` sends only if the record and the screen are still what the user saw. The terminal does it in one script |
+| 1 same question | `SendIf` sends only if the record and the prompt on screen are still what the user saw. The terminal does it in one script |
 | 2 drafts | The agent part reads the message box. "Cannot tell" is a result of its own and never means "empty" |
 | 3 certain pane | A session gets a pane only if exactly one pane runs its process |
 | 4 exact target | The core builds the button text from the target. An answer whose rule is not known in full is not offered |
 | 5 outside text | Stripped where it enters, and the output drops control characters again as the last step |
-| 6 copied text | A type of its own that prints only its length. See "Waiting for a decision" |
+| 6 copied text | A type of its own that prints only its length. Searching the notes for it works as in the prototype |
 | 7 control socket | A private folder, and a lock held while Lens runs |
 | 8 failed sources | Every source is a value with an age and an error. A screen cannot draw the list without them |
 | 9 no modules | A test reads `go.mod` |
@@ -85,7 +85,12 @@ internal/
 | `tty` | `screen`, for the cells it draws |
 | `control` | nothing of Lens |
 | `app` | `core`, `screen`, `tty`, `control` |
-| `main` | everything |
+| `main` | every part of Lens, but none of the three below |
+| `rextest` | nothing of Lens |
+| `terminaltest` | `core` |
+| `world` | `rextest` |
+
+The last three are for tests and for `invent`. No part of Lens may import them, except in its own tests.
 
 So a new terminal is one package and one line in `main.go`, and a new agent is the same.
 
@@ -109,10 +114,17 @@ So a new terminal is one package and one line in `main.go`, and a new agent is t
 1. *Look:* one script returns the record, the screen and the record again.
 2. *Read:* the agent part turns that into a prompt, or a reason why not.
 3. *Choose, then confirm:* the first tap marks the answer, the second sends it.
-4. *Send if:* one script compares the record and the screen with what was read in step 1, and types only if both are the same.
+4. *Send if:* one script compares the record, and the prompt on screen, with what was read in step 1. It types only if both are the same.
 5. *Look again,* and say what happened. Never send twice.
 
-A message to a session at rest takes the same path. The state must be "at rest" and the message box empty.
+A message to a session at rest takes the same path, with the message box in place of the prompt. The state must be "at rest" and the box empty. It needs a terminal with `Status` too, in this version.
+
+**What "the same" covers.** The agent part marks the lines that matter, and only those are compared, with their colours:
+
+- *a prompt:* from its top line to its last line, so also the cursor, every answer and any "more lines" mark
+- *the message box:* from the line above it to the line below it
+
+Lines outside, such as a status line, may change. The marked lines must be there once and whole. If they are missing, cut off or there twice, nothing is sent.
 
 **Restart in place.** `lens reload` first starts the new program once with `lens version`. If that works, Lens restores the terminal and replaces itself, so the pane and its settings stay. If not, it says why and goes on.
 
@@ -131,28 +143,28 @@ Each step leaves Lens working. `/split-plan` cuts them into tasks.
 
 1. **The reference:** save the prototype's screens (LENS-5).
 2. **A thin slice through every part:** one real session shown on Home, with the import test, the terminal tests and the invented second terminal. The borders are tested before there is much behind them.
-3. **The loop:** taps, keys, the bar, redrawing, quitting, one Lens at a time. Brings DRAFT-2. Then measure idle CPU and set the limit of invariant 11.
+3. **The loop:** taps, keys, the bar, redrawing, quitting, one Lens at a time. Brings DRAFT-2. Then measure idle CPU and set the limit of invariant 11. **The maintainer tries the seven buttons on the phone before anything is built on them.** If they are too narrow, Next moves elsewhere.
 4. **See who needs me:** all of Home for sessions, and every source with its age or failure.
-5. **Answer a prompt:** the reader, with DRAFT-1, then two taps and `SendIf`.
+5. **Answer a prompt:** first try the reading rules on sessions with the maintainer's own setup. Then the reader, with DRAFT-1, two taps and `SendIf`.
 6. **Read things:** documents, references, Back and Next, pictures, notes by name.
 7. **Pull requests and worktrees.**
 8. **Tell a session something:** first captures of the real message box (FR-015), then Yes, No, Status?, "Merge #42" and "What's left?".
-9. **Follow, `lens show`, `lens ask`, `lens reload`, `LENS_DRY`.**
-10. **Search for copied text.** Waits for the decision below.
-11. **Before the release:** 100 fresh prompts, how often it refuses in real layouts, three days of use.
+9. **Follow with the search in the notes, `lens show`, `lens ask`, `lens reload`, `LENS_DRY`.**
+10. **Before the release:** 100 fresh prompts, how often it refuses in real layouts, three days of use.
 
 Steps 6 and 7 do not wait for step 5. Until step 8, a pull request can be read but not merged from Lens.
 
 ## Waiting for a decision
 
-- **Invariant 6 and the search for copied text.** The spec has a button, a timer and a length. The simpler way is the prototype's: search by itself, in the user's own notes on this machine, and still never show, log or store the text. The maintainer decides. Only step 10 depends on it.
-- **The maintainer's quota,** before the captures of step 8 and the prompts of step 11.
+- **Looking at the maintainer's real sessions,** in step 5. It sends nothing, but it reads their screens. Only counts and reasons are kept, never a capture.
+- **The maintainer's quota,** before the captures of step 8 and the prompts of step 10.
 
 ## Risks
 
 - **Rex changes its scripts or its record.** The scripts are short and use documented calls. A test against the real Rex, in a scratch pane without an agent, runs before each release and after each update of Rex. CI has no Rex.
 - **The stand-in for Rex cannot run Lua.** It copies what the scripts do. The same test runs against both, so a difference shows.
-- **A screen at rest may change by itself,** for example a hint. `SendIf` then refuses although nothing is wrong. Step 8 measures how often.
+- **All captures so far come from sessions without the user's own setup.** A status line, hooks or plugins may draw inside or close to a prompt. Step 5 finds out before the reader is built.
+- **The message box may change by itself,** for example its grey suggestion. `SendIf` then refuses although nothing is wrong. Step 8 measures how often.
 - **Claude Code changes its prompts.** Lens refuses and says so. New captures show what changed.
 
 ## Complexity Tracking

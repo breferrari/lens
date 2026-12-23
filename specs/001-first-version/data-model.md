@@ -5,13 +5,14 @@ All of it lives in `core`, in memory. Names here are the ones in the code.
 | Type | Holds | Rules |
 |---|---|---|
 | `Source[T]` | the last value, when it came, and the error of the last try | "Late" and "failed" come from these. A value that never came is not an empty one |
-| `Session` | id, name, folder, repository, state, last message, since when, pane | The pane is empty unless it is certain |
-| `State` | asking, working, at rest, unknown | "Unknown" never types |
+| `Session` | id, name, folder, repository, state, last message, since when, pane, and whether Lens may type there, with the reason if not | The pane is empty unless it is certain |
+| `State` | asking, working, at rest, unknown | Decides what is shown. It is never enough for typing |
 | `Seen` | one look at a pane: the record before, the screen, the record after | Usable only if both records are the same |
 | `Record` | state, kind, message, process, id | The id changes each time something is asked |
-| `Prompt` | the `Seen` it came from, the request, answers, or the reason it cannot be answered | Has answers or a reason, never both |
+| `Part` | the lines of a `Seen` that must not change before sending, with their colours | Whole, and there only once |
+| `Prompt` | the `Seen` it came from, its `Part`, the request, answers, or the reason it cannot be answered | Has answers or a reason, never both |
 | `Answer` | what it says, the key, whether it is lasting, and the whole rule | Lasting without a rule: not offered |
-| `Box` | the message box: empty, a draft, or cannot tell | Only "empty" types |
+| `Box` | the message box and its `Part`: empty, a draft, or cannot tell | Only "empty" types |
 | `Message` | the exact words, the session, and what they are about | Shown before the confirming tap |
 | `Pull` | number, title, state in words, order, branch, repository | |
 | `Worktree` | branch, folder, changes, whether the folder is missing | |
@@ -33,7 +34,15 @@ reading ──tap an answer──▶ chosen ──confirm──▶ sending ─�
 
 ## A session's state
 
-- **Asking:** the record says blocked, and its process is the session's.
-- **Working:** the session file or the record says so. If they disagree, unknown.
-- **At rest:** both say so.
+Two sources can speak: the agent's own session file, and the terminal's record. **What is shown and what may be typed are decided apart.**
+
+| The record | Shown | Typing |
+|---|---|---|
+| agrees with the session file | that state | allowed, if every other rule holds |
+| disagrees | the record's state | off, until they agree |
+| missing, though this terminal has `Status` | the session file's state | off |
+| the terminal has no `Status` | the session file's state | off, and Lens says that this terminal cannot tell which question is open |
+
+- The record counts only if its process is the session's.
 - **Waiting,** as Home shows it: asking, or at rest with a last message that ends in a question.
+- So a waiting session is at the top of Home on every terminal, also where Lens cannot answer it.

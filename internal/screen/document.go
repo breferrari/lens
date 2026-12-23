@@ -42,7 +42,14 @@ func (f *Frame) room() int { return max(0, f.H-bodyTop-barHeight(f.W, f.H)-2) }
 func (f *Frame) document(v View) {
 	d := v.Doc
 	f.head(d.Title, d.Sub, v.Failed)
-	if len(d.Items) > 0 {
+	switch {
+	case d.Gallery:
+		f.gallery(v)
+		return
+	case d.Image != nil:
+		f.place(v, d.Image, 1, bodyTop, f.W-2, f.room())
+		return
+	case len(d.Items) > 0:
 		f.list(d.Items, v.Scroll)
 		return
 	}
@@ -53,12 +60,10 @@ func (f *Frame) document(v View) {
 	f.text(d.Text, d.Mark, start, v.Scroll)
 }
 
-// list draws the entries that fit whole. A finger moves it by rows, and it follows by entries.
+// list draws the entries that fit whole.
 func (f *Frame) list(items []core.Item, scroll int) {
 	fit := max(1, (f.room()+1)/entry)
-	f.scrolled(scroll, len(items)*entry, fit*entry, fit*entry)
-	first := (f.Scroll + entry/2) / entry
-	f.Step, f.Up, f.Down = entry, first > 0, first < len(items)-fit
+	first := f.steps(scroll, len(items), fit, entry)
 	for i, it := range items[first:min(first+fit, len(items))] {
 		y := bodyTop + i*entry
 		if y+entry-1 > f.H-barHeight(f.W, f.H) {

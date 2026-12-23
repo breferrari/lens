@@ -18,7 +18,8 @@ All of it lives in `core`, in memory. Names here are the ones in the code.
 | `Pull` | number, title, state in words, order, branch, repository | |
 | `Worktree` | branch, folder, changes, whether the folder is missing | |
 | `Ref` | the kind of thing, its name, a line, and where to look first | Can be compared. A page passes on where to look to what it names of its own kind. A kind that nothing opens yet leads nowhere, and keeps a tap from opening its neighbour |
-| `Document` | title, where it is, and lines with their looks or a list of `Ref`s | No codes and no widths. Its text is clean before it gets here |
+| `Document` | title, where it is, and lines with their looks, a list of `Ref`s, a picture, or a gallery: a list whose entries have pictures | No codes and no widths. Its text is clean before it gets here |
+| `Image` | a picture as a PNG, and its size in pixels | Never changed. An entry of a gallery without one says why |
 | `Copied` | text from another pane | Printing it in any form gives its length only |
 | `Abilities` | what a terminal can do, each with the reason if not | See the terminal contract |
 

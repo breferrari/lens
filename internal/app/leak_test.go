@@ -27,6 +27,7 @@ import (
 	"github.com/breferrari/lens/internal/screen"
 	"github.com/breferrari/lens/internal/tty"
 	"github.com/breferrari/lens/internal/world"
+	"github.com/breferrari/lens/internal/world/reference"
 )
 
 // kinds is every action that internal/screen names, from its source. So a new one cannot be forgotten here.
@@ -124,22 +125,25 @@ func TestNothingIsLeftRunning(t *testing.T) {
 	}
 	defer w.Close()
 	hash := lastCommit(t, w, "shop-api")
-	// The first session names a folder with one file in it, and a script stands in for bat.
+	// The first session names a folder with one file in it, and scripts stand in for bat and magick.
 	said, err := filepath.Glob(filepath.Join(w.Home, ".claude/projects/*shop-api/*.jsonl"))
 	if err != nil || len(said) != 1 {
 		t.Fatalf("found %q, %v", said, err)
 	}
-	bat := filepath.Join(w.Home, "bat")
+	bat, magick := filepath.Join(w.Home, "bat"), filepath.Join(w.Home, "magick")
+	album := filepath.Join(w.Home, "pictures")
 	for file, text := range map[string]string{
 		said[0]: `{"type":"assistant","message":{"content":[{"type":"text","text":"See parts.d for more, #42, and the commit ` + hash.Name + `."}]}}` + "\n",
 		filepath.Join(w.Home, "dev/shop-api/parts.d/a.ts"): "export const a = 1\n",
-		bat: "#!/bin/sh\ncat\n",
+		bat:                                    "#!/bin/sh\ncat\n",
+		magick:                                 "#!/bin/sh\ncat\n",
+		filepath.Join(album, "01 Morning.png"): reference.Album()["01 Morning.png"],
 	} {
 		if err := errors.Join(os.MkdirAll(filepath.Dir(file), 0o700), os.WriteFile(file, []byte(text), 0o700)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	files, env := reader.Files{Home: w.Home, Bat: bat}, w.Env()
+	files, env := reader.Files{Home: w.Home, Bat: bat, Pictures: &reader.Pictures{Magick: magick}}, w.Env()
 	repos := git.Repos{Env: env, Lines: files.Code}
 	hub := github.Client{Command: filepath.Join(w.Bin, "gh"), Env: env, Code: filepath.Join(w.Home, "dev"), Markdown: reader.Markdown, Distinct: repos.Distinct}
 	term := newOutside(t, rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()})
@@ -148,11 +152,13 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		ctx, stop := context.WithCancel(t.Context())
 		defer stop()
 		ended := make(chan error, 1)
+		pictures := reader.Album{Files: files, Dir: album}
 		go func() {
 			ended <- app.App{
 				Terminal: term,
 				Agent:    claude.Agent{Dir: filepath.Join(w.Home, ".claude")},
-				Openers:  map[core.RefKind]core.Opener{core.RefFile: files, core.RefIssue: hub, core.RefCommit: repos},
+				Openers:  map[core.RefKind]core.Opener{core.RefFile: files, core.RefIssue: hub, core.RefCommit: repos, core.RefPictures: pictures},
+				Pictures: pictures.Count,
 				Pane:     p,
 			}.Run(ctx)
 		}()
@@ -198,6 +204,17 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			tap(screen.PageDown)
 		}
 		tap(screen.OpenEarlier, screen.GoBack)
+		// The button for the pictures comes before those: it is the first that opens what is named.
+		for !strings.Contains(p.now().String(), "open the gallery") {
+			tap(screen.PageDown)
+		}
+		tap(screen.OpenRef)
+		p.shows("Pictures", "Morning")
+		tap(screen.OpenRef)
+		if p.shows("~/pictures/01 Morning.png"); len(p.now().Pictures) != 1 {
+			t.Error("the picture is not there")
+		}
+		tap(screen.GoBack, screen.GoHome)
 		for !strings.Contains(p.now().String(), "Quit Lens") { // how long Home is changes with what is on it
 			tap(screen.PageDown)
 		}

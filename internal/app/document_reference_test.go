@@ -31,7 +31,11 @@ func shelf(t *testing.T, bat bool) (home string, f reader.Files) {
 	for name, text := range reference.Shelf() {
 		put("shelf/"+name, text, 0o600)
 	}
-	f = reader.Files{Home: home, Bat: filepath.Join(home, "bin/bat")}
+	for name, png := range reference.Album() {
+		put("pictures/"+name, png, 0o600)
+	}
+	// They are PNG already and not too large, so all that a helper has to do is to hand them back.
+	f = reader.Files{Home: home, Bat: filepath.Join(home, "bin/bat"), Pictures: &reader.Pictures{Magick: put("bin/magick", "#!/bin/sh\ncat\n", 0o700)}}
 	if bat {
 		saved := put("colours", reference.Colours, 0o600)
 		put("bin/bat", "#!/bin/sh\ncat > /dev/null\ncat '"+saved+"'\n", 0o700)
@@ -47,6 +51,9 @@ func below(h, w int) reference.Area {
 	}
 	return reference.Area{Row: h - rows + 1, Col: 1, Rows: rows, Cols: w}
 }
+
+// The size of a cell that the stand-in for the terminal gave the prototype.
+const cellW, cellH = 9, 19
 
 func check(t *testing.T, name string, f *screen.Frame, leaveOut ...reference.Area) {
 	t.Helper()
@@ -73,6 +80,7 @@ func TestDocumentsLookLikeThePrototype(t *testing.T) {
 		"code-plain":        {file: "~/shelf/cart.ts"},
 		"too-big":           {file: "~/shelf/large.txt"},
 		"binary":            {file: "~/shelf/data.bin"},
+		"picture":           {file: "~/pictures/01 Morning.png"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -83,7 +91,7 @@ func TestDocumentsLookLikeThePrototype(t *testing.T) {
 			}
 			for _, size := range [][2]int{{50, 40}, {104, 44}} {
 				w, h := size[0], size[1]
-				v := screen.View{Doc: &d, Fresh: true, Note: d.Note}
+				v := screen.View{Doc: &d, Fresh: true, Note: d.Note, CellW: cellW, CellH: cellH}
 				got := screen.Draw(v, w, h)
 				if c.scrolled {
 					v.Fresh, v.Scroll = false, got.Page
@@ -99,15 +107,25 @@ func TestDocumentsLookLikeThePrototype(t *testing.T) {
 	}
 }
 
-// The end of Home has a button for the pictures first, which comes with LENS-20. Something else stands there, so that
-// the rest is in its place.
-func TestOpenedEarlierLooksLikeThePrototype(t *testing.T) {
+// The gallery that the button on Home opens.
+func TestTheGalleryLooksLikeThePrototype(t *testing.T) {
 	t.Parallel()
-	for _, c := range []struct {
-		w, h, rows int
-		out        reference.Area
-	}{{50, 100, 10, reference.Area{Row: 2, Col: 1, Rows: 2, Cols: 50}}, {104, 100, 6, reference.Area{Row: 2, Col: 1, Rows: 2, Cols: 52}}} {
-		v := screen.View{Earlier: []screen.Earlier{{Page: 3, Title: "in place of the pictures"}, {Page: 2, Title: "cart.ts"}, {Page: 1, Title: "shelf/"}}}
+	home, f := shelf(t, false)
+	d, err := reader.Album{Files: f, Dir: filepath.Join(home, "pictures")}.Open(t.Context(), core.Ref{Kind: core.RefPictures}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, size := range [][2]int{{50, 40}, {104, 44}} {
+		check(t, "gallery", screen.Draw(screen.View{Doc: &d, Fresh: true, CellW: cellW, CellH: cellH}, size[0], size[1]))
+	}
+}
+
+// The end of Home, down to where the button that quits begins. What the prototype has above it comes with other tasks.
+func TestTheEndOfHomeLooksLikeThePrototype(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ w, h, rows int }{{50, 100, 10}, {104, 100, 7}} {
+		v := screen.View{Earlier: []screen.Earlier{{Page: 2, Title: "cart.ts"}, {Page: 1, Title: "shelf/"}}}
+		v.Picture.Pictures.Set(9, nil, time.Now())
 		out := reference.NewTerminal(c.w, c.h)
 		if err := tty.Print(out, screen.Draw(v, c.w, c.h)); err != nil {
 			t.Fatal(err)
@@ -116,7 +134,7 @@ func TestOpenedEarlierLooksLikeThePrototype(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if d := reference.Diff(part(t, out.Screen(), "MORE", c.rows), part(t, want, "MORE", c.rows), c.out); d != "" {
+		if d := reference.Diff(part(t, out.Screen(), "MORE", c.rows), part(t, want, "MORE", c.rows)); d != "" {
 			t.Errorf("home-end at %d columns: %s", c.w, d)
 		}
 	}

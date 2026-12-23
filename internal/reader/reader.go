@@ -28,18 +28,46 @@ type Files struct {
 	Home string // what ~ stands for
 	Bat  string // the program that colours code; "" means bat
 
+	Pictures *Pictures // what draws pictures; nil means one that keeps nothing
+
 	wait time.Duration // for bat; 0 means the usual
 }
 
 // Open implements core.Opener. A name may begin with ~, and with a line the file is shown as it was written.
 func (f Files) Open(ctx context.Context, r core.Ref, folders []string) (core.Document, error) {
+	return f.open(ctx, r, folders, false)
+}
+
+// open opens what is in an album in another way: a folder is a gallery as soon as it holds a picture, and a picture
+// goes by its short name.
+func (f Files) open(ctx context.Context, r core.Ref, folders []string, album bool) (core.Document, error) {
 	got, err := within(ctx, func() (content, error) { return f.load(r.Name, folders) })
 	if err != nil {
 		return core.Document{}, err
 	}
 	name := filepath.Base(got.path)
-	d := core.Document{Ref: core.Ref{Kind: core.RefFile, Name: got.path}, Title: core.Readable(name), Sub: core.Readable(f.short(got.path))}
-	switch {
+	d := core.Document{Ref: core.Ref{Kind: r.Kind, Name: got.path}, Title: core.Readable(name), Sub: core.Readable(f.short(got.path))}
+	switch n := len(got.pictures); {
+	case n > 0 && (album || 2*n >= len(got.names)):
+		d.Title += "/"
+		if n > fewest {
+			d.Sub += fmt.Sprintf(" · the first %d of %d", fewest, n)
+			got.pictures = got.pictures[:fewest]
+		}
+		if more := len(got.names) - n; more == 1 {
+			d.Sub += " · 1 more that is no picture"
+		} else if more > 1 {
+			d.Sub += fmt.Sprintf(" · %d more that are no pictures", more)
+		}
+		d.Gallery, d.Items = true, f.gallery(ctx, got.path, got.pictures)
+	case got.picture:
+		if album {
+			d.Title = caption(name)
+		}
+		var why string
+		if d.Image, why = f.pictures().draw(ctx, got.path, large); why != "" {
+			d.Text = say("Cannot be drawn: " + why + ".")
+		}
 	case got.folder:
 		d.Title = strings.TrimSuffix(d.Title, "/") + "/"
 		if len(got.names) > most {
@@ -61,9 +89,9 @@ func (f Files) Open(ctx context.Context, r core.Ref, folders []string) (core.Doc
 			d.Title = core.Ref{Name: d.Title, Line: r.Line}.String()
 		}
 		d.Text, d.Note = f.Code(ctx, name, core.Readable(got.text))
-		if err := ctx.Err(); err != nil {
-			return core.Document{}, err
-		}
+	}
+	if err := ctx.Err(); err != nil { // nobody waits any more, or a helper had no time left
+		return core.Document{}, err
 	}
 	return d, nil
 }
@@ -106,11 +134,13 @@ func within[T any](ctx context.Context, work func() (T, error)) (T, error) {
 
 // content is what the disk holds under a name.
 type content struct {
-	path    string
-	folder  bool
-	names   []string
-	text    string
-	instead string // one line, if there is nothing to draw
+	path     string
+	folder   bool
+	names    []string
+	text     string
+	picture  bool
+	pictures []string // those of the names that are pictures
+	instead  string   // one line, if there is nothing to draw
 }
 
 func (f Files) load(name string, folders []string) (content, error) {
@@ -124,6 +154,8 @@ func (f Files) load(name string, folders []string) (content, error) {
 		err = c.list()
 	case !info.Mode().IsRegular():
 		c.instead = kind(info.Mode())
+	case isPicture(path):
+		c.picture = true
 	default:
 		err = c.read()
 	}
@@ -178,6 +210,9 @@ func (c *content) list() error {
 	for _, e := range all {
 		if !strings.HasPrefix(e.Name(), ".") {
 			c.names = append(c.names, e.Name())
+			if isPicture(e.Name()) && !e.IsDir() {
+				c.pictures = append(c.pictures, e.Name())
+			}
 		}
 	}
 	switch {

@@ -68,6 +68,12 @@ So comparing the lines does not make the gap longer, as far as these numbers can
 
 **Rationale**: Go's library reads PNG, JPEG and GIF but not SVG, WebP or HEIC, and cannot scale well. A second way for some formats would be more code for the same result.
 
+**Pictures without files**: the prototype has the helpers write temporary pictures and deletes them at the end, so a killed one leaves them. `magick` can read the open file as `/dev/fd/0` and write to a pipe. Then it needs no file at all: with ImageMagick 7.1.2 every format still opened while the system refused it any write. A test holds this.
+
+**What a terminal has to do**: Rex takes the pictures by the kitty protocol. Asked for one after the code that clears them, it answered that there is none, so they are really gone. It gives the size of a cell with the size of the pane, so no command is needed for that.
+
+**A large picture takes a while to send**: 2.6 MB took Lens 1.3 seconds to hand over, and Rex 6 to work through, on a machine that was very busy then. The prototype sends the same amount. A gallery sends its pictures again when it scrolls.
+
 ## Where the control socket lives
 
 **Decision**: a folder that only the user can open, inside their cache folder. A lock is held while Lens runs. `LENS_SOCK` changes the place.

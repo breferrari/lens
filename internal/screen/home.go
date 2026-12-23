@@ -335,14 +335,25 @@ func sessionRows(list []core.Session, p core.Picture, w int) []row {
 	return append([]row{heading("SESSIONS")}, cards(c, w)...)
 }
 
-// moreRows ends Home with what was opened before, and the button that quits. That one is not in the bar, so nobody
-// hits it by accident.
+// moreRows ends Home with the pictures, what was opened before, and the button that quits. That one is not in the bar,
+// so nobody hits it by accident.
 func moreRows(v View, w int) []row {
+	rows := []row{heading("MORE")}
+	if err := v.Picture.Pictures.Err; err != nil {
+		rows = append(rows, note("Pictures not read: "+err.Error(), bad))
+	}
 	var c []card
+	if n := v.Picture.Pictures.Value; n > 0 {
+		name := fmt.Sprintf("%d pictures", n)
+		if n == 1 {
+			name = "1 picture"
+		}
+		c = append(c, card{tileBG, []line{{name, Style{Bold: true}}, {"open the gallery", dim}}, Action{Kind: OpenRef, Ref: core.Ref{Kind: core.RefPictures}}})
+	}
 	for _, e := range v.Earlier {
 		c = append(c, card{tileBG, []line{{e.Title, Style{Bold: true}}, {"opened earlier", dim}}, Action{Kind: OpenEarlier, Page: e.Page}})
 	}
-	rows := append([]row{heading("MORE")}, tiles(c, w, 2)...)
+	rows = append(rows, tiles(c, w, 2)...)
 	return append(rows, cards([]card{{tileBG, []line{{"Quit Lens", Style{Bold: true}}, {"or press q", dim}}, Action{Kind: Quit}}}, w)...)
 }
 

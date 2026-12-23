@@ -3,10 +3,12 @@ package tty
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -21,14 +23,18 @@ type Terminal struct {
 	in, out   *os.File
 	before    syscall.Termios
 	shown     *screen.Frame
+	pictures  bool     // there may be some on it
 	wake, end *os.File // writing to end wakes a reader
 	close     sync.Once
 }
 
 const (
 	enter = "\x1b[?1049h\x1b[?25l\x1b[?1002h\x1b[?1006h\x1b[?2004h\x1b[2J"
-	leave = "\x1b[0m\x1b[?2004l\x1b[?1006l\x1b[?1002l\x1b[?25h\x1b[?1049l"
+	leave = clearPictures + "\x1b[0m\x1b[?2004l\x1b[?1006l\x1b[?1002l\x1b[?25h\x1b[?1049l"
 )
+
+// The kitty protocol for pictures. The terminal is asked not to answer, or its answer would look like keys.
+const clearPictures = "\x1b_Ga=d,d=A,q=2\x1b\\"
 
 // Open takes the pane over: keys and taps come at once and are not shown. Close gives it back as it was.
 func Open(in, out *os.File) (*Terminal, error) {
@@ -68,11 +74,27 @@ func (t *Terminal) Close() (err error) {
 
 // Size is the width and height of the pane.
 func (t *Terminal) Size() (w, h int, err error) {
-	var s struct{ Row, Col, X, Y uint16 }
-	if err := control(t.out, syscall.TIOCGWINSZ, unsafe.Pointer(&s)); err != nil {
+	s, err := t.window()
+	if err != nil {
 		return 0, 0, fmt.Errorf("read the size of the terminal: %w", err)
 	}
 	return int(s.Col), int(s.Row), nil
+}
+
+// Cell is the size of one cell in pixels, or 0 if the terminal does not say.
+func (t *Terminal) Cell() (w, h int) {
+	s, err := t.window()
+	if err != nil || s.Col == 0 || s.Row == 0 {
+		return 0, 0
+	}
+	return int(s.X / s.Col), int(s.Y / s.Row)
+}
+
+type window struct{ Row, Col, X, Y uint16 }
+
+func (t *Terminal) window() (s window, err error) {
+	err = control(t.out, syscall.TIOCGWINSZ, unsafe.Pointer(&s))
+	return s, err
 }
 
 func control(f *os.File, what uintptr, with unsafe.Pointer) error {
@@ -124,9 +146,18 @@ func (t *Terminal) Read(ctx context.Context, to func(Event)) error {
 // Forget makes the next Draw write everything, because the terminal may have moved what was there.
 func (t *Terminal) Forget() { t.shown = nil }
 
-// Draw writes the cells that differ from the last frame, so nothing blinks.
+// Draw writes the cells that differ from the last frame, so nothing blinks. If the pictures differ, all of them go
+// before anything is written, and those of the new frame come after it.
 func (t *Terminal) Draw(f *screen.Frame) error {
-	s := changes(t.shown, f)
+	old := t.shown
+	s := changes(old, f)
+	if old == nil || old.W != f.W || old.H != f.H || !slices.Equal(old.Pictures, f.Pictures) {
+		if t.pictures {
+			s = clearPictures + s
+		}
+		s += pictures(f.Pictures)
+		t.pictures = len(f.Pictures) > 0
+	}
 	if s == "" {
 		return nil
 	}
@@ -182,9 +213,26 @@ func changes(old, f *screen.Frame) string {
 	return b.String()
 }
 
+// pictures sends each picture to its place, in pieces as large as the protocol allows. Base64 has no letter that could
+// act on the terminal.
+func pictures(list []screen.Placed) string {
+	const most = 4096
+	var b strings.Builder
+	for _, p := range list {
+		fmt.Fprintf(&b, "\x1b[%d;%dH\x1b_Ga=T,f=100,q=2,C=1,c=%d,r=%d,", p.Y+1, p.X+1, p.W, p.H)
+		data := base64.StdEncoding.EncodeToString(p.Image.PNG)
+		for len(data) > most {
+			b.WriteString("m=1;" + data[:most] + "\x1b\\\x1b_G")
+			data = data[most:]
+		}
+		b.WriteString("m=0;" + data + "\x1b\\")
+	}
+	return b.String()
+}
+
 // Print writes a whole frame.
 func Print(w io.Writer, f *screen.Frame) error {
-	_, err := io.WriteString(w, changes(nil, f))
+	_, err := io.WriteString(w, changes(nil, f)+pictures(f.Pictures))
 	return err
 }
 

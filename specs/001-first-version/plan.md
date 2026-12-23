@@ -16,7 +16,7 @@ The most important finding of the research: **Lens can check and send inside one
 
 **Primary Dependencies**: none outside Go's own library (invariant 9)
 
-**Storage**: none. Lens keeps its state in memory. A control socket and temporary pictures live in the user's cache folder
+**Storage**: none. Lens keeps its state in memory. A control socket lives in the user's cache folder. Pictures are never written to a file
 
 **Testing**: `go test`, the invented world, the captures in `internal/world/testdata`, saved screens of the prototype, and `tools/check`
 
@@ -135,6 +135,15 @@ A new kind of thing to read is a new kind of `Ref`, the place in `core.FindRefs`
 
 When the user goes anywhere else, what is being opened is given up. So a late result never pulls anyone away. A page keeps its place, shows at once when the user comes back, and is read again beside that. If this fails, it keeps what it had and says so in its second line. Pages far back drop their text and keep their place.
 
+**Pictures.** `magick` draws every format but SVG, and `rsvg-convert` draws SVG. A `core.Image` is the PNG that comes out, at most 1600 pixels wide and high, or 480 in a gallery.
+
+- *No file is written.* The picture goes in and out through pipes, and `magick` may not write temporary files. So none is left, also when Lens is killed. See [research.md](./research.md).
+- *The first bytes say what a file is,* not its name, and only the prototype's formats reach `magick`. It also reads formats that are small programs.
+- *A name cannot become an option or a pattern:* `magick` gets the open file and never sees its name. `rsvg-convert` gets the whole path, which begins with a slash, because an SVG can show pictures that lie beside it.
+- *A picture has limits of its own.* By FR-022, text may be 2 MB and a picture 100, because a photo is often larger. It may take 10 seconds and use 1 GB of memory. The other limits of a gallery are 40 pictures, and 10 seconds for all of them together. One that is late or broken says so in its place, and the others show.
+- *`tty` alone writes the codes.* When the pictures of two frames differ, it removes all of them before it writes anything else. It also removes them on a new size and when Lens ends or crashes.
+- *The button on Home* counts what is in the folder every 30 seconds, only while Home is open, and starts no command for it.
+
 **Where a name in a text is looked for,** in this order: as a full path or from the home folder, in the folders of the other panes, in `LENS_NOTES` and `LENS_CODE`, and beside the file that names it. In what a session said, the folder of that session comes first. The rule about the file itself and the one about sessions are new; the rest is the prototype's. A name may lead out of the project. It opens, because only a tap opens it and it is only shown, and the second line has its whole path.
 
 **Which repository a number means.** A text can say it, as `acme/shop-api#42`, as a link, or with the name of a project in `LENS_CODE`. Then only that one is asked: the prototype went on to other repositories, and could open another `#42` than the one named. On the page of an issue or pull request, its own repository comes first. Otherwise every repository of the other panes is asked, once each, and if several have the number the user chooses. `gh` has no code for "not there", so Lens knows it by its words, and takes everything else for a failure. If only some of them fail, what the others have opens, with a line that says which one was left out.
@@ -151,6 +160,8 @@ LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 - **Why code has no colours,** in the line above the bar, when `bat` is missing or fails. The prototype says nothing, but the spec asks for the reason when a helper is missing.
 - **The checks of a pull request:** "1 check running", where the prototype says "1 checks". A check that waits for somebody to act counts as failing, as in the prototype's own list of pull requests; its page said "checks green".
 - **"Only the beginning"** in the second line of a commit that is too long to draw whole. The prototype cuts it at the same place and does not say so.
+- **Why a picture cannot be drawn,** in the place of the picture. The prototype leaves the place empty.
+- **How many entries a gallery leaves out,** in its second line, when there are more than 40 pictures or other files beside them. The prototype says nothing.
 - **"Quit Lens" at the end of Home,** not in the bar, so nobody hits it by accident.
 - "Merge #42" with the session's name, and the whole rule on a button that grants something lasting. A long rule makes the button taller.
 - The exact words before the confirming tap, and the choice between two sessions of one repository.

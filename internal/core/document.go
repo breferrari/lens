@@ -14,9 +14,12 @@ type Document struct {
 	Sub   string // the line below the title: where it is
 	Text  []Paragraph
 	Items []Item // a list to choose from, in place of Text
+	Image *Image // a picture, in place of Text
 	Mark  int    // the line to point at, from 1; 0 is none
 	Start int    // the line to open at, from 0
 	Note  string // something to say once, when it opens
+
+	Gallery bool // Items are pictures: one without an Image says in its Sub why
 }
 
 // Paragraph is one line of a text, however many rows it takes on the screen.
@@ -36,6 +39,13 @@ type Span struct {
 type Item struct {
 	Title, Sub string
 	Open       Ref
+	Image      *Image // in a gallery
+}
+
+// Image is a picture as data. It is never changed, so the same pointer means the same picture.
+type Image struct {
+	PNG  []byte
+	W, H int // in pixels
 }
 
 // Opener turns what a Ref names into a document. A name that is not complete is looked for in the folders, in their

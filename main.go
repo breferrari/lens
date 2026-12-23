@@ -53,18 +53,45 @@ func run(args []string) (err error) {
 	if code == "" {
 		code = filepath.Join(home, "dev")
 	}
-	files := reader.Files{Home: home}
+	files := reader.Files{Home: home, Pictures: &reader.Pictures{}}
+	album, err := pictures(files)
+	if err != nil {
+		return err
+	}
 	repos := git.Repos{Lines: files.Code}
 	return show(app.App{
 		Terminal: rex.Terminal{Dry: os.Getenv("LENS_DRY")},
 		Agent:    claude.New(filepath.Join(home, ".claude")),
 		Openers: map[core.RefKind]core.Opener{
-			core.RefFile:   files,
-			core.RefIssue:  github.Client{Code: code, Markdown: reader.Markdown, Distinct: repos.Distinct},
-			core.RefCommit: repos,
+			core.RefFile:     files,
+			core.RefIssue:    github.Client{Code: code, Markdown: reader.Markdown, Distinct: repos.Distinct},
+			core.RefCommit:   repos,
+			core.RefPictures: album,
 		},
-		Folders: []string{os.Getenv("LENS_NOTES"), code},
+		Pictures: album.Count,
+		Folders:  []string{os.Getenv("LENS_NOTES"), code},
 	})
+}
+
+// pictures finds the folder of pictures: the one from the settings, or the one beside Lens.
+func pictures(files reader.Files) (a reader.Album, err error) {
+	a = reader.Album{Files: files, Dir: os.Getenv("LENS_PICTURES")}
+	if a.Dir != "" {
+		if a.Dir, err = filepath.Abs(a.Dir); err != nil {
+			return a, fmt.Errorf("find the folder of pictures: %w", err)
+		}
+		return a, nil
+	}
+	a.Unset = true
+	self, err := os.Executable()
+	if err == nil {
+		self, err = filepath.EvalSymlinks(self) // an installed program is often a link
+	}
+	if err != nil {
+		return a, fmt.Errorf("find the folder of Lens: %w", err)
+	}
+	a.Dir = filepath.Join(filepath.Dir(self), "pictures")
+	return a, nil
 }
 
 // show runs Lens in this pane and gives the pane back, however it ends.

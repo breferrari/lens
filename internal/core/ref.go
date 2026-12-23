@@ -27,9 +27,16 @@ const (
 	RefIssue RefKind = "issue"
 	// RefCommit is a commit, by the start of its hash. In is a folder.
 	RefCommit RefKind = "commit"
+
+	// RefPictures is the folder of pictures that Home has a button for, if it has no Name. With one it is a gallery or a
+	// picture out of one, which goes by a shorter title.
+	RefPictures RefKind = "pictures"
 )
 
 func (r Ref) String() string {
+	if r.Kind == RefPictures && r.Name == "" {
+		return "the folder of pictures"
+	}
 	if r.Line > 0 {
 		return fmt.Sprintf("%s:%d", r.Name, r.Line)
 	}

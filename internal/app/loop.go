@@ -22,6 +22,7 @@ const (
 	allPane  = 20 * time.Second       // between looks at the terminal when no session changed
 	gap      = 500 * time.Millisecond // the least between two looks at the terminal, however much it tells
 	relisten = 10 * time.Second       // before listening to the terminal again after that ended
+	recount  = 30 * time.Second       // between looks into the folder of pictures
 	lost     = 10 * time.Second       // a finger that is silent for so long was lifted where nobody saw it
 	keep     = 60                     // pages to go back to
 )
@@ -29,6 +30,7 @@ const (
 // Pane is where Lens is drawn.
 type Pane interface {
 	Size() (w, h int, err error)
+	Cell() (w, h int) // the size of a cell in pixels, or 0 if the terminal does not say
 	Draw(*screen.Frame) error
 	Forget()
 	Read(context.Context, func(tty.Event)) error
@@ -40,10 +42,11 @@ type App struct {
 	Agent    core.Agent
 	Pane     Pane
 	Resized  <-chan os.Signal
-	Openers  map[core.RefKind]core.Opener // what opens each kind of thing that a text or a list names
-	Folders  []string                     // where a name is looked for after the folders of the panes
-	PID      int                          // of Lens, to know its own pane
-	Now      func() time.Time             // what the screens call now; nil means the clock
+	Openers  map[core.RefKind]core.Opener       // what opens each kind of thing that a text or a list names
+	Pictures func(context.Context) (int, error) // counts those in the folder of pictures; nil if there is none
+	Folders  []string                           // where a name is looked for after the folders of the panes
+	PID      int                                // of Lens, to know its own pane
+	Now      func() time.Time                   // what the screens call now; nil means the clock
 }
 
 // finger is one that is down.
@@ -83,6 +86,8 @@ type loop struct {
 	news    bool        // something changed since then
 	soon    *time.Timer // to look at the news when it came too early
 	quit    bool
+	counted time.Time // when the pictures were counted last
+	counts  bool      // it is being done
 	start   func(func(context.Context) func())
 }
 
@@ -132,6 +137,7 @@ func (a App) Run(ctx context.Context) error {
 		l.listen(changed)
 	}
 	l.look()
+	l.count()
 	for !l.quit {
 		if err := l.draw(); err != nil {
 			return err
@@ -155,6 +161,7 @@ func (a App) Run(ctx context.Context) error {
 				l.lift()
 			}
 			l.look()
+			l.count()
 		}
 	}
 	return ended
@@ -225,6 +232,26 @@ func (l *loop) listen(changed chan<- struct{}) {
 	})
 }
 
+// count asks how many pictures there are, while Home can be seen. It only reads a folder and starts no command.
+func (l *loop) count() {
+	if l.Pictures == nil || l.counts || !l.home || !l.counted.IsZero() && time.Since(l.counted) < recount {
+		return
+	}
+	l.counts, l.counted = true, time.Now()
+	l.start(func(ctx context.Context) func() {
+		ctx, end := context.WithTimeout(ctx, patience)
+		defer end()
+		n, err := l.Pictures(ctx)
+		if err != nil {
+			err = errors.New(why(err))
+		}
+		return func() {
+			l.counts = false
+			l.calmly(func() { l.view.Picture.Pictures.Set(n, err, l.Now()) })
+		}
+	})
+}
+
 // calmly changes what is shown, but not under a finger.
 func (l *loop) calmly(change func()) {
 	if l.down != nil {
@@ -248,6 +275,7 @@ func (l *loop) draw() error {
 		return err
 	}
 	v := &l.view
+	v.CellW, v.CellH = l.Pane.Cell()
 	v.Can, v.Back, v.Next = l.can, !l.home, len(l.pages) > 0
 	if !l.home {
 		v.Next = l.at < len(l.pages)-1

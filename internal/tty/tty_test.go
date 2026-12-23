@@ -1,7 +1,9 @@
 package tty
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"errors"
 	"io"
 	"os"
@@ -10,6 +12,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/screen"
 	"github.com/breferrari/lens/internal/tty/ttytest"
 )
@@ -191,5 +194,98 @@ func TestEveryLookIsWritten(t *testing.T) {
 	var b strings.Builder
 	if err := Print(&b, f); err != nil || !strings.Contains(b.String(), "\x1b[0;1;2;3;4ma") {
 		t.Errorf("got %q, %v", b.String(), err)
+	}
+}
+
+// The codes of the kitty protocol: q=2 asks the terminal not to answer, C=1 not to move the cursor.
+const gone = "\x1b_Ga=d,d=A,q=2\x1b\\"
+
+func TestPicturesComeAndGo(t *testing.T) {
+	t.Parallel()
+	outside, inside := ttytest.New(t)
+	term, err := Open(inside, inside)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := make(chan string, 100)
+	go func() {
+		defer close(seen)
+		b := make([]byte, 1<<16)
+		for {
+			n, err := outside.Read(b)
+			if err != nil {
+				return // the test is over
+			}
+			seen <- string(b[:n])
+		}
+	}()
+	next := func() (text string) { // up to the end of one drawing
+		for !strings.HasSuffix(text, "\x1b[?2026l") && !strings.HasSuffix(text, enter) && !strings.HasSuffix(text, leave) {
+			text += <-seen
+		}
+		return text
+	}
+	next()
+
+	a, b := &core.Image{PNG: []byte("abc")}, &core.Image{PNG: bytes.Repeat([]byte("x"), 3073)}
+	with := func(text string, p ...screen.Placed) *screen.Frame {
+		f := frame(cells(text))
+		f.Pictures = p
+		return f
+	}
+	const showsA = "\x1b[3;2H\x1b_Ga=T,f=100,q=2,C=1,c=4,r=5,m=0;YWJj\x1b\\"
+	long := base64.StdEncoding.EncodeToString(b.PNG)
+	showsB := "\x1b[1;1H\x1b_Ga=T,f=100,q=2,C=1,c=1,r=1,m=1;" + long[:4096] + "\x1b\\\x1b_Gm=0;" + long[4096:] + "\x1b\\"
+	atA, atB := screen.Placed{X: 1, Y: 2, W: 4, H: 5, Image: a}, screen.Placed{W: 1, H: 1, Image: b}
+	for _, c := range []struct {
+		name  string
+		frame *screen.Frame
+		want  string // or "" for nothing at all
+	}{
+		{"it opens", with("ab", atA), "\x1b[0m\x1b[2J\x1b[1;1Hab" + showsA},
+		{"only a letter changes", with("ac", atA), "\x1b[1;2Hc"},
+		{"nothing changes", with("ac", atA), ""},
+		{"another one beside it", with("ac", atA, atB), gone + showsA + showsB},
+		{"it leaves", with("ad"), gone + "\x1b[1;2Hd"},
+		{"there is none any more", with("ae"), "\x1b[1;2He"},
+		{"it comes back", with("ae", atA), showsA},
+		{"another size", with("aef", atA), gone + "\x1b[0m\x1b[2J\x1b[1;1Haef" + showsA},
+		{"after a new size of the pane", nil, gone + "\x1b[0m\x1b[2J\x1b[1;1Haef" + showsA},
+		{"nor then", with("aef"), gone},
+		{"to be there at the end", with("aef", atB), showsB},
+	} {
+		f := c.frame
+		if f == nil {
+			term.Forget()
+			f = with("aef", atA)
+		}
+		if err := term.Draw(f); err != nil {
+			t.Fatal(err)
+		}
+		if c.want == "" {
+			continue // the next one shows that nothing came
+		}
+		if got := next(); got != "\x1b[?2026h"+c.want+"\x1b[?2026l" {
+			t.Errorf("%s: got  %.300q\nwant %.300q", c.name, got, c.want)
+		}
+	}
+	if err := term.Close(); err != nil {
+		t.Error(err)
+	}
+	if got := next(); got != leave || !strings.HasPrefix(leave, gone) {
+		t.Errorf("at the end it writes %q", got)
+	}
+}
+
+func TestTheSizeOfACell(t *testing.T) {
+	t.Parallel()
+	_, inside := ttytest.New(t)
+	term := &Terminal{out: inside}
+	if w, h := term.Cell(); w != 0 || h != 0 {
+		t.Errorf("a terminal that does not say: got %d×%d", w, h)
+	}
+	ttytest.ResizePixels(t, inside, 50, 40, 455, 720)
+	if w, h := term.Cell(); w != 9 || h != 18 {
+		t.Errorf("got %d×%d, want 9×18", w, h)
 	}
 }

@@ -55,6 +55,8 @@ type Frame struct {
 	Rows [][]Cell
 	Taps []Tap
 
+	Pictures []Placed
+
 	Scroll   int  // where it really is, inside what there is
 	Page     int  // rows that a page moves
 	Step     int  // rows that a key moves

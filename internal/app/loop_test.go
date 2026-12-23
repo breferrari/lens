@@ -77,8 +77,10 @@ type pane struct {
 	t      *testing.T
 	events chan tty.Event
 	w, h   int
-	mu     sync.Mutex
-	last   *screen.Frame
+
+	cellW, cellH int
+	mu           sync.Mutex
+	last         *screen.Frame
 }
 
 func (p *pane) Draw(f *screen.Frame) error {
@@ -97,6 +99,7 @@ func (p *pane) now() *screen.Frame {
 }
 
 func (p *pane) Size() (int, int, error) { return p.w, p.h, nil }
+func (p *pane) Cell() (int, int)        { return p.cellW, p.cellH }
 func (p *pane) Forget()                 {}
 
 func (p *pane) Read(ctx context.Context, to func(tty.Event)) error {

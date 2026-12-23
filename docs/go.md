@@ -1,6 +1,6 @@
 # Go in Lens
 
-Start from [Effective Go](https://go.dev/doc/effective_go) and [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments). `tools/check` enforces formatting, `go vet`, `staticcheck` and current idioms, so this page holds only what a tool cannot check, and what is particular to Lens.
+Start from [Effective Go](https://go.dev/doc/effective_go) and [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments). `tools/check` enforces formatting, `go vet`, `staticcheck`, `errcheck` and current idioms, so this page holds only what a tool cannot check, and what is particular to Lens.
 
 ## Shape
 
@@ -12,7 +12,8 @@ Start from [Effective Go](https://go.dev/doc/effective_go) and [Go Code Review C
 
 ## Errors
 
-- Handle an error or return it, never both. Add what was being done: `fmt.Errorf("read session %s: %w", name, err)`.
+- Handle an error or return it, never both. Add what was being done: `fmt.Errorf("read session %s: %w", name, err)`. The original error goes last.
+- Tell errors apart with `errors.Is` and `errors.AsType`, never by their text.
 - Dropping an error is a decision. Write `_ =` and say why it is safe.
 - A source that failed must reach the screen as failed (invariant 8), so an empty result never stands in for an error.
 - No `panic` for something that can happen in use.

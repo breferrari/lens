@@ -36,7 +36,7 @@ A small fix skips step 1. For anything larger, open an issue before you build it
 ## Commands
 
 ```sh
-tools/check                            # everything CI checks: format, vet, staticcheck, tests, build, guard
+tools/check                            # everything CI checks: format, linters, tests, build, guard
 go test ./internal/world -run Name     # one test
 go run ./internal/world/invent prototype/lens   # run a command in the invented world
 tools/backlog task list --ready --plain      # what can be taken now

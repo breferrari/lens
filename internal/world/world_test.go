@@ -153,6 +153,30 @@ func TestStandInsRefuseWhatTheyDoNotKnow(t *testing.T) {
 	}
 }
 
+// A gh that could not write its answer must not look like one that had nothing to say.
+func TestGhFailsWhenItsAnswerIsNotWritten(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	file := filepath.Join(t.TempDir(), "out")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"pr", "list"}, {"pr", "view", "42"}} {
+		readOnly, err := os.Open(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := exec.Command(filepath.Join(w.Bin, "gh"), args...)
+		c.Dir, c.Env, c.Stdout = filepath.Join(w.Home, "dev", "shop-api"), w.Env(), readOnly
+		if err := c.Run(); err == nil {
+			t.Errorf("gh %v: got success, want a failure", args)
+		}
+		if err := readOnly.Close(); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
 func TestSessionsBelongToTheirPanes(t *testing.T) {
 	t.Parallel()
 	w := made(t)

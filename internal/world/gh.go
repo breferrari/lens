@@ -66,16 +66,19 @@ func gh(args []string) int {
 		q.Labels, q.Comments = []string{}, []string{}
 		list = append(list, q)
 	}
-	out := json.NewEncoder(os.Stdout)
-	if len(args) >= 2 && args[0] == "pr" && args[1] == "list" {
-		out.Encode(list)
+	say := func(v any) int {
+		if err := json.NewEncoder(os.Stdout).Encode(v); err != nil {
+			return fail("write the answer: " + err.Error())
+		}
 		return 0
+	}
+	if len(args) >= 2 && args[0] == "pr" && args[1] == "list" {
+		return say(list)
 	}
 	if len(args) >= 3 && args[0] == "pr" && args[1] == "view" {
 		for _, q := range list {
 			if strconv.Itoa(q.Number) == args[2] {
-				out.Encode(q)
-				return 0
+				return say(q)
 			}
 		}
 		return fail("no pull request " + args[2])

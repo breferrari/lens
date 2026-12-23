@@ -35,7 +35,11 @@ func run() int {
 	if err != nil {
 		return fail(err)
 	}
-	defer os.RemoveAll(dir)
+	defer func() {
+		if err := os.RemoveAll(dir); err != nil {
+			fmt.Fprintln(os.Stderr, "invent: could not remove the world:", err)
+		}
+	}()
 	w, err := world.New(dir)
 	if err != nil {
 		return fail(err)

@@ -67,7 +67,7 @@ func StandIn() {
 	case name == "gh":
 		os.Exit(gh(os.Args[1:]))
 	case name == "claude":
-		io.Copy(io.Discard, os.Stdin) // a session lives until the world closes its input
+		_, _ = io.Copy(io.Discard, os.Stdin) // a session lives until its input closes, whatever the reason
 		os.Exit(0)
 	}
 }
@@ -146,7 +146,9 @@ func (w *World) start(name string) error {
 		return err
 	}
 	w.pids[name] = c.Process.Pid
-	w.stops = append(w.stops, func() { in.Close(); c.Wait() })
+	w.stops = append(w.stops, func() {
+		_, _ = in.Close(), c.Wait() // the stand-in may be gone already, and has nothing to report
+	})
 	return nil
 }
 

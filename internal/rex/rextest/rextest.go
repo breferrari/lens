@@ -59,12 +59,12 @@ type state struct {
 // Store is the file the stand-in answers from. Each call of the command is its own process.
 type Store string
 
-func (s Store) with(change bool, f func(*state) error) error {
+func (s Store) with(change bool, f func(*state) error) (err error) {
 	h, err := os.OpenFile(string(s), os.O_RDWR|os.O_CREATE, 0o600)
 	if err != nil {
 		return err
 	}
-	defer h.Close()
+	defer func() { err = errors.Join(err, h.Close()) }()
 	if err := syscall.Flock(int(h.Fd()), syscall.LOCK_EX); err != nil {
 		return err
 	}

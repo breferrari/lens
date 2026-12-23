@@ -1,0 +1,80 @@
+50 columns, 30 rows
+
+  1 | LENS  2 waiting on you · 1 ready to merge        |
+    |.aaaa.............................................|
+  2 |                                                  |
+    |..................................................|
+  3 | WAITING ON YOU                                   |
+    |.bbbbbbb.bb.bbb...................................|
+  4 |  ● shop-api: wants permission                    |
+    |.cdcdddddddddcdddddcddddddddddccccccccccccccccccc.|
+  5 |  npm run migrate · Apply the new orders table …  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+  6 |  2 min ago                                       |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+  7 |                                                  |
+    |..................................................|
+  8 |  ● storefront: has a question                    |
+    |.cdcdddddddddddcdddcdcddddddddccccccccccccccccccc.|
+  9 |  What should the empty cart show?                |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 10 |  2 min ago                                       |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 11 |                                                  |
+    |..................................................|
+ 12 | PULL REQUESTS · as of 10:00                      |
+    |.bbbb.bbbbbbbb.b.bb.bb.bbbbb......................|
+ 13 |  ● #42 can be merged                             |
+    |.efefffefffeffeffffffeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 14 |  fix: keep the cart after signing in             |
+    |.eggggeggggegggeggggegggggegggggggeggeeeeeeeeeeee.|
+ 15 |  shop-api                                        |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 16 |                                                  |
+    |..................................................|
+ 17 |  ● #87 2 checks running                          |
+    |.ehehhhehehhhhhhehhhhhhheeeeeeeeeeeeeeeeeeeeeeeee.|
+ 18 |  feat: show delivery dates at checkout           |
+    |.egggggeggggeggggggggegggggeggeggggggggeeeeeeeeee.|
+ 19 |  storefront                                      |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 20 |                                                  |
+    |..................................................|
+ 21 |  ● #81 1 check failing                           |
+    |.eieiiieieiiiiieiiiiiiieeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 22 |  chore: update the icon set                      |
+    |.eggggggeggggggegggeggggegggeeeeeeeeeeeeeeeeeeeee.|
+ 23 |  storefront                                      |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 24 |                                                  |
+    |..................................................|
+ 25 |                                                  |
+    |..................................................|
+ 26 |                                                  |
+    |..................................................|
+ 27 | ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄ |
+    |.jjjjjjj.jjjjjjj.jjjjjjj.kkkkkkk.kkkkkkk.llllllll.|
+ 28 |    ‹       ⌂       ▲       ▼       ⤢       ●     |
+    |.mmmnmmm.mmmnmmm.mmmnmmm.ooopooo.ooopooo.cccdcccc.|
+ 29 |  Back    Home     Up     Down    Full    Follow  |
+    |.mnnnnmm.mnnnnmm.mmnnmmm.ooooooo.ooooooo.cccccccc.|
+ 30 | ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀ |
+    |.jjjjjjj.jjjjjjj.jjjjjjj.kkkkkkk.kkkkkkk.llllllll.|
+
+styles
+a fg=#89dceb bold
+b dim
+c bg=#31568c
+d bg=#31568c bold
+e bg=#2a2b3c
+f fg=#a6e3a1 bg=#2a2b3c bold
+g bg=#2a2b3c dim
+h fg=#f9e2af bg=#2a2b3c bold
+i fg=#f38ba8 bg=#2a2b3c bold
+j fg=#1e1f2c
+k fg=#3a3c54
+l fg=#31568c
+m bg=#1e1f2c
+n bg=#1e1f2c dim
+o bg=#3a3c54
+p bg=#3a3c54 bold

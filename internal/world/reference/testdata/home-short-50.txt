@@ -1,0 +1,44 @@
+50 columns, 16 rows
+
+  1 | LENS  2 waiting on you · 1 ready to merge        |
+    |.aaaa.............................................|
+  2 |                                                  |
+    |..................................................|
+  3 | WAITING ON YOU                                   |
+    |.bbbbbbb.bb.bbb...................................|
+  4 |  ● shop-api: wants permission                    |
+    |.cdcdddddddddcdddddcddddddddddccccccccccccccccccc.|
+  5 |  npm run migrate · Apply the new orders table …  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+  6 |  2 min ago                                       |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+  7 |                                                  |
+    |..................................................|
+  8 |  ● storefront: has a question                    |
+    |.cdcdddddddddddcdddcdcddddddddccccccccccccccccccc.|
+  9 |  What should the empty cart show?                |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 10 |  2 min ago                                       |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 11 |                                                  |
+    |..................................................|
+ 12 |                                                  |
+    |..................................................|
+ 13 |                                                  |
+    |..................................................|
+ 14 |                                                  |
+    |..................................................|
+ 15 |                                                  |
+    |..................................................|
+ 16 | ‹ Back  ⌂ Home   ▲ Up   ▼ Down  ⤢ Full  ● Follow |
+    |.efeeeef.efeeeef.fefeeff.ghggggh.ghggggh.dcdddddd.|
+
+styles
+a fg=#89dceb bold
+b dim
+c bg=#31568c
+d bg=#31568c bold
+e bg=#1e1f2c dim
+f bg=#1e1f2c
+g bg=#3a3c54 bold
+h bg=#3a3c54

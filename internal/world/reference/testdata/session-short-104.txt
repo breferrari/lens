@@ -1,0 +1,48 @@
+104 columns, 16 rows
+
+  1 | storefront                                                                                             |
+    |.aaaaaaaaaa.............................................................................................|
+  2 | ~/dev/storefront · has a question                                                                      |
+    |.bbbbbbbbbbbbbbbb.b.bbb.b.bbbbbbbb......................................................................|
+  3 |────────────────────────────────────────────────────────────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |  Ask · Empty cart                                                                                      |
+    |........................................................................................................|
+  5 |  What should the empty cart show?                                                                      |
+    |........................................................................................................|
+  6 |                                                                                                        |
+    |........................................................................................................|
+  7 |                                                                                                        |
+    |........................................................................................................|
+  8 |                                                                                                        |
+    |........................................................................................................|
+  9 |                                                                                                        |
+    |........................................................................................................|
+ 10 |                                                                                                        |
+    |........................................................................................................|
+ 11 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.ccccccccccccccccccccccccc.ccccccccccccccccccccccccc.ccccccccccccccccccccccccc.cccccccccccccccccccccccc.|
+ 12 | ○ Products they might li…    ○ Their last order     ○ Just a friendly message     ○ Type something     |
+    |.deddddddddeddddedddddeddd.eeededddddeddddedddddeeee.deddddededdddddddeddddddd.eeeededdddedddddddddeeee.|
+ 13 | Based on what they looke… One tap to buy it again.     Quickest to build.        goes to that pane     |
+    |.fffffeffeffffeffffeffffff.fffefffeffefffeffeffffffe.eeeffffffffeffeffffffeeee.eeeffffeffeffffeffffeeee.|
+ 14 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.ccccccccccccccccccccccccc.ccccccccccccccccccccccccc.ccccccccccccccccccccccccc.cccccccccccccccccccccccc.|
+ 15 |                                                                                                        |
+    |........................................................................................................|
+ 16 |      ‹ Back          ⌂ Home 2            ▲ Up            ▼ Down           ⤢ Full          ● Follow     |
+    |.ggggghghhhhggggg.iiiijijjjjijiiiii.kkkkkklkllkkkkkk.kkkkklkllllkkkkk.ggggghghhhhggggg.iiiijijjjjjjiiii.|
+
+styles
+a bold
+b dim
+c fg=#2a2b3c
+d bg=#2a2b3c bold
+e bg=#2a2b3c
+f bg=#2a2b3c dim
+g bg=#3a3c54
+h bg=#3a3c54 bold
+i bg=#31568c
+j bg=#31568c bold
+k bg=#1e1f2c
+l bg=#1e1f2c dim

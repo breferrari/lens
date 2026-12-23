@@ -1,0 +1,97 @@
+50 columns, 40 rows
+
+  1 | Which sign should we use?                        |
+    |.aaaaa.aaaa.aaaaaa.aa.aaaa........................|
+  2 | Tap one, then send it                            |
+    |.bbb.bbbb.bbbb.bbbb.bb............................|
+  3 |──────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+  5 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+  6 |  ○ Open                                          |
+    |.cdcddddccccccccccccccccccccccccccccccccccccccccc.|
+  7 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+  8 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+  9 |                                                  |
+    |..................................................|
+ 10 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 11 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 12 |  ○ Welcome, come in                              |
+    |.cdcddddddddcddddcddccccccccccccccccccccccccccccc.|
+ 13 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 14 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 15 |                                                  |
+    |..................................................|
+ 16 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 17 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 18 |  ○ A long answer that says a lot more than wou…  |
+    |.cdcdcddddcddddddcddddcddddcdcdddcddddcddddcddddc.|
+ 19 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 20 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 21 |                                                  |
+    |..................................................|
+ 22 |                                                  |
+    |..................................................|
+ 23 |                                                  |
+    |..................................................|
+ 24 |                                                  |
+    |..................................................|
+ 25 |                                                  |
+    |..................................................|
+ 26 |                                                  |
+    |..................................................|
+ 27 |                                                  |
+    |..................................................|
+ 28 |                                                  |
+    |..................................................|
+ 29 |                                                  |
+    |..................................................|
+ 30 |                                                  |
+    |..................................................|
+ 31 |                                                  |
+    |..................................................|
+ 32 |                                                  |
+    |..................................................|
+ 33 |                                                  |
+    |..................................................|
+ 34 |                                                  |
+    |..................................................|
+ 35 |                                                  |
+    |..................................................|
+ 36 |                                                  |
+    |..................................................|
+ 37 | ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄ |
+    |.eeeeeee.fffffff.ggggggg.ggggggg.eeeeeee.ffffffff.|
+ 38 |    ‹      ⌂ 1      ▲       ▼       ⤢       ●     |
+    |.hhhihhh.jjkjkjj.lllmlll.lllmlll.hhhihhh.jjjkjjjj.|
+ 39 |  Back    Home     Up     Down    Full    Follow  |
+    |.hhhhhhh.jjjjjjj.llmmlll.lmmmmll.hhhhhhh.jjjjjjjj.|
+ 40 | ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀ |
+    |.eeeeeee.fffffff.ggggggg.ggggggg.eeeeeee.ffffffff.|
+
+styles
+a bold
+b dim
+c bg=#2a2b3c
+d bg=#2a2b3c bold
+e fg=#3a3c54
+f fg=#31568c
+g fg=#1e1f2c
+h bg=#3a3c54
+i bg=#3a3c54 bold
+j bg=#31568c
+k bg=#31568c bold
+l bg=#1e1f2c
+m bg=#1e1f2c dim

@@ -1,0 +1,99 @@
+50 columns, 40 rows
+
+  1 | LENS  2 waiting on you · 1 ready to merge        |
+    |.aaaa.............................................|
+  2 |                                                  |
+    |..................................................|
+  3 |                                                  |
+    |..................................................|
+  4 |                                                  |
+    |..................................................|
+  5 |                                                  |
+    |..................................................|
+  6 | MENTIONED IN YOUR OTHER PANES                    |
+    |.bbbbbbbbb.bb.bbbb.bbbbb.bbbbb....................|
+  7 |                                                  |
+    |.cccccccccccc.ccccccccccccccccc...................|
+  8 |     #42        src/search.ts                     |
+    |.ccccdddccccc.ccdddddddddddddcc...................|
+  9 |                                                  |
+    |.cccccccccccc.ccccccccccccccccc...................|
+ 10 |                                                  |
+    |..................................................|
+ 11 |                                                  |
+    |..................................................|
+ 12 |                                                  |
+    |..................................................|
+ 13 |                                                  |
+    |..................................................|
+ 14 |                                                  |
+    |..................................................|
+ 15 | WORKTREES                                        |
+    |.bbbbbbbbb........................................|
+ 16 |  docs-site                                       |
+    |.ceeeeeeeeecccccccccccccccccccccccccccccccccccccc.|
+ 17 |  1 worktree · 0 with uncommitted changes         |
+    |.cfcffffffffcfcfcffffcfffffffffffcfffffffcccccccc.|
+ 18 |                                                  |
+    |..................................................|
+ 19 |  shop-api                                        |
+    |.ceeeeeeeeccccccccccccccccccccccccccccccccccccccc.|
+ 20 |  3 worktrees · 1 with uncommitted changes        |
+    |.cfcfffffffffcfcfcffffcfffffffffffcfffffffccccccc.|
+ 21 |                                                  |
+    |..................................................|
+ 22 |  storefront                                      |
+    |.ceeeeeeeeeeccccccccccccccccccccccccccccccccccccc.|
+ 23 |  4 worktrees · 1 with uncommitted changes        |
+    |.cfcfffffffffcfcfcffffcfffffffffffcfffffffccccccc.|
+ 24 |                                                  |
+    |..................................................|
+ 25 | MORE                                             |
+    |.bbbb.............................................|
+ 26 |  9 pictures                                      |
+    |.ceceeeeeeeeccccccccccccccccccccccccccccccccccccc.|
+ 27 |  open the gallery                                |
+    |.cffffcfffcfffffffccccccccccccccccccccccccccccccc.|
+ 28 |                                                  |
+    |..................................................|
+ 29 |  cart.ts                                         |
+    |.ceeeeeeecccccccccccccccccccccccccccccccccccccccc.|
+ 30 |  opened earlier                                  |
+    |.cffffffcfffffffccccccccccccccccccccccccccccccccc.|
+ 31 |                                                  |
+    |..................................................|
+ 32 |  shelf/                                          |
+    |.ceeeeeeccccccccccccccccccccccccccccccccccccccccc.|
+ 33 |  opened earlier                                  |
+    |.cffffffcfffffffccccccccccccccccccccccccccccccccc.|
+ 34 |                                                  |
+    |..................................................|
+ 35 |                                                  |
+    |..................................................|
+ 36 |                                                  |
+    |..................................................|
+ 37 | ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄ |
+    |.ggggggg.ggggggg.hhhhhhh.ggggggg.hhhhhhh.iiiiiiii.|
+ 38 |    ‹       ⌂       ▲       ▼       ⤢       ●     |
+    |.jjjkjjj.jjjkjjj.lllmlll.jjjkjjj.lllmlll.nnnonnnn.|
+ 39 |  Back    Home     Up     Down    Full    Follow  |
+    |.jkkkkjj.jkkkkjj.lllllll.jkkkkjj.lllllll.nnnnnnnn.|
+ 40 | ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀ |
+    |.ggggggg.ggggggg.hhhhhhh.ggggggg.hhhhhhh.iiiiiiii.|
+
+styles
+a fg=#89dceb bold
+b dim
+c bg=#2a2b3c
+d fg=cyan bg=#2a2b3c bold
+e bg=#2a2b3c bold
+f bg=#2a2b3c dim
+g fg=#1e1f2c
+h fg=#3a3c54
+i fg=#31568c
+j bg=#1e1f2c
+k bg=#1e1f2c dim
+l bg=#3a3c54
+m bg=#3a3c54 bold
+n bg=#31568c
+o bg=#31568c bold

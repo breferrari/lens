@@ -1,0 +1,104 @@
+104 columns, 44 rows
+
+  1 | storefront worktrees                                                                                   |
+    |.aaaaaaaaaa.aaaaaaaaa...................................................................................|
+  2 | updates by itself · tap one for its changes                                                            |
+    |.bbbbbbb.bb.bbbbbb.b.bbb.bbb.bbb.bbb.bbbbbbb............................................................|
+  3 |────────────────────────────────────────────────────────────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  5 |  Browse the files                                                                                      |
+    |.deeeeeedeeedeeeeeddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+  6 |  ~/dev/storefront                                                                                      |
+    |.dffffffffffffffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+  7 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  8 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  9 |  empty-cart                                                                                            |
+    |.deeeeeeeeeeddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 10 |  3 changed · storefront.empty-cart                                                                     |
+    |.dfdfffffffdfdfffffffffffffffffffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 11 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 12 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 13 |  main                                                                                                  |
+    |.deeeeddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 14 |  clean · storefront                                                                                    |
+    |.dfffffdfdffffffffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 15 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 16 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 17 |  delivery-dates                                                                                        |
+    |.deeeeeeeeeeeeeeddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 18 |  clean · #87 2 checks running · storefront.delivery-dates                                              |
+    |.dfffffdfdfffdfdffffffdfffffffdfdfffffffffffffffffffffffffddddddddddddddddddddddddddddddddddddddddddddd.|
+ 19 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 20 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 21 |  icons                                                                                                 |
+    |.deeeeedddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 22 |  clean · #81 1 check failing · storefront.icons                                                        |
+    |.dfffffdfdfffdfdfffffdfffffffdfdffffffffffffffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 23 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 24 |                                                                                                        |
+    |........................................................................................................|
+ 25 |                                                                                                        |
+    |........................................................................................................|
+ 26 |                                                                                                        |
+    |........................................................................................................|
+ 27 |                                                                                                        |
+    |........................................................................................................|
+ 28 |                                                                                                        |
+    |........................................................................................................|
+ 29 |                                                                                                        |
+    |........................................................................................................|
+ 30 |                                                                                                        |
+    |........................................................................................................|
+ 31 |                                                                                                        |
+    |........................................................................................................|
+ 32 |                                                                                                        |
+    |........................................................................................................|
+ 33 |                                                                                                        |
+    |........................................................................................................|
+ 34 |                                                                                                        |
+    |........................................................................................................|
+ 35 |                                                                                                        |
+    |........................................................................................................|
+ 36 |                                                                                                        |
+    |........................................................................................................|
+ 37 |                                                                                                        |
+    |........................................................................................................|
+ 38 |                                                                                                        |
+    |........................................................................................................|
+ 39 |                                                                                                        |
+    |........................................................................................................|
+ 40 |                                                                                                        |
+    |........................................................................................................|
+ 41 |                                                                                                        |
+    |........................................................................................................|
+ 42 |                                                                                                        |
+    |.gggggggggggggggg.hhhhhhhhhhhhhhhhh.iiiiiiiiiiiiiiii.iiiiiiiiiiiiiiii.gggggggggggggggg.hhhhhhhhhhhhhhhh.|
+ 43 |      ‹ Back          ⌂ Home 2            ▲ Up            ▼ Down           ⤢ Full          ● Follow     |
+    |.gggggjgjjjjggggg.hhhhkhkkkkhkhhhhh.iiiiiililliiiiii.iiiiililllliiiii.gggggjgjjjjggggg.hhhhkhkkkkkkhhhh.|
+ 44 |                                                                                                        |
+    |.gggggggggggggggg.hhhhhhhhhhhhhhhhh.iiiiiiiiiiiiiiii.iiiiiiiiiiiiiiii.gggggggggggggggg.hhhhhhhhhhhhhhhh.|
+
+styles
+a bold
+b dim
+c fg=#2a2b3c
+d bg=#2a2b3c
+e bg=#2a2b3c bold
+f bg=#2a2b3c dim
+g bg=#3a3c54
+h bg=#31568c
+i bg=#1e1f2c
+j bg=#3a3c54 bold
+k bg=#31568c bold
+l bg=#1e1f2c dim

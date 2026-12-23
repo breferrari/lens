@@ -1,0 +1,102 @@
+104 columns, 44 rows
+
+  1 | Which sign should we use?                                                                              |
+    |.aaaaa.aaaa.aaaaaa.aa.aaaa..............................................................................|
+  2 | Tap one, then send it                                                                                  |
+    |.bbb.bbbb.bbbb.bbbb.bb..................................................................................|
+  3 |────────────────────────────────────────────────────────────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  5 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  6 |  ○ Open                                                                                                |
+    |.cdcddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  7 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  8 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  9 |                                                                                                        |
+    |........................................................................................................|
+ 10 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 11 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 12 |  ○ Welcome, come in                                                                                    |
+    |.cdcddddddddcddddcddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 13 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 14 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 15 |                                                                                                        |
+    |........................................................................................................|
+ 16 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 17 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 18 |  ○ A long answer that says a lot more than would fit on one line of a narrow pane                      |
+    |.cdcdcddddcddddddcddddcddddcdcdddcddddcddddcdddddcdddcddcdddcddddcddcdcddddddcddddccccccccccccccccccccc.|
+ 19 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 20 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 21 |                                                                                                        |
+    |........................................................................................................|
+ 22 |                                                                                                        |
+    |........................................................................................................|
+ 23 |                                                                                                        |
+    |........................................................................................................|
+ 24 |                                                                                                        |
+    |........................................................................................................|
+ 25 |                                                                                                        |
+    |........................................................................................................|
+ 26 |                                                                                                        |
+    |........................................................................................................|
+ 27 |                                                                                                        |
+    |........................................................................................................|
+ 28 |                                                                                                        |
+    |........................................................................................................|
+ 29 |                                                                                                        |
+    |........................................................................................................|
+ 30 |                                                                                                        |
+    |........................................................................................................|
+ 31 |                                                                                                        |
+    |........................................................................................................|
+ 32 |                                                                                                        |
+    |........................................................................................................|
+ 33 |                                                                                                        |
+    |........................................................................................................|
+ 34 |                                                                                                        |
+    |........................................................................................................|
+ 35 |                                                                                                        |
+    |........................................................................................................|
+ 36 |                                                                                                        |
+    |........................................................................................................|
+ 37 |                                                                                                        |
+    |........................................................................................................|
+ 38 |                                                                                                        |
+    |........................................................................................................|
+ 39 |                                                                                                        |
+    |........................................................................................................|
+ 40 |                                                                                                        |
+    |........................................................................................................|
+ 41 |                                                                                                        |
+    |........................................................................................................|
+ 42 |                                                                                                        |
+    |.eeeeeeeeeeeeeeee.fffffffffffffffff.gggggggggggggggg.gggggggggggggggg.eeeeeeeeeeeeeeee.ffffffffffffffff.|
+ 43 |      ‹ Back          ⌂ Home 1            ▲ Up            ▼ Down           ⤢ Full          ● Follow     |
+    |.eeeeehehhhheeeee.ffffifiiiififffff.ggggggjgjjgggggg.gggggjgjjjjggggg.eeeeehehhhheeeee.ffffifiiiiiiffff.|
+ 44 |                                                                                                        |
+    |.eeeeeeeeeeeeeeee.fffffffffffffffff.gggggggggggggggg.gggggggggggggggg.eeeeeeeeeeeeeeee.ffffffffffffffff.|
+
+styles
+a bold
+b dim
+c bg=#2a2b3c
+d bg=#2a2b3c bold
+e bg=#3a3c54
+f bg=#31568c
+g bg=#1e1f2c
+h bg=#3a3c54 bold
+i bg=#31568c bold
+j bg=#1e1f2c dim

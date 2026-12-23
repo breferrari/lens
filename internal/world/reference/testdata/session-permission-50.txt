@@ -1,0 +1,97 @@
+50 columns, 40 rows
+
+  1 | storefront                                       |
+    |.aaaaaaaaaa.......................................|
+  2 | ~/dev/storefront · wants permission              |
+    |.bbbbbbbbbbbbbbbb.b.bbbbb.bbbbbbbbbb..............|
+  3 |──────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |  Bash command                                    |
+    |..................................................|
+  5 |  Apply the new orders table                      |
+    |..................................................|
+  6 |  npm run migrate                                 |
+    |..................................................|
+  7 |  Do you want to proceed?                         |
+    |..................................................|
+  8 |                                                  |
+    |..................................................|
+  9 |                                                  |
+    |..................................................|
+ 10 |                                                  |
+    |..................................................|
+ 11 |                                                  |
+    |..................................................|
+ 12 |                                                  |
+    |..................................................|
+ 13 |                                                  |
+    |..................................................|
+ 14 |                                                  |
+    |..................................................|
+ 15 |                                                  |
+    |..................................................|
+ 16 |                                                  |
+    |..................................................|
+ 17 |                                                  |
+    |..................................................|
+ 18 |                                                  |
+    |..................................................|
+ 19 |                                                  |
+    |..................................................|
+ 20 |                                                  |
+    |..................................................|
+ 21 |                                                  |
+    |..................................................|
+ 22 |                                                  |
+    |..................................................|
+ 23 |                                                  |
+    |..................................................|
+ 24 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 25 |  ○ Yes                                           |
+    |.cdcdddcccccccccccccccccccccccccccccccccccccccccc.|
+ 26 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 27 |                                                  |
+    |..................................................|
+ 28 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 29 |  ○ Yes, and don't ask again for npm run          |
+    |.cdcddddcdddcdddddcdddcdddddcdddcdddcdddccccccccc.|
+ 30 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 31 |                                                  |
+    |..................................................|
+ 32 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 33 |  ○ No                                            |
+    |.cdcddccccccccccccccccccccccccccccccccccccccccccc.|
+ 34 |                                                  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 35 |                                                  |
+    |..................................................|
+ 36 |                                                  |
+    |..................................................|
+ 37 | ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄ |
+    |.eeeeeee.fffffff.ggggggg.ggggggg.eeeeeee.ffffffff.|
+ 38 |    ‹      ⌂ 2      ▲       ▼       ⤢       ●     |
+    |.hhhihhh.jjkjkjj.lllmlll.lllmlll.hhhihhh.jjjkjjjj.|
+ 39 |  Back    Home     Up     Down    Full    Follow  |
+    |.hhhhhhh.jjjjjjj.llmmlll.lmmmmll.hhhhhhh.jjjjjjjj.|
+ 40 | ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀ |
+    |.eeeeeee.fffffff.ggggggg.ggggggg.eeeeeee.ffffffff.|
+
+styles
+a bold
+b dim
+c bg=#2a2b3c
+d bg=#2a2b3c bold
+e fg=#3a3c54
+f fg=#31568c
+g fg=#1e1f2c
+h bg=#3a3c54
+i bg=#3a3c54 bold
+j bg=#31568c
+k bg=#31568c bold
+l bg=#1e1f2c
+m bg=#1e1f2c dim

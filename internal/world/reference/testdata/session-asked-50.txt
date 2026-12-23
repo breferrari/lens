@@ -1,0 +1,97 @@
+50 columns, 40 rows
+
+  1 | storefront                                       |
+    |.aaaaaaaaaa.......................................|
+  2 | ~/dev/storefront · asked you something           |
+    |.bbbbbbbbbbbbbbbb.b.bbbbb.bbb.bbbbbbbbb...........|
+  3 |──────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |    somebody looks at it                          |
+    |..................................................|
+  5 |  - One more part of the page loads only when     |
+    |..................................................|
+  6 |    somebody looks at it                          |
+    |..................................................|
+  7 |  - One more part of the page loads only when     |
+    |..................................................|
+  8 |    somebody looks at it                          |
+    |..................................................|
+  9 |  - One more part of the page loads only when     |
+    |..................................................|
+ 10 |    somebody looks at it                          |
+    |..................................................|
+ 11 |  - One more part of the page loads only when     |
+    |..................................................|
+ 12 |    somebody looks at it                          |
+    |..................................................|
+ 13 |  - One more part of the page loads only when     |
+    |..................................................|
+ 14 |    somebody looks at it                          |
+    |..................................................|
+ 15 |  - One more part of the page loads only when     |
+    |..................................................|
+ 16 |    somebody looks at it                          |
+    |..................................................|
+ 17 |  - One more part of the page loads only when     |
+    |..................................................|
+ 18 |    somebody looks at it                          |
+    |..................................................|
+ 19 |  - One more part of the page loads only when     |
+    |..................................................|
+ 20 |    somebody looks at it                          |
+    |..................................................|
+ 21 |  - One more part of the page loads only when     |
+    |..................................................|
+ 22 |    somebody looks at it                          |
+    |..................................................|
+ 23 |  - One more part of the page loads only when     |
+    |..................................................|
+ 24 |    somebody looks at it                          |
+    |..................................................|
+ 25 |  - One more part of the page loads only when     |
+    |..................................................|
+ 26 |    somebody looks at it                          |
+    |..................................................|
+ 27 |  - One more part of the page loads only when     |
+    |..................................................|
+ 28 |    somebody looks at it                          |
+    |..................................................|
+ 29 |                                                  |
+    |..................................................|
+ 30 |  Should I open a pull request?                   |
+    |..................................................|
+ 31 |                                                  |
+    |..................................................|
+ 32 |                                                  |
+    |.ccccccccccccccc.ccccccccccccccc.cccccccccccccccc.|
+ 33 |      ○ Yes           ○ No         ○ Go to pane   |
+    |.cccccdcdddccccc.cccccdcddcccccc.ccdcddcddcddddcc.|
+ 34 |                                                  |
+    |.ccccccccccccccc.ccccccccccccccc.cccccccccccccccc.|
+ 35 |                                                  |
+    |..................................................|
+ 36 |                                                  |
+    |..................................................|
+ 37 | ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄ |
+    |.eeeeeee.fffffff.eeeeeee.ggggggg.eeeeeee.ffffffff.|
+ 38 |    ‹      ⌂ 2      ▲       ▼       ⤢       ●     |
+    |.hhhihhh.jjkjkjj.hhhihhh.lllmlll.hhhihhh.jjjkjjjj.|
+ 39 |  Back    Home     Up     Down    Full    Follow  |
+    |.hhhhhhh.jjjjjjj.hhhhhhh.lmmmmll.hhhhhhh.jjjjjjjj.|
+ 40 | ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀ |
+    |.eeeeeee.fffffff.eeeeeee.ggggggg.eeeeeee.ffffffff.|
+
+styles
+a bold
+b dim
+c bg=#2a2b3c
+d bg=#2a2b3c bold
+e fg=#3a3c54
+f fg=#31568c
+g fg=#1e1f2c
+h bg=#3a3c54
+i bg=#3a3c54 bold
+j bg=#31568c
+k bg=#31568c bold
+l bg=#1e1f2c
+m bg=#1e1f2c dim

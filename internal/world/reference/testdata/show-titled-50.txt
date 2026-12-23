@@ -1,0 +1,104 @@
+50 columns, 40 rows
+
+  1 | The code of the cart                             |
+    |.aaa.aaaa.aa.aaa.aaaa.............................|
+  2 | ~/shelf/cart.ts                                  |
+    |.bbbbbbbbbbbbbbb..................................|
+  3 |──────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |     1 import { save } from './store'             |
+    |.....c.dddddd.e.eeee.e.dddd.fffffffff.............|
+  5 |     2                                            |
+    |.....c............................................|
+  6 |     3 // A cart holds items by their number.     |
+    |.....c.gg.g.gggg.ggggg.ggggg.gg.ggggg.ggggggg.....|
+  7 |     4 export type Item = { id: number; count: nu |
+    |.....c.dddddd.hhhh.iiii.d.e.eed.iiiiiie.eeeeed.ii.|
+  8 |     5                                            |
+    |.....c............................................|
+  9 |     6 /** add an item, and save the cart. */     |
+    |.....c.ggg.ggg.gg.ggggg.ggg.gggg.ggg.ggggg.gg.....|
+ 10 |     7 export async function add(cart: Map<number |
+    |.....c.dddddd.ddddd.hhhhhhhh.iiiejjjjd.iiieiiiiii.|
+ 11 |     8   const old = cart.get(item.id)            |
+    |.....c...hhhhh.eee.d.eeeeehhheeeeeeeee............|
+ 12 |     9   if (old && old.count > 99) throw new Err |
+    |.....c...dd.eeee.dd.eeeeeeeee.d.kke.ddddd.ddd.iii.|
+ 13 |    10   cart.set(item.id, { ...item, count: (old |
+    |....cc...eeeeehhheeeeeeeee.e.dddeeeee.eeeeee.eeee.|
+ 14 |    11   return await save(cart)                  |
+    |....cc...dddddd.ddddd.iiiieeeeee..................|
+ 15 |    12 }                                          |
+    |....cc.e..........................................|
+ 16 |    13                                            |
+    |....cc............................................|
+ 17 |    14 /** remove an item, and save the cart. */  |
+    |....cc.ggg.gggggg.gg.ggggg.ggg.gggg.ggg.ggggg.gg..|
+ 18 |    15 export async function remove(cart: Map<num |
+    |....cc.dddddd.ddddd.hhhhhhhh.iiiiiiejjjjd.iiieiii.|
+ 19 |    16   const old = cart.get(item.id)            |
+    |....cc...hhhhh.eee.d.eeeeehhheeeeeeeee............|
+ 20 |    17   if (old && old.count > 99) throw new Err |
+    |....cc...dd.eeee.dd.eeeeeeeee.d.kke.ddddd.ddd.iii.|
+ 21 |    18   cart.set(item.id, { ...item, count: (old |
+    |....cc...eeeeehhheeeeeeeee.e.dddeeeee.eeeeee.eeee.|
+ 22 |    19   return await save(cart)                  |
+    |....cc...dddddd.ddddd.iiiieeeeee..................|
+ 23 |    20 }                                          |
+    |....cc.e..........................................|
+ 24 |    21                                            |
+    |....cc............................................|
+ 25 |    22 /** replace an item, and save the cart. */ |
+    |....cc.ggg.ggggggg.gg.ggggg.ggg.gggg.ggg.ggggg.gg.|
+ 26 |    23 export async function replace(cart: Map<nu |
+    |....cc.dddddd.ddddd.hhhhhhhh.iiiiiiiejjjjd.iiieii.|
+ 27 |    24   const old = cart.get(item.id)            |
+    |....cc...hhhhh.eee.d.eeeeehhheeeeeeeee............|
+ 28 |    25   if (old && old.count > 99) throw new Err |
+    |....cc...dd.eeee.dd.eeeeeeeee.d.kke.ddddd.ddd.iii.|
+ 29 |    26   cart.set(item.id, { ...item, count: (old |
+    |....cc...eeeeehhheeeeeeeee.e.dddeeeee.eeeeee.eeee.|
+ 30 |    27   return await save(cart)                  |
+    |....cc...dddddd.ddddd.iiiieeeeee..................|
+ 31 |    28 }                                          |
+    |....cc.e..........................................|
+ 32 |    29                                            |
+    |....cc............................................|
+ 33 |    30 /** merge an item, and save the cart. */   |
+    |....cc.ggg.ggggg.gg.ggggg.ggg.gggg.ggg.ggggg.gg...|
+ 34 |    31 export async function merge(cart: Map<numb |
+    |....cc.dddddd.ddddd.hhhhhhhh.iiiiiejjjjd.iiieiiii.|
+ 35 |                                                  |
+    |..................................................|
+ 36 |                                                  |
+    |..................................................|
+ 37 | ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄ |
+    |.lllllll.mmmmmmm.nnnnnnn.lllllll.lllllll.mmmmmmmm.|
+ 38 |    ‹      ⌂ 2      ▲       ▼       ⤢       ●     |
+    |.ooopooo.qqrqrqq.ssstsss.ooopooo.ooopooo.qqqrqqqq.|
+ 39 |  Back    Home     Up     Down    Full    Follow  |
+    |.ooooooo.qqqqqqq.ssttsss.ooooooo.ooooooo.qqqqqqqq.|
+ 40 | ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀ |
+    |.lllllll.mmmmmmm.nnnnnnn.lllllll.lllllll.mmmmmmmm.|
+
+styles
+a bold
+b dim
+c fg=246
+d fg=203
+e fg=231
+f fg=186
+g fg=242
+h fg=81
+i fg=149
+j fg=208
+k fg=141
+l fg=#3a3c54
+m fg=#31568c
+n fg=#1e1f2c
+o bg=#3a3c54
+p bg=#3a3c54 bold
+q bg=#31568c
+r bg=#31568c bold
+s bg=#1e1f2c
+t bg=#1e1f2c dim

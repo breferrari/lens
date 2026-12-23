@@ -1,0 +1,99 @@
+50 columns, 40 rows
+picture at row 5, column 3: 23 columns, 7 rows, from 320x200 pixels
+picture at row 15, column 3: 9 columns, 7 rows, from 200x300 pixels
+picture at row 25, column 3: 39 columns, 7 rows, from 400x150 pixels
+
+  1 | Which picture fits best?                         |
+    |.aaaaa.aaaaaaa.aaaa.aaaaa.........................|
+  2 | Tap one, then send it                            |
+    |.bbb.bbbb.bbbb.bbbb.bb............................|
+  3 |──────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |  ○ 01 Morning                                    |
+    |.cdcddcdddddddccccccccccccccccccccccccccccccccccc.|
+  5 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+  6 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+  7 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+  8 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+  9 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 10 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 11 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 12 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 13 |                                                  |
+    |..................................................|
+ 14 |  ○ 03 Evening                                    |
+    |.cdcddcdddddddccccccccccccccccccccccccccccccccccc.|
+ 15 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 16 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 17 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 18 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 19 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 20 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 21 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 22 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 23 |                                                  |
+    |..................................................|
+ 24 |  ○ 05 Sea                                        |
+    |.cdcddcdddccccccccccccccccccccccccccccccccccccccc.|
+ 25 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 26 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 27 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 28 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 29 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 30 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 31 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 32 |                                                  |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 33 |                                                  |
+    |..................................................|
+ 34 |                                                  |
+    |..................................................|
+ 35 |                                                  |
+    |..................................................|
+ 36 |                                                  |
+    |..................................................|
+ 37 | ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄ |
+    |.fffffff.ggggggg.hhhhhhh.hhhhhhh.fffffff.gggggggg.|
+ 38 |    ‹      ⌂ 2      ▲       ▼       ⤢       ●     |
+    |.cccdccc.iijijii.kkklkkk.kkklkkk.cccdccc.iiijiiii.|
+ 39 |  Back    Home     Up     Down    Full    Follow  |
+    |.ccccccc.iiiiiii.kkllkkk.kllllkk.ccccccc.iiiiiiii.|
+ 40 | ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀ |
+    |.fffffff.ggggggg.hhhhhhh.hhhhhhh.fffffff.gggggggg.|
+
+styles
+a bold
+b dim
+c bg=#3a3c54
+d bg=#3a3c54 bold
+e bg=#2a2b3c
+f fg=#3a3c54
+g fg=#31568c
+h fg=#1e1f2c
+i bg=#31568c
+j bg=#31568c bold
+k bg=#1e1f2c
+l bg=#1e1f2c dim

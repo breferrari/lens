@@ -1,15 +1,15 @@
 ---
 id: LENS-5
 title: Save the prototype's screens as the reference
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-23T14:49:39Z'
-updated_date: '2026-12-23T17:09:46Z'
+updated_date: '2026-12-23T17:24:28Z'
 field_updated_at:
-  content: '2026-12-23T17:09:46.254Z'
-  status: '2026-12-23T17:09:46.254Z'
+  status: '2026-12-23T17:24:28.605Z'
   assignee: '2026-12-23T17:09:46.254Z'
+  content: '2026-12-23T17:24:28.605Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -25,6 +25,10 @@ workflow_history:
   - at: '2026-12-23T17:09:46Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-23T17:24:28Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -35,9 +39,9 @@ The look stays. The Go version is compared with these.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every prototype screen is saved from the invented world at 50 and 104 columns, with colours
-- [ ] #2 A test can compare a Go screen with its reference and name the first cell that differs
-- [ ] #3 The screens and their heights are listed first, and the clock is fixed so that times do not differ between runs
+- [x] #1 Every prototype screen is saved from the invented world at 50 and 104 columns, with colours
+- [x] #2 A test can compare a Go screen with its reference and name the first cell that differs
+- [x] #3 The screens and their heights are listed first, and the clock is fixed so that times do not differ between runs
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -53,3 +57,18 @@ The look stays. The Go version is compared with these.
 3. A command run by hand starts the unchanged prototype in a new invented world for each screen, drives it with taps and keys, and saves the result. A file loaded with node --import fixes the clock and the size of the terminal. With -check it compares with what was saved and writes nothing.
 4. go test only reads the saved files: all are there, at the listed size, and name nothing of the machine they were made on.
 <!-- SECTION:PLAN:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The prototype's 52 screens are saved at 50 and at 104 columns, with every cell's letter, colours and style, and the place of every picture. Tests compare with reference.Check(t, name, got), which names the first cell that differs.
+
+Evidence:
+- #1: TestEveryScreenIsSaved finds all 104 files at the size in the list. The world had no issue, no failing gh, no session outside Rex and no unreadable question, so the command that saves the screens adds these to its own copy of the world.
+- #2: TestDiffNamesTheFirstCell and TestCheckUsesTheReferenceOfThatWidth.
+- #3: the list is Screens in internal/world/reference/screens.go. Saving again and comparing with -check gave no difference, also while the machine was busy.
+
+Left out: the passing 'looking…' state, which lasts only while something loads. If gh fails for every project, the prototype shows no pull requests and says nothing, so the saved screen has gh failing for one of them.
+
+Code and changes are coloured by bat 0.26 with its own theme. Another version may colour them differently when the screens are saved again. go test does not run bat.
+<!-- SECTION:FINAL_SUMMARY:END -->

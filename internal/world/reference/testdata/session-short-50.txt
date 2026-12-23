@@ -1,0 +1,48 @@
+50 columns, 16 rows
+
+  1 | storefront                                       |
+    |.aaaaaaaaaa.......................................|
+  2 | ~/dev/storefront · has a question                |
+    |.bbbbbbbbbbbbbbbb.b.bbb.b.bbbbbbbb................|
+  3 |──────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |  Ask · Empty cart                                |
+    |..................................................|
+  5 |  What should the empty cart show?                |
+    |..................................................|
+  6 |                                                  |
+    |..................................................|
+  7 |                                                  |
+    |..................................................|
+  8 |                                                  |
+    |..................................................|
+  9 |                                                  |
+    |..................................................|
+ 10 |                                                  |
+    |..................................................|
+ 11 | ▄▄▄▄▄▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccc.ccccccccccc.ccccccccccc.ccccccccccc.|
+ 12 | ○ Products … ○ Their la… ○ Just a f… ○ Type som… |
+    |.dedddddddded.dedddddeddd.deddddededd.deddddedddd.|
+ 13 | Based on wh… One tap to… Quickest t… goes to th… |
+    |.fffffeffefff.fffefffefff.ffffffffeff.ffffeffefff.|
+ 14 | ▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccc.ccccccccccc.ccccccccccc.ccccccccccc.|
+ 15 |                                                  |
+    |..................................................|
+ 16 | ‹ Back  ⌂ 2 Ho…  ▲ Up   ▼ Down  ⤢ Full  ● Follow |
+    |.ghggggh.ijijiii.klkllkk.lkllllk.ghggggh.ijiiiiii.|
+
+styles
+a bold
+b dim
+c fg=#2a2b3c
+d bg=#2a2b3c bold
+e bg=#2a2b3c
+f bg=#2a2b3c dim
+g bg=#3a3c54 bold
+h bg=#3a3c54
+i bg=#31568c bold
+j bg=#31568c
+k bg=#1e1f2c
+l bg=#1e1f2c dim

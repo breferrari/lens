@@ -28,6 +28,7 @@ type page struct {
 	ref     core.Ref
 	failed  string // why it could not be read again
 	fresh   bool   // not drawn yet
+	read    time.Time
 	scroll  int
 }
 
@@ -44,19 +45,25 @@ type opening struct {
 	loud   bool // the screen says so
 }
 
-// leave gives up what is being opened: the user goes somewhere else.
+// leave gives up what is being opened, and what was chosen: the user goes somewhere else.
 func (l *loop) leave() {
+	l.arrive()
+	if !l.sending {
+		l.chosen, l.which = nil, nil
+	}
+}
+
+// arrive ends the opening of something.
+func (l *loop) arrive() {
 	if l.opening.stop != nil {
 		l.opening.stop()
 	}
 	l.opening = opening{number: l.opening.number + 1}
-	if !l.sending {
-		l.chosen = nil
-	}
 }
 
 // open adds a page after the one that is open, and forgets those that Next would have gone to.
 func (l *loop) open(p *page) {
+	l.leave()
 	next := 0
 	if len(l.pages) > 0 {
 		next = l.at + 1
@@ -85,7 +92,7 @@ func (l *loop) forget() {
 
 func (l *loop) newPage() *page {
 	l.opened++
-	return &page{number: l.opened, fresh: true}
+	return &page{number: l.opened, fresh: true, read: time.Now()}
 }
 
 func (l *loop) session(id string) *page {
@@ -166,13 +173,25 @@ func (l *loop) refresh() {
 		return
 	}
 	p := l.pages[l.at].page
+	p.read = time.Now()
 	l.beside([]core.Ref{p.ref}, p.doc == nil, func(_ core.Ref, d core.Document, err error) {
 		if err != nil {
 			p.failed = "Could not be read again: " + why(err)
 			return
 		}
 		p.doc, p.failed = &d, ""
+		l.recheck()
 	})
+}
+
+// reread keeps the page of an open pull request current: whether it can be merged changes without the user.
+func (l *loop) reread() {
+	if l.home || l.opening.stop != nil {
+		return
+	}
+	if p := l.pages[l.at]; p.doc != nil && p.doc.Pull != nil && time.Since(p.read) >= repull {
+		l.refresh()
+	}
 }
 
 // beside opens the first of these that is there, without holding up the loop. It tells which one it was, or which one
@@ -204,7 +223,7 @@ func (l *loop) beside(refs []core.Ref, loud bool, then func(core.Ref, core.Docum
 		return func() {
 			l.calmly(func() {
 				if l.opening.number == number {
-					l.leave()
+					l.arrive()
 					then(asked, d, err)
 				}
 			})

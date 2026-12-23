@@ -98,7 +98,7 @@ func TestAnIssueAndAPullRequestOpen(t *testing.T) {
 	t.Parallel()
 	s := made(t)
 	d := s.open("#42", "", s.in("shop-api")...)
-	if d.Title != "#42 fix: keep the cart after signing in" || d.Sub != "acme/shop-api pull request" || d.State != "can be merged" || d.Ref != number("acme/shop-api#42", "acme/shop-api") {
+	if d.Title != "#42 fix: keep the cart after signing in" || d.Sub != "acme/shop-api pull request" || d.Pull == nil || d.Pull.State != "can be merged" || d.Ref != number("acme/shop-api#42", "acme/shop-api") {
 		t.Errorf("got %q, %q, %+v", d.Title, d.Sub, d.Ref)
 	}
 	if got := text(d); !strings.HasPrefix(got, "OPEN · by ada · +128 -31 · checks green\n\n\nSummary\n") || !strings.HasSuffix(got, "nothing is doubled\n") {
@@ -349,8 +349,8 @@ func TestTheOpenPullRequests(t *testing.T) {
 		t.Errorf("ran %q", a)
 	}
 	// What Home names is what opens.
-	if d := s.open(want[0].Ref.Name, want[0].Ref.In); d.Ref != want[0].Ref || d.State != "2 checks running" {
-		t.Errorf("got %+v, %q", d.Ref, d.State)
+	if d := s.open(want[0].Ref.Name, want[0].Ref.In); d.Ref != want[0].Ref || d.Pull == nil || *d.Pull != want[0] {
+		t.Errorf("got %+v, %+v", d.Ref, d.Pull)
 	}
 	if got, err := s.Pulls(t.Context(), s.repo("docs-site")); err != nil || len(got) != 0 {
 		t.Errorf("one without any: got %+v, %v", got, err)

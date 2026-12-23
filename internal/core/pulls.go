@@ -2,6 +2,7 @@ package core
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
 )
 
@@ -20,6 +21,15 @@ type Pull struct {
 	Title  string
 	Stage  Stage
 	State  string // in words
+}
+
+// Messages are what Lens offers to say about it to a session of its repository. Lens merges nothing itself.
+func (q Pull) Messages() (out []Message) {
+	if q.Stage == Ready {
+		merge := fmt.Sprintf("Merge #%d", q.Number)
+		out = append(out, Message{Name: merge, Words: merge + ".", Target: merge})
+	}
+	return append(out, Message{Name: "What's left?", Words: fmt.Sprintf("What is left before #%d can merge? Short answer.", q.Number)})
 }
 
 // Stage says what can be done with a pull request. They are in the order in which Home lists them.

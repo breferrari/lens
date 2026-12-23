@@ -177,6 +177,8 @@ LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 - **The name of the file on the entry of a note.** The prototype shows its first heading, and only the notes where both are the same. So the saved screen has no difference.
 - **"Quit Lens" at the end of Home,** not in the bar, so nobody hits it by accident.
 - "Merge #42" with the session's name, and the whole rule on a button that grants something lasting. A long rule makes the button taller.
+- **Several sessions in the repository of a pull request:** after "Merge #42", "What's left?" or "Go to pane" they are a list to choose from. The prototype picks one, by its name.
+- **What is said about a pull request** is dim while its session works or has a question open, like "Status?". If the pull request cannot be merged any more, a chosen "Merge #42" is taken back. The open page asks GitHub again every 60 seconds.
 - The exact words before the confirming tap, and the choice between two sessions of one repository.
 - The reasons for not answering, and "late" or "failed" for each source.
 - **Below 50 columns the bar loses buttons,** in this order: Follow, Next, Full, Up. Back, Home and Down are there down to 20 columns. In a bar of one row, a button without room for both shows its name and not its sign, and Home shows its number.
@@ -204,7 +206,7 @@ Each step leaves Lens working. `/split-plan` cuts them into tasks.
 9. **Follow with the search in the notes, `lens show`, `lens ask`, `lens reload`, `LENS_DRY`.**
 10. **Before the release:** 100 fresh prompts, how often it refuses in real layouts, three days of use.
 
-Steps 6 and 7 do not wait for step 5. Until step 8, a pull request can be read but not merged from Lens.
+Steps 6 and 7 do not wait for step 5.
 
 ## Waiting for a decision
 

@@ -98,6 +98,7 @@ type loop struct {
 	pulled  time.Time // when the pull requests were asked for last
 	pulling int       // how many commands for that still run
 	chosen  *choice
+	which   *string // set while the user chooses a session: what to say to it, or "" to go there
 	said    said
 	sending bool // an answer is on its way
 	start   func(func(context.Context) func())
@@ -175,6 +176,7 @@ func (a App) Run(ctx context.Context) error {
 			l.look()
 			l.count()
 			l.pulls()
+			l.reread()
 		}
 	}
 	return ended
@@ -298,9 +300,9 @@ func (l *loop) draw() error {
 		v.Next = l.at < len(l.pages)-1
 	}
 	l.show()
-	v.Home, v.Chosen, v.Sending = l.Home, "", l.sending
+	v.Home, v.Chosen, v.For, v.Which, v.Sending = l.Home, "", "", l.which, l.sending
 	if l.chosen != nil {
-		v.Chosen = l.chosen.key
+		v.Chosen, v.For = l.chosen.key, l.chosen.session
 	}
 	f := screen.Draw(*v, w, h)
 	l.shown(f.Scroll)
@@ -405,7 +407,7 @@ func (l *loop) key(name string) {
 		if name >= "1" && name <= "9" && len(name) == 1 {
 			n := int(name[0] - '0')
 			if !l.press(func(a screen.Action) bool {
-				if a.Kind == screen.Choose && a.Prompt == "" { // a message has no key of its own, so they are counted
+				if a.Kind == screen.Choose && a.Prompt == "" || a.Kind == screen.Which { // a message has no key of its own, so they are counted
 					n--
 					return n == 0
 				}
@@ -427,7 +429,14 @@ func (l *loop) do(a screen.Action) {
 		l.choose(a)
 	case screen.Confirm, screen.TypeOnly:
 		l.confirm(a)
+	case screen.Which:
+		if !l.sending {
+			l.which = &a.Answer
+		}
 	case screen.GoToPane:
+		if !l.sending {
+			l.which = nil
+		}
 		l.goToPane(a.Session)
 	case screen.OpenRef:
 		l.leave()
@@ -441,6 +450,10 @@ func (l *loop) do(a screen.Action) {
 	case screen.AllPulls:
 		l.view.AllPulls = true
 	case screen.GoBack:
+		if l.which != nil && !l.sending {
+			l.which, l.chosen = nil, nil
+			return
+		}
 		l.leave()
 		if !l.home && l.at > 0 && !l.pages[l.at].entry {
 			l.at--

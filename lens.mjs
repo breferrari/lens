@@ -148,7 +148,7 @@ async function pane() {
     if (act) hits.push({ x, x2: x + w - 1, y, y2: y + h - 1, act, t: plain(String([].concat(lines[0] ?? '')[0])).split(/[ :]/).slice(0, 2).join(' ') }); return s
   }
   const slim = () => W < 70, barH = () => H < 18 ? 1 : slim() ? 4 : 3
-  const spread = n => { const room = W - 2 - (n - 1), w = Math.floor(room / n), more = room % n; let x = 2; return Array.from({ length: n }, (_, i) => { const r = { x, w: w + (i < more ? 1 : 0) }; x += r.w + 1; return r }) } // n buttons from margin to margin
+  const spread = (n, len = []) => { const order = [...Array(n).keys()].sort((a, b) => (len[b] ?? 0) - (len[a] ?? 0) || a - b); const room = W - 2 - (n - 1), w = Math.floor(room / n), more = room % n; let x = 2; return Array.from({ length: n }, (_, i) => { const r = { x, w: w + (order.indexOf(i) < more ? 1 : 0) }; x += r.w + 1; return r }) } // n buttons from margin to margin, spare columns to the longest labels
   const body = () => ({ top: 4, rows: H - 4 - barH() - 1 })
   const fit = v => { const { rows } = body(); return v?.space ? Math.max(1, v.space - 2) : v?.items ? Math.max(1, Math.floor((rows + 1) / 4)) : v?.cards ? Math.max(1, Math.floor(rows / (grid().h + 1))) : Math.max(1, rows - 2) }
   const grid = () => { const n = W >= 120 ? 4 : W >= 84 ? 3 : 2, w = Math.floor((W - 1 - n) / n); return { n, w, ih: Math.max(3, Math.round(w * cell.w * 0.5125 / cell.h)), get h() { return this.ih + 1 } } }
@@ -213,7 +213,7 @@ async function pane() {
       const L = md(v.intro, Math.min(W - 3, 110)), space = y0 - top - (n ? 1 : 0); v.space = space; if (v.fromEnd) { scroll = L.length; v.fromEnd = false }
       most(Math.max(0, L.length - space))
       for (let i = 0; i < space && scroll + i < L.length; i++) { s += `\x1b[${top + i};3H${cut(L[scroll + i], W - 3)}`; hits.push({ y: top + i, line: plain(L[scroll + i]) }) }
-      const cols = spread(side ? n : 1)
+      const cols = spread(side ? n : 1, v.options.map(o => o.text.length))
       v.options.forEach((o, i) => { const on = v.chosen === i; s += tile(cols[side ? i : 0].x, y0 + (side ? 0 : i * (h + 1)), cols[side ? i : 0].w, h, on ? HOT : TILE, [[`${on ? '●' : '○'} ${o.text}`, C.b], ...(o.sub && h > 1 ? [[o.sub, on ? '' : C.dim]] : [])], () => { if (o.go) return o.go(); v.chosen = i; note = ''; draw() }, side) })
     } else if (v.lines || v.md) {
       const L = v.md ? md(v.md, Math.min(W - 3, 110)) : v.lines; most(Math.max(0, L.length - rows))
@@ -246,9 +246,9 @@ async function pane() {
   const foot = () => {
     const v = view(), h = barH(), y = H - h + 1; hits = hits.filter(k => !k.bar)
     const B = v?.options && v.chosen != null && !v.sent ? [['‹', 'Back', back], ...(v.options[v.chosen].key ? [] : [['✎', 'Type it', () => answer(false)]]), ['➤', v.options[v.chosen].key ? 'Choose it' : 'Send it', () => answer(true), HOT]]
-      : [['‹', 'Back', home ? null : back], ['⌂', !home && waiting().length ? `Home ${waiting().length}` : 'Home', home ? null : goHome, !home && waiting().length ? HOT : null], ['▲', 'Up', (home ? homeMore : v?.more)?.[0] ? () => page(-1) : null], ['▼', 'Down', (home ? homeMore : v?.more)?.[1] ? () => page(1) : null],
+      : [['‹', 'Back', home ? null : back], ['⌂' + (slim() && !home && waiting().length ? ` ${waiting().length}` : ''), !slim() && !home && waiting().length ? `Home ${waiting().length}` : 'Home', home ? null : goHome, !home && waiting().length ? HOT : null], ['▲', 'Up', (home ? homeMore : v?.more)?.[0] ? () => page(-1) : null], ['▼', 'Down', (home ? homeMore : v?.more)?.[1] ? () => page(1) : null],
         ['⤢', 'Full', () => run('rex', ['zoom', '-b', ME])], [pinned ? '○' : '●', 'Follow', () => { pinned = !pinned; note = pinned ? 'Follow is off: copying elsewhere leaves this view alone' : 'Follow is on: text you copy in another pane opens here'; foot() }, pinned ? null : HOT]]
-    const at = spread(B.length); let s = `\x1b[${y - 1};1H\x1b[2K` + cut(` ${busy ? C.ye + busy : note ? C.ye + note : C.dim + (signal === 'nothing yet' ? '' : `last heard: ${signal}`)}`, W)
+    const at = spread(B.length, B.map(b => b[1].length)); let s = `\x1b[${y - 1};1H\x1b[2K` + cut(` ${busy ? C.ye + busy : note ? C.ye + note : C.dim + (signal === 'nothing yet' ? '' : `last heard: ${signal}`)}`, W)
     for (let i = 0; i < h; i++) s += `\x1b[${y + i};1H\x1b[2K`
     B.forEach(([ic, t, act, tint], i) => { const k = hits.length; s += tile(at[i].x, y, at[i].w, h, act ? tint || KEY : OFF, h === 4 ? [[ic, act ? C.b : C.dim], [t, act ? '' : C.dim]] : [[`${ic} ${t}`, act ? C.b : C.dim]], act, true); if (hits.length > k) hits.at(-1).bar = true })
     paint(s)

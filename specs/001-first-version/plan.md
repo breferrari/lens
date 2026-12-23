@@ -2,7 +2,7 @@
 
 **Branch**: `plan-001-first-version` | **Date**: 2026-12-23 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Waiting for the maintainer's approval
+**Status**: Approved by the maintainer on 2026-12-23
 
 ## Summary
 

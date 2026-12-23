@@ -234,7 +234,7 @@ func look(path string) (s source, err error) {
 	if err != nil {
 		return s, errors.Join(err, file.Close())
 	}
-	s = source{file: file, key: key{path: path, size: info.Size(), changed: info.ModTime().UnixNano()}}
+	s = source{file: file, path: path, size: info.Size(), changed: info.ModTime().UnixNano()}
 	switch {
 	case !info.Mode().IsRegular():
 		s.why = "it is no file"

@@ -49,7 +49,7 @@ func (f Files) open(ctx context.Context, r core.Ref, folders []string, album boo
 	d := core.Document{Ref: core.Ref{Kind: r.Kind, Name: got.path}, Title: core.Readable(name), Sub: core.Readable(f.short(got.path))}
 	switch n := len(got.pictures); {
 	case n > 0 && (album || 2*n >= len(got.names)):
-		d.Title += "/"
+		d.Title = strings.TrimSuffix(d.Title, "/") + "/"
 		if n > fewest {
 			d.Sub += fmt.Sprintf(" · the first %d of %d", fewest, n)
 			got.pictures = got.pictures[:fewest]

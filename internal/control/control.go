@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"syscall"
 	"time"
 )
@@ -40,8 +41,14 @@ type Socket struct {
 
 // Own takes the socket. The lock decides who has it, so two that start together cannot both win,
 // and the system drops it when its owner ends in any way. So a socket without a lock is left over from a crash.
-func Own(path string) (_ *Socket, err error) {
-	lock, err := os.OpenFile(path+".lock", os.O_CREATE|os.O_RDWR, 0o600)
+func Own(path string) (*Socket, error) { return Again(path, "") }
+
+// Again is Own after a restart in place. kept is what Keep gave, and means nothing if it is not the lock of this path.
+func Again(path, kept string) (_ *Socket, err error) {
+	lock := inherited(path+".lock", kept)
+	if lock == nil {
+		lock, err = os.OpenFile(path+".lock", os.O_CREATE|os.O_RDWR, 0o600)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("lock the control socket: %w", err)
 	}
@@ -65,6 +72,29 @@ func Own(path string) (_ *Socket, err error) {
 		return nil, fmt.Errorf("open the control socket: %w", err)
 	}
 	return &Socket{l, lock}, nil
+}
+
+// Keep closes the socket but not its lock, so that no other Lens can start until the program that replaces this one
+// has given what it returns to Again.
+func (s *Socket) Keep() (string, error) {
+	fd, err := syscall.Dup(int(s.lock.Fd())) // the copy has the same lock, and stays open in the next program
+	if err != nil {
+		return "", errors.Join(fmt.Errorf("keep the control socket: %w", err), s.Close())
+	}
+	return strconv.Itoa(fd), s.Close()
+}
+
+func inherited(path, kept string) *os.File {
+	fd, err := strconv.Atoi(kept)
+	if err != nil {
+		return nil
+	}
+	var is, want syscall.Stat_t
+	if syscall.Fstat(fd, &is) != nil || syscall.Stat(path, &want) != nil || is.Dev != want.Dev || is.Ino != want.Ino {
+		return nil
+	}
+	syscall.CloseOnExec(fd) // for the commands that Lens runs
+	return os.NewFile(uintptr(fd), path)
 }
 
 // clear removes a socket that nobody answers. The prototype holds no lock, and LENS_SOCK can name anything,

@@ -26,6 +26,14 @@ const welcome = "2. Welcome, come in"
 // agentAsks runs Lens on Home. send is what "lens ask" and "lens show" do.
 func agentAsks(t *testing.T, kind world.Kind, test func(p *pane, w *world.World, send func(core.Request))) {
 	t.Helper()
+	if err := withTry(t, kind, nil, test); err != nil {
+		t.Error(err)
+	}
+}
+
+// withTry gives what Lens ended with. try is what tries the installed version.
+func withTry(t *testing.T, kind world.Kind, try func(context.Context) error, test func(p *pane, w *world.World, send func(core.Request))) (ended error) {
+	t.Helper()
 	w, err := world.New(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -37,9 +45,10 @@ func agentAsks(t *testing.T, kind world.Kind, test func(p *pane, w *world.World,
 	synctest.Test(t, func(t *testing.T) {
 		p := &pane{t: t, events: make(chan tty.Event), w: 50, h: 40}
 		ctx, stop := context.WithCancel(t.Context())
-		ended, sent := make(chan error, 1), make(chan core.Request)
+		end, sent := make(chan error, 1), make(chan core.Request)
 		go func() {
-			ended <- app.App{
+			end <- app.App{
+				Try:      try,
 				Terminal: silent{rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()}},
 				Agent:    claude.New(filepath.Join(w.Home, ".claude")),
 				Openers:  map[core.RefKind]core.Opener{core.RefFile: reader.Files{Home: w.Home, Bat: "/nowhere", Pictures: &reader.Pictures{}}},
@@ -64,10 +73,9 @@ func agentAsks(t *testing.T, kind world.Kind, test func(p *pane, w *world.World,
 			time.Sleep(time.Second) // past the move
 		})
 		stop()
-		if err := <-ended; err != nil {
-			t.Error(err)
-		}
+		ended = <-end
 	})
+	return ended
 }
 
 func sign(w *world.World) core.Request {

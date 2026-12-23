@@ -140,3 +140,30 @@ func TestAFileThatIsNotASocketStays(t *testing.T) {
 		t.Errorf("the file is now %q, %v", b, err)
 	}
 }
+
+// Invariant 7: between two versions nobody else gets the socket.
+func TestInvariant7TheNextVersionTakesTheSocketOver(t *testing.T) {
+	path := place(t)
+	kept, err := own(t, path).Keep()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, other := range []string{"", "0", "999", "x"} { // nothing, and what is not the lock
+		if s, err := Again(path, other); !errors.Is(err, ErrRunning) {
+			t.Fatalf("Again with %q gave %v, %v", other, s, err)
+		}
+	}
+	s, err := Again(path, kept)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Own(path); !errors.Is(err, ErrRunning) {
+		t.Errorf("a second one got %v", err)
+	}
+	if err := s.Close(); err != nil {
+		t.Error(err)
+	}
+	if err := own(t, path).Close(); err != nil { // nothing holds the lock any more
+		t.Error(err)
+	}
+}

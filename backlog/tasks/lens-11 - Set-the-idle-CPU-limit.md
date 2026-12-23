@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-23T17:04:33Z'
-updated_date: '2026-12-23T18:16:31Z'
+updated_date: '2026-12-23T22:05:35Z'
 field_updated_at:
   status: '2026-12-23T18:05:00.738Z'
   assignee: '2026-12-23T17:52:15.371Z'
-  content: '2026-12-23T18:16:31.584Z'
+  content: '2026-12-23T22:05:35.432Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -30,31 +30,29 @@ workflow_history:
     from: In Progress
     status: Done
     checked: {ac: [1, 2]}
+  - at: '2026-12-23T22:04:47Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Invariant 11 is not met until the number and its test exist. SC-006.
+A limit for the CPU that Lens uses while idle, as invariant 11 asked.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Lens and the commands it starts are measured for ten idle minutes
-- [ ] #2 TestInvariant11 holds what Lens itself was measured to do, with a small margin, and says how to measure it again
+- [x] #1 Lens does not read a conversation again that did not change
 <!-- AC:END -->
 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. A command that runs both versions in the invented world, idle, and adds up the CPU of each with the commands it starts.
-2. Ten minutes for both at the same time.
-3. TestInvariant11 holds the number in a way that a busy machine does not break.
+Keep what a conversation said until its file changes.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Measured on 2026-12-23, ten idle minutes, both at the same time in the invented world, each with the commands it started: Lens 0.57 s, the prototype 4.93 s. Lens did not have pull requests, worktrees and mentions yet, and the stand-in for rex costs less than the real one. LENS-31 measures again.
-Real conversations are long and the invented ones are not. One look at a long one took 1.5 ms every 2 seconds, so Lens now keeps what a conversation said until its file changes: 0.06 ms.
+Closed. The limit is not done, on purpose: the maintainer wants no limits or budgets of this kind. What stays is the part that makes Lens better: looking at a long conversation took 1.5 ms every 2 seconds, and takes 0.06 ms now.
 <!-- SECTION:NOTES:END -->

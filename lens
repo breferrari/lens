@@ -1,0 +1,3 @@
+#!/bin/sh
+# Exit code 75 means "lens reload": start again in the same pane with the new code.
+while :; do node "$(dirname "$0")/lens.mjs" "$@"; c=$?; [ $c = 75 ] || exit $c; done

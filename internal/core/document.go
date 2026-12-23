@@ -54,6 +54,27 @@ type Opener interface {
 	Open(ctx context.Context, r Ref, folders []string) (Document, error)
 }
 
+// Within ends when the context does, also if the disk does not answer: nothing can interrupt a read of a server that is
+// gone. What was left behind ends when the disk answers or gives up, and then nobody listens.
+func Within[T any](ctx context.Context, work func() (T, error)) (T, error) {
+	type result struct {
+		got T
+		err error
+	}
+	done := make(chan result, 1)
+	go func() {
+		got, err := work()
+		done <- result{got, err}
+	}()
+	select {
+	case r := <-done:
+		return r.got, r.err
+	case <-ctx.Done():
+		var none T
+		return none, ctx.Err()
+	}
+}
+
 // Color is a colour of the terminal's palette, or an exact one. The zero value is the terminal's own.
 type Color struct {
 	Kind    ColorKind

@@ -9,6 +9,8 @@ func TestFindRefs(t *testing.T) {
 	t.Parallel()
 	file := func(name string, line int) Ref { return Ref{Kind: RefFile, Name: name, Line: line} }
 	issue := func(name string) Ref { return Ref{Kind: RefIssue, Name: name} }
+	note := func(name string) Ref { return Ref{Kind: RefNote, Name: name} }
+	search := func(text string) Ref { return Ref{Kind: RefSearch, Name: text} }
 	commit := func(name string) Ref { return Ref{Kind: RefCommit, Name: name} }
 	for in, want := range map[string][]Ref{
 		"see src/search.ts, please":        {file("src/search.ts", 0)},
@@ -25,22 +27,25 @@ func TestFindRefs(t *testing.T) {
 		"Closes #39.":                      {issue("#39")},
 		"acme/shop-api#42":                 {issue("acme/shop-api#42")},
 		"#42 and a.md":                     {issue("#42"), file("a.md", 0)},
-		"#1234567":                         {{}}, // no repository has so many
-		"#3a3c54":                          {{}}, // a colour
+		"#1234567":                         {search("#1234567")}, // no repository has so many
+		"#3a3c54":                          {{}},                 // a colour
 		"see https://github.com/acme/shop-api/issues/39.":                {issue("acme/shop-api#39")},
 		"(https://github.com/acme/shop-api/pull/42/files#diff-1)":        {issue("acme/shop-api#42")},
 		"https://github.com/acme/shop-api/issues/39#issuecomment-7":      {issue("acme/shop-api#39")},
-		"https://github.com/acme/shop-api":                               {{}},
-		"https://example.com/?github.com/acme/shop-api/issues/39":        {{}},
-		"https://github.com.example.com/acme/shop-api/issues/39":         {{}},
+		"https://github.com/acme/shop-api":                               {search("https://github.com/acme/shop-api")},
+		"https://example.com/?github.com/acme/shop-api/issues/39":        {search("https://example.com/?github.com/acme/shop-api/issues/39")},
+		"https://github.com.example.com/acme/shop-api/issues/39":         {search("https://github.com.example.com/acme/shop-api/issues/39")},
 		"Committed 8844baeb.":                                            {commit("8844baeb")},
 		"8844baeb0123456789012345678901234567abcd: Start":                {commit("8844baeb0123456789012345678901234567abcd")},
 		"8844baeb01234567890123456789012345678901234567890123456789abcd": nil, // too long
 		"20261223 and effaced, 8844bae0-1234 or lib/8844baeb, 88b":       nil, // a date, a word, and parts of names
-		"8844baeb.txt": {file("8844baeb.txt", 0)},
-		// Recognised, so that a tap on one never opens something beside it. They lead nowhere yet.
-		"https://example.com/a.md": {{}},
-		"[[how long carts.md]]":    {{}},
+		"8844baeb.txt":                     {file("8844baeb.txt", 0)},
+		"https://example.com/a.md":         {search("https://example.com/a.md")}, // not the file beside it
+		"see [[how long carts are kept]].": {note("how long carts are kept")},
+		"[[ Guest carts | the guests ]]":   {note("Guest carts")},
+		"[[shop/Guest carts#Signing in]]":  {note("shop/Guest carts")},
+		"[[a.md]] and [[#42]]":             {note("a.md"), issue("#42")},
+		"[[#Signing in]]":                  {{}}, // in the same text
 	} {
 		var got []Ref
 		for _, f := range FindRefs(in) {

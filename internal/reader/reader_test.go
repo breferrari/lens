@@ -129,7 +129,7 @@ func TestAPipeOrADeviceDoesNotHang(t *testing.T) {
 	// It may also take the place of a file after that was found.
 	ctx, stop := context.WithTimeout(t.Context(), 5*time.Second)
 	defer stop()
-	c, err := within(ctx, func() (content, error) {
+	c, err := core.Within(ctx, func() (content, error) {
 		c := content{path: filepath.Join(dir, "a.pipe")}
 		err := c.read()
 		return c, err
@@ -145,7 +145,7 @@ func TestAStuckDiskEndsWithTheTimeLimit(t *testing.T) {
 	defer close(release)
 	ctx, stop := context.WithTimeout(t.Context(), 10*time.Millisecond)
 	defer stop()
-	if _, err := within(ctx, func() (int, error) { <-release; return 1, nil }); !errors.Is(err, context.DeadlineExceeded) {
+	if _, err := core.Within(ctx, func() (int, error) { <-release; return 1, nil }); !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("got %v", err)
 	}
 }

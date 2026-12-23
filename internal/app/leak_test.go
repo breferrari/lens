@@ -136,7 +136,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 	bat, magick := filepath.Join(w.Home, "bat"), filepath.Join(w.Home, "magick")
 	album := filepath.Join(w.Home, "pictures")
 	for file, text := range map[string]string{
-		said[0]: `{"type":"assistant","message":{"content":[{"type":"text","text":"See parts.d for more, #42, and the commit ` + hash.Name + `."}]}}` + "\n",
+		said[0]: `{"type":"assistant","message":{"content":[{"type":"text","text":"See parts.d for more, #42, [[Guest carts]], [[how long carts are kept]] and the commit ` + hash.Name + `."}]}}` + "\n",
 		filepath.Join(w.Home, "dev/docs-site/parts.d/a.ts"): "export const a = 1\n",
 		bat:                                    "#!/bin/sh\ncat\n",
 		magick:                                 "#!/bin/sh\ncat\n",
@@ -149,6 +149,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 	files, env := reader.Files{Home: w.Home, Bat: bat, Pictures: &reader.Pictures{Magick: magick}}, w.Env()
 	repos := git.Repos{Env: env, Lines: files.Code}
 	hub := github.Client{Command: filepath.Join(w.Bin, "gh"), Env: env, Code: filepath.Join(w.Home, "dev"), Markdown: reader.Markdown, Distinct: repos.Distinct}
+	vault := notesIn(t, w.Home, files)
 	term := newOutside(t, rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()})
 	synctest.Test(t, func(t *testing.T) {
 		p := &pane{t: t, events: make(chan tty.Event), w: 50, h: 20}
@@ -160,7 +161,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			ended <- app.App{
 				Terminal: term,
 				Agent:    claude.Agent{Dir: filepath.Join(w.Home, ".claude")},
-				Openers:  map[core.RefKind]core.Opener{core.RefFile: files, core.RefIssue: hub, core.RefCommit: repos, core.RefPictures: pictures},
+				Openers:  map[core.RefKind]core.Opener{core.RefFile: files, core.RefIssue: hub, core.RefCommit: repos, core.RefPictures: pictures, core.RefNote: vault, core.RefSearch: vault},
 				Pictures: pictures.Count,
 				Pane:     p,
 			}.Run(ctx)
@@ -207,6 +208,12 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		tap(screen.GoBack, screen.GoBack)
 		open(core.RefIssue)
 		p.shows("acme/shop-api pull request")
+		tap(screen.GoBack)
+		first("open a note", func(a screen.Action) bool { return a.Ref == note("Guest carts") })
+		p.shows("They live in the browser.")
+		tap(screen.GoBack)
+		first("search the notes", func(a screen.Action) bool { return a.Ref == note("how long carts are kept") })
+		p.shows("in your notes")
 		tap(screen.GoBack)
 		open(core.RefCommit)
 		p.shows("commit in docs-site")

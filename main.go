@@ -16,6 +16,7 @@ import (
 	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/git"
 	"github.com/breferrari/lens/internal/github"
+	"github.com/breferrari/lens/internal/notes"
 	"github.com/breferrari/lens/internal/reader"
 	"github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/tty"
@@ -59,6 +60,12 @@ func run(args []string) (err error) {
 		return err
 	}
 	repos := git.Repos{Lines: files.Code}
+	vault := notes.Folder{Dir: os.Getenv("LENS_NOTES"), Index: os.Getenv("LENS_QMD_INDEX"), Files: files}
+	if vault.Dir != "" {
+		if vault.Dir, err = filepath.Abs(vault.Dir); err != nil {
+			return fmt.Errorf("find the folder of notes: %w", err)
+		}
+	}
 	return show(app.App{
 		Home:     home,
 		Terminal: rex.Terminal{Dry: os.Getenv("LENS_DRY")},
@@ -68,9 +75,11 @@ func run(args []string) (err error) {
 			core.RefIssue:    github.Client{Code: code, Markdown: reader.Markdown, Distinct: repos.Distinct},
 			core.RefCommit:   repos,
 			core.RefPictures: album,
+			core.RefNote:     vault,
+			core.RefSearch:   vault,
 		},
 		Pictures: album.Count,
-		Folders:  []string{os.Getenv("LENS_NOTES"), code},
+		Folders:  []string{vault.Dir, code},
 	})
 }
 

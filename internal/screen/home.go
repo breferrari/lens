@@ -7,7 +7,7 @@ import (
 	"github.com/breferrari/lens/internal/core"
 )
 
-func rgb(r, g, b uint8) Color { return Color{Exact, r, g, b} }
+func rgb(r, g, b uint8) Color { return Color{Kind: Exact, R: r, G: g, B: b} }
 
 var (
 	tileBG = rgb(42, 43, 60)
@@ -95,7 +95,7 @@ func (f *Frame) home(v View) {
 	top := f.header(summary(p, len(waiting)))
 	end := f.H - barHeight(w, f.H) - 1
 	rows := append(waitingRows(p, waiting, w), sessionRows(others, p, w)...)
-	rows = append(rows, moreRows(w)...)
+	rows = append(rows, moreRows(v, w)...)
 	all := 0
 	for _, r := range rows {
 		all += r.h
@@ -156,14 +156,16 @@ type card struct {
 	do    Action
 }
 
-func cards(list []card, w int) (rows []row) {
+func cards(list []card, w int) []row { return tiles(list, w, 3) }
+
+func tiles(list []card, w, least int) (rows []row) {
 	n := 1
 	if w >= 84 {
 		n = 2
 	}
 	room := w - 2 - (n - 1)
 	for i := 0; i < len(list); i += n {
-		tall := 3
+		tall := least
 		for _, c := range list[i:min(i+n, len(list))] {
 			tall = max(tall, len(c.lines))
 		}
@@ -210,7 +212,7 @@ func waitingRows(p core.Picture, list []core.Session, w int) []row {
 		if s.NoTyping != "" {
 			l = append(l, line{"No answers: " + s.NoTyping, Style{}})
 		}
-		c = append(c, card{hotBG, l, Action{OpenSession, s.ID}})
+		c = append(c, card{hotBG, l, Action{Kind: OpenSession, Session: s.ID}})
 	}
 	return append(rows, cards(c, w)...)
 }
@@ -225,14 +227,20 @@ func sessionRows(list []core.Session, p core.Picture, w int) []row {
 		if s.State == core.Working {
 			look, since = Style{Bold: true, FG: calm}, "last prompt "+since
 		}
-		c = append(c, card{tileBG, []line{{"● " + s.Name + ": " + does(s), look}, {s.Last, dim}, {since, Style{}}}, Action{OpenSession, s.ID}})
+		c = append(c, card{tileBG, []line{{"● " + s.Name + ": " + does(s), look}, {s.Last, dim}, {since, Style{}}}, Action{Kind: OpenSession, Session: s.ID}})
 	}
 	return append([]row{heading("SESSIONS")}, cards(c, w)...)
 }
 
-// moreRows ends Home with the button that quits. It is not in the bar, so nobody hits it by accident.
-func moreRows(w int) []row {
-	return append([]row{heading("MORE")}, cards([]card{{tileBG, []line{{"Quit Lens", Style{Bold: true}}, {"or press q", dim}}, Action{Kind: Quit}}}, w)...)
+// moreRows ends Home with what was opened before, and the button that quits. That one is not in the bar, so nobody
+// hits it by accident.
+func moreRows(v View, w int) []row {
+	var c []card
+	for _, e := range v.Earlier {
+		c = append(c, card{tileBG, []line{{e.Title, Style{Bold: true}}, {"opened earlier", dim}}, Action{Kind: OpenEarlier, Page: e.Page}})
+	}
+	rows := append([]row{heading("MORE")}, tiles(c, w, 2)...)
+	return append(rows, cards([]card{{tileBG, []line{{"Quit Lens", Style{Bold: true}}, {"or press q", dim}}, Action{Kind: Quit}}}, w)...)
 }
 
 func agoText(now, then time.Time) string {

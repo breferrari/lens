@@ -9,26 +9,18 @@ import (
 	"github.com/breferrari/lens/internal/core"
 )
 
-// Color is a colour of the terminal's palette, or an exact one. The zero value is the terminal's own.
-type Color struct {
-	Kind    ColorKind
-	R, G, B uint8 // for Palette, only R: the number of the colour
-}
-
-// ColorKind says how to read a Color.
-type ColorKind uint8
-
-const (
-	Default ColorKind = iota
-	Palette
-	Exact
+// The looks are those of a document, so that its text can be drawn as it is.
+type (
+	Color     = core.Color
+	ColorKind = core.ColorKind
+	Style     = core.Style
 )
 
-// Style is how a cell looks.
-type Style struct {
-	FG, BG    Color
-	Bold, Dim bool
-}
+const (
+	Default = core.Default
+	Palette = core.Palette
+	Exact   = core.Exact
+)
 
 // Cell is one place on the screen. A wide character fills one cell and leaves the next one empty.
 type Cell struct {
@@ -40,6 +32,8 @@ type Cell struct {
 type Action struct {
 	Kind    ActionKind
 	Session string
+	Ref     core.Ref // for OpenRef
+	Page    int      // for OpenEarlier
 }
 
 // ActionKind names an action.
@@ -53,6 +47,7 @@ type Tap struct {
 	X, Y, W, H int // from 0
 	Do         Action
 	Bar        bool // in the bar, which stays where it is when the rest moves
+	Text       bool // a name in a text: a tap beside it counts too. Without an action it only keeps others away
 }
 
 // Frame is one finished screen.
@@ -63,21 +58,22 @@ type Frame struct {
 
 	Scroll   int  // where it really is, inside what there is
 	Page     int  // rows that a page moves
+	Step     int  // rows that a key moves
 	Up, Down bool // whether there is more
 }
 
 // At is what a tap there would do, or nil.
 func (f *Frame) At(x, y int) *Tap {
 	for i := len(f.Taps) - 1; i >= 0; i-- {
-		if t := &f.Taps[i]; x >= t.X && x < t.X+t.W && y >= t.Y && y < t.Y+t.H {
+		if t := &f.Taps[i]; !t.Text && x >= t.X && x < t.X+t.W && y >= t.Y && y < t.Y+t.H {
 			return t
 		}
 	}
-	return nil
+	return f.name(x, y)
 }
 
 func blank(w, h int) *Frame {
-	f := &Frame{W: w, H: h, Rows: make([][]Cell, h)}
+	f := &Frame{W: w, H: h, Step: 1, Rows: make([][]Cell, h)}
 	for y := range f.Rows {
 		f.Rows[y] = make([]Cell, w)
 		for x := range f.Rows[y] {
@@ -127,7 +123,9 @@ var wide = &unicode.RangeTable{
 
 func runeWidth(r rune) int {
 	switch {
-	case unicode.Is(unicode.M, r), r == 0x200b, r == 0x200d:
+	case r < 0x300: // most letters, and a long text asks about every one of them
+		return 1
+	case unicode.Is(unicode.M, r), r == 0x200b, r == 0x200c, r == 0x200d:
 		return 0
 	case unicode.Is(wide, r):
 		return 2

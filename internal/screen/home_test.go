@@ -53,7 +53,7 @@ func TestHome(t *testing.T) {
 		if strings.Index(text, "shop") > strings.Index(text, "docs") {
 			t.Errorf("who waits is not first:\n%s", text)
 		}
-		if len(content(f)) != 5 || content(f)[4].Do.Kind != Quit || f.Taps[0].Do != (Action{OpenSession, "a"}) {
+		if len(content(f)) != 5 || content(f)[4].Do.Kind != Quit || f.Taps[0].Do != (Action{Kind: OpenSession, Session: "a"}) {
 			t.Errorf("got taps %+v", f.Taps)
 		}
 		for _, a := range f.Taps {

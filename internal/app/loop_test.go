@@ -174,6 +174,11 @@ var (
 // run starts Lens with two sessions that work, and waits for its first look. The clock is not the real one.
 func run(t *testing.T, test func(p *pane, a *agent, c *counting)) {
 	t.Helper()
+	runApp(t, app.App{}, test)
+}
+
+func runApp(t *testing.T, with app.App, test func(p *pane, a *agent, c *counting)) {
+	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		p := &pane{t: t, events: make(chan tty.Event), w: 50, h: 40}
 		a := &agent{}
@@ -181,7 +186,8 @@ func run(t *testing.T, test func(p *pane, a *agent, c *counting)) {
 		c := &counting{List: []core.Pane{{ID: "mine", PIDs: []int{99}}}}
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
-		go func() { ended <- app.App{Terminal: c, Agent: a, Pane: p, PID: 99}.Run(ctx) }()
+		with.Terminal, with.Agent, with.Pane, with.PID = c, a, p, 99
+		go func() { ended <- with.Run(ctx) }()
 		time.Sleep(time.Second) // past the first drawing, which is a move too
 		synctest.Wait()
 		test(p, a, c)

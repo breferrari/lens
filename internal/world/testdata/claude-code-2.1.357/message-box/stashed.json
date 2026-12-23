@@ -1,0 +1,183 @@
+{
+ "Pane": "made-up",
+ "Before": [
+  {
+   "ID": "2026-12-23T22:57:18.868975+01:00",
+   "State": "at rest",
+   "Kind": "",
+   "Msg": "",
+   "PID": 4242
+  }
+ ],
+ "After": [
+  {
+   "ID": "2026-12-23T22:57:18.868975+01:00",
+   "State": "at rest",
+   "Kind": "",
+   "Msg": "",
+   "PID": 4242
+  }
+ ],
+ "Lines": [
+  {
+   "Text": "                                                                                              ",
+   "Raw": "  \u001b[6C \u001b[5C   \u001b[1C   \u001b[2C \u001b[2C \u001b[10C \u001b[5C  \u001b[9C \u001b[1C \u001b[1C  \u001b[1C    \u001b[2C \u001b[1C  \u001b[2C   \u001b[4C \u001b[6C \u001b[1C \u001b[1C \u001b[1C "
+  },
+  {
+   "Text": " ▐▛███▛█   Claude Code v2.1.357",
+   "Raw": "\u001b[0m\u001b[38;2;215;119;87m ▐\u001b[0m\u001b[38;2;215;119;87m\u001b[48;2;0;0;0m▛███▛█\u001b[0m   \u001b[0m\u001b[1mClaude Code\u001b[0m \u001b[0m\u001b[38;2;168;168;168mv2.1.357\u001b[0m"
+  },
+  {
+   "Text": "▝▜██████▀  Haiku 5.5",
+   "Raw": "\u001b[0m\u001b[38;2;215;119;87m▝▜\u001b[0m\u001b[38;2;215;119;87m\u001b[48;2;0;0;0m█████\u001b[0m\u001b[38;2;215;119;87m█▀\u001b[0m  \u001b[0m\u001b[38;2;168;168;168mHaiku 5.5\u001b[0m"
+  },
+  {
+   "Text": " ▝▝   ▝▝   /made/up/shop",
+   "Raw": "\u001b[0m\u001b[38;2;215;119;87m ▝▝   ▝▝ \u001b[0m \u001b[1C\u001b[0m\u001b[38;2;168;168;168m/made/up/shop\u001b[0m"
+  },
+  {
+   "Text": "           ",
+   "Raw": " \u001b[7C \u001b[1C "
+  },
+  {
+   "Text": "⚠ Safe mode: all customizations are off (CLAUDE.md, skills, plugins, hooks, MCP, agents, and more)",
+   "Raw": "\u001b[0m\u001b[38;2;255;193;7m⚠\u001b[1CSafe mode: all customizations are off (CLAUDE.md, skills, plugins, hooks, MCP, agents, and more)\u001b[0m"
+  },
+  {
+   "Text": "  Restart without --safe-mode to turn customizations back on",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;168;168;168mRestart without --safe-mode to turn customizations back on\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "❯ List three colours, one word each. Nothing else.                                                  ",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m\u001b[48;2;50;50;50m❯ \u001b[0m\u001b[38;2;255;255;255m\u001b[48;2;50;50;50mList three colours, one word each. Nothing else.\u001b[0m\u001b[48;2;50;50;50m                                                  \u001b[0m"
+  },
+  {
+   "Text": "    ",
+   "Raw": "\u001b[3C "
+  },
+  {
+   "Text": "⏺ Red, blue, green",
+   "Raw": "\u001b[0m\u001b[38;2;255;255;255m⏺\u001b[1C\u001b[0mRed, blue, green"
+  },
+  {
+   "Text": "    ",
+   "Raw": "\u001b[3C "
+  },
+  {
+   "Text": "✻ Cooked for 0s · done 10:57 PM",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m✻\u001b[1CCooked for 0s · done 10:57 PM\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "❯ /model ",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m\u001b[48;2;50;50;50m❯\u001b[0m\u001b[48;2;50;50;50m \u001b[0m\u001b[38;2;255;255;255m\u001b[48;2;50;50;50m/model\u001b[0m\u001b[48;2;50;50;50m \u001b[0m"
+  },
+  {
+   "Text": "  ⎿  Kept model as Haiku 5.5",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m  ⎿  \u001b[0mKept model as \u001b[0m\u001b[38;2;177;185;249mHaiku 5.5\u001b[0m"
+  },
+  {
+   "Text": " ",
+   "Raw": " "
+  },
+  {
+   "Text": " ",
+   "Raw": " "
+  },
+  {
+   "Text": " ",
+   "Raw": " "
+  },
+  {
+   "Text": " ",
+   "Raw": " "
+  },
+  {
+   "Text": "  ",
+   "Raw": "\u001b[1C "
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "    ",
+   "Raw": "\u001b[3C "
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "    ",
+   "Raw": "\u001b[3C "
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  ",
+   "Raw": "\u001b[1C "
+  },
+  {
+   "Text": "  ",
+   "Raw": "  "
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "    ",
+   "Raw": "\u001b[2C  "
+  },
+  {
+   "Text": "                                                                                     draft stashed",
+   "Raw": "\u001b[84C\u001b[0m\u001b[38;2;168;168;168m draft stashed\u001b[0m"
+  },
+  {
+   "Text": "────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "Raw": "\u001b[0m\u001b[38;2;136;136;136m────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[0m"
+  },
+  {
+   "Text": "❯ ",
+   "Raw": "❯ "
+  },
+  {
+   "Text": "────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "Raw": "\u001b[0m\u001b[38;2;136;136;136m────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[0m"
+  },
+  {
+   "Text": "  ⏸ manual mode on · ? for shortcuts",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;168;168;168m⏸ manual mode on · ? for shortcuts\u001b[0m"
+  }
+ ]
+}

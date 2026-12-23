@@ -116,7 +116,7 @@ So a new terminal is one package and one line in `main.go`, and a new agent is t
 4. *Send if:* one script compares the record, and the prompt on screen, with what was read in step 1. It types only if both are the same.
 5. *Look again,* and say what happened. Never send twice.
 
-A message to a session at rest takes the same path, with the message box in place of the prompt. The state must be "at rest" and the box empty. It needs a terminal with `Status` too, in this version.
+A message to a session at rest takes the same path, with the message box in place of the prompt. The state must be "at rest" and the box empty. Just before Enter, the box must hold exactly the text that Lens typed, because somebody may have typed in the pane meanwhile. If not, Enter is not pressed, and Lens says so. [What was measured](../../docs/typing-at-rest.md) says how an empty box looks. It needs a terminal with `Status` too, in this version.
 
 **What "the same" covers.** The agent part marks the lines that matter, and only those are compared, with their colours:
 
@@ -186,7 +186,7 @@ Steps 6 and 7 do not wait for step 5. Until step 8, a pull request can be read b
 - **Rex changes its scripts or its record.** The scripts are short and use documented calls. A test against the real Rex, in a scratch pane without an agent, runs before each release and after each update of Rex. CI has no Rex.
 - **The stand-in for Rex cannot run Lua.** It copies what the scripts do. The same test runs against both, so a difference shows.
 - **All captures so far come from sessions without the user's own setup.** A status line, hooks or plugins may draw inside or close to a prompt. Step 5 finds out before anything can be sent.
-- **The message box may change by itself,** for example its grey suggestion. `SendIf` then refuses although nothing is wrong. Step 8 measures how often.
+- **The message box may change by itself,** for example its grey suggestion. `SendIf` then refuses although nothing is wrong. It did not happen in [the measurement](../../docs/typing-at-rest.md).
 - **Claude Code changes its prompts.** Lens refuses and says so. New captures show what changed.
 
 ## Complexity Tracking

@@ -1,0 +1,183 @@
+{
+ "Pane": "made-up",
+ "Before": [
+  {
+   "ID": "2026-12-23T22:50:19.071527+01:00",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: Tea or coffee? (Tea · Coffee · Water)",
+   "PID": 4242
+  }
+ ],
+ "After": [
+  {
+   "ID": "2026-12-23T22:50:19.071527+01:00",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: Tea or coffee? (Tea · Coffee · Water)",
+   "PID": 4242
+  }
+ ],
+ "Lines": [
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "❯ Start \"sleep 12\" with Bash in the background and reply OK. When it has finished, run exactly      ",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m\u001b[48;2;50;50;50m❯ \u001b[0m\u001b[38;2;255;255;255m\u001b[48;2;50;50;50mStart \"sleep 12\" with Bash in the background and reply OK. When it has finished, run exactly \u001b[0m\u001b[48;2;50;50;50m     \u001b[0m"
+  },
+  {
+   "Text": "  \"touch w1\" with Bash, then reply OK.                                                              ",
+   "Raw": "\u001b[0m\u001b[48;2;50;50;50m  \u001b[0m\u001b[38;2;255;255;255m\u001b[48;2;50;50;50m\"touch w1\" with Bash, then reply OK.\u001b[0m\u001b[48;2;50;50;50m                                                              \u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  Ran 1 shell command",
+   "Raw": " \u001b[1C\u001b[0m\u001b[38;2;168;168;168mRan \u001b[0m\u001b[1m\u001b[38;2;168;168;168m1\u001b[0m\u001b[38;2;168;168;168m shell command\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "⏺ OK",
+   "Raw": "\u001b[0m\u001b[38;2;255;255;255m⏺\u001b[0m OK"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "✻ Brewed for 3s · done 10:49 PM",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m✻\u001b[0m \u001b[0m\u001b[38;2;168;168;168mBrewed for 3s · done 10:49 PM\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "⏺ Background command \"Start a 12-second sleep in the background\" completed (exit code 0)",
+   "Raw": "\u001b[0m\u001b[38;2;78;186;101m⏺\u001b[1C\u001b[0mBackground\u001b[1Ccommand\u001b[1C\"Start\u001b[1Ca\u001b[1C12-second\u001b[1Csleep\u001b[1Cin\u001b[1Cthe\u001b[1Cbackground\"\u001b[1Ccompleted\u001b[1C(exit\u001b[1Ccode\u001b[1C0)"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  Did not run 1 call",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;168;168;168mDid not run \u001b[0m\u001b[1m\u001b[38;2;168;168;168m1\u001b[0m\u001b[38;2;168;168;168m call\u001b[0m"
+  },
+  {
+   "Text": "  ⎿  $ touch w1",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m  ⎿  $ touch w1\u001b[0m"
+  },
+  {
+   "Text": "  ⎿  Interrupted · What should Claude do instead?",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m  ⎿  Interrupted · What should Claude do instead?\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "❯ Reply 2 of 3, or 1                                                                                ",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m\u001b[48;2;50;50;50m❯ \u001b[0m\u001b[38;2;255;255;255m\u001b[48;2;50;50;50mReply 2 of 3, or 1\u001b[0m\u001b[48;2;50;50;50m                                                                                \u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "⏺ The touch w1 was rejected, so I haven't created the file. The sleep 12 finished, but I haven't run",
+   "Raw": "\u001b[0m\u001b[38;2;255;255;255m⏺\u001b[1C\u001b[0mThe\u001b[1C\u001b[0m\u001b[38;2;177;185;249mtouch w1\u001b[1C\u001b[0mwas\u001b[1Crejected,\u001b[1Cso\u001b[1CI\u001b[1Chaven't\u001b[1Ccreated\u001b[1Cthe\u001b[1Cfile.\u001b[1CThe\u001b[1C\u001b[0m\u001b[38;2;177;185;249msleep 12\u001b[1C\u001b[0mfinished,\u001b[1Cbut\u001b[1CI\u001b[1Chaven't\u001b[1Crun"
+  },
+  {
+   "Text": "  anything else. Your message reads like a choice between \"2 of 3\" and \"1\", so which do you want:",
+   "Raw": " \u001b[1Canything else. Your\u001b[1Cmessage\u001b[1Creads\u001b[1Clike\u001b[1Ca\u001b[1Cchoice\u001b[1Cbetween\u001b[1C\"2\u001b[1Cof\u001b[1C3\"\u001b[1Cand\u001b[1C\"1\",\u001b[1Cso\u001b[1Cwhich\u001b[1Cdo\u001b[1Cyou\u001b[1Cwant:"
+  },
+  {
+   "Text": "  should I retry touch w1, or stop here?",
+   "Raw": "  should I retry\u001b[1C\u001b[0m\u001b[38;2;177;185;249mtouch w1\u001b[0m,\u001b[1Cor\u001b[1Cstop\u001b[1Chere?"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "✻ Baked for 1s · done 10:49 PM",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m✻\u001b[1CBaked for 1s · done 10:49 PM\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "❯ Ask me with AskUserQuestion: \"Tea or coffee?\", single select, options Tea, Coffee, Water. Then    ",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m\u001b[48;2;50;50;50m❯ \u001b[0m\u001b[38;2;255;255;255m\u001b[48;2;50;50;50mAsk me with AskUserQuestion: \"Tea or coffee?\", single select, options Tea, Coffee, Water. Then \u001b[0m\u001b[48;2;50;50;50m   \u001b[0m"
+  },
+  {
+   "Text": "  reply OK.                                                                                         ",
+   "Raw": "\u001b[0m\u001b[48;2;50;50;50m  \u001b[0m\u001b[38;2;255;255;255m\u001b[48;2;50;50;50mreply OK.\u001b[0m\u001b[48;2;50;50;50m                                                                                         \u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "Raw": "────────────────────────────────────────────────────────────────────────────────────────────────────"
+  },
+  {
+   "Text": "  Ask · Drink",
+   "Raw": "\u001b[2C\u001b[0m\u001b[1mAsk\u001b[0m\u001b[38;2;168;168;168m · \u001b[0mDrink"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  Tea or coffee?",
+   "Raw": "  Tea\u001b[1Cor\u001b[1Ccoffee?"
+  },
+  {
+   "Text": "    1. Tea",
+   "Raw": "    \u001b[0m\u001b[38;2;168;168;168m1.\u001b[0m Tea"
+  },
+  {
+   "Text": "       Tea",
+   "Raw": "       \u001b[0m\u001b[38;2;168;168;168mTea\u001b[0m"
+  },
+  {
+   "Text": "    2. Coffee",
+   "Raw": "\u001b[4C\u001b[0m\u001b[38;2;168;168;168m2.\u001b[1C\u001b[0mCoffee"
+  },
+  {
+   "Text": "       Coffee",
+   "Raw": " \u001b[1C     \u001b[0m\u001b[38;2;168;168;168mCoffee\u001b[0m"
+  },
+  {
+   "Text": "    3. Water",
+   "Raw": "\u001b[4C\u001b[0m\u001b[38;2;168;168;168m3.\u001b[1C\u001b[0mWater"
+  },
+  {
+   "Text": "       Water",
+   "Raw": "       \u001b[0m\u001b[38;2;168;168;168mWater\u001b[0m"
+  },
+  {
+   "Text": "  ❯ 4. Merge 2 of 3",
+   "Raw": "  \u001b[0m\u001b[38;2;177;185;249m❯\u001b[1C\u001b[0m\u001b[38;2;168;168;168m4. \u001b[0mMerge 2 of 3"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  ↑/↓ to navigate · enter to submit · ctrl+g to edit in Vim · esc to cancel",
+   "Raw": "\u001b[1C \u001b[0m\u001b[38;2;168;168;168m↑/↓ to navigate · enter to submit · ctrl+g to edit in Vim · esc to cancel\u001b[0m"
+  }
+ ]
+}

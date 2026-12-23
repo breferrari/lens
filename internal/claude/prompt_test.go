@@ -324,6 +324,25 @@ func TestInvariant1OnlyOneRecordThatHeldDuringTheLook(t *testing.T) {
 	}
 }
 
+// The words of a record become the rule on a button, so they get the same care as the screen.
+func TestInvariant5ARecordWithUnseenSignsIsRefused(t *testing.T) {
+	t.Parallel()
+	for name, c := range load(t) {
+		if c.read().Refusal != "" {
+			continue // it is refused anyway
+		}
+		for _, sign := range []string{"\x1b[31m", "\x00", "\r", "\u009b", "\u200b", "\u202e", "\u2028", "\u2800"} {
+			r := c.seen.Before[slices.IndexFunc(c.seen.Before, func(r core.Record) bool { return r.State == core.Asking })]
+			r.Msg += sign
+			d := c
+			d.seen.Before, d.seen.After = []core.Record{r}, []core.Record{r}
+			if p := d.read(); p.Refusal != unsafe || len(p.Answers) != 0 {
+				t.Errorf("%s with %q at the end of its record: got %q, %q", name, sign, p.Refusal, offered(p))
+			}
+		}
+	}
+}
+
 // What stands around a prompt does not belong to it.
 func TestPartLeavesOutWhatIsAround(t *testing.T) {
 	t.Parallel()

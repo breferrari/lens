@@ -35,13 +35,14 @@ const (
 	Finished    Kind = "finished"
 	Busy        Kind = "busy"
 
-	// These two are captures of the real program, so what reads a question can be tested on them.
+	// These are captures of the real program, so what reads a question can be tested on them.
 	RealQuestion   Kind = "real question"
 	RealPermission Kind = "real permission"
+	RealRest       Kind = "real rest"
 )
 
 // Kinds are all of them.
-var Kinds = []Kind{Question, Permission, MultiSelect, FreeText, Draft, Finished, Busy, RealQuestion, RealPermission}
+var Kinds = []Kind{Question, Permission, MultiSelect, FreeText, Draft, Finished, Busy, RealQuestion, RealPermission, RealRest}
 
 // Key is something typed into a session.
 type Key = rextest.Key
@@ -259,7 +260,28 @@ func (w *World) Show(name string, kind Kind) error {
 			p.Next[k] = after
 		}
 	}
+	if kind == RealRest {
+		if p.Next, err = w.box(name, look); err != nil {
+			return err
+		}
+	}
 	return w.store.Put(p)
+}
+
+// box is what the message box of the capture leads to: the text appears in it, and Enter sends it.
+func (w *World) box(name string, empty rextest.Look) (map[string]rextest.Look, error) {
+	busy, err := w.look(name, Busy)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]rextest.Look{}
+	for _, text := range []string{"yes", "no", "Where are we? Short answer."} {
+		full := empty
+		full.Screen = strings.Replace(empty.Screen, "\n❯\u00a0\n", "\n❯\u00a0"+text+"\n", 1)
+		full.Next = map[string]rextest.Look{"\r": busy}
+		out[text] = full
+	}
+	return out, nil
 }
 
 var notWord = regexp.MustCompile(`[^A-Za-z0-9]`)

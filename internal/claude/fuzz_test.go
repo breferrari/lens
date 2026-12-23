@@ -499,10 +499,23 @@ func shown(p core.Prompt) map[string]string {
 	return out
 }
 
+// unplanned leaves out what stands above a question in plan mode: the file of the plan.
+func unplanned(s onScreen) onScreen {
+	for i, l := range s.tail {
+		if strings.HasPrefix(s.title, "Planning: ") && strings.HasPrefix(l, "  Ask · ") {
+			s.title, s.tail = strings.TrimSpace(l), s.tail[i+1:]
+			break
+		}
+	}
+	return s
+}
+
 // named checks that the screen asks for what the record names, and that lasting answers say so.
 func named(s core.Session, r core.Record, on onScreen, p core.Prompt) string {
 	title := squeeze(on.title)
 	if r.Kind == "question" {
+		on = unplanned(on)
+		title = squeeze(on.title)
 		want := "answer:" + squeeze(on.tail...) + "("
 		for i, a := range p.Answers {
 			if i > 0 {
@@ -650,6 +663,7 @@ func differs(c capture, base []string, p core.Prompt) string {
 	}
 	_, _, want, _ := look(base)
 	_, _, got, _ := look(strings.Split(texts(p.Seen.Lines), "\n"))
+	want, got = unplanned(want), unplanned(got)
 	title := func(s onScreen) string {
 		t, _, _ := strings.Cut(squeeze(s.title), "ctrl+x")
 		t, _, _ = strings.Cut(t, "·")

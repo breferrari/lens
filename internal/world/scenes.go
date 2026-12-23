@@ -2,6 +2,8 @@ package world
 
 import (
 	_ "embed" // for the captures
+	"encoding/json"
+	"fmt"
 	"strings"
 	"time"
 
@@ -22,6 +24,9 @@ type scene struct {
 
 //go:embed testdata/claude-code-2.1.357/question.txt
 var realQuestion string
+
+//go:embed testdata/claude-code-2.1.357/message-box/rested.json
+var realRest []byte
 
 //go:embed testdata/claude-code-2.1.357/mcp-50.txt
 var realPermission string
@@ -69,6 +74,10 @@ var scenes = map[Kind]scene{
 		record: rextest.Record{State: "blocked", Kind: "question", Msg: "answer: What should the empty cart show? (Products they might like · Their last order · A friendly message)"},
 		keys:   []string{"1", "2", "3"},
 	},
+	RealRest: {
+		screen: restScreen(), said: "The cart page is done.\n\nShould I open a pull request?", status: "idle", ago: 6 * time.Minute,
+		record: rextest.Record{State: "idle"},
+	},
 	RealPermission: {
 		screen: realPermission, said: "Working on it.", status: "waiting", waiting: "permission prompt", ago: 2 * time.Minute,
 		record: rextest.Record{State: "blocked", Kind: "permission", Msg: "approve shop - set_price (MCP)"},
@@ -90,4 +99,24 @@ var scenes = map[Kind]scene{
 		status: "busy", ago: 4 * time.Minute,
 		record: rextest.Record{State: "working", Msg: "Checking the search page"},
 	},
+}
+
+// restScreen is the capture of an empty message box, with the cursor where the real program puts it.
+func restScreen() string {
+	var seen struct{ Lines []struct{ Text, Raw string } }
+	if err := json.Unmarshal(realRest, &seen); err != nil {
+		panic(err) // the capture is part of this program
+	}
+	var b strings.Builder
+	row := 0
+	for i, l := range seen.Lines {
+		if i > 0 {
+			b.WriteByte('\n')
+		}
+		b.WriteString(l.Raw)
+		if strings.TrimSpace(strings.ReplaceAll(l.Text, "\u00a0", " ")) == "❯" {
+			row = i + 1
+		}
+	}
+	return b.String() + fmt.Sprintf("\x1b[%d;3H", row)
 }

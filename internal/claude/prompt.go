@@ -229,12 +229,19 @@ func (d dialog) numbered() bool {
 
 func (d dialog) question(msg string) (answers []core.Answer, byHand []string, why string) {
 	ticks := func(r row) bool { l := []rune(r.lines[0]); return len(l) > 2 && l[0] == '[' && l[2] == ']' }
+	above := d.above
+	if len(above) > 0 && strings.HasPrefix(above[0], "  Planning: ") { // in plan mode the file of the plan is named first
+		title := slices.IndexFunc(above, func(l string) bool { return strings.HasPrefix(l, "  Ask · ") })
+		if title > 1 && slices.Index(above, "") == title-1 && !slices.ContainsFunc(above[:title], func(l string) bool { return rule(l, '╌') }) {
+			above = above[title:]
+		}
+	}
 	switch {
 	case strings.Contains(d.keys, "space to toggle") || slices.ContainsFunc(d.rows, ticks):
 		return nil, nil, pickMany
 	case strings.Contains(d.keys, "to switch"):
 		return nil, nil, manyQuestions
-	case !d.numbered() || len(d.above) < 2 || !strings.HasPrefix(d.above[0], "  Ask · ") || d.above[1] != "":
+	case !d.numbered() || len(above) < 2 || !strings.HasPrefix(above[0], "  Ask · ") || above[1] != "":
 		return nil, nil, unreadable
 	}
 	rows := d.rows
@@ -244,10 +251,10 @@ func (d dialog) question(msg string) (answers []core.Answer, byHand []string, wh
 	if n := len(rows); n > 0 && (rows[n-1].text() == "Type something else" || rows[n-1].text() == "Type something") {
 		rows = rows[:n-1]
 	} else {
-		if _, ok := match(msg, d.above[2:], rows); ok {
+		if _, ok := match(msg, above[2:], rows); ok {
 			return nil, nil, unreadable // the free text row is gone
 		}
-		if _, ok := match(msg, d.above[2:], rows[:max(0, n-1)]); ok {
+		if _, ok := match(msg, above[2:], rows[:max(0, n-1)]); ok {
 			return nil, nil, typed
 		}
 		return nil, nil, mismatch
@@ -261,7 +268,7 @@ func (d dialog) question(msg string) (answers []core.Answer, byHand []string, wh
 	if d.keys != "enter to select · "+last && d.keys != "↑/↓ to navigate · enter to select · "+last {
 		return nil, nil, unreadable
 	}
-	answers, ok := match(msg, d.above[2:], rows)
+	answers, ok := match(msg, above[2:], rows)
 	if !ok {
 		return nil, nil, mismatch
 	}

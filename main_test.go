@@ -51,6 +51,8 @@ func (c *crashes) Sessions(context.Context) ([]core.Session, error) {
 // Prompt is not asked for by the loop yet.
 func (*crashes) Prompt(core.Session, core.Seen) core.Prompt { return core.Prompt{} }
 
+func (*crashes) Box(core.Session, core.Seen) core.Box { return core.Box{} }
+
 // started is Lens in a pane of the invented world.
 type started struct {
 	*exec.Cmd

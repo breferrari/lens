@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -40,6 +41,7 @@ type Record struct {
 type Look struct {
 	Screen string // with escape codes
 	Record *Record
+	Next   map[string]Look // what each key leads to from here
 	Files  map[string]string
 }
 
@@ -217,8 +219,31 @@ func (s Store) Report(id, name string, r Record) error {
 // lines is the screen with its scrollback.
 func (p *Pane) lines() []string { return strings.Split(p.Now.Screen, "\n") }
 
+var moves = regexp.MustCompile(`\x1b\[(\d+);(\d+)H`)
+
+type cell struct{ Row, Col int }
+
+// cursor is where the last code in the screen that moves it put it.
+func (p *Pane) cursor() (c cell) {
+	for _, l := range p.rows() {
+		for _, m := range moves.FindAllStringSubmatch(l, -1) {
+			c.Row, _ = strconv.Atoi(m[1])
+			c.Col, _ = strconv.Atoi(m[2])
+		}
+	}
+	return c
+}
+
 // visible is the screen without its scrollback.
 func (p *Pane) visible() []string {
+	l := p.rows()
+	for i := range l {
+		l[i] = moves.ReplaceAllString(l[i], "")
+	}
+	return l
+}
+
+func (p *Pane) rows() []string {
 	l := p.lines()
 	if p.Rows > 0 && len(l) > p.Rows {
 		l = l[len(l)-p.Rows:]
@@ -289,8 +314,12 @@ func (s Store) answer(args []string) error {
 		return pane(true, func(st *state, p *Pane) error {
 			st.Keys = append(st.Keys, Key{p.Name, text})
 			if next, ok := p.Next[text]; ok {
-				st.stamp(&next)
-				p.Now, p.Next = next, nil
+				if was := p.Now.Record; was != nil && next.Record != nil && next.Record.State == was.State && next.Next != nil {
+					next.Record = was // text that only appears in a message box is nothing to report
+				} else {
+					st.stamp(&next)
+				}
+				p.Now, p.Next = next, next.Next
 				return next.write()
 			}
 			return nil
@@ -367,7 +396,7 @@ func (s Store) answer(args []string) error {
 			return err
 		}
 		return pane(false, func(_ *state, p *Pane) error {
-			return say(map[string]any{"before": p.records(), "lines": p.visible(), "after": p.records()})
+			return say(map[string]any{"before": p.records(), "lines": p.visible(), "after": p.records(), "cursor": p.cursor()})
 		})
 	case call == "do" && strings.HasPrefix(at["-e"], "-- send:"):
 		if err := given(); err != nil {
@@ -395,6 +424,21 @@ type input struct {
 	Session, Block, ID, Text, Asking string
 	Part                             []string
 	Enter, Dry                       bool
+	Shows                            string
+	Cursor                           cell
+}
+
+// holds copies holds in send.lua.
+func (in input) holds(rows []string) bool {
+	to := len(rows) - 1
+	for to >= 0 && rows[to] != in.Part[len(in.Part)-1] {
+		to--
+	}
+	from := to - 1
+	for from >= 0 && rows[from] != in.Part[0] {
+		from--
+	}
+	return from >= 0 && strings.Join(strings.Fields(escape.ReplaceAllString(strings.Join(rows[from+1:to], ""), "")), "") == in.Shows
 }
 
 // send copies send.lua: the same checks in the same order, and the same wait before Enter.
@@ -406,13 +450,14 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 	same := func(p *Pane) bool { r, ok := p.open(in.Asking); return ok && r.At == in.ID }
 	ok := false
 	if err := pane(false, func(_ *state, p *Pane) error {
-		n, lines := 0, p.visible()
+		n, at, lines := 0, 0, p.visible()
 		for i := range lines {
 			if i+len(in.Part) <= len(lines) && slices.Equal(lines[i:i+len(in.Part)], in.Part) {
-				n++
+				n, at = n+1, i
 			}
 		}
-		ok = n == 1 && same(p)
+		c := p.cursor()
+		ok = n == 1 && same(p) && (in.Shows == "" || c.Row-at == in.Cursor.Row && c.Col == in.Cursor.Col)
 		return nil
 	}); err != nil {
 		return say(result{"failed", err.Error()})
@@ -434,9 +479,23 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 	if in.Enter {
 		if in.Text != "" {
 			time.Sleep(300 * time.Millisecond)
+			if in.Shows != "" && !in.Dry {
+				full := false
+				for try := 0; !full && try <= 20; try++ {
+					if try > 0 {
+						time.Sleep(100 * time.Millisecond)
+					}
+					if err := pane(false, func(_ *state, p *Pane) error { full = in.holds(p.visible()); return nil }); err != nil {
+						return say(result{"unclear", err.Error()})
+					}
+				}
+				if !full {
+					return say(result{"unclear", "typed, but not sent: the box has more in it"})
+				}
+			}
 			ok = false
 			if err := pane(false, func(_ *state, p *Pane) error { ok = same(p); return nil }); err != nil || !ok {
-				return say(result{"unclear", "the text is typed, but Enter was not pressed, because something else was asked"})
+				return say(result{"unclear", "typed, but not sent: something else was asked"})
 			}
 		}
 		if err := write("\r"); err != nil {

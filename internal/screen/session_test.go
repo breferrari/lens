@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/reader"
 	"github.com/breferrari/lens/internal/screen"
 	"github.com/breferrari/lens/internal/tty"
 	"github.com/breferrari/lens/internal/world/reference"
@@ -150,5 +151,35 @@ func TestWhatCannotBeAnsweredShowsThePromptAndTheReason(t *testing.T) {
 	}
 	if choices(f) != 0 {
 		t.Error("it has answers")
+	}
+}
+
+func TestSessionsAtRestLookLikeThePrototype(t *testing.T) {
+	for name, s := range map[string]core.Session{
+		"session-finished": {State: core.AtRest, Last: "The cart page is done."},
+		"session-draft":    {State: core.AtRest, Last: "The cart page is done."},
+		"session-busy":     {State: core.Working, Last: "The search page now loads in half the time. Checking it on a slow connection next."},
+		"session-asked":    {State: core.AtRest, Last: "The cart page is done. This is what changed:\n\n" + strings.Repeat("- One more part of the page loads only when somebody looks at it\n", 40) + "\nShould I open a pull request?"},
+	} {
+		s.ID, s.Name, s.Folder, s.PID = "s", "storefront", "/h/dev/storefront", 1
+		for _, w := range reference.Widths {
+			h := 0
+			for _, l := range reference.Screens {
+				if l.Name == name {
+					h = l.Rows(w)
+				}
+			}
+			v := screen.View{Can: all, Session: "s", Home: "/h", Fresh: true, Said: reader.Markdown(s.Last)}
+			v.Picture.Sessions.Value = core.Place([]core.Session{s}, []core.Pane{{ID: "p", PIDs: []int{1}, Records: []core.Record{{ID: "1", State: s.State, PID: 1}}}}, all)
+			out := reference.NewTerminal(w, h)
+			if err := tty.Print(out, screen.Draw(v, w, h)); err != nil {
+				t.Fatal(err)
+			}
+			leave := []reference.Area{{Row: h - 3, Col: 1, Rows: 4, Cols: w}} // Next is in the bar
+			if s.State == core.Working {
+				leave = append(leave, reference.Area{Row: h - 8, Col: 1, Rows: 5, Cols: w / 2}) // "Status?" is off
+			}
+			reference.Check(t, name, out.Screen(), leave...)
+		}
 	}
 }

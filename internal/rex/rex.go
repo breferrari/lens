@@ -129,6 +129,7 @@ func (t Terminal) Look(ctx context.Context, id core.PaneID) (core.Seen, error) {
 	var got struct {
 		Before, After []record
 		Lines         []string
+		Cursor        core.Cell
 	}
 	if err := t.script(ctx, lookScript, at, &got); err != nil {
 		return core.Seen{}, fmt.Errorf("look at a pane: %w", err)
@@ -136,7 +137,7 @@ func (t Terminal) Look(ctx context.Context, id core.PaneID) (core.Seen, error) {
 	if len(got.Lines) == 0 {
 		return core.Seen{}, errors.New("look at a pane: rex gave no lines")
 	}
-	s := core.Seen{Pane: id, Before: records(got.Before), After: records(got.After)}
+	s := core.Seen{Pane: id, Before: records(got.Before), After: records(got.After), Cursor: got.Cursor}
 	for _, l := range got.Lines {
 		s.Lines = append(s.Lines, core.Line{Text: text(l), Raw: l})
 	}
@@ -156,6 +157,11 @@ func text(raw string) string {
 	}))
 }
 
+type cell struct {
+	Row int `json:"row"`
+	Col int `json:"col"`
+}
+
 // SendIf checks and types inside one script, so that nothing but the key comes after the check.
 // With Dry, everything is the same except that the file gets the input. That counts as sent.
 func (t Terminal) SendIf(ctx context.Context, id core.PaneID, seen core.Seen, part core.Part, in core.Input) (core.Outcome, error) {
@@ -167,6 +173,8 @@ func (t Terminal) SendIf(ctx context.Context, id core.PaneID, seen core.Seen, pa
 		Text   string   `json:"text"`
 		Enter  bool     `json:"enter"`
 		Dry    bool     `json:"dry"`
+		Shows  string   `json:"shows,omitempty"`
+		Cursor cell     `json:"cursor"` // its row in the part
 	}{Asking: asking, Text: in.Text, Enter: in.Enter, Dry: t.Dry != ""}
 
 	r, held := seen.Record()
@@ -187,9 +195,14 @@ func (t Terminal) SendIf(ctx context.Context, id core.PaneID, seen core.Seen, pa
 	case strings.Contains(in.Text, "\n") || core.Clean(in.Text) != in.Text:
 		err = errors.New("the text has a line end or a control code in it") // which could press a key nobody asked for
 	}
+	if err == nil && in.Shows != "" && seen.Cursor == (core.Cell{}) {
+		err = errors.New("it is not known where the cursor was")
+	}
 	if err != nil {
 		return core.Failed, fmt.Errorf("nothing was typed: %w", err)
 	}
+	args.Shows = strings.Join(strings.Fields(in.Shows), "")
+	args.Cursor = cell{seen.Cursor.Row - part.From, seen.Cursor.Col}
 	args.target, args.ID = at, r.ID
 	for _, l := range lines {
 		args.Part = append(args.Part, l.Raw)
@@ -209,6 +222,9 @@ func (t Terminal) SendIf(ctx context.Context, id core.PaneID, seen core.Seen, pa
 		return core.Changed, nil
 	case "failed":
 		return core.Failed, fmt.Errorf("nothing was typed: %s", core.Clean(got.Why))
+	}
+	if why := core.Clean(got.Why); strings.HasPrefix(why, "typed, ") {
+		return core.Unclear, errors.New(why) // that much is sure
 	}
 	return core.Unclear, fmt.Errorf("not sure whether it arrived: %s", core.Clean(got.Why))
 }

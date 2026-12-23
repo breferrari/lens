@@ -2,6 +2,8 @@ package terminaltest
 
 import (
 	"context"
+	"fmt"
+	"os"
 	"os/exec"
 	"slices"
 	"strings"
@@ -298,8 +300,10 @@ func types(t *testing.T, whole Case) {
 	// Rules 3 and 4. The wait before Enter gives the time to read the list of running programs. On a busy computer the
 	// list can come too late. Then it proves nothing, so the test sends again until one was read in time.
 	t.Run("types the text once, then Enter, and shows it to no other program", func(t *testing.T) {
-		text := `secret "words" $HOME ` + "`x` & é漢"
-		for range 20 {
+		for try := range 20 {
+			// Of its own each time: whoever works on this test has its words in the commands they run.
+			own := fmt.Sprintf("%d-%d-%d", os.Getpid(), time.Now().UnixNano(), try)
+			text := own + ` "words" $HOME ` + "`x` & é漢"
 			s, n := c.ask(t, screen), len(c.Program.Typed())
 			var list []byte
 			var failed error
@@ -312,7 +316,7 @@ func types(t *testing.T, whole Case) {
 			if got := c.arrived(t, n); got != text+"\r" {
 				t.Fatalf("%q was typed, want %q", got, text+"\r")
 			}
-			if strings.Contains(string(list), "secret \"words") {
+			if strings.Contains(string(list), own) {
 				t.Fatal("the text is in the list of running programs")
 			}
 			if strings.Contains(string(list), "-- send:") {
@@ -332,6 +336,48 @@ func types(t *testing.T, whole Case) {
 		}
 		if got := c.arrived(t, n); got != "yes" {
 			t.Errorf("%q was typed, want no Enter", got)
+		}
+	})
+
+	// Rule 11. Only a message box is looked at again after the text, because only there Enter sends all that is in it.
+	t.Run("Enter only if the box has exactly the text", func(t *testing.T) {
+		const top, bottom = "== box\n", "== end of box\n"
+		box := func(text string, col int) string {
+			return above + top + "> " + text + "\n" + bottom + below + fmt.Sprintf("\x1b[3;%dH", col)
+		}
+		for _, x := range []struct {
+			name, then string // what the program draws when the text has come
+			col        int    // where the cursor is when Lens types
+			want       core.Outcome
+			typed      string
+		}{
+			{"the text", box("yes sir", 10), 3, core.Sent, "yes sir\r"},
+			{"the text on two rows", above + top + "> yes\n  sir\n" + bottom + below, 3, core.Sent, "yes sir\r"},
+			{"another letter", box("yes sirx", 11), 3, core.Unclear, "yes sir"},
+			{"a part of it", box("yes", 6), 3, core.Unclear, "yes sir"},
+			{"no box", above + below, 3, core.Unclear, "yes sir"},
+			{"a space that cannot be seen", "", 4, core.Changed, ""},
+		} {
+			c.ask(t, box("", 3))
+			var s core.Seen
+			until(t, "the cursor is there", func() bool { s = c.look(t); return s.Cursor == core.Cell{Row: 3, Col: 3} })
+			if x.col != 3 {
+				c.Program.Draw(box("", x.col))
+				until(t, "the cursor moved", func() bool { return c.look(t).Cursor.Col == x.col })
+			}
+			n := len(c.Program.Typed())
+			wait := func() {}
+			if x.then != "" {
+				wait = c.after(n, func() { c.Program.Draw(x.then) })
+			}
+			o, err := c.Terminal.SendIf(t.Context(), c.id, s, core.Part{From: 1, To: 4}, core.Input{Text: "yes sir", Enter: true, Shows: "> yes sir"})
+			wait()
+			if o != x.want || (err != nil) != (x.want == core.Unclear) {
+				t.Errorf("%s: got %v, %v, want %v", x.name, o, err, x.want)
+			}
+			if got := c.arrived(t, n); got != x.typed {
+				t.Errorf("%s: %q was typed, want %q", x.name, got, x.typed)
+			}
 		}
 	})
 

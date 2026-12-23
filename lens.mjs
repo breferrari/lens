@@ -136,14 +136,19 @@ async function pane() {
   const clip = (t, w) => { t = clean(t).replace(/\n/g, ' '); return width(t) <= w ? t : plain(cut(t, w - 1)) + '…' }
   // A filled block, the unit everything tappable is made of.
   const tile = (x, y, w, h, tint, lines, act, center) => {
-    let s = ''; const off = Math.max(0, Math.floor((h - lines.length) / 2))
-    for (let i = 0; i < h; i++) {
+    let s = ''; const half = lines.length === 2 && (h === 3 || h === 4), off = half ? 1 : Math.max(0, Math.floor((h - lines.length) / 2))
+    if (half) { // two lines cannot sit in the middle of three rows, so it gets half a row above and below
+      const edge = (i, c) => `\x1b[${y + i};${x}H${C.r}${tint.replace('[48;', '[38;')}${c.repeat(w)}${C.r}`
+      s += edge(0, '▄') + edge(3, '▀'); h = 4
+    }
+    for (let i = half ? 1 : 0; i < (half ? 3 : h); i++) {
       const [t, style = ''] = [].concat(lines[i - off] ?? ''); const c = clip(t, center ? w : w - 2), pad = center ? Math.floor((w - width(c)) / 2) : 1
       s += `\x1b[${y + i};${x}H${C.r}${tint}${' '.repeat(pad)}${style}${c}${C.r}${tint}${' '.repeat(Math.max(0, w - pad - width(c)))}${C.r}${x + w <= W ? ' ' : ''}`
     }
     if (act) hits.push({ x, x2: x + w - 1, y, y2: y + h - 1, act, t: plain(String([].concat(lines[0] ?? '')[0])).split(/[ :]/).slice(0, 2).join(' ') }); return s
   }
-  const barH = () => H >= 18 ? 3 : 1
+  const slim = () => W < 70, barH = () => H < 18 ? 1 : slim() ? 4 : 3
+  const spread = n => { const room = W - 2 - (n - 1), w = Math.floor(room / n), more = room % n; let x = 2; return Array.from({ length: n }, (_, i) => { const r = { x, w: w + (i < more ? 1 : 0) }; x += r.w + 1; return r }) } // n buttons from margin to margin
   const body = () => ({ top: 4, rows: H - 4 - barH() - 1 })
   const fit = v => { const { rows } = body(); return v?.space ? Math.max(1, v.space - 2) : v?.items ? Math.max(1, Math.floor((rows + 1) / 4)) : v?.cards ? Math.max(1, Math.floor(rows / (grid().h + 1))) : Math.max(1, rows - 2) }
   const grid = () => { const n = W >= 120 ? 4 : W >= 84 ? 3 : 2, w = Math.floor((W - 1 - n) / n); return { n, w, ih: Math.max(3, Math.round(w * cell.w * 0.5125 / cell.h)), get h() { return this.ih + 1 } } }
@@ -168,10 +173,10 @@ async function pane() {
   const ago = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.floor(m / 1440)} d` }
   const waiting = () => SS.filter(x => x.need), TONE = { good: fg(166, 227, 161), warn: fg(249, 226, 175), bad: fg(243, 139, 168), calm: fg(137, 220, 235), off: C.dim }, back2 = t => ago(t) === 'just now' ? 'just now' : ago(t) + ' ago'
   const homeRows = () => {
-    const cols = W >= 84 ? 2 : 1, w = Math.floor((W - 1 - cols) / cols), rows = []
+    const cols = W >= 84 ? 2 : 1, col = spread(cols), rows = []
     const label = t => rows.push({ h: 1, put: y => `\x1b[${y};2H${C.dim}${cut(t, W - 3)}` })
     const tiles = (name, list, h = 3) => { if (!list.length) return; label(name)
-      for (let i = 0; i < list.length; i += cols) rows.push({ h: h + 1, put: y => list.slice(i, i + cols).map((t, k) => tile(2 + k * (w + 1), y, w, h, t.hot ? HOT : TILE, [[`${t.dot ? '● ' : ''}${t.a}`, C.b + (t.tone ? TONE[t.tone] : '')], [t.b ?? '', t.hot ? '' : C.dim], ...(h > 2 && t.c ? [[t.c, '']] : [])], t.act)).join('') }) }
+      for (let i = 0; i < list.length; i += cols) rows.push({ h: h + 1, put: y => list.slice(i, i + cols).map((t, k) => tile(col[k].x, y, col[k].w, h, t.hot ? HOT : TILE, [[`${t.dot ? '● ' : ''}${t.a}`, C.b + (t.tone ? TONE[t.tone] : '')], [t.b ?? '', t.hot ? '' : C.dim], ...(h > 2 && t.c ? [[t.c, '']] : [])], t.act)).join('') }) }
     const need = waiting()
     if (need.length) tiles('WAITING ON YOU', need.map(x => ({ dot: 1, hot: 1, a: `${x.name}: ${x.need}`, b: x.need === 'wants permission' && x.ask ? x.ask.above.split('\n').filter(l => l && l !== x.ask.q).reverse().join(' · ') : x.ask?.q ?? x.last, c: x.since && back2(x.since), act: () => open(() => sessionView(x), x.name) })))
     else { label('WAITING ON YOU'); rows.push({ h: 2, put: y => `\x1b[${y};3H${cut(`${C.gr}✓${C.r} Nothing. ${C.dim}Questions and prompts show up here.`, W - 4)}` }) }
@@ -195,7 +200,7 @@ async function pane() {
     } else { s += `\x1b[1;2H${fade(0)}${C.b}LENS${C.r}  ${cut(sum, W - 9)}`; top = 3 }
     const rows = homeRows(), all = rows.reduce((a, r) => a + r.h, 0), room = end - top
     homeTop = Math.max(0, Math.min(homeTop, all - room)); homeMore = [homeTop > 0, homeTop < all - room]
-    let y = top - homeTop; for (const r of rows) { if (y >= top && y + r.h - 1 <= end) s += r.put(y); y += r.h }
+    let y = top - homeTop; rows.forEach((r, i) => { const needs = r.h + (r.h === 1 ? rows[i + 1]?.h ?? 0 : 0); if (y >= top && y + needs - 1 <= end) s += r.put(y); y += r.h }) // a heading never shows without what it heads
     paint(s)
   }
   const draw = () => {
@@ -208,8 +213,8 @@ async function pane() {
       const L = md(v.intro, Math.min(W - 3, 110)), space = y0 - top - (n ? 1 : 0); v.space = space; if (v.fromEnd) { scroll = L.length; v.fromEnd = false }
       most(Math.max(0, L.length - space))
       for (let i = 0; i < space && scroll + i < L.length; i++) { s += `\x1b[${top + i};3H${cut(L[scroll + i], W - 3)}`; hits.push({ y: top + i, line: plain(L[scroll + i]) }) }
-      const w = side ? Math.floor((W - 1 - n) / n) : W - 2
-      v.options.forEach((o, i) => { const on = v.chosen === i; s += tile(2 + (side ? i * (w + 1) : 0), y0 + (side ? 0 : i * (h + 1)), w, h, on ? HOT : TILE, [[`${on ? '●' : '○'} ${o.text}`, C.b], ...(o.sub && h > 1 ? [[o.sub, on ? '' : C.dim]] : [])], () => { if (o.go) return o.go(); v.chosen = i; note = ''; draw() }, side) })
+      const cols = spread(side ? n : 1)
+      v.options.forEach((o, i) => { const on = v.chosen === i; s += tile(cols[side ? i : 0].x, y0 + (side ? 0 : i * (h + 1)), cols[side ? i : 0].w, h, on ? HOT : TILE, [[`${on ? '●' : '○'} ${o.text}`, C.b], ...(o.sub && h > 1 ? [[o.sub, on ? '' : C.dim]] : [])], () => { if (o.go) return o.go(); v.chosen = i; note = ''; draw() }, side) })
     } else if (v.lines || v.md) {
       const L = v.md ? md(v.md, Math.min(W - 3, 110)) : v.lines; most(Math.max(0, L.length - rows))
       for (let i = 0; i < rows && scroll + i < L.length; i++) {
@@ -239,13 +244,13 @@ async function pane() {
   const page = d => { const v = view(); if (!v) { homeTop += d * Math.max(4, H - 14); return draw() } scroll += d * fit(v); draw() }
   // The bar: every action that used to be a key, as a button a thumb can hit.
   const foot = () => {
-    const v = view(), h = barH(), y = H - h + 1, slim = W < 70; hits = hits.filter(k => !k.bar)
+    const v = view(), h = barH(), y = H - h + 1; hits = hits.filter(k => !k.bar)
     const B = v?.options && v.chosen != null && !v.sent ? [['‹', 'Back', back], ...(v.options[v.chosen].key ? [] : [['✎', 'Type it', () => answer(false)]]), ['➤', v.options[v.chosen].key ? 'Choose it' : 'Send it', () => answer(true), HOT]]
       : [['‹', 'Back', home ? null : back], ['⌂', !home && waiting().length ? `Home ${waiting().length}` : 'Home', home ? null : goHome, !home && waiting().length ? HOT : null], ['▲', 'Up', (home ? homeMore : v?.more)?.[0] ? () => page(-1) : null], ['▼', 'Down', (home ? homeMore : v?.more)?.[1] ? () => page(1) : null],
         ['⤢', 'Full', () => run('rex', ['zoom', '-b', ME])], [pinned ? '○' : '●', 'Follow', () => { pinned = !pinned; note = pinned ? 'Follow is off: copying elsewhere leaves this view alone' : 'Follow is on: text you copy in another pane opens here'; foot() }, pinned ? null : HOT]]
-    const n = B.length, w = Math.floor((W - n + 1) / n); let s = `\x1b[${y - 1};1H\x1b[2K` + cut(` ${busy ? C.ye + busy : note ? C.ye + note : C.dim + (signal === 'nothing yet' ? '' : `last heard: ${signal}`)}`, W)
+    const at = spread(B.length); let s = `\x1b[${y - 1};1H\x1b[2K` + cut(` ${busy ? C.ye + busy : note ? C.ye + note : C.dim + (signal === 'nothing yet' ? '' : `last heard: ${signal}`)}`, W)
     for (let i = 0; i < h; i++) s += `\x1b[${y + i};1H\x1b[2K`
-    B.forEach(([ic, t, act, tint], i) => { const k = hits.length; s += tile(1 + i * (w + 1), y, w, h, act ? tint || KEY : OFF, slim && n > 3 && h > 1 ? [[ic, act ? C.b : C.dim], [t, act ? '' : C.dim]] : [[`${ic} ${t}`, act ? C.b : C.dim]], act, true); if (hits.length > k) hits.at(-1).bar = true })
+    B.forEach(([ic, t, act, tint], i) => { const k = hits.length; s += tile(at[i].x, y, at[i].w, h, act ? tint || KEY : OFF, h === 4 ? [[ic, act ? C.b : C.dim], [t, act ? '' : C.dim]] : [[`${ic} ${t}`, act ? C.b : C.dim]], act, true); if (hits.length > k) hits.at(-1).bar = true })
     paint(s)
   }
 

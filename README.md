@@ -11,6 +11,8 @@ Lens is a pane for [Rex](https://www.superlogical.com/rex), a terminal multiplex
 Every action has a button, so it works from a phone in the Rex app as well as with a mouse.
 
 > **This is a prototype.** It is one file, it has no automated tests, and I use it on one Mac. Expect it to change or break.
+>
+> On this branch I am rebuilding it in Go. Until that is ready, everything below describes the prototype in `prototype/`.
 
 ## Answering a question
 
@@ -55,7 +57,7 @@ You need [Rex](https://www.superlogical.com/rex), Node 22 or later, `git`, and `
 
 ```sh
 git clone https://github.com/breferrari/lens
-rex split -- "$PWD/lens/lens"
+rex split -- "$PWD/lens/prototype/lens"
 ```
 
 | Setting | What it is | Default |
@@ -63,7 +65,7 @@ rex split -- "$PWD/lens/lens"
 | `LENS_CODE` | the folder your repositories live in | `~/dev` |
 | `LENS_NOTES` | a folder of markdown notes to look names up in | off |
 | `LENS_QMD_INDEX` | a [qmd](https://github.com/tobi/qmd) index of those notes, for full text search | off |
-| `LENS_PICTURES` | a folder of pictures to keep on Home | `pictures/` |
+| `LENS_PICTURES` | a folder of pictures to keep on Home | `prototype/pictures/` |
 
 ## What to know before using it
 

@@ -1,0 +1,47 @@
+# Lens
+
+A touch-first terminal pane for Rex. It shows what your coding agents need from you, and types your answer into the right pane. Principles and invariants: [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
+
+## Where things are
+
+| | |
+|---|---|
+| `prototype/` | The first version, in Node. The reference for how Lens looks and behaves. Fix it only if asked |
+| `main.go`, `internal/` | The Go version, which replaces it |
+| `specs/NNN-name/` | What a feature does (`spec.md`) and how it is built (`plan.md`) |
+| `backlog/` | Tasks, their order, state and questions, and decisions |
+
+The rebuild lives on the `lets-go` branch. Pull requests target `lets-go`, not `main`. `main` keeps the prototype until the Go version replaces it.
+
+## Every fact has one home
+
+Tasks live only in `backlog/`: no `tasks.md`, no roadmap file, no status in the README. A change in behaviour edits the spec of that feature in the same pull request. GitHub issues are for reports from outside; each becomes a task that links back.
+
+## How work moves
+
+1. **Shape:** `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`. Brenno approves the spec, then the plan. Stop after the plan.
+2. **Split:** `/split-plan` turns the plan into tasks.
+3. **Build:** `/take-next` takes one task to a pull request.
+4. **Merge:** Brenno merges. Never merge without his yes for that pull request.
+
+A small fix skips step 1. Scope and releases are Brenno's: offer ideas, don't schedule them.
+
+## Commands
+
+```sh
+go test ./...                          # tests
+go vet ./... && gofmt -l .             # both must print nothing
+go build -o lens .                     # build
+node .claude/scripts/guard.test.mjs    # the publishing guard
+backlog task list --ready --plain      # what can be taken now
+```
+
+Use the `backlog` command to change tasks, not an editor. `backlog instructions` explains it.
+
+## Rules
+
+- **Test first.** Watch it fail for the right reason before writing the code.
+- **Never answer or merge in a live session to test.** Use the invented world.
+- **This repository is public.** No local paths, no private project names, no real screenshots. Pictures come from the invented world. Say why the design is what it is, not why the project is worth building.
+- No AI attribution and no agent session links, anywhere. `.claude/scripts/guard.mjs` checks commits, pushes and GitHub posts. Private words go in `.private-words`, which git ignores.
+- Titles are imperative: "Add", "Fix". Assign pull requests to `@me`.

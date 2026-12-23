@@ -1,2 +1,11 @@
+# Build output
+/lens
+/dist/
+
+# The running prototype's socket
 .lens.sock
+
+# Words that must never be published from this checkout, one per line (see .claude/scripts/guard.mjs)
+.private-words
+
 .DS_Store

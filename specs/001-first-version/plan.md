@@ -145,7 +145,7 @@ Each step leaves Lens working. `/split-plan` cuts them into tasks.
 2. **A thin slice through every part:** one real session shown on Home, with the import test, the terminal tests and the invented second terminal. The borders are tested before there is much behind them.
 3. **The loop:** taps, keys, the bar, redrawing, quitting, one Lens at a time. Brings DRAFT-2. Then measure idle CPU and set the limit of invariant 11. **The maintainer tries the seven buttons on the phone before anything is built on them.** If they are too narrow, Next moves elsewhere.
 4. **See who needs me:** all of Home for sessions, and every source with its age or failure.
-5. **Answer a prompt:** first try the reading rules on sessions with the maintainer's own setup. Then the reader, with DRAFT-1, two taps and `SendIf`.
+5. **Answer a prompt:** the reader, with DRAFT-1, and `SendIf`. Then try the reading rules on sessions with the maintainer's own setup, before two taps can send anything.
 6. **Read things:** documents, references, Back and Next, pictures, notes by name.
 7. **Pull requests and worktrees.**
 8. **Tell a session something:** first captures of the real message box (FR-015), then Yes, No, Status?, "Merge #42" and "What's left?".
@@ -163,7 +163,7 @@ Steps 6 and 7 do not wait for step 5. Until step 8, a pull request can be read b
 
 - **Rex changes its scripts or its record.** The scripts are short and use documented calls. A test against the real Rex, in a scratch pane without an agent, runs before each release and after each update of Rex. CI has no Rex.
 - **The stand-in for Rex cannot run Lua.** It copies what the scripts do. The same test runs against both, so a difference shows.
-- **All captures so far come from sessions without the user's own setup.** A status line, hooks or plugins may draw inside or close to a prompt. Step 5 finds out before the reader is built.
+- **All captures so far come from sessions without the user's own setup.** A status line, hooks or plugins may draw inside or close to a prompt. Step 5 finds out before anything can be sent.
 - **The message box may change by itself,** for example its grey suggestion. `SendIf` then refuses although nothing is wrong. Step 8 measures how often.
 - **Claude Code changes its prompts.** Lens refuses and says so. New captures show what changed.
 

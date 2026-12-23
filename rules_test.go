@@ -5,8 +5,10 @@ import (
 	"go/token"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -56,14 +58,62 @@ func TestInvariant9NoDependencies(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, i := range f.Imports {
-			path := strings.Trim(i.Path.Value, `"`)
-			first, _, _ := strings.Cut(path, "/")
-			own := path == "github.com/breferrari/lens" || strings.HasPrefix(path, "github.com/breferrari/lens/")
-			if strings.Contains(first, ".") && !own || path == "C" {
-				t.Errorf("%s imports %s", p, path)
+			name := strings.Trim(i.Path.Value, `"`)
+			first, _, _ := strings.Cut(name, "/")
+			own := name == "github.com/breferrari/lens" || strings.HasPrefix(name, "github.com/breferrari/lens/")
+			if strings.Contains(first, ".") && !own || name == "C" {
+				t.Errorf("%s imports %s", p, name)
 			}
 		}
 	})
+}
+
+// allowed is who may import whom, by the plan of the first version. Tests may import anything.
+var allowed = map[string]string{
+	"internal/core":   "",
+	"internal/rex":    "internal/core",
+	"internal/claude": "internal/core",
+	"internal/screen": "internal/core",
+	"internal/tty":    "internal/screen",
+	"internal/app":    "internal/core internal/screen internal/tty internal/control",
+	".":               "internal/app internal/claude internal/control internal/core internal/rex internal/screen internal/tty",
+
+	// for tests and for invent only: no part of Lens is allowed to import them, because none lists them
+	"internal/rex/rextest":  "",
+	"internal/terminaltest": "internal/core",
+	"internal/world":        "internal/rex/rextest",
+	"internal/world/invent": "internal/world",
+}
+
+func TestPartsImportOnlyWhatThePlanAllows(t *testing.T) {
+	seen := map[string]bool{}
+	sources(t, func(p string, text []byte) {
+		if strings.HasSuffix(p, "_test.go") {
+			return
+		}
+		part := path.Dir(p)
+		may, known := allowed[part]
+		if !known {
+			t.Errorf("%s is a new part; say in rules_test.go what it may import", part)
+			return
+		}
+		seen[part] = true
+		f, err := parser.ParseFile(token.NewFileSet(), p, text, parser.ImportsOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, i := range f.Imports {
+			own, ours := strings.CutPrefix(strings.Trim(i.Path.Value, `"`), "github.com/breferrari/lens/")
+			if ours && !slices.Contains(strings.Fields(may), own) {
+				t.Errorf("%s imports %s, which the plan does not allow", p, own)
+			}
+		}
+	})
+	for part := range allowed {
+		if !seen[part] {
+			t.Errorf("%s is in the table and has no code", part)
+		}
+	}
 }
 
 // Invariant 10: only internal/rex talks to Rex.

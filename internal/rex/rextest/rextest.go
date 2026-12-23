@@ -27,6 +27,7 @@ const (
 
 // Record is one program status record.
 type Record struct {
+	At    string `json:"updated_at"` // changes each time something is asked; the stand-in fills it in
 	State string `json:"state"`
 	Kind  string `json:"kind,omitempty"`
 	App   string `json:"app"`
@@ -54,6 +55,34 @@ type Key struct{ Session, Text string }
 type state struct {
 	Panes []*Pane
 	Keys  []Key
+	Turn  int // counts what was asked or said, so that every record is a new one
+}
+
+// stamp makes a record a new one, even if it says the same as the one before.
+func (st *state) stamp(l *Look) {
+	if l.Record == nil {
+		return
+	}
+	st.Turn++
+	r := *l.Record
+	r.At = time.Date(2026, 1, 1, 10, 0, 0, st.Turn*1000, time.UTC).Format("2006-01-02T15:04:05.000000Z07:00")
+	l.Record = &r
+}
+
+// process is what a pane says about its program.
+func (p *Pane) process() map[string]any {
+	return map[string]any{"foreground": map[string]any{"pid": p.PID, "name": "claude", "cwd": p.CWD}, "ancestors": []any{}, "home": filepath.Dir(filepath.Dir(p.CWD))}
+}
+
+// records is what the program in a pane reported.
+func (p *Pane) records() []any {
+	if p.Now.Record == nil {
+		return []any{}
+	}
+	return []any{struct {
+		Record
+		Owner map[string]any `json:"owner"`
+	}{*p.Now.Record, map[string]any{"pid": p.PID, "name": "claude"}}}
 }
 
 // Store is the file the stand-in answers from. Each call of the command is its own process.
@@ -98,6 +127,7 @@ func (l Look) write() error {
 // Put adds a pane, or replaces the one with the same id.
 func (s Store) Put(p Pane) error {
 	return s.with(true, func(st *state) error {
+		st.stamp(&p.Now)
 		if err := p.Now.write(); err != nil {
 			return err
 		}
@@ -145,7 +175,7 @@ func (s Store) answer(args []string) error {
 	var words []string
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; a {
-		case "-b", "-s", "--format":
+		case "-b", "-s", "--format", "-e", "--args":
 			if i++; i == len(args) {
 				return refusal{2, "flag needs an argument: " + a}
 			}
@@ -173,6 +203,7 @@ func (s Store) answer(args []string) error {
 		return pane(true, func(st *state, p *Pane) error {
 			st.Keys = append(st.Keys, Key{p.Name, text})
 			if next, ok := p.Next[text]; ok {
+				st.stamp(&next)
 				p.Now, p.Next = next, nil
 				return next.write()
 			}
@@ -211,22 +242,27 @@ func (s Store) answer(args []string) error {
 			}
 			return say(map[string]any{"session_id": session, "windows": []any{map[string]any{"window_id": "window:0", "layers": []any{map[string]any{"layer_id": "layer:0", "blocks": blocks}}}}})
 		})
+	case call == "do" && strings.HasPrefix(at["-e"], "-- panes:"): // it cannot run Lua, so it knows each script by its first line
+		return s.with(false, func(st *state) error {
+			panes := []map[string]any{}
+			for _, p := range st.Panes {
+				q := map[string]any{"session": session, "id": p.ID, "process": p.process()}
+				if r := p.records(); len(r) > 0 {
+					q["records"] = r
+				}
+				panes = append(panes, q)
+			}
+			return say(map[string]any{"panes": panes})
+		})
 	case strings.HasPrefix(call, "block call "):
 		return pane(false, func(_ *state, p *Pane) error {
 			switch words[2] {
 			case "size":
 				return say(map[string]int{"cell_width_px": 9, "cell_height_px": 19})
 			case "process":
-				return say(map[string]any{"foreground": map[string]any{"pid": p.PID, "name": "claude", "cwd": p.CWD}, "ancestors": []any{}, "home": filepath.Dir(filepath.Dir(p.CWD))})
+				return say(p.process())
 			case "program_status":
-				records := []any{}
-				if r := p.Now.Record; r != nil {
-					records = append(records, struct {
-						Record
-						Owner map[string]any `json:"owner"`
-					}{*r, map[string]any{"pid": p.PID, "name": "claude"}})
-				}
-				return say(map[string]any{"records": records})
+				return say(map[string]any{"records": p.records()})
 			}
 			return refusal{1, "the stand-in does not know the method " + words[2]}
 		})

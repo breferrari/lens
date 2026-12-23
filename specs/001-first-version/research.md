@@ -33,6 +33,8 @@ Real questions change far less often, so these are not real error rates. They co
 
 **Rationale**: the prototype read the environment of the process, which is copied to everything started from it and says nothing about where it runs now. The pane's own answer is current. One script asks all panes at once.
 
+**Attaching to every session is harmless.** The script has to attach to a session to look into it. On a scratch session, five looks caused the same events as five `rex capture` commands: one client that connects and one that leaves, each time. The view of the session was the same before and after, its focus included, and its program saw one size all along.
+
 ## Raw mode, size and restarting without a module
 
 **Decision**: `syscall` from Go's library, for the terminal settings, the size, and replacing the program.

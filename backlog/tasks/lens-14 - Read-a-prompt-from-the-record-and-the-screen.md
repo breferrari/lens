@@ -4,10 +4,13 @@ title: Read a prompt from the record and the screen
 status: To Do
 assignee: []
 created_date: '2026-12-23T17:04:40Z'
+updated_date: '2026-12-23T17:16:43Z'
+field_updated_at:
+  content: '2026-12-23T17:16:43.801Z'
 labels: []
 milestone: m-0
 dependencies:
-  - LENS-13
+  - LENS-8
 references:
   - specs/001-first-version/spec.md
   - specs/001-first-version/plan.md
@@ -32,3 +35,9 @@ The rules in docs/reading-a-question.md. It never talks to a terminal. FR-006, F
 - [ ] #3 Every answer to a permission prompt other than yes and no is marked as lasting, with its whole rule
 - [ ] #4 TestInvariant5: no control code gets through
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The rules are provisional until LENS-13 has tried them on the user's own setup. LENS-17, the first task that sends a prompt's answer, waits for LENS-13.
+<!-- SECTION:NOTES:END -->

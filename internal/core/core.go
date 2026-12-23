@@ -1,0 +1,197 @@
+// Package core joins what a terminal and an agent report into one picture, and holds the safety rules.
+// It names no terminal, no agent and no host.
+package core
+
+import (
+	"cmp"
+	"context"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+)
+
+// Source is something Lens asks again and again. A failure never looks like an empty answer.
+type Source[T any] struct {
+	Value T
+	At    time.Time // when Value came
+	Err   error     // why the last try failed
+}
+
+// Set records one try. A failure keeps the last value.
+func (s *Source[T]) Set(v T, err error, at time.Time) {
+	if s.Err = err; err == nil {
+		s.Value, s.At = v, at
+	}
+}
+
+// Known says whether it ever answered.
+func (s Source[T]) Known() bool { return !s.At.IsZero() }
+
+// Ability is something a terminal may or may not be able to do.
+type Ability string
+
+const (
+	Status Ability = "status" // say which question is open, and when it changed
+	Send   Ability = "send"
+	Focus  Ability = "focus"
+	Zoom   Ability = "zoom"
+	Follow Ability = "follow" // report copies and clicks
+)
+
+// Abilities holds "" for what a terminal can do, and the reason for what it cannot.
+type Abilities map[Ability]string
+
+// Why gives the reason an ability is missing, or "" if it is there.
+func (a Abilities) Why(x Ability) string {
+	why, said := a[x]
+	if !said {
+		return "this terminal does not say whether it can do that"
+	}
+	return why
+}
+
+// PaneID names a pane. Only its terminal knows what is in it.
+type PaneID string
+
+// Record is what a program told its terminal about itself.
+type Record struct {
+	ID        string // changes each time something is asked
+	State     State  // Unknown if the terminal has no word of ours for it
+	Kind, Msg string
+	PID       int
+}
+
+// Pane is one pane, with the numbers of the processes that run in it.
+type Pane struct {
+	ID      PaneID
+	Folder  string
+	PIDs    []int
+	Records []Record
+	Err     error // why its records could not be read; the other panes are not affected
+}
+
+// Terminal is where panes live. It grows with each task that needs more of the contract.
+type Terminal interface {
+	Abilities() Abilities
+	Panes(context.Context) ([]Pane, error)
+}
+
+// Agent is a kind of coding agent. It never talks to a terminal.
+type Agent interface {
+	Sessions(context.Context) ([]Session, error)
+}
+
+// State is what a session is doing. It decides what is shown, and is never enough for typing.
+type State string
+
+const (
+	Unknown State = ""
+	Asking  State = "asking"
+	Working State = "working"
+	AtRest  State = "at rest"
+)
+
+// Session is one running agent.
+type Session struct {
+	ID, Name, Folder string
+	PID              int
+	State            State
+	Want             string // what it asks for, in words
+	Last             string // what it last said
+	Since            time.Time
+	Pane             PaneID // empty unless it is certain
+	NoTyping         string // why nothing may be typed there
+	placed           bool
+}
+
+// MayType says whether the pane and the state are certain. The question itself is checked again before sending.
+func (s Session) MayType() bool { return s.placed && s.Pane != "" && s.NoTyping == "" }
+
+// Waiting says whether it needs the user.
+func (s Session) Waiting() bool { return s.State == Asking }
+
+// Picture is everything the screens show.
+type Picture struct {
+	Now      time.Time
+	Sessions Source[[]Session]
+	Panes    error // why the terminal did not answer
+}
+
+// Place finds the pane of each session and decides whether anything may be typed there. Who waits comes first.
+func Place(sessions []Session, panes []Pane, can Abilities) []Session {
+	out := slices.Clone(sessions)
+	for i := range out {
+		place(&out[i], panes, can)
+	}
+	slices.SortStableFunc(out, func(a, b Session) int {
+		if a.Waiting() != b.Waiting() {
+			if a.Waiting() {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Compare(a.Name, b.Name)
+	})
+	return out
+}
+
+func place(s *Session, panes []Pane, can Abilities) {
+	s.placed, s.Pane, s.NoTyping = true, "", ""
+	var at []Pane
+	for _, p := range panes {
+		if s.PID > 0 && slices.Contains(p.PIDs, s.PID) {
+			at = append(at, p)
+		}
+	}
+	if len(at) != 1 {
+		s.NoTyping = "it is not certain which pane it is in"
+		return
+	}
+	s.Pane = at[0].ID
+	if why := can.Why(Status); why != "" {
+		s.NoTyping = why
+		return
+	}
+	if at[0].Err != nil {
+		s.NoTyping = "the terminal could not read its state"
+		return
+	}
+	var own []Record
+	for _, r := range at[0].Records {
+		if r.PID == s.PID {
+			own = append(own, r)
+		}
+	}
+	state := Unknown
+	if len(own) == 1 {
+		state = own[0].State
+	}
+	switch {
+	case state == Unknown:
+		s.NoTyping = "the terminal does not know its state yet"
+	case state != s.State:
+		s.State, s.NoTyping = state, "its state just changed"
+	default:
+		s.NoTyping = can.Why(Send)
+	}
+}
+
+// strings that a terminal would act on: OSC, DCS, APC, PM and SOS up to their end, then CSI, then the rest.
+var control = regexp.MustCompile(`\x1b[\]PX^_][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b\[[0-?]*[ -/]*[@-~]?|\x1b[ -/]*[0-~]?`)
+
+// Clean takes everything out of a text from outside that a terminal would act on. Only line ends stay.
+func Clean(s string) string {
+	s = strings.ToValidUTF8(s, "\ufffd")
+	s = control.ReplaceAllString(s, "")
+	s = strings.NewReplacer("\r\n", "\n", "\t", "    ").Replace(s)
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\n':
+			return r
+		case r < 0x20, r >= 0x7f && r <= 0x9f, r >= 0x202a && r <= 0x202e, r >= 0x2066 && r <= 0x2069:
+			return -1
+		}
+		return r
+	}, s)
+}

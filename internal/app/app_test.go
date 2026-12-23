@@ -1,0 +1,62 @@
+package app_test
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/breferrari/lens/internal/app"
+	"github.com/breferrari/lens/internal/claude"
+	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/rex"
+	"github.com/breferrari/lens/internal/rex/rextest"
+	"github.com/breferrari/lens/internal/screen"
+	"github.com/breferrari/lens/internal/terminaltest"
+	"github.com/breferrari/lens/internal/world"
+)
+
+func TestMain(m *testing.M) {
+	world.StandIn()
+	os.Exit(m.Run())
+}
+
+// One real slice: files and commands of the invented world in, a screen out.
+func TestHomeOfTheInventedWorld(t *testing.T) {
+	t.Parallel()
+	w, err := world.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(w.Close)
+	term := rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()}
+	agent := claude.Agent{Dir: filepath.Join(w.Home, ".claude")}
+
+	p := app.Look(t.Context(), term, agent, world.Now)
+	if p.Panes != nil || p.Sessions.Err != nil {
+		t.Fatalf("it could not look: %v, %v", p.Panes, p.Sessions.Err)
+	}
+	for _, s := range p.Sessions.Value {
+		if want := w.Block(s.Name); !strings.HasSuffix(string(s.Pane), want) {
+			t.Errorf("%s is in %q, want %q", s.Name, s.Pane, want)
+		}
+	}
+	for _, size := range [][2]int{{50, 40}, {104, 44}} {
+		text := screen.Home(p, size[0], size[1]).String()
+		for _, want := range []string{"2 waiting on you", "● shop-api: wants permission", "● storefront: has a question", "2 min ago", "● docs-site: working", "The search page now loads", "last prompt 4 min ago"} {
+			if !strings.Contains(text, want) {
+				t.Errorf("at %d columns, %q is not there:\n%s", size[0], want, text)
+			}
+		}
+	}
+
+	// The same sessions on a terminal that can do less: still shown as waiting, with the reason.
+	plain := terminaltest.Plain{}
+	for _, s := range p.Sessions.Value {
+		plain.List = append(plain.List, core.Pane{ID: core.PaneID(s.Name), PIDs: []int{s.PID}})
+	}
+	text := screen.Home(app.Look(t.Context(), plain, agent, world.Now), 50, 44).String()
+	if n := strings.Count(text, "No answers: "+terminaltest.NoStatus); n != 2 || !strings.Contains(text, "2 waiting on you") {
+		t.Errorf("without Status, %d sessions give the reason, want 2:\n%s", n, text)
+	}
+}

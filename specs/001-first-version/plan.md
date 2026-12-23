@@ -135,6 +135,7 @@ LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 - **Next, a seventh button in the bar,** beside Back. The prototype goes forward only by key. At 50 columns each button is then 6 columns wide instead of 7.
 - **"Quit Lens" at the end of Home,** not in the bar, so nobody hits it by accident.
 - "Merge #42" with the session's name, and the whole rule on a button that grants something lasting. A long rule makes the button taller.
+- The exact words before the confirming tap, and the choice between two sessions of one repository.
 - The reasons for not answering, and "late" or "failed" for each source.
 
 ## Order of work

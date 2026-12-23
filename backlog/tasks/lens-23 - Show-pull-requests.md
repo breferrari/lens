@@ -4,6 +4,9 @@ title: Show pull requests
 status: To Do
 assignee: []
 created_date: '2026-12-23T17:05:05Z'
+updated_date: '2026-12-23T17:22:40Z'
+field_updated_at:
+  content: '2026-12-23T17:22:40.988Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -31,4 +34,8 @@ Reading only. Merging comes with its own task. FR-004, FR-023, story 4.
 - [ ] #1 Home lists them in the order of FR-023, each with its state in words
 - [ ] #2 Opening one shows its facts, checks, text and comments
 - [ ] #3 TestInvariant8: when GitHub does not answer, the last list stays with its age, and Lens says so
+- [ ] #4 A source is late when its last try failed or did not answer in time. The age shown is that of the last answer
+- [ ] #5 TestInvariant5: titles, texts and comments are shown without control codes
+- [ ] #6 Home counts how many are ready to merge, as the prototype does
+- [ ] #7 Its screens match the saved ones at 50 and 104 columns. The plan lists each difference with its reason
 <!-- AC:END -->

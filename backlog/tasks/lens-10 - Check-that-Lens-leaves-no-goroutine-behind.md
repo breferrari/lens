@@ -4,9 +4,9 @@ title: Check that Lens leaves no goroutine behind
 status: To Do
 assignee: []
 created_date: '2026-12-23T16:13:51Z'
-updated_date: '2026-12-23T17:04:32Z'
+updated_date: '2026-12-23T17:22:28Z'
 field_updated_at:
-  content: '2026-12-23T17:04:32.603Z'
+  content: '2026-12-23T17:22:28.768Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -29,6 +29,6 @@ Waiting for: the event loop, the first code that runs all day. Go 1.27 can repor
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A test runs the loop, opens and closes every kind of screen, stops it, and fails if a goroutine is left
+- [ ] #1 A test runs the loop, opens and closes every kind of screen there is, stops it, and fails if a goroutine is left. A new kind of screen that is not in the test makes it fail
 - [ ] #2 The test was seen to fail with a leak planted on purpose
 <!-- AC:END -->

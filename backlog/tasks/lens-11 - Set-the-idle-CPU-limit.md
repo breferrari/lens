@@ -4,6 +4,9 @@ title: Set the idle CPU limit
 status: To Do
 assignee: []
 created_date: '2026-12-23T17:04:33Z'
+updated_date: '2026-12-23T17:22:29Z'
+field_updated_at:
+  content: '2026-12-23T17:22:29.620Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -29,5 +32,4 @@ Invariant 11 is not met until the number and its test exist. SC-006.
 <!-- AC:BEGIN -->
 - [ ] #1 Lens and the commands it starts are measured for ten idle minutes next to the prototype, in the same world, and use no more CPU
 - [ ] #2 TestInvariant11 holds the number, and says how it was measured
-- [ ] #3 It is measured again when all sources exist, before the release
 <!-- AC:END -->

@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -23,7 +24,23 @@ import (
 
 // Agent is Claude Code, through the files it keeps.
 type Agent struct {
-	Dir string // its folder, normally ~/.claude
+	Dir  string // its folder, normally ~/.claude
+	kept *kept
+}
+
+// New is an agent that remembers what it read, for a program that looks again and again.
+func New(dir string) Agent { return Agent{Dir: dir, kept: &kept{}} }
+
+// kept is what the conversations said at the last look. They can be long, and most of them did not change since.
+type kept struct {
+	mu    sync.Mutex
+	talks map[string]talk // by file
+}
+
+type talk struct {
+	size    int64
+	changed time.Time
+	last    string
 }
 
 type file struct {
@@ -51,6 +68,13 @@ func (a Agent) Sessions(ctx context.Context) ([]core.Session, error) {
 	}
 	var out []core.Session
 	var failed []error
+	before, now := map[string]talk{}, map[string]talk{}
+	if a.kept != nil {
+		a.kept.mu.Lock()
+		defer a.kept.mu.Unlock()
+		before = a.kept.talks
+		defer func() { a.kept.talks = now }() // so those of ended sessions go
+	}
 	for _, e := range entries {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -68,7 +92,7 @@ func (a Agent) Sessions(ctx context.Context) ([]core.Session, error) {
 		case f.Kind != "interactive" || !running(f.PID):
 			continue
 		}
-		last, err := a.last(f)
+		last, err := a.last(f, before, now)
 		if err != nil {
 			failed = append(failed, fmt.Errorf("read what a session said: %w", err))
 		}
@@ -109,8 +133,9 @@ func session(f file, last string) core.Session {
 
 const tail = 768 << 10 // enough to find the last message without reading a long conversation
 
-// last is the newest text the session wrote to the user, or "" if there is none yet.
-func (a Agent) last(f file) (text string, err error) {
+// last is the newest text the session wrote to the user, or "" if there is none yet. A conversation that is as it was
+// before is not read again.
+func (a Agent) last(f file, before, now map[string]talk) (text string, err error) {
 	h, err := os.Open(filepath.Join(a.Dir, "projects", notWord.ReplaceAllString(f.CWD, "-"), f.SessionID+".jsonl"))
 	if errors.Is(err, fs.ErrNotExist) {
 		found, _ := filepath.Glob(filepath.Join(a.Dir, "projects", "*", f.SessionID+".jsonl")) // the pattern is ours, so it is valid
@@ -127,17 +152,23 @@ func (a Agent) last(f file) (text string, err error) {
 	if err != nil {
 		return "", err
 	}
+	t := talk{size: st.Size(), changed: st.ModTime()}
+	if was, ok := before[h.Name()]; ok && was.size == t.size && was.changed.Equal(t.changed) {
+		now[h.Name()] = was
+		return was.last, nil
+	}
 	b, err := io.ReadAll(io.NewSectionReader(h, max(0, st.Size()-tail), tail))
 	if err != nil {
 		return "", err
 	}
 	lines := bytes.Split(b, []byte("\n"))
 	for _, line := range slices.Backward(lines) {
-		if t := said(line); t != "" {
-			return t, nil
+		if t.last = said(line); t.last != "" {
+			break
 		}
 	}
-	return "", nil
+	now[h.Name()] = t
+	return t.last, nil
 }
 
 // said is what one line of a conversation told the user. A line cut in half, or of another kind, says nothing.

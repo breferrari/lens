@@ -57,7 +57,7 @@ func run(args []string) (err error) {
 	repos := git.Repos{Lines: files.Code}
 	return show(app.App{
 		Terminal: rex.Terminal{Dry: os.Getenv("LENS_DRY")},
-		Agent:    claude.Agent{Dir: filepath.Join(home, ".claude")},
+		Agent:    claude.New(filepath.Join(home, ".claude")),
 		Openers: map[core.RefKind]core.Opener{
 			core.RefFile:   files,
 			core.RefIssue:  github.Client{Code: code, Markdown: reader.Markdown, Distinct: repos.Distinct},

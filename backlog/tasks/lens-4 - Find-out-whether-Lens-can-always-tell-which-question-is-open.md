@@ -1,12 +1,15 @@
 ---
 id: LENS-4
 title: Find out whether Lens can always tell which question is open
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-23T14:49:39Z'
-updated_date: '2026-12-23T15:43:59Z'
+updated_date: '2026-12-23T15:59:10Z'
 field_updated_at:
-  content: '2026-12-23T15:43:59.966Z'
+  content: '2026-12-23T15:59:10.975Z'
+  status: '2026-12-23T15:59:10.975Z'
+  assignee: '2026-12-23T15:59:10.975Z'
 labels: []
 dependencies:
   - LENS-2
@@ -17,6 +20,9 @@ ordinal: 4000
 workflow_history:
   - at: '2026-12-23T14:49:39Z'
     status: To Do
+  - at: '2026-12-23T15:59:10Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -35,3 +41,9 @@ If this is not reliable, answering by tap is not safe. Compare Rex's program sta
 - [ ] #6 The gap between the check and the key is measured, and the report says what a late key does
 - [ ] #7 The report says how Lens notices a screen it does not know, so that it stops offering answers and says so
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Start a throwaway Claude Code session in an empty folder and its own Rex session. 2. Capture every case in the criteria: screen, Rex's status record and the session file. 3. Try a reader against the captures, and against screens that must be refused. 4. Measure the gap between check and key, and what a late key does. 5. Report, then stop for Brenno.
+<!-- SECTION:PLAN:END -->

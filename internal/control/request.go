@@ -107,13 +107,13 @@ func Send(ctx context.Context, path string, r core.Request) (err error) {
 	}
 	var got reply
 	if err := json.NewDecoder(io.LimitReader(c, most)).Decode(&got); err != nil {
-		return errors.New("Lens did not answer")
+		return errors.New("no answer from Lens")
 	}
 	if got.Error != "" {
 		return errors.New(got.Error)
 	}
 	if !got.OK {
-		return errors.New("Lens did not take it")
+		return errors.New("it was not taken")
 	}
 	return nil
 }

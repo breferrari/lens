@@ -1,12 +1,15 @@
 ---
 id: LENS-24
 title: Show worktrees and their changes
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-23T17:05:08Z'
-updated_date: '2026-12-23T17:22:42Z'
+updated_date: '2026-12-23T22:44:38Z'
 field_updated_at:
-  content: '2026-12-23T17:22:42.070Z'
+  content: '2026-12-23T22:44:38.648Z'
+  status: '2026-12-23T22:44:38.648Z'
+  assignee: '2026-12-23T22:44:38.648Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -20,6 +23,9 @@ ordinal: 22000
 workflow_history:
   - at: '2026-12-23T17:05:10Z'
     status: To Do
+  - at: '2026-12-23T22:44:38Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -36,3 +42,12 @@ FR-025, story 6.
 - [ ] #4 TestInvariant5 and 8 hold for what git says
 - [ ] #5 Its screens match the saved ones at 50 and 104 columns. The plan lists each difference with its reason
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. git: the worktrees of a repository with their branch and the number of changes, and a page with the changes of one. It only reads
+2. github: the branch of each pull request, to name it beside its worktree
+3. app: ask every 30 seconds, on Home and on the page of a project, which updates by itself
+4. screen: the tiles on Home. Compare with the saved screens and list the differences in the plan
+<!-- SECTION:PLAN:END -->

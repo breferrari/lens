@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode"
 )
 
 // Source is something Lens asks again and again. A failure never looks like an empty answer.
@@ -199,11 +198,9 @@ func place(s *Session, panes []Pane, can Abilities) {
 }
 
 // strings that a terminal would act on: OSC, DCS, APC, PM and SOS up to their end, then CSI, then the rest.
-// One without an end stops at the end of its line, or a single code could hide the rest of a file.
-var control = regexp.MustCompile(`\x1b[\]PX^_][^\x07\x1b\n]*(?:\x07|\x1b\\)?|\x1b\[[0-?]*[ -/]*[@-~]?|\x1b[ -/]*[0-~]?`)
+var control = regexp.MustCompile(`\x1b[\]PX^_][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b\[[0-?]*[ -/]*[@-~]?|\x1b[ -/]*[0-~]?`)
 
-// Clean takes everything out of a text from outside that a terminal would act on, and what is invisible and could
-// reorder or hide what stands beside it. Only line ends stay.
+// Clean takes everything out of a text from outside that a terminal would act on. Only line ends stay.
 func Clean(s string) string {
 	s = strings.ToValidUTF8(s, "\ufffd")
 	s = control.ReplaceAllString(s, "")
@@ -212,19 +209,9 @@ func Clean(s string) string {
 		switch {
 		case r == '\n':
 			return r
-		case r < 0x20, r >= 0x7f && r <= 0x9f, invisible(r):
+		case r < 0x20, r >= 0x7f && r <= 0x9f, r >= 0x202a && r <= 0x202e, r >= 0x2066 && r <= 0x2069:
 			return -1
 		}
 		return r
 	}, s)
-}
-
-func invisible(r rune) bool {
-	switch {
-	case r == 0x200c, r == 0x200d: // shape the letters beside them, in Persian and in emoji
-		return false
-	case r == 0x2028, r == 0x2029:
-		return true
-	}
-	return unicode.Is(unicode.Cf, r) && !unicode.Is(unicode.Prepended_Concatenation_Mark, r) // which can be seen
 }

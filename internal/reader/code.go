@@ -55,7 +55,7 @@ var looks = regexp.MustCompile(`\x1b\[([0-9;]*)m`)
 func styled(line string) (out []core.Span) {
 	var now core.Style
 	add := func(text string) {
-		if text = core.Clean(text); text == "" {
+		if text = core.Readable(text); text == "" {
 			return
 		}
 		if n := len(out); n > 0 && out[n-1].Style == now {

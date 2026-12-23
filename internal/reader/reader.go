@@ -38,7 +38,7 @@ func (f Files) Open(ctx context.Context, r core.Ref, folders []string) (core.Doc
 		return core.Document{}, err
 	}
 	name := filepath.Base(got.path)
-	d := core.Document{Ref: core.Ref{Kind: core.RefFile, Name: got.path}, Title: core.Clean(name), Sub: core.Clean(f.short(got.path))}
+	d := core.Document{Ref: core.Ref{Kind: core.RefFile, Name: got.path}, Title: core.Readable(name), Sub: core.Readable(f.short(got.path))}
 	switch {
 	case got.folder:
 		d.Title = strings.TrimSuffix(d.Title, "/") + "/"
@@ -47,20 +47,20 @@ func (f Files) Open(ctx context.Context, r core.Ref, folders []string) (core.Doc
 			got.names = got.names[:most]
 		}
 		for _, n := range got.names {
-			d.Items = append(d.Items, core.Item{Title: core.Clean(n), Open: core.Ref{Kind: core.RefFile, Name: filepath.Join(got.path, n)}})
+			d.Items = append(d.Items, core.Item{Title: core.Readable(n), Open: core.Ref{Kind: core.RefFile, Name: filepath.Join(got.path, n)}})
 		}
 		d.Text = say(got.instead)
 	case got.instead != "":
 		d.Text = say(got.instead)
 	case strings.EqualFold(filepath.Ext(name), ".md") && r.Line == 0:
-		d.Title = core.Clean(strings.TrimSuffix(name, ".md"))
+		d.Title = core.Readable(strings.TrimSuffix(name, ".md"))
 		d.Text = Markdown(got.text)
 	default:
 		d.Ref.Line, d.Mark, d.Start = r.Line, r.Line, max(0, r.Line-1-before)
 		if r.Line > 0 {
 			d.Title = core.Ref{Name: d.Title, Line: r.Line}.String()
 		}
-		d.Text, d.Note = f.code(ctx, name, core.Clean(got.text))
+		d.Text, d.Note = f.code(ctx, name, core.Readable(got.text))
 		if err := ctx.Err(); err != nil {
 			return core.Document{}, err
 		}

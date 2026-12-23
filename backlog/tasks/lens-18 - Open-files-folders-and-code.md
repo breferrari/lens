@@ -1,15 +1,15 @@
 ---
 id: LENS-18
 title: Open files, folders and code
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-23T17:04:52Z'
-updated_date: '2026-12-23T17:47:09Z'
+updated_date: '2026-12-23T18:02:04Z'
 field_updated_at:
-  content: '2026-12-23T17:47:09.379Z'
-  status: '2026-12-23T17:47:09.379Z'
+  status: '2026-12-23T18:02:04.267Z'
   assignee: '2026-12-23T17:47:09.379Z'
+  content: '2026-12-23T18:02:04.267Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -26,6 +26,10 @@ workflow_history:
   - at: '2026-12-23T17:47:09Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-23T18:02:04Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7, 8]}
 ---
 
 ## Description
@@ -36,14 +40,14 @@ The reader that everything else opens into. FR-019 to FR-022, story 5.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Text, code with colours, a file at a line, and folders open and match the saved screens
-- [ ] #2 Back and Next return to the same place
-- [ ] #3 Too large and binary files are named, not drawn
-- [ ] #4 Without bat, code still opens, without colours
-- [ ] #5 TestInvariant5: control codes in a file do nothing
-- [ ] #6 Home lists what was opened earlier, and each entry opens at the same place
-- [ ] #7 The keys 1 to 9 open an entry of a list
-- [ ] #8 Its screens match the saved ones at 50 and 104 columns. The plan lists each difference with its reason
+- [x] #1 Text, code with colours, a file at a line, and folders open and match the saved screens
+- [x] #2 Back and Next return to the same place
+- [x] #3 Too large and binary files are named, not drawn
+- [x] #4 Without bat, code still opens, without colours
+- [x] #5 TestInvariant5: control codes in a file do nothing
+- [x] #6 Home lists what was opened earlier, and each entry opens at the same place
+- [x] #7 The keys 1 to 9 open an entry of a list
+- [x] #8 Its screens match the saved ones at 50 and 104 columns. The plan lists each difference with its reason
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -68,3 +72,20 @@ Decided on the way:
 
 Order, each test first: core, reader, screen, app, main, comparison with the saved screens at both widths.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Evidence, by criterion:
+
+1. TestDocumentsLookLikeThePrototype, TestTheWayToAFileLooksLikeThePrototype
+2. TestBackAndNextComeToTheSamePlace, TestAPageFarBackIsReadAgain
+3. TestWhatIsNotDrawnIsNamed, TestAPipeOrADeviceDoesNotHang
+4. TestWithoutBatCodeOpensWithoutColours: missing, failing, hanging and incomplete
+5. TestInvariant5NoCodeOfAFileIsLeft, TestInvariant5AFileCannotReachTheTerminal, TestInvariant5InvisibleMarksAreTakenOut
+6. TestHomeOpensAgainWhatWasOpenedEarlier, TestOpenedEarlierLooksLikeThePrototype
+7. TestAListOpensByKeyAndByTap
+8. The same as 1, and home-end from 6. Left out: the bar, and for code-plain the line above it, both in the plan. For home-end, the button for the pictures (LENS-20), which something else stands in for.
+
+Changed from the plan above: Clean stays as it was. The reader of questions refuses a question with an invisible character, so it has to see it. Text that is only read goes through core.Readable, which takes those out too.
+<!-- SECTION:NOTES:END -->

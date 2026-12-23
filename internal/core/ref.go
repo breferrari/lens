@@ -9,7 +9,7 @@ import (
 // Ref names something that can be opened. It is data that == can compare, so it can sit in what a tap does.
 type Ref struct {
 	Kind RefKind
-	Name string // as it was written, or in full; not cleaned, so clean it before showing it
+	Name string // as it was written, or in full; not cleaned, so make it Readable before showing it
 	Line int    // from 1; 0 is none
 }
 

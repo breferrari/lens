@@ -240,7 +240,7 @@ func TestInvariant5NoCodeOfAFileIsLeft(t *testing.T) {
 		"markdown": open(t, f, "~/a.md", 0), "code": open(t, f, "~/a.ts", 0), "through bat": open(t, coloured, "~/a.ts", 0),
 	} {
 		got := text(d)
-		if core.Clean(got) != got {
+		if core.Readable(got) != got {
 			t.Errorf("%s: %q", name, got)
 		}
 		if !strings.Contains(got, "one two three\nfo") {

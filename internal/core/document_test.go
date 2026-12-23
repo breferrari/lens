@@ -50,9 +50,14 @@ func TestInvariant5InvisibleMarksAreTakenOut(t *testing.T) {
 		"👩\u200d💻 می\u200cخواهم":          "👩\u200d💻 می\u200cخواهم", // these two shape letters
 		"\x1b]0;never closed\nthe rest":   "\nthe rest",
 		"\x1bPnever closed\nthe rest\x07": "\nthe rest",
+		"a\r\n\tb\x1b[31mc\n":             "a\n    bc\n", // and all that Clean does
 	} {
-		if got := Clean(in); got != want {
-			t.Errorf("Clean(%q) = %q, want %q", in, got, want)
+		if got := Readable(in); got != want {
+			t.Errorf("Readable(%q) = %q, want %q", in, got, want)
 		}
+	}
+	// Who decides whether a question can be answered has to see them.
+	if got := Clean("a\u200bb"); got != "a\u200bb" {
+		t.Errorf("Clean hides an invisible character from the check for questions: %q", got)
 	}
 }

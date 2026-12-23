@@ -184,7 +184,7 @@ func (f *Frame) session(v View) {
 	}
 	f.head(title, sub, failed)
 	var list []core.Paragraph
-	for l := range strings.SplitSeq(core.Clean(text), "\n") {
+	for l := range strings.SplitSeq(core.Readable(text), "\n") {
 		list = append(list, core.Paragraph{Spans: []core.Span{{Text: l}}})
 	}
 	f.text(list, 0, -1, v.Scroll)

@@ -2,9 +2,11 @@ package app_test
 
 import (
 	"context"
+	"errors"
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -15,6 +17,8 @@ import (
 
 	"github.com/breferrari/lens/internal/app"
 	"github.com/breferrari/lens/internal/claude"
+	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/reader"
 	"github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/rex/rextest"
 	"github.com/breferrari/lens/internal/screen"
@@ -73,6 +77,21 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer w.Close()
+	// The first session names a folder with one file in it, and a script stands in for bat.
+	said, err := filepath.Glob(filepath.Join(w.Home, ".claude/projects/*shop-api/*.jsonl"))
+	if err != nil || len(said) != 1 {
+		t.Fatalf("found %q, %v", said, err)
+	}
+	bat := filepath.Join(w.Home, "bat")
+	for file, text := range map[string]string{
+		said[0]: `{"type":"assistant","message":{"content":[{"type":"text","text":"See parts.d for more."}]}}` + "\n",
+		filepath.Join(w.Home, "dev/shop-api/parts.d/a.ts"): "export const a = 1\n",
+		bat: "#!/bin/sh\ncat\n",
+	} {
+		if err := errors.Join(os.MkdirAll(filepath.Dir(file), 0o700), os.WriteFile(file, []byte(text), 0o700)); err != nil {
+			t.Fatal(err)
+		}
+	}
 	synctest.Test(t, func(t *testing.T) {
 		p := &pane{t: t, events: make(chan tty.Event), w: 50, h: 20}
 		ctx, stop := context.WithCancel(t.Context())
@@ -82,6 +101,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			ended <- app.App{
 				Terminal: rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()},
 				Agent:    claude.Agent{Dir: filepath.Join(w.Home, ".claude")},
+				Openers:  map[core.RefKind]core.Opener{core.RefFile: reader.Files{Home: w.Home, Bat: bat}},
 				Pane:     p,
 			}.Run(ctx)
 		}()
@@ -108,6 +128,15 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		// A new kind of screen goes in here: open it and leave it again.
 		tap(screen.PageDown, screen.PageUp, screen.OpenSession, screen.GoBack, screen.GoNext, screen.GoHome,
 			screen.FillWindow, screen.ToggleFollow)
+		tap(screen.OpenSession, screen.OpenRef)
+		p.shows("parts.d/", "a.ts")
+		tap(screen.OpenRef)
+		p.shows("export const a")
+		tap(screen.GoBack, screen.GoBack, screen.GoHome)
+		for !strings.Contains(p.now().String(), "opened earlier") {
+			tap(screen.PageDown)
+		}
+		tap(screen.OpenEarlier, screen.GoBack)
 		for !strings.Contains(p.now().String(), "Quit Lens") { // how long Home is changes with what is on it
 			tap(screen.PageDown)
 		}

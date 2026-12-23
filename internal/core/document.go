@@ -1,6 +1,10 @@
 package core
 
-import "context"
+import (
+	"context"
+	"strings"
+	"unicode"
+)
 
 // Document is something to read or to choose from, as data: it holds no codes for the terminal and no widths, so any
 // part can make one and only the screen decides how it is drawn.
@@ -59,4 +63,33 @@ const (
 type Style struct {
 	FG, BG                       Color
 	Bold, Dim, Italic, Underline bool
+}
+
+// Readable is Clean for a text that is only read. It also takes out what is invisible and could reorder or hide what
+// stands beside it, and a code without an end hides no more than its own line. Do not use it on a question that can be
+// answered: there an invisible character is a reason to refuse, so it has to stay where it can be found.
+func Readable(s string) string {
+	var b strings.Builder
+	for i, l := range strings.Split(s, "\n") {
+		if i > 0 {
+			b.WriteByte('\n')
+		}
+		b.WriteString(strings.Map(func(r rune) rune {
+			if invisible(r) {
+				return -1
+			}
+			return r
+		}, Clean(l)))
+	}
+	return b.String()
+}
+
+func invisible(r rune) bool {
+	switch r {
+	case 0x200c, 0x200d: // shape the letters beside them, in Persian and in emoji
+		return false
+	case 0x2028, 0x2029: // line ends that only some programs see
+		return true
+	}
+	return unicode.Is(unicode.Cf, r) && !unicode.Is(unicode.Prepended_Concatenation_Mark, r) // which can be seen
 }

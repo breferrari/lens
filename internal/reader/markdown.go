@@ -23,7 +23,7 @@ var (
 
 // Markdown makes lines of a text from outside. Like the prototype it leaves the marks of lists and quotes in place.
 func Markdown(text string) (out []core.Paragraph) {
-	text = comment.ReplaceAllString(front.ReplaceAllString(core.Clean(text), ""), "")
+	text = comment.ReplaceAllString(front.ReplaceAllString(core.Readable(text), ""), "")
 	inside := false
 	for l := range strings.SplitSeq(text, "\n") {
 		if fence.MatchString(l) {

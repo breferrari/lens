@@ -66,19 +66,20 @@ func (f *Frame) question(v View, s core.Session, goTo option) {
 			}
 			list = append(list, o)
 		}
-		text := flush(p.Request)
+		var text strings.Builder
+		text.WriteString(flush(p.Request))
 		for i, r := range p.ByHand {
 			if len(way) > 0 {
 				list = append(list, option{title: r, more: "goes to that pane", do: goTo.do})
 				continue
 			}
 			if i == 0 {
-				text += "\n\nOnly in its own pane:"
+				text.WriteString("\n\nOnly in its own pane:")
 			}
-			text += "\n- " + r
+			text.WriteString("\n- " + r)
 		}
 		if f.fits(list) {
-			f.choices(text, v.Scroll, list, v.Chosen)
+			f.choices(text.String(), v.Scroll, list, v.Chosen)
 			return
 		}
 		why = "this pane is too small to show each answer whole"

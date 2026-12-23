@@ -168,6 +168,10 @@ LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 - The reasons for not answering, and "late" or "failed" for each source.
 - **Below 50 columns the bar loses buttons,** in this order: Follow, Next, Full, Up. Back, Home and Down are there down to 20 columns. In a bar of one row, a button without room for both shows its name and not its sign, and Home shows its number.
 - **When not all who wait fit into a short pane, or a tile does not fit at all,** Home has one row for each session. Headings, the last message, the time and the reason for not answering are left out first. All of them are one tap away. A source that failed keeps a row.
+- **Answers in a short pane** stay below each other and scroll with the question. The prototype puts them side by side and cuts their names. If one is taller than the pane, there are none, with the reason.
+- **An answer is never cut.** A long one takes more rows, and a lasting permission says all that it grants, with the name of the tool in place of "this tool".
+- **What cannot be answered** shows the screen of its pane and the reason in one line, and starts at the end. The prototype shows its own reading of the question.
+- **The tile of a permission on Home** begins with what is asked for, as the terminal's record says it.
 - **Wide characters** take the columns that Rex gives them. The prototype counts `✅` as one column and a joined emoji as several.
 
 ## Order of work

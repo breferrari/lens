@@ -24,6 +24,14 @@ import (
 
 const asker = "storefront-0000"
 
+// silent is Rex without its events: a command that listens would hold the clock of the test.
+type silent struct{ rex.Terminal }
+
+func (silent) Events(ctx context.Context, _ func(core.Event)) error {
+	<-ctx.Done()
+	return ctx.Err()
+}
+
 // inWorld runs Lens with its real parts, on the page of a session that shows a capture of the real program.
 func inWorld(t *testing.T, kind world.Kind, test func(p *pane, w *world.World)) {
 	t.Helper()
@@ -41,7 +49,7 @@ func inWorld(t *testing.T, kind world.Kind, test func(p *pane, w *world.World)) 
 		ended := make(chan error, 1)
 		go func() {
 			ended <- app.App{
-				Terminal: rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()},
+				Terminal: silent{rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()}},
 				Agent:    claude.New(filepath.Join(w.Home, ".claude")),
 				Pane:     p, Home: w.Home,
 			}.Run(ctx)
@@ -215,7 +223,10 @@ func (*asking) Events(ctx context.Context, _ func(core.Event)) error {
 type colours struct{ agent }
 
 func (*colours) Prompt(_ core.Session, s core.Seen) core.Prompt {
-	return core.Prompt{Seen: s, Part: core.Part{To: 1}, Request: "Colour?", Answers: []core.Answer{{Key: "1", Text: "Red"}, {Key: "2", Text: "Blue"}}}
+	if _, sure := s.Record(); !sure {
+		return core.Prompt{Seen: s, Refusal: "nobody says that it asks"}
+	}
+	return core.Prompt{Seen: s, Part: core.Part{To: 1}, Request: "Colour?", ByHand: []string{"Another"}, Answers: []core.Answer{{Key: "1", Text: "Red"}, {Key: "2", Text: "Blue"}}}
 }
 
 // Whatever comes of an answer, Lens says it, and sends nothing again by itself.
@@ -289,6 +300,8 @@ func TestATerminalWithoutStatusGetsNoAnswers(t *testing.T) {
 			t.Errorf("there is a button that it cannot have:\n%s", p.now())
 		}
 		stop()
-		<-ended
+		if err := <-ended; err != nil {
+			t.Error(err)
+		}
 	})
 }

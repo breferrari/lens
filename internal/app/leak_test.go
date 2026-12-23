@@ -194,9 +194,11 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			screen.FillWindow, screen.ToggleFollow)
 		works := func() {
 			t.Helper()
+			for !strings.Contains(p.now().String(), "docs-site") {
+				tap(screen.PageDown)
+			}
 			first("open docs-site", func(a screen.Action) bool { return a.Session == "docs-site-0000" })
 		}
-		tap(screen.GoHome)
 		works()
 		tap(screen.OpenRef)
 		p.shows("parts.d/", "a.ts")
@@ -207,7 +209,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		p.shows("acme/shop-api pull request")
 		tap(screen.GoBack)
 		open(core.RefCommit)
-		p.shows("commit in shop-api")
+		p.shows("commit in docs-site")
 		tap(screen.GoBack, screen.GoHome)
 		for !strings.Contains(p.now().String(), "opened earlier") {
 			tap(screen.PageDown)
@@ -224,13 +226,15 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			t.Error("the picture is not there")
 		}
 		tap(screen.GoBack, screen.GoHome)
+		for !strings.Contains(p.now().String(), "storefront: has a question") {
+			tap(screen.PageUp)
+		}
+		first("open a question", func(a screen.Action) bool { return a.Session == "storefront-0000" })
+		tap(screen.PageDown, screen.GoToPane, screen.PageUp, screen.Choose, screen.Confirm)
+		p.shows("chosen: Products they might like")
 		for !strings.Contains(p.now().String(), "Quit Lens") { // how long Home is changes with what is on it
 			tap(screen.PageDown)
 		}
-		tap(screen.GoHome)
-		first("open a question", func(a screen.Action) bool { return a.Session == "storefront-0000" })
-		tap(screen.GoToPane, screen.Choose, screen.Confirm)
-		p.shows("chosen: Products they might like")
 		if !term.runs.Load() {
 			t.Error("nobody listens to Rex, so this test would not see it left behind")
 		}

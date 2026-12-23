@@ -78,7 +78,8 @@ func runeWidth(r rune) int {
 	case r < 0x300:
 		return 1
 	case unicode.In(r, unicode.Mn, unicode.Me), r >= 0x1160 && r <= 0x11ff, r >= 0xd7b0 && r <= 0xd7fb, // the later letters of a Hangul syllable
-		r >= 0x200b && r <= 0x200f, r >= 0x2028 && r <= 0x202e, r >= 0x2060 && r <= 0x206f, r == 0x061c, r == 0xfeff, r >= 0xe0000 && r <= 0xe0fff:
+		r >= 0x200b && r <= 0x200f, r >= 0x2028 && r <= 0x202e, r >= 0x2060 && r <= 0x206f, r == 0x061c, r == 0xfeff, r >= 0xe0000 && r <= 0xe0fff,
+		r == 0x3164, r == 0xffa0, r >= 0x1bca0 && r <= 0x1bca3, r >= 0x1d173 && r <= 0x1d17a: // blanks and marks that show nothing
 		return 0
 	case unicode.Is(wide, r):
 		return 2

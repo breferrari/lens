@@ -29,7 +29,15 @@ func command(t *testing.T, script string) rex.Terminal {
 	if err := os.WriteFile(f, []byte("#!/bin/sh\n"+script+"\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	return rex.Terminal{Command: f, Limit: 300 * time.Millisecond}
+	return rex.Terminal{Command: f, Limit: 20 * time.Second} // a busy computer takes long to start it
+}
+
+// hangs never answers.
+func hangs(t *testing.T) rex.Terminal {
+	t.Helper()
+	r := command(t, "sleep 20")
+	r.Limit = 300 * time.Millisecond
+	return r
 }
 
 func invented(t *testing.T) terminaltest.Case {
@@ -51,7 +59,7 @@ func invented(t *testing.T) terminaltest.Case {
 	}
 	return terminaltest.Case{
 		Terminal: rex.Terminal{Command: filepath.Join(w.Bin, "rex"), Env: w.Env()}, PID: pid, State: core.Asking, Asks: "blocked", Works: "working",
-		Broken: command(t, "echo no server >&2; exit 1"), Hangs: command(t, "sleep 20"),
+		Broken: command(t, "echo no server >&2; exit 1"), Hangs: hangs(t),
 		Program: w.Program("storefront"),
 	}
 }

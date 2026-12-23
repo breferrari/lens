@@ -1,6 +1,7 @@
 package screen
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -113,6 +114,17 @@ func (f *Frame) bar(v View) {
 	if v.Follow {
 		list[6].icon = "●"
 	}
+	if f.W < 50 { // the least a finger can hit is 5 columns, so what is needed least goes: Follow, Next, Full, Up
+		most := []ActionKind{GoBack, GoHome, PageDown, PageUp, FillWindow, GoNext}
+		most = most[:max(0, min(len(most), (f.W-1)/6))]
+		var kept []button
+		for _, b := range list {
+			if slices.Contains(most, b.do.Kind) {
+				kept = append(kept, b)
+			}
+		}
+		list = kept
+	}
 	var lengths []int
 	for _, b := range list {
 		lengths = append(lengths, len(b.name))
@@ -127,6 +139,12 @@ func (f *Frame) bar(v View) {
 			}
 		}
 		lines := []line{{b.icon + " " + b.name, icon}}
+		if Width(lines[0].text) > at.w {
+			lines[0].text = b.name
+			if b.hot { // the number says more than the name
+				lines[0].text = b.icon
+			}
+		}
 		if h == 4 {
 			lines = []line{{b.icon, icon}, {b.name, name}}
 		}
@@ -192,8 +210,10 @@ func (f *Frame) session(v View) {
 
 func does(s core.Session) string {
 	switch {
+	case s.Question() != "":
+		return "asked you something"
 	case s.Waiting():
-		return s.Want
+		return cmp.Or(s.Want, "waits for you")
 	case s.State == core.Working:
 		return "working"
 	case s.State == core.Unknown:

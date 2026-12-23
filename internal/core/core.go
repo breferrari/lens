@@ -81,6 +81,8 @@ type Terminal interface {
 	// SendIf types, once, if the pane still has the record of Seen and still shows its Part.
 	SendIf(context.Context, PaneID, Seen, Part, Input) (Outcome, error)
 	Zoom(context.Context, PaneID) error // fill the window with a pane, or put it back
+	// Events tells what happens until the context ends, or until it cannot, and then says why. It needs Status.
+	Events(context.Context, func(Event)) error
 }
 
 // Agent is a kind of coding agent. It never talks to a terminal.

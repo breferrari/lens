@@ -17,11 +17,13 @@ import (
 )
 
 const (
-	settle  = 350 * time.Millisecond // how long a finger may still be on its way to what was there before
-	again   = 2 * time.Second        // between looks at the sessions
-	allPane = 20 * time.Second       // between looks at the terminal when no session changed
-	lost    = 10 * time.Second       // a finger that is silent for so long was lifted where nobody saw it
-	keep    = 60                     // pages to go back to
+	settle   = 350 * time.Millisecond // how long a finger may still be on its way to what was there before
+	again    = 2 * time.Second        // between looks at the sessions
+	allPane  = 20 * time.Second       // between looks at the terminal when no session changed
+	gap      = 500 * time.Millisecond // the least between two looks at the terminal, however much it tells
+	relisten = 10 * time.Second       // before listening to the terminal again after that ended
+	lost     = 10 * time.Second       // a finger that is silent for so long was lifted where nobody saw it
+	keep     = 60                     // pages to go back to
 )
 
 // Pane is where Lens is drawn.
@@ -77,7 +79,9 @@ type loop struct {
 	later   []func() // what came while a finger was down
 	found   Found
 	looking bool
-	full    time.Time // when the terminal was asked last
+	full    time.Time   // when the terminal was asked last
+	news    bool        // something changed since then
+	soon    *time.Timer // to look at the news when it came too early
 	quit    bool
 	start   func(func(context.Context) func())
 }
@@ -100,7 +104,8 @@ func (a App) Run(ctx context.Context) error {
 		})
 	}
 	events := make(chan tty.Event)
-	l := &loop{App: a, can: a.Terminal.Abilities(), home: true, start: start}
+	l := &loop{App: a, can: a.Terminal.Abilities(), home: true, start: start, soon: time.NewTimer(again)}
+	defer l.soon.Stop()
 	if l.Now == nil {
 		l.Now = time.Now
 	}
@@ -122,6 +127,10 @@ func (a App) Run(ctx context.Context) error {
 	tick := time.NewTicker(again)
 	defer tick.Stop()
 
+	changed := make(chan struct{})
+	if l.can.Why(core.Status) == "" {
+		l.listen(changed)
+	}
 	l.look()
 	for !l.quit {
 		if err := l.draw(); err != nil {
@@ -134,6 +143,11 @@ func (a App) Run(ctx context.Context) error {
 			l.input(e)
 		case f := <-results:
 			f()
+		case <-changed:
+			l.news = true
+			l.catchUp()
+		case <-l.soon.C:
+			l.catchUp()
 		case <-a.Resized:
 			a.Pane.Forget()
 		case <-tick.C:
@@ -163,15 +177,50 @@ func (l *loop) look() {
 		return
 	}
 	l.looking = true
-	last, all := l.found, time.Since(l.full) >= allPane
+	last, all := l.found, l.news || time.Since(l.full) >= allPane
 	if all {
-		l.full = time.Now()
+		l.full, l.news = time.Now(), false
 	}
 	l.start(func(ctx context.Context) func() {
 		found := Look(ctx, l.Terminal, l.Agent, last, all)
 		return func() {
 			l.looking, l.found = false, found
 			l.calmly(func() { Update(&l.view.Picture, found, l.can, l.PID, l.Now()) })
+			l.catchUp()
+		}
+	})
+}
+
+// catchUp looks at what the terminal told, at once if the last look was not just now. A look that still runs comes back
+// here when it ends.
+func (l *loop) catchUp() {
+	switch wait := gap - time.Since(l.full); {
+	case !l.news: // the look that runs comes back here
+	case wait > 0:
+		l.soon.Reset(wait)
+	default:
+		l.look()
+	}
+}
+
+// listen lets the terminal say when something changed. Without that Lens still looks every 2 seconds, so a failure
+// is not shown: if the terminal is gone, the look says so.
+func (l *loop) listen(changed chan<- struct{}) {
+	l.start(func(ctx context.Context) func() {
+		_ = l.Terminal.Events(ctx, func(core.Event) {
+			select {
+			case changed <- struct{}{}:
+			case <-ctx.Done():
+			}
+		})
+		select {
+		case <-time.After(relisten):
+		case <-ctx.Done():
+		}
+		return func() {
+			l.listen(changed)
+			l.news = true // nobody told what changed in between
+			l.catchUp()
 		}
 	})
 }

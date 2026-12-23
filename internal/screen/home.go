@@ -2,6 +2,8 @@ package screen
 
 import (
 	"fmt"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/breferrari/lens/internal/core"
@@ -92,26 +94,70 @@ func (f *Frame) home(v View) {
 			others = append(others, s)
 		}
 	}
-	top := f.header(summary(p, len(waiting)))
-	end := f.H - barHeight(w, f.H) - 1
-	rows := append(waitingRows(p, waiting, w), sessionRows(others, p, w)...)
-	rows = append(rows, moreRows(v, w)...)
+	rows, first := waitingRows(p, waiting, w)
+	rest := append(sessionRows(others, p, w), moreRows(v, w)...)
+	rows = append(rows, rest...)
+	sum, end := summary(p, len(waiting)), f.H-barHeight(w, f.H)-1
+	top := f.headerHeight()
+	if f.H < 18 { // so short that the details of one session would hide another one that waits
+		first = 0
+		for _, r := range rows[:len(rows)-len(rest)] {
+			first += r.h
+		}
+	}
+	small := first > end-top
+	for i := range rows {
+		small = small || needs(rows, i) > end-top
+	}
+	if small { // who waits, or a tile, would not fit: one row for each, and nothing between them
+		rows, top = smallRows(v, waiting, others, w), 1
+	}
+	f.header(sum)
 	all := 0
 	for _, r := range rows {
 		all += r.h
 	}
-	top--
-	y := top - f.scrolled(v.Scroll, all, end-top, max(4, f.H-14))
+	y := top - f.scrolled(v.Scroll, all, end-top, min(max(4, f.H-14), end-top))
 	for i, r := range rows {
-		needs := r.h
-		if r.heading && i+1 < len(rows) {
-			needs += rows[i+1].h
-		}
-		if y >= top && y+needs <= end {
+		if y >= top && y+needs(rows, i) <= end {
 			r.draw(f, y)
 		}
 		y += r.h
 	}
+}
+
+// needs is how many rows have to be free to draw one: a heading takes the first row below it along.
+func needs(rows []row, i int) int {
+	if rows[i].heading && i+1 < len(rows) {
+		return rows[i].h + rows[i+1].h
+	}
+	return rows[i].h
+}
+
+// smallRows is Home without what can be left out: headings, what was said last, since when, and why there are no
+// answers. All of that is one tap away.
+func smallRows(v View, waiting, others []core.Session, w int) (rows []row) {
+	p := v.Picture
+	for _, text := range failures(p) {
+		rows = append(rows, row{1, false, func(f *Frame, y int) { f.put(1, y, clip(text, w-2), Style{FG: bad}) }})
+	}
+	if nothing(p, waiting) {
+		rows = append(rows, row{1, false, func(f *Frame, y int) { f.put(f.put(1, y, "✓", Style{FG: green}), y, " Nothing.", Style{}) }})
+	}
+	button := func(bg Color, l line, do Action) {
+		rows = append(rows, row{1, false, func(f *Frame, y int) { f.tile(1, y, w-2, 1, bg, []line{l}, do) }})
+	}
+	for _, s := range waiting {
+		button(hotBG, line{title(s), Style{Bold: true}}, Action{Kind: OpenSession, Session: s.ID})
+	}
+	for _, s := range others {
+		button(tileBG, line{title(s), look(s)}, Action{Kind: OpenSession, Session: s.ID})
+	}
+	for _, e := range v.Earlier {
+		button(tileBG, line{e.Title, Style{Bold: true}}, Action{Kind: OpenEarlier, Page: e.Page})
+	}
+	button(tileBG, line{"Quit Lens", Style{Bold: true}}, Action{Kind: Quit})
+	return rows
 }
 
 func summary(p core.Picture, waiting int) string {
@@ -124,12 +170,25 @@ func summary(p core.Picture, waiting int) string {
 	return fmt.Sprintf("%d waiting on you", waiting)
 }
 
-// header draws the name and the summary, and returns the first free row, counted from 1.
-func (f *Frame) header(sum string) int {
-	if f.W < 84 || f.H < 40 {
-		x := f.put(1, 0, "LENS", Style{FG: fade(0), Bold: true})
-		f.put(x+2, 0, clip(sum, f.W-9), Style{})
-		return 3
+func (f *Frame) largeName() bool { return f.W >= 84 && f.H >= 40 }
+
+// headerHeight is the rows above the first one that scrolls.
+func (f *Frame) headerHeight() int {
+	if f.largeName() {
+		return 5
+	}
+	return 2
+}
+
+// header draws the name and the summary. Without room for both, the summary stays.
+func (f *Frame) header(sum string) {
+	if !f.largeName() {
+		x := 1
+		if Width(sum) <= f.W-8 {
+			x = f.put(1, 0, "LENS", Style{FG: fade(0), Bold: true}) + 2
+		}
+		f.put(x, 0, clip(sum, f.W-x-1), Style{})
+		return
 	}
 	for i, l := range []string{"█   █▀▀ █▄ █ █▀▀", "█   █▀▀ █ ▀█ ▀▀█", "▀▀▀ ▀▀▀ ▀  ▀ ▀▀▀"} {
 		letters := []rune(l)
@@ -139,7 +198,6 @@ func (f *Frame) header(sum string) int {
 	}
 	f.put(22, 1, "Now", Style{Bold: true})
 	f.put(22, 2, clip(sum, f.W-24), dim)
-	return 6
 }
 
 func heading(text string) row {
@@ -187,34 +245,79 @@ func tiles(list []card, w, least int) (rows []row) {
 	return rows
 }
 
-func waitingRows(p core.Picture, list []core.Session, w int) []row {
-	rows := []row{heading("WAITING ON YOU")}
+// failures says what could not be read.
+func failures(p core.Picture) (out []string) {
 	if err := p.Sessions.Err; err != nil {
 		text := "Could not read the sessions: " + err.Error()
 		if p.Sessions.Known() {
 			text = fmt.Sprintf("Could not read the sessions since %s: %v", p.Sessions.At.Format("15:04"), err)
 		}
-		rows = append(rows, note(text, bad))
+		out = append(out, text)
 	}
 	if p.Panes != nil {
-		rows = append(rows, note("The terminal did not answer: "+p.Panes.Error(), bad))
+		out = append(out, "The terminal did not answer: "+p.Panes.Error())
 	}
-	if len(list) == 0 && p.Sessions.Known() && p.Sessions.Err == nil {
+	return out
+}
+
+func nothing(p core.Picture, waiting []core.Session) bool {
+	return len(waiting) == 0 && p.Sessions.Known() && p.Sessions.Err == nil
+}
+
+// waitingRows also gives the height up to the end of the first session.
+func waitingRows(p core.Picture, list []core.Session, w int) (rows []row, first int) {
+	rows = []row{heading("WAITING ON YOU")}
+	for _, text := range failures(p) {
+		rows = append(rows, note(text, bad))
+	}
+	if nothing(p, list) {
 		rows = append(rows, row{2, false, func(f *Frame, y int) {
 			x := f.put(2, y, "✓", Style{FG: green})
 			x = f.put(x, y, " Nothing. ", Style{})
 			f.put(x, y, clip("Questions and prompts show up here.", f.W-2-x), dim)
 		}})
 	}
+	for _, r := range rows {
+		first += r.h
+	}
 	var c []card
 	for _, s := range list {
-		l := []line{{"● " + s.Name + ": " + s.Want, Style{Bold: true}}, {s.Last, Style{}}, {agoText(p.Now, s.Since), Style{}}}
+		l := []line{{title(s), Style{Bold: true}}, {lastWords(s), Style{}}, {agoText(p.Now, s.Since), Style{}}}
 		if s.NoTyping != "" {
 			l = append(l, line{"No answers: " + s.NoTyping, Style{}})
 		}
 		c = append(c, card{hotBG, l, Action{Kind: OpenSession, Session: s.ID}})
 	}
-	return append(rows, cards(c, w)...)
+	each := cards(c, w)
+	if len(each) > 0 {
+		first += each[0].h
+	}
+	return append(rows, each...), first
+}
+
+func title(s core.Session) string { return "● " + s.Name + ": " + does(s) }
+
+// look is how the title of a session that does not wait looks.
+func look(s core.Session) Style {
+	if s.State == core.Working {
+		return Style{Bold: true, FG: calm}
+	}
+	return Style{Bold: true, Dim: true}
+}
+
+var marks = regexp.MustCompile("^#+\\s|[*`]")
+
+// lastWords is the line of a tile: the question a session at rest ended with, or the first line of what it said.
+func lastWords(s core.Session) string {
+	if q := s.Question(); q != "" {
+		return strings.TrimSpace(strings.NewReplacer("*", " ", "`", " ", "\n", " ").Replace(q))
+	}
+	for l := range strings.Lines(s.Last) {
+		if strings.TrimSpace(l) != "" {
+			return strings.TrimSpace(marks.ReplaceAllString(l, ""))
+		}
+	}
+	return ""
 }
 
 func sessionRows(list []core.Session, p core.Picture, w int) []row {
@@ -223,11 +326,11 @@ func sessionRows(list []core.Session, p core.Picture, w int) []row {
 	}
 	var c []card
 	for _, s := range list {
-		look, since := Style{Bold: true, Dim: true}, agoText(p.Now, s.Since)
+		since := agoText(p.Now, s.Since)
 		if s.State == core.Working {
-			look, since = Style{Bold: true, FG: calm}, "last prompt "+since
+			since = "last prompt " + since
 		}
-		c = append(c, card{tileBG, []line{{"● " + s.Name + ": " + does(s), look}, {s.Last, dim}, {since, Style{}}}, Action{Kind: OpenSession, Session: s.ID}})
+		c = append(c, card{tileBG, []line{{title(s), look(s)}, {lastWords(s), dim}, {since, Style{}}}, Action{Kind: OpenSession, Session: s.ID}})
 	}
 	return append([]row{heading("SESSIONS")}, cards(c, w)...)
 }

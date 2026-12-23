@@ -107,7 +107,7 @@ func realCase(t *testing.T) terminaltest.Case {
 	time.Sleep(300 * time.Millisecond) // Rex has to read the report too
 	return terminaltest.Case{
 		Terminal: rex.Terminal{}, PID: p.pid, State: core.Asking, Asks: "blocked", Works: "working", Program: p,
-		Broken: command(t, "exit 1"), Hangs: command(t, "sleep 20"),
+		Broken: command(t, "exit 1"), Hangs: hangs(t),
 	}
 }
 

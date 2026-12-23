@@ -315,13 +315,14 @@ func (c Client) ask(ctx context.Context, at place, into any, args ...string) err
 		args = append(args, "--repo="+at.repo) // in one piece, so that a name cannot become an option
 	}
 	x := exec.CommandContext(ctx, cmp.Or(c.Command, "gh"), args...)
-	x.Dir, x.Env = at.dir, c.Env
-	if x.Env == nil {
-		x.Env = os.Environ()
+	x.Dir = at.dir
+	env := c.Env
+	if env == nil {
+		env = os.Environ()
 	}
 	// The folder decides which repository is meant, not a setting. Its words are compared, so they have to be English and
 	// without colours. It must not ask the user.
-	x.Env = append(x.Env, "GH_REPO=", "LC_ALL=C", "GH_FORCE_TTY=", "CLICOLOR_FORCE=", "NO_COLOR=1", "GH_PROMPT_DISABLED=1", "GH_NO_UPDATE_NOTIFIER=1")
+	x.Env = slices.Concat(env, []string{"GH_REPO=", "LC_ALL=C", "GH_FORCE_TTY=", "CLICOLOR_FORCE=", "NO_COLOR=1", "GH_PROMPT_DISABLED=1", "GH_NO_UPDATE_NOTIFIER=1"}) // never append: several run at once
 	x.WaitDelay = time.Second
 	var out answer
 	var errs bytes.Buffer

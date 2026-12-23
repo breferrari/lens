@@ -1,15 +1,15 @@
 ---
 id: LENS-19
 title: Open issues, commits and references in a text
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-23T17:04:54Z'
-updated_date: '2026-12-23T21:52:31Z'
+updated_date: '2026-12-23T21:55:08Z'
 field_updated_at:
-  status: '2026-12-23T18:18:16.870Z'
+  status: '2026-12-23T21:55:08.811Z'
   assignee: '2026-12-23T18:18:16.870Z'
-  content: '2026-12-23T21:52:31.818Z'
+  content: '2026-12-23T21:55:08.811Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -26,6 +26,10 @@ workflow_history:
   - at: '2026-12-23T18:18:16Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-23T21:55:08Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7]}
 ---
 
 ## Description
@@ -36,13 +40,13 @@ FR-019, story 5.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Issues, pull requests and commits open, with comments and checks as in the prototype
-- [ ] #2 Tapping a reference in a text, or just beside it, opens it
-- [ ] #3 A number that exists in several repositories asks which one
-- [ ] #4 LENS_CODE works as in the prototype
-- [ ] #5 When GitHub does not answer, Lens says so
-- [ ] #6 TestInvariant5 and 8 hold for what GitHub and git say
-- [ ] #7 Its screens match the saved ones at 50 and 104 columns. The plan lists each difference with its reason
+- [x] #1 Issues, pull requests and commits open, with comments and checks as in the prototype
+- [x] #2 Tapping a reference in a text, or just beside it, opens it
+- [x] #3 A number that exists in several repositories asks which one
+- [x] #4 LENS_CODE works as in the prototype
+- [x] #5 When GitHub does not answer, Lens says so
+- [x] #6 TestInvariant5 and 8 hold for what GitHub and git say
+- [x] #7 Its screens match the saved ones at 50 and 104 columns. The plan lists each difference with its reason
 <!-- AC:END -->
 
 ## Implementation Plan

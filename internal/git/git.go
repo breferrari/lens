@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -131,12 +132,12 @@ func (f *failure) noRepository() bool {
 // run gives what git says about a folder, or little more than most of it.
 func (r Repos) run(ctx context.Context, dir string, args ...string) (string, error) {
 	c := exec.CommandContext(ctx, cmp.Or(r.Command, "git"), append([]string{"--no-pager", "--no-optional-locks", "-C", dir}, args...)...)
-	c.Env = r.Env
-	if c.Env == nil {
-		c.Env = os.Environ()
+	env := r.Env
+	if env == nil {
+		env = os.Environ()
 	}
 	// Its words are compared, so they have to be English. It must not ask a server for what is missing, nor the user.
-	c.Env = append(c.Env, "LC_ALL=C", "GIT_NO_LAZY_FETCH=1", "GIT_TERMINAL_PROMPT=0")
+	c.Env = slices.Concat(env, []string{"LC_ALL=C", "GIT_NO_LAZY_FETCH=1", "GIT_TERMINAL_PROMPT=0"}) // never append: others may use it
 	c.WaitDelay = time.Second
 	var out start
 	var errs bytes.Buffer

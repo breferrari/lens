@@ -38,8 +38,7 @@ func (t Terminal) Events(ctx context.Context, to func(core.Event)) error {
 	case err = <-read:
 		err = errors.Join(err, c.Wait())
 	case <-ctx.Done():
-		err = c.Wait()
-		<-read
+		err = errors.Join(c.Wait(), <-read)
 	}
 	if ctx.Err() != nil {
 		return ctx.Err()

@@ -195,7 +195,7 @@ func (l *loop) look() {
 // here when it ends.
 func (l *loop) catchUp() {
 	switch wait := gap - time.Since(l.full); {
-	case !l.news: // the look that runs comes back here
+	case !l.news:
 	case wait > 0:
 		l.soon.Reset(wait)
 	default:

@@ -267,16 +267,12 @@ func TestInvariant5AQuestionActsOnNothing(t *testing.T) {
 
 func TestQuestionsLookLikeThePrototype(t *testing.T) {
 	t.Parallel()
-	dir := t.TempDir()
-	open := reader.Files{Home: dir, Pictures: &reader.Pictures{}}
+	home, files := shelf(t, false)
 	pictures := core.Request{Ask: "Which picture fits best?"}
 	var shown []screen.Shown
 	for _, name := range []string{"01 Morning.png", "03 Evening.png", "05 Sea.png"} {
-		at := filepath.Join(dir, name)
-		if err := os.WriteFile(at, []byte(reference.Album()[name]), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		d, err := open.Open(t.Context(), core.Ref{Kind: core.RefFile, Name: at}, nil)
+		at := filepath.Join(home, "pictures", name)
+		d, err := files.Open(t.Context(), core.Ref{Kind: core.RefFile, Name: at}, nil)
 		if err != nil || d.Image == nil {
 			t.Fatal(d, err)
 		}

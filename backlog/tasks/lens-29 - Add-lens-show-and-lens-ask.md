@@ -1,12 +1,13 @@
 ---
 id: LENS-29
 title: Add lens show and lens ask
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T17:05:21Z'
-updated_date: '2026-12-23T17:22:45Z'
+updated_date: '2026-12-23T22:51:35Z'
 field_updated_at:
   content: '2026-12-23T17:22:45.355Z'
+  status: '2026-12-23T22:51:35.992Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -21,6 +22,9 @@ ordinal: 27000
 workflow_history:
   - at: '2026-12-23T17:05:23Z'
     status: To Do
+  - at: '2026-12-23T22:51:35Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

@@ -1,0 +1,77 @@
+package core
+
+import (
+	"cmp"
+	"slices"
+)
+
+// Repo is a repository that somebody works in, with its open pull requests.
+type Repo struct {
+	Dir     string   // what all its worktrees share, so it says which one it is
+	Name    string   // of its folder
+	Folders []string // those of the panes and sessions that belong to it
+	Pulls   Source[[]Pull]
+}
+
+// Pull is an open pull request.
+type Pull struct {
+	Ref    Ref // opens it
+	Number int
+	Title  string
+	Stage  Stage
+	State  string // in words
+}
+
+// Stage says what can be done with a pull request. They are in the order in which Home lists them.
+type Stage int
+
+const (
+	Ready     Stage = iota + 1
+	Running         // its checks are
+	Unsettled       // GitHub has not decided yet
+	Behind          // its base branch
+	Failing
+	Conflicts
+	Blocked
+	Draft
+)
+
+// RepoPull is a pull request with its repository.
+type RepoPull struct {
+	Pull
+	Repo Repo
+}
+
+// Pulls is every known pull request, what can be merged first. Those that are alike stay in one order, whoever works
+// or waits at the moment.
+func (p Picture) Pulls() (out []RepoPull) {
+	for _, r := range p.Repos {
+		for _, q := range r.Pulls.Value {
+			out = append(out, RepoPull{q, r})
+		}
+	}
+	slices.SortStableFunc(out, func(a, b RepoPull) int {
+		return cmp.Or(cmp.Compare(a.Stage, b.Stage), cmp.Compare(a.Repo.Name, b.Repo.Name), cmp.Compare(a.Repo.Dir, b.Repo.Dir))
+	})
+	return out
+}
+
+// Repo finds the repository that has a name on GitHub, if it is known to have an open pull request.
+func (p Picture) Repo(name string) (Repo, bool) {
+	for _, r := range p.Repos {
+		if slices.ContainsFunc(r.Pulls.Value, func(q Pull) bool { return q.Ref.In == name }) {
+			return r, true
+		}
+	}
+	return Repo{}, false
+}
+
+// In gives the sessions that are open in a repository.
+func (p Picture) In(r Repo) (out []Session) {
+	for _, s := range p.Sessions.Value {
+		if slices.Contains(r.Folders, s.Folder) {
+			out = append(out, s)
+		}
+	}
+	return out
+}

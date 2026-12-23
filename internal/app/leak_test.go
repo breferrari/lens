@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -163,7 +164,13 @@ func TestNothingIsLeftRunning(t *testing.T) {
 				Agent:    claude.Agent{Dir: filepath.Join(w.Home, ".claude")},
 				Openers:  map[core.RefKind]core.Opener{core.RefFile: files, core.RefIssue: hub, core.RefCommit: repos, core.RefPictures: pictures, core.RefNote: vault, core.RefSearch: vault},
 				Pictures: pictures.Count,
-				Pane:     p,
+
+				Repositories: repos.Repositories,
+				Pulls: func(ctx context.Context, r core.Repo) ([]core.Pull, error) { // more than Home shows at first
+					list, err := hub.Pulls(ctx, r)
+					return slices.Repeat(list, 5), err
+				},
+				Pane: p,
 			}.Run(ctx)
 		}()
 
@@ -207,7 +214,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		p.shows("export const a")
 		tap(screen.GoBack, screen.GoBack)
 		open(core.RefIssue)
-		p.shows("acme/shop-api pull request")
+		p.shows("can be merged · its session is shop-api")
 		tap(screen.GoBack)
 		first("open a note", func(a screen.Action) bool { return a.Ref == note("Guest carts") })
 		p.shows("They live in the browser.")
@@ -222,11 +229,10 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			tap(screen.PageDown)
 		}
 		tap(screen.OpenEarlier, screen.GoBack)
-		// The button for the pictures comes before those: it is the first that opens what is named.
 		for !strings.Contains(p.now().String(), "open the gallery") {
 			tap(screen.PageDown)
 		}
-		tap(screen.OpenRef)
+		open(core.RefPictures)
 		p.shows("Pictures", "Morning")
 		tap(screen.OpenRef)
 		if p.shows("~/pictures/01 Morning.png"); len(p.now().Pictures) != 1 {
@@ -249,6 +255,10 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		time.Sleep(3 * time.Second)
 		p.shows("typed into the prompt, not sent")
 		tap(screen.GoHome)
+		for !strings.Contains(p.now().String(), "7 more pull requests") {
+			tap(screen.PageDown)
+		}
+		tap(screen.AllPulls)
 		for !strings.Contains(p.now().String(), "Quit Lens") { // how long Home is changes with what is on it
 			tap(screen.PageDown)
 		}

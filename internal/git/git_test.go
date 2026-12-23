@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -219,5 +220,46 @@ func TestEachRepositoryOnce(t *testing.T) {
 	r.Command = "no-such-git"
 	if got := r.Distinct(t.Context(), in); !slices.Equal(got, in[1:]) {
 		t.Errorf("got %q, want %q", got, in[1:])
+	}
+}
+
+func TestWhichRepositoryAFolderBelongsTo(t *testing.T) {
+	t.Parallel()
+	dev, r := made(t)
+	in := func(n string) string { return filepath.Join(dev, n) }
+	git(t, r, dev, "init", "-q", "--bare", "tools.git")
+	got, err := r.Repositories(t.Context(), []string{in("storefront.icons"), in("shop-api/src"), "", t.TempDir(), in("gone"), in("storefront"), in("tools.git")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []core.Repo{
+		{Dir: in("storefront/.git"), Name: "storefront", Folders: []string{in("storefront.icons"), in("storefront")}},
+		{Dir: in("shop-api/.git"), Name: "shop-api", Folders: []string{in("shop-api/src")}},
+		{Dir: in("tools.git"), Name: "tools", Folders: []string{in("tools.git")}},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+// Invariant 8: a folder that git cannot tell about is not one without a repository.
+func TestInvariant8AFolderGitCannotTellAbout(t *testing.T) {
+	t.Parallel()
+	dev, r := made(t)
+	r.Command = filepath.Join(t.TempDir(), "git")
+	if err := os.WriteFile(r.Command, []byte("#!/bin/sh\ncase \"$*\" in *shop-api*) echo 'fatal: odd' >&2; exit 128; esac\nexec git \"$@\"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	folders := []string{filepath.Join(dev, "shop-api"), filepath.Join(dev, "docs-site")}
+	got, err := r.Repositories(t.Context(), folders)
+	if err == nil || err.Error() != "git failed: odd" || len(got) != 1 || got[0].Name != "docs-site" {
+		t.Errorf("got %+v, %v", got, err)
+	}
+	if err := os.WriteFile(r.Command, []byte("#!/bin/sh\nexec sleep 60\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	r.Limit = 300 * time.Millisecond
+	if _, err := r.Repositories(t.Context(), folders); err == nil || err.Error() != "git did not answer in time" {
+		t.Errorf("got %v", err)
 	}
 }

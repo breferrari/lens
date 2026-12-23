@@ -22,6 +22,7 @@ const (
 	allPane  = 20 * time.Second       // between looks at the terminal when no session changed
 	gap      = 500 * time.Millisecond // the least between two looks at the terminal, however much it tells
 	relisten = 10 * time.Second       // before listening to the terminal again after that ended
+	repull   = 60 * time.Second       // between looks at the pull requests
 	recount  = 30 * time.Second       // between looks into the folder of pictures
 	lost     = 10 * time.Second       // a finger that is silent for so long was lifted where nobody saw it
 	keep     = 60                     // pages to go back to
@@ -44,11 +45,15 @@ type App struct {
 	Resized  <-chan os.Signal
 	Openers  map[core.RefKind]core.Opener       // what opens each kind of thing that a text or a list names
 	Pictures func(context.Context) (int, error) // counts those in the folder of pictures; nil if there is none
-	Folders  []string                           // where a name is looked for after the folders of the panes
-	Markdown func(string) []core.Paragraph      // draws what a session said; nil means as plain text
-	Home     string                             // the home folder, to shorten names
-	PID      int                                // of Lens, to know its own pane
-	Now      func() time.Time                   // what the screens call now; nil means the clock
+	// Repositories tells which repository each folder belongs to, and Pulls gives the open pull requests of one. nil if
+	// nobody can.
+	Repositories func(ctx context.Context, folders []string) ([]core.Repo, error)
+	Pulls        func(context.Context, core.Repo) ([]core.Pull, error)
+	Folders      []string                      // where a name is looked for after the folders of the panes
+	Markdown     func(string) []core.Paragraph // draws what a session said; nil means as plain text
+	Home         string                        // the home folder, to shorten names
+	PID          int                           // of Lens, to know its own pane
+	Now          func() time.Time              // what the screens call now; nil means the clock
 }
 
 // finger is one that is down.
@@ -90,6 +95,8 @@ type loop struct {
 	quit    bool
 	counted time.Time // when the pictures were counted last
 	counts  bool      // it is being done
+	pulled  time.Time // when the pull requests were asked for last
+	pulling int       // how many commands for that still run
 	chosen  *choice
 	said    said
 	sending bool // an answer is on its way
@@ -167,6 +174,7 @@ func (a App) Run(ctx context.Context) error {
 			}
 			l.look()
 			l.count()
+			l.pulls()
 		}
 	}
 	return ended
@@ -201,6 +209,7 @@ func (l *loop) look() {
 				Update(&l.view.Picture, found, l.can, l.PID, l.Now())
 				l.recheck()
 			})
+			l.pulls()
 			l.catchUp()
 		}
 	})
@@ -428,7 +437,9 @@ func (l *loop) do(a screen.Action) {
 		l.again(a.Page)
 	case screen.GoHome:
 		l.leave()
-		l.home, l.homeTop = true, 0
+		l.home, l.homeTop, l.view.AllPulls = true, 0, false
+	case screen.AllPulls:
+		l.view.AllPulls = true
 	case screen.GoBack:
 		l.leave()
 		if !l.home && l.at > 0 && !l.pages[l.at].entry {

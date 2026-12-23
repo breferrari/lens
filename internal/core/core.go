@@ -178,6 +178,8 @@ type Picture struct {
 	Sessions Source[[]Session]
 	Prompts  map[string]Prompt // what each session that asks has open, by the id of the session
 	Pictures Source[int]       // how many the folder of pictures holds
+	Repos    []Repo            // where somebody works
+	NoRepos  error             // why some of them may be missing
 	Panes    error             // why the terminal did not answer
 	Own      PaneID            // the pane Lens is in, or empty if that is not certain
 }

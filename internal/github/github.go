@@ -27,7 +27,7 @@ const (
 	most     = 32_000_000 // bytes of one answer
 )
 
-// Client opens issues and pull requests by their number. gh knows who the user is.
+// Client opens issues and pull requests by their number, and lists the open pull requests of a repository. gh knows who the user is.
 type Client struct {
 	Command string        // "" means gh, wherever the PATH has it
 	Env     []string      // nil means the environment of Lens
@@ -187,6 +187,7 @@ type (
 		Title, State, Body   string
 		URL                  string
 		IsDraft              bool
+		Merge                string `json:"mergeStateStatus"`
 		Additions, Deletions int
 		Author               login
 		Labels               []struct{ Name string }
@@ -208,7 +209,7 @@ const fields = "number,title,state,body,url,labels,comments,author"
 func (c Client) view(ctx context.Context, at place, number string) (core.Document, error) {
 	var t thing
 	kind := "pull request"
-	err := c.ask(ctx, at, &t, "pr", "view", number, "--json", fields+",statusCheckRollup,additions,deletions,isDraft")
+	err := c.ask(ctx, at, &t, "pr", "view", number, "--json", fields+",statusCheckRollup,mergeStateStatus,additions,deletions,isDraft")
 	if errors.Is(err, fs.ErrNotExist) {
 		kind = "issue"
 		err = c.ask(ctx, at, &t, "issue", "view", number, "--json", fields)
@@ -216,14 +217,19 @@ func (c Client) view(ctx context.Context, at place, number string) (core.Documen
 	if err != nil {
 		return core.Document{}, err
 	}
-	m := repository.FindStringSubmatch(t.URL)
-	if m == nil {
+	repo := t.repo()
+	if repo == "" {
 		return core.Document{}, errUnread
 	}
+	state := ""
+	if kind == "pull request" && t.State == "OPEN" {
+		_, state = t.stands()
+	}
 	return core.Document{
-		Ref:   core.Ref{Kind: core.RefIssue, Name: fmt.Sprintf("%s#%d", m[1], t.Number), In: m[1]},
+		Ref:   ref(repo, t.Number),
 		Title: fmt.Sprintf("#%d %s", t.Number, line(t.Title)),
-		Sub:   m[1] + " " + kind,
+		Sub:   repo + " " + kind,
+		State: state,
 		Text:  c.text(t, kind == "pull request"),
 	}, nil
 }
@@ -242,10 +248,13 @@ func (c Client) text(t thing, pull bool) []core.Paragraph {
 	if pull {
 		add(fmt.Sprintf("+%d -%d", t.Additions, t.Deletions), core.Style{})
 	}
-	if said := inWords(t.Checks); strings.HasSuffix(said, "failing") {
-		add(said, bold)
-	} else if said != "" {
-		add(said, core.Style{})
+	switch n := count(t.Checks); {
+	case n.failing+n.cancelled > 0:
+		add(n.String(), bold)
+	case n.running > 0:
+		add(n.String(), core.Style{})
+	case n.all > 0:
+		add("checks green", core.Style{})
 	}
 	for _, l := range t.Labels {
 		add(line(l.Name), core.Style{})
@@ -272,8 +281,10 @@ var (
 	done = regexp.MustCompile(`SUCCESS|FAIL|ERROR`)
 )
 
-// inWords says how the checks stand, or "" if there are none.
-func inWords(list []check) string {
+// tally counts the checks that are not green.
+type tally struct{ failing, cancelled, running, all int }
+
+func count(list []check) (n tally) {
 	latest := map[string]check{} // a run replaces the one before it
 	for _, c := range list {
 		k := c.WorkflowName + "/" + cmp.Or(c.Name, c.Context)
@@ -281,30 +292,111 @@ func inWords(list []check) string {
 			latest[k] = c
 		}
 	}
-	failing, running := 0, 0
+	n.all = len(latest)
 	for _, c := range latest {
 		switch {
 		case bad.MatchString(cmp.Or(c.Conclusion, c.State)):
-			failing++
+			n.failing++
+		case c.Conclusion == "CANCELLED", c.Conclusion == "STALE": // GitHub itself gave up on a stale one
+			n.cancelled++
 		case c.Conclusion == "" && !done.MatchString(c.State):
-			running++
+			n.running++
 		}
 	}
-	count := func(n int, what string) string {
-		if n == 1 {
-			return "1 check " + what
+	return n
+}
+
+// String names what is not green, or nothing.
+func (n tally) String() string {
+	var out []string
+	for _, x := range []struct {
+		n    int
+		what string
+	}{{n.failing, "failing"}, {n.cancelled, "cancelled"}, {n.running, "running"}} {
+		switch {
+		case x.n == 0:
+		case len(out) > 0:
+			out = append(out, fmt.Sprintf("%d %s", x.n, x.what))
+		case x.n == 1:
+			out = append(out, "1 check "+x.what)
+		default:
+			out = append(out, fmt.Sprintf("%d checks %s", x.n, x.what))
 		}
-		return fmt.Sprintf("%d checks %s", n, what)
 	}
+	return strings.Join(out, ", ")
+}
+
+// stands says what can be done with an open pull request, and the same in words.
+func (t thing) stands() (core.Stage, string) {
+	n := count(t.Checks)
 	switch {
-	case failing > 0:
-		return count(failing, "failing")
-	case running > 0:
-		return count(running, "running")
-	case len(latest) > 0:
-		return "checks green"
+	case t.IsDraft && t.Merge == "DIRTY":
+		return core.Draft, "draft, has conflicts"
+	case t.IsDraft:
+		return core.Draft, "draft"
+	case t.Merge == "DIRTY":
+		return core.Conflicts, "has conflicts"
+	case t.Merge == "CLEAN", t.Merge == "HAS_HOOKS": // the second one only on a server of one's own
+		if said := n.String(); said != "" {
+			return core.Ready, "can be merged, " + said
+		}
+		return core.Ready, "can be merged"
+	case n.failing+n.cancelled > 0:
+		return core.Failing, n.String()
+	case n.running > 0:
+		return core.Running, n.String()
+	case t.Merge == "UNKNOWN":
+		return core.Unsettled, "GitHub is still checking it"
+	case t.Merge == "BEHIND":
+		return core.Behind, "behind its base branch"
+	case t.Merge == "UNSTABLE":
+		return core.Failing, "a check did not pass"
+	}
+	return core.Blocked, "blocked by the repository rules"
+}
+
+// Pulls lists the open pull requests of a repository. One that has nothing to do with GitHub has none.
+func (c Client) Pulls(parent context.Context, r core.Repo) ([]core.Pull, error) {
+	if len(r.Folders) == 0 {
+		return nil, errors.New("its folder is not known")
+	}
+	ctx, stop := context.WithTimeout(parent, cmp.Or(c.Limit, patience))
+	defer stop()
+	var list []thing
+	err := c.ask(ctx, place{dir: r.Folders[0]}, &list, "pr", "list", "--limit", "30", "--json", "number,title,url,isDraft,mergeStateStatus,statusCheckRollup")
+	switch {
+	case err != nil && ctx.Err() != nil:
+		return nil, cmp.Or(parent.Err(), errSlow)
+	case errors.Is(err, errElsewhere):
+		return nil, nil
+	case errors.Is(err, fs.ErrNotExist): // gone, or somebody else is signed in: that is not the same as none
+		return nil, errors.New("GitHub does not show this repository to you")
+	case err != nil:
+		return nil, err
+	}
+	out := []core.Pull{}
+	for _, t := range list {
+		repo := t.repo()
+		if repo == "" {
+			return nil, errUnread
+		}
+		q := core.Pull{Ref: ref(repo, t.Number), Number: t.Number, Title: line(t.Title)}
+		q.Stage, q.State = t.stands()
+		out = append(out, q)
+	}
+	return out, nil
+}
+
+// repo is the repository in the address of a thing, or "".
+func (t thing) repo() string {
+	if m := repository.FindStringSubmatch(t.URL); m != nil {
+		return m[1]
 	}
 	return ""
+}
+
+func ref(repo string, number int) core.Ref {
+	return core.Ref{Kind: core.RefIssue, Name: fmt.Sprintf("%s#%d", repo, number), In: repo}
 }
 
 var errUnread = errors.New("GitHub's answer could not be read")
@@ -347,13 +439,21 @@ func (c Client) ask(ctx context.Context, at place, into any, args ...string) err
 }
 
 // absent is how gh says that something is not there, or that a folder has nothing on GitHub. It has no codes for this.
-var absent = regexp.MustCompile(`Could not resolve to an? |no git remotes found|none of the git remotes configured|not a git repository|has disabled issues`)
+var (
+	absent    = regexp.MustCompile(`Could not resolve to an? |has disabled issues`)
+	elsewhere = regexp.MustCompile(`no git remotes found|none of the git remotes configured|not a git repository`)
+)
+
+// errElsewhere is a kind of fs.ErrNotExist: the folder has nothing to do with GitHub.
+var errElsewhere = fmt.Errorf("not on GitHub: %w", fs.ErrNotExist)
 
 const signedOut = 4 // the exit code of gh when nobody is signed in
 
 func reason(code int, said string) error {
 	first, _, _ := strings.Cut(strings.TrimSpace(core.Readable(said)), "\n")
 	switch {
+	case elsewhere.MatchString(said):
+		return errElsewhere
 	case absent.MatchString(said):
 		return fs.ErrNotExist
 	case code == signedOut:

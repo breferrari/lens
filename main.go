@@ -66,6 +66,7 @@ func run(args []string) (err error) {
 			return fmt.Errorf("find the folder of notes: %w", err)
 		}
 	}
+	hub := github.Client{Code: code, Markdown: reader.Markdown, Distinct: repos.Distinct}
 	return show(app.App{
 		Home:     home,
 		Markdown: reader.Markdown,
@@ -73,7 +74,7 @@ func run(args []string) (err error) {
 		Agent:    claude.New(filepath.Join(home, ".claude")),
 		Openers: map[core.RefKind]core.Opener{
 			core.RefFile:     files,
-			core.RefIssue:    github.Client{Code: code, Markdown: reader.Markdown, Distinct: repos.Distinct},
+			core.RefIssue:    hub,
 			core.RefCommit:   repos,
 			core.RefPictures: album,
 			core.RefNote:     vault,
@@ -81,6 +82,9 @@ func run(args []string) (err error) {
 		},
 		Pictures: album.Count,
 		Folders:  []string{vault.Dir, code},
+
+		Repositories: repos.Repositories,
+		Pulls:        hub.Pulls,
 	})
 }
 

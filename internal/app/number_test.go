@@ -91,11 +91,12 @@ func TestIssuesAndCommitsLookLikeThePrototype(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		if name == "pull-request-no-session" { // LENS-23 brings what stands behind the kind when it comes from the list
-			d.Sub += " · no session open for it"
-		}
 		for _, size := range [][2]int{{50, 40}, {104, 44}} {
-			check(t, name, screen.Draw(screen.View{Doc: &d, Note: d.Note}, size[0], size[1]))
+			var leaveOut []reference.Area
+			if name == "pull-request-no-session" { // it says its state too
+				leaveOut = append(leaveOut, reference.Area{Row: 2, Col: 1, Rows: 1, Cols: size[0]})
+			}
+			check(t, name, screen.Draw(screen.View{Doc: &d, Note: d.Note}, size[0], size[1]), leaveOut...)
 		}
 	}
 }

@@ -231,6 +231,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		}
 		first("open a question", func(a screen.Action) bool { return a.Session == "storefront-0000" })
 		tap(screen.PageDown, screen.GoToPane, screen.PageUp, screen.Choose, screen.Confirm)
+		time.Sleep(3 * time.Second) // until Lens saw what became of it
 		p.shows("chosen: Products they might like")
 		for !strings.Contains(p.now().String(), "Quit Lens") { // how long Home is changes with what is on it
 			tap(screen.PageDown)

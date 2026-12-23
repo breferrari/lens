@@ -1,9 +1,9 @@
 ---
-name: take-next
-description: Take the next ready task from Backlog.md and carry it to one pull request. Use when the user says "take next", "next task" or "keep going", or when no specific task is named.
+name: next-task
+description: Take the next ready Lens task from Backlog.md (tools/backlog) and carry it to one pull request. Use in this repository when the user says "take next", "next task" or "keep going", or when no specific task is named. Not take-next, which reads a ROADMAP.md that this repository does not have.
 ---
 
-# take-next
+# next-task
 
 One task, one worktree, one pull request.
 

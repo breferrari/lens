@@ -6,7 +6,13 @@ description: Turn an approved plan (specs/NNN-name/plan.md) into Backlog.md task
 # split-plan
 
 1. **Check the plan is approved.** If the maintainer has not approved it, stop and ask.
-2. **Look for tasks that exist:** `grep -l "specs/NNN-name" backlog/tasks/*` (the search of `tools/backlog` does not look at references). Add what is missing, never a second copy. Then read `tools/backlog draft list --plain`: drafts are work waiting for its moment. If this plan brings that moment, `tools/backlog draft promote` it and make it wait on the right task.
+2. **Look for tasks that exist:** `--search` does not look at references, so use this:
+
+   ```sh
+   tools/backlog task list --json | node -e 'for (const t of JSON.parse(require("fs").readFileSync(0)).tasks) if (t.references.some(r => r.includes("specs/NNN-name/"))) console.log(t.id, t.status, t.title)'
+   ```
+
+   Add what is missing, never a second copy. Then read `tools/backlog draft list --plain`: drafts are work waiting for its moment. If this plan brings that moment, `tools/backlog draft promote` it and make it wait on the right task.
 3. **Cut it into tasks.** Each one is one pull request that leaves Lens working. A task that touches an invariant names it in its criteria.
 4. **Show the maintainer the list** (title, criteria, what waits on what) and wait for their yes.
 5. **Create them** in order, each with:

@@ -1,9 +1,15 @@
 ---
 id: LENS-6
 title: Add skills that check a spec against its tasks and its code
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-23T15:57:41Z'
+updated_date: '2026-12-23T17:07:15Z'
+field_updated_at:
+  status: '2026-12-23T17:07:15.718Z'
+  assignee: '2026-12-23T17:07:15.718Z'
+  content: '2026-12-23T17:07:15.718Z'
 labels: []
 dependencies:
   - LENS-4
@@ -12,6 +18,9 @@ ordinal: 6000
 workflow_history:
   - at: '2026-12-23T15:57:43Z'
     status: To Do
+  - at: '2026-12-23T17:07:15Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -31,3 +40,9 @@ find-gaps runs when a feature's tasks are all done. It compares the code with th
 - [ ] #3 Each one was tried on a small made-up feature: it finds a planted gap, and reports nothing on a clean one
 - [ ] #4 Both are in How work moves in AGENTS.md, and the Spec Kit decision names them as the replacements
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Two skills beside split-plan, each one SKILL.md. check-spec reads the spec, plan, constitution and tasks, builds one coverage table and reports findings with a fixed set of kinds and required evidence. find-gaps does the same against code and tests, then creates tasks after a yes. Try both by hand on a made-up feature in a temporary folder, clean and with planted gaps. Then run check-spec on specs/001-first-version and only report. Last, How work moves and the Spec Kit decision.
+<!-- SECTION:PLAN:END -->

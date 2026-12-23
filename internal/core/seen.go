@@ -15,12 +15,33 @@ type Seen struct {
 	Lines         []Line
 }
 
-// Record is the one record that held during the whole look. Without exactly one, nothing about the pane is certain.
+// Record is the one record that held during the whole look, by the rule of open. Without it, nothing about the
+// pane is certain.
 func (s Seen) Record() (Record, bool) {
-	if len(s.Before) != 1 || len(s.After) != 1 || s.Before[0] != s.After[0] || s.Before[0].ID == "" {
+	before, one := open(s.Before)
+	after, still := open(s.After)
+	if !one || !still || before != after || before.ID == "" {
 		return Record{}, false
 	}
-	return s.Before[0], true
+	return before, true
+}
+
+// open finds the record that counts. A session whose subagent asks reports that it asks and that it works, so one
+// that asks counts whatever is beside it. If none asks, there may be only one.
+func open(all []Record) (Record, bool) {
+	var asking []Record
+	for _, r := range all {
+		if r.State == Asking {
+			asking = append(asking, r)
+		}
+	}
+	if len(asking) > 0 {
+		all = asking
+	}
+	if len(all) != 1 {
+		return Record{}, false
+	}
+	return all[0], true
 }
 
 // Part is the lines of a Seen that must still be the same when something is typed: From is in it, To is not.
@@ -39,6 +60,28 @@ func (p Part) Of(s Seen) ([]Line, bool) {
 type Input struct {
 	Text  string
 	Enter bool // press Enter after it
+}
+
+// Outcome is what became of an Input. The zero value is the careful one: a result nobody set never looks harmless.
+type Outcome int
+
+const (
+	Unclear Outcome = iota // it may have arrived, or a part of it. The error says why that is not known
+	Sent                   // typed, all of it, once
+	Changed                // nothing was typed: the pane no longer has what was seen
+	Failed                 // nothing was typed: it could not be checked, or may not be typed. The error says why
+)
+
+func (o Outcome) String() string {
+	switch o {
+	case Sent:
+		return "sent"
+	case Changed:
+		return "changed"
+	case Failed:
+		return "failed"
+	}
+	return "unclear"
 }
 
 // Prompt is what a session asks. It has answers, or the reason it cannot be answered here, never both.

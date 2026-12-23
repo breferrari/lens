@@ -186,6 +186,51 @@ func (w *World) Typed() []Key {
 	return keys
 }
 
+// Program lets a test steer what the pane of a session shows, line by line. It is for the tests of a terminal.
+type Program struct {
+	store    rextest.Store
+	id, name string
+}
+
+// Program is the one in the pane of a session.
+func (w *World) Program(name string) Program { return Program{w.store, w.Block(name), name} }
+
+// Draw clears the screen and draws this. What was there goes to the scrollback.
+func (p Program) Draw(screen string) { p.draw(screen, nil) }
+
+// Ask draws too, and reports that something new is asked.
+func (p Program) Ask(screen string) {
+	p.draw(screen, &rextest.Record{State: "blocked", Kind: "question", App: "test", Msg: "hi"})
+}
+
+// Beside reports a second thing under a name, as a session does for a subagent. Without a state it takes it back.
+func (p Program) Beside(name, state string) {
+	if err := p.store.Report(p.id, name, rextest.Record{State: state, App: "test"}); err != nil {
+		panic(err)
+	}
+}
+
+func (p Program) draw(screen string, r *rextest.Record) {
+	if err := p.store.Draw(p.id, screen, r); err != nil {
+		panic(err)
+	}
+}
+
+// Typed is everything that was typed into it.
+func (p Program) Typed() string {
+	keys, err := p.store.Keys()
+	if err != nil {
+		panic(err) // an unreadable record must not look like "nothing was typed"
+	}
+	var all strings.Builder
+	for _, k := range keys {
+		if k.Session == p.name {
+			all.WriteString(k.Text)
+		}
+	}
+	return all.String()
+}
+
 func (w *World) sessionFile(name string) string {
 	return filepath.Join(w.Home, ".claude/sessions", itoa(w.pids[name])+".json")
 }
@@ -199,7 +244,7 @@ func (w *World) Show(name string, kind Kind) error {
 	if err != nil {
 		return err
 	}
-	p := rextest.Pane{ID: w.Block(name), Name: name, CWD: filepath.Join(w.Home, "dev", name), PID: w.pids[name], Now: look}
+	p := rextest.Pane{ID: w.Block(name), Name: name, CWD: filepath.Join(w.Home, "dev", name), PID: w.pids[name], Rows: 40, Now: look}
 	if s := scenes[kind]; s.waiting != "" && kind != MultiSelect {
 		after, err := w.look(name, Busy)
 		if err != nil {

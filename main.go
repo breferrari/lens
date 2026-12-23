@@ -45,7 +45,7 @@ func run(args []string) (err error) {
 	}
 	defer func() { err = errors.Join(err, socket.Close()) }()
 
-	return show(app.App{Terminal: rex.Terminal{}, Agent: claude.Agent{Dir: filepath.Join(home, ".claude")}})
+	return show(app.App{Terminal: rex.Terminal{Dry: os.Getenv("LENS_DRY")}, Agent: claude.Agent{Dir: filepath.Join(home, ".claude")}})
 }
 
 // show runs Lens in this pane and gives the pane back, however it ends.

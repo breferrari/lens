@@ -2,9 +2,11 @@ package core
 
 import "testing"
 
-func TestSeenBelongsToOneRecord(t *testing.T) {
+// Invariant 1: what is open is certain only if one record held during the whole look.
+func TestInvariant1SeenBelongsToOneRecord(t *testing.T) {
 	t.Parallel()
 	a, b := Record{ID: "1", State: Asking}, Record{ID: "2", State: Asking}
+	w, x, r := Record{ID: "3", State: Working}, Record{ID: "4", State: Working}, Record{ID: "5", State: AtRest}
 	for name, c := range map[string]struct {
 		s    Seen
 		want bool
@@ -15,9 +17,24 @@ func TestSeenBelongsToOneRecord(t *testing.T) {
 		"two at once":               {Seen{Before: []Record{a, b}, After: []Record{a, b}}, false},
 		"without an id":             {Seen{Before: []Record{{}}, After: []Record{{}}}, false},
 		"nothing":                   {Seen{}, false},
+
+		// While a subagent asks, the session reports beside it that it works.
+		"one asks, one works":                {Seen{Before: []Record{w, a}, After: []Record{a, w}}, true},
+		"one asks, the other changed":        {Seen{Before: []Record{w, a}, After: []Record{x, a}}, true},
+		"one asks, the other came":           {Seen{Before: []Record{a}, After: []Record{a, w}}, true},
+		"one asks, the other works, another": {Seen{Before: []Record{w, a}, After: []Record{w, b}}, false},
+		"a second one asks after":            {Seen{Before: []Record{a}, After: []Record{a, b}}, false},
+		"it asks only before":                {Seen{Before: []Record{w, a}, After: []Record{w}}, false},
+		"it asks only after":                 {Seen{Before: []Record{w}, After: []Record{w, a}}, false},
+		"one at rest":                        {Seen{Before: []Record{r}, After: []Record{r}}, true},
+		"two that do not ask":                {Seen{Before: []Record{w, r}, After: []Record{w, r}}, false},
 	} {
-		if _, ok := c.s.Record(); ok != c.want {
+		got, ok := c.s.Record()
+		if ok != c.want {
 			t.Errorf("%s: got %v, want %v", name, ok, c.want)
+		}
+		if ok && len(c.s.Before) > 1 && got != a {
+			t.Errorf("%s: got %+v, want the one that asks", name, got)
 		}
 	}
 }

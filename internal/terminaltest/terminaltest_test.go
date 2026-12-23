@@ -9,7 +9,7 @@ import (
 
 func TestPlainTerminalPasses(t *testing.T) {
 	t.Parallel()
-	Run(t, Case{Terminal: Plain{List: []core.Pane{{ID: "p", PIDs: []int{7}}}}, PID: 7, Broken: Plain{Err: errors.New("gone")}, Hangs: Plain{Hang: true}})
+	Run(t, Case{Terminal: Plain{List: []core.Pane{{ID: "p", PIDs: []int{7}}}, Screen: []string{"a question"}}, PID: 7, Broken: Plain{Err: errors.New("gone")}, Hangs: Plain{Hang: true}})
 }
 
 func TestAWaitingSessionIsShownWithoutStatus(t *testing.T) {

@@ -3,6 +3,7 @@ package rex_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -28,8 +29,8 @@ func command(t *testing.T, script string) rex.Terminal {
 	return rex.Terminal{Command: f, Limit: 300 * time.Millisecond}
 }
 
-func TestRexPassesTheContract(t *testing.T) {
-	t.Parallel()
+func invented(t *testing.T) terminaltest.Case {
+	t.Helper()
 	w, err := world.New(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -45,10 +46,128 @@ func TestRexPassesTheContract(t *testing.T) {
 			pid = s.PID
 		}
 	}
-	terminaltest.Run(t, terminaltest.Case{
-		Terminal: rex.Terminal{Command: filepath.Join(w.Bin, "rex"), Env: w.Env()}, PID: pid, State: core.Asking,
+	return terminaltest.Case{
+		Terminal: rex.Terminal{Command: filepath.Join(w.Bin, "rex"), Env: w.Env()}, PID: pid, State: core.Asking, Asks: "blocked", Works: "working",
 		Broken: command(t, "echo no server >&2; exit 1"), Hangs: command(t, "sleep 20"),
-	})
+		Program: w.Program("storefront"),
+	}
+}
+
+func TestRexPassesTheContract(t *testing.T) {
+	t.Parallel()
+	terminaltest.Run(t, invented(t))
+}
+
+func TestInvariant1RexSendsOnlyIfNothingChanged(t *testing.T) {
+	t.Parallel()
+	terminaltest.Invariant1(t, invented(t))
+}
+
+func TestDry(t *testing.T) {
+	t.Parallel()
+	dry(t, invented(t))
+}
+
+func paneOf(t *testing.T, c terminaltest.Case) core.PaneID {
+	t.Helper()
+	panes, err := c.Terminal.Panes(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range panes {
+		if slices.Contains(p.PIDs, c.PID) {
+			return p.ID
+		}
+	}
+	t.Fatal("the program is in no pane")
+	return ""
+}
+
+// dry: every check runs, the file gets the input, and the pane gets nothing.
+func dry(t *testing.T, c terminaltest.Case) {
+	t.Helper()
+	term := c.Terminal.(rex.Terminal)
+	term.Dry = filepath.Join(t.TempDir(), "typed")
+	id := paneOf(t, c)
+	seen, err := term.Look(t.Context(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, before := core.Part{To: len(seen.Lines)}, c.Program.Typed()
+	send := func(term rex.Terminal, in core.Input) (core.Outcome, error) {
+		return term.SendIf(t.Context(), id, seen, all, in)
+	}
+	for _, in := range []core.Input{{Text: "1"}, {Text: "yes, go on", Enter: true}, {Enter: true}} {
+		if o, err := send(term, in); o != core.Sent || err != nil {
+			t.Errorf("%+v: got %v, %v", in, o, err)
+		}
+	}
+	lost := term
+	lost.Dry = t.TempDir() // a folder cannot be written to
+	if o, err := send(lost, core.Input{Text: "2"}); o != core.Failed || err == nil {
+		t.Errorf("a file that cannot be written: got %v, %v", o, err)
+	}
+	c.Program.Ask("something else")
+	for end := time.Now().Add(10 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+		s, err := term.Look(t.Context(), id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if s.Lines[0].Text == "something else" {
+			break
+		}
+		if time.Now().After(end) {
+			t.Fatal("it was never drawn")
+		}
+	}
+	if o, err := send(term, core.Input{Text: "3"}); o != core.Changed || err != nil {
+		t.Errorf("after a change: got %v, %v", o, err)
+	}
+	b, err := os.ReadFile(term.Dry)
+	if want := "send 1\nsend yes, go on\nsend-key enter\nsend-key enter\n"; err != nil || string(b) != want {
+		t.Errorf("the file has %q, %v, want %q", b, err, want)
+	}
+	if got := c.Program.Typed(); got != before {
+		t.Errorf("%q was typed", got[len(before):])
+	}
+}
+
+// Whatever Rex answers that is not a clear yes or no, it must not look like nothing was typed.
+func TestAnswersToSendThatAreNotClear(t *testing.T) {
+	t.Parallel()
+	r := []core.Record{{ID: "1", State: core.Asking}}
+	seen := core.Seen{Pane: "s/p", Before: r, After: r, Lines: []core.Line{{Text: "a", Raw: "a"}}}
+	for script, want := range map[string]core.Outcome{
+		"":                                  core.Unclear,
+		"echo hello":                        core.Unclear,
+		"echo '{}'":                         core.Unclear,
+		`echo '{"outcome":"dancing"}'`:      core.Unclear,
+		`echo '{"outcome":"sent"'`:          core.Unclear,
+		`echo '{"outcome":"unclear"}'`:      core.Unclear,
+		`echo '{"outcome":"failed"}'`:       core.Failed,
+		`echo '{"outcome":"changed"}'`:      core.Changed,
+		`echo '{"outcome":"sent"}'`:         core.Sent,
+		`echo '{"outcome":"sent"}'; exit 1`: core.Unclear,
+	} {
+		o, err := command(t, script).SendIf(t.Context(), "s/p", seen, core.Part{To: 1}, core.Input{Text: "1"})
+		if o != want || (err == nil) != (want == core.Sent || want == core.Changed) {
+			t.Errorf("%s: got %v, %v, want %v", script, o, err, want)
+		}
+	}
+}
+
+func TestLookFillsTheCellsThatRexSkips(t *testing.T) {
+	t.Parallel()
+	s, err := command(t, `printf '%s' '{"lines":["a\u001b[3Cb\u001b[Cc\u001b[44m\u001b[2X\u001b[2C\u001b[0md"]}'`).Look(t.Context(), "s/p")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Lines[0].Text; got != "a   b c  d" {
+		t.Errorf("got %q", got)
+	}
+	if s, err := command(t, "echo '{}'").Look(t.Context(), "s/p"); err == nil {
+		t.Errorf("no lines at all: got %+v and no error", s)
+	}
 }
 
 func TestAnswersRexShouldNotGive(t *testing.T) {

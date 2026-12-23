@@ -8,27 +8,47 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/breferrari/lens/internal/core"
 )
 
-//go:embed panes.lua
-var panesScript string
+var (
+	//go:embed panes.lua
+	panesScript string
+	//go:embed pane.lua
+	shared string
+	//go:embed look.lua
+	look string
+	//go:embed send.lua
+	send string
+
+	lookScript, sendScript = withShared(look), withShared(send)
+)
+
+// withShared puts what two scripts share below the first line of one, which says which script it is.
+func withShared(script string) string {
+	name, rest, _ := strings.Cut(script, "\n")
+	return name + "\n" + shared + rest
+}
 
 // Terminal is Rex, through its command.
 type Terminal struct {
 	Command string        // "" means rex, wherever the PATH has it
 	Env     []string      // nil means the environment of Lens
 	Limit   time.Duration // for each command; 0 means 10 seconds
+	Dry     string        // a file that gets what would have been typed, instead of the pane; "" means type
 }
 
 // Abilities is what this version of Lens uses of Rex. Each task that brings more of the contract adds its own.
 func (Terminal) Abilities() core.Abilities {
 	const later = "Lens cannot do that yet"
-	return core.Abilities{core.Status: "", core.Send: later, core.Focus: later, core.Zoom: "", core.Follow: later}
+	return core.Abilities{core.Status: "", core.Send: "", core.Focus: later, core.Zoom: "", core.Follow: later}
 }
 
 type pane struct {
@@ -37,15 +57,26 @@ type pane struct {
 		Child, Foreground process
 		Ancestors         []process
 	}
-	Records []struct {
-		State, Kind, Msg string
-		UpdatedAt        string `json:"updated_at"`
-		Owner            process
-	}
+	Records []record
 }
 
+type record struct {
+	State, Kind, Msg string
+	UpdatedAt        string `json:"updated_at"`
+	Owner            process
+}
+
+func records(from []record) (out []core.Record) {
+	for _, r := range from {
+		out = append(out, core.Record{ID: r.UpdatedAt, State: states[r.State], Kind: r.Kind, Msg: core.Clean(r.Msg), PID: r.Owner.PID})
+	}
+	return out
+}
+
+const asking = "blocked" // the only word of Rex that a script needs too
+
 // states is what a program can report to Rex, in the words of Lens. Any other word stays unknown.
-var states = map[string]core.State{"blocked": core.Asking, "working": core.Working, "idle": core.AtRest, "done": core.AtRest}
+var states = map[string]core.State{asking: core.Asking, "working": core.Working, "idle": core.AtRest, "done": core.AtRest}
 
 type process struct {
 	PID int
@@ -69,21 +100,147 @@ func (t Terminal) Panes(ctx context.Context) ([]core.Pane, error) {
 		if p.Failed != "" {
 			q.Err = fmt.Errorf("read the status of a pane: %s", core.Clean(p.Failed))
 		}
-		for _, r := range p.Records {
-			q.Records = append(q.Records, core.Record{ID: r.UpdatedAt, State: states[r.State], Kind: r.Kind, Msg: core.Clean(r.Msg), PID: r.Owner.PID})
-		}
+		q.Records = records(p.Records)
 		out = append(out, q)
 	}
 	return out, nil
 }
 
-// Zoom fills the window with a pane, or puts it back.
-func (t Terminal) Zoom(ctx context.Context, id core.PaneID) error {
+// target is what a script needs to find a pane.
+type target struct {
+	Session string `json:"session"`
+	Block   string `json:"block"`
+}
+
+func find(id core.PaneID) (target, error) {
 	session, block, ok := strings.Cut(string(id), "/")
 	if !ok || session == "" || block == "" { // without a name rex would take the pane that has the focus
-		return fmt.Errorf("%q is not a pane of rex", id)
+		return target{}, fmt.Errorf("%q is not a pane of rex", id)
 	}
-	_, err := t.run(ctx, nil, "zoom", "-s", session, "-b", block)
+	return target{session, block}, nil
+}
+
+// Look reads what is visible in a pane now, and its records before and after that.
+func (t Terminal) Look(ctx context.Context, id core.PaneID) (core.Seen, error) {
+	at, err := find(id)
+	if err != nil {
+		return core.Seen{}, err
+	}
+	var got struct {
+		Before, After []record
+		Lines         []string
+	}
+	if err := t.script(ctx, lookScript, at, &got); err != nil {
+		return core.Seen{}, fmt.Errorf("look at a pane: %w", err)
+	}
+	if len(got.Lines) == 0 {
+		return core.Seen{}, errors.New("look at a pane: rex gave no lines")
+	}
+	s := core.Seen{Pane: id, Before: records(got.Before), After: records(got.After)}
+	for _, l := range got.Lines {
+		s.Lines = append(s.Lines, core.Line{Text: text(l), Raw: l})
+	}
+	return s, nil
+}
+
+var skip = regexp.MustCompile(`\x1b\[(\d*)C`)
+
+// text is a line without its codes. Rex skips cells that a program left empty instead of writing spaces.
+func text(raw string) string {
+	return core.Clean(skip.ReplaceAllStringFunc(raw, func(s string) string {
+		n, err := strconv.Atoi(skip.FindStringSubmatch(s)[1])
+		if err != nil {
+			n = 1 // without a number it is one
+		}
+		return strings.Repeat(" ", min(n, 1000)) // no pane is wider
+	}))
+}
+
+// SendIf checks and types inside one script, so that nothing but the key comes after the check.
+// With Dry, everything is the same except that the file gets the input. That counts as sent.
+func (t Terminal) SendIf(ctx context.Context, id core.PaneID, seen core.Seen, part core.Part, in core.Input) (core.Outcome, error) {
+	args := struct {
+		target
+		ID     string   `json:"id"`
+		Asking string   `json:"asking"`
+		Part   []string `json:"part"`
+		Text   string   `json:"text"`
+		Enter  bool     `json:"enter"`
+		Dry    bool     `json:"dry"`
+	}{Asking: asking, Text: in.Text, Enter: in.Enter, Dry: t.Dry != ""}
+
+	r, held := seen.Record()
+	lines, whole := part.Of(seen)
+	at, err := find(id)
+	switch {
+	case err != nil:
+	case ctx.Err() != nil:
+		err = ctx.Err()
+	case seen.Pane != id:
+		err = errors.New("this was seen in another pane")
+	case !held:
+		err = errors.New("it is not certain what was open when Lens looked")
+	case !whole:
+		err = errors.New("the lines to compare are not all there")
+	case in == core.Input{}:
+		err = errors.New("there is nothing to type")
+	case strings.Contains(in.Text, "\n") || core.Clean(in.Text) != in.Text:
+		err = errors.New("the text has a line end or a control code in it") // which could press a key nobody asked for
+	}
+	if err != nil {
+		return core.Failed, fmt.Errorf("nothing was typed: %w", err)
+	}
+	args.target, args.ID = at, r.ID
+	for _, l := range lines {
+		args.Part = append(args.Part, l.Raw)
+	}
+
+	var got struct{ Outcome, Why string }
+	if err := t.script(ctx, sendScript, args, &got); err != nil {
+		return core.Unclear, fmt.Errorf("not sure whether it arrived: %w", err)
+	}
+	switch got.Outcome {
+	case "sent":
+		if err := t.note(in); err != nil {
+			return core.Failed, fmt.Errorf("nothing was typed: %w", err)
+		}
+		return core.Sent, nil
+	case "changed":
+		return core.Changed, nil
+	case "failed":
+		return core.Failed, fmt.Errorf("nothing was typed: %s", core.Clean(got.Why))
+	}
+	return core.Unclear, fmt.Errorf("not sure whether it arrived: %s", core.Clean(got.Why))
+}
+
+// note writes what would have been typed, in the words of the rex command.
+func (t Terminal) note(in core.Input) (err error) {
+	if t.Dry == "" {
+		return nil
+	}
+	f, err := os.OpenFile(t.Dry, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, f.Close()) }()
+	var said string
+	if in.Text != "" {
+		said = "send " + in.Text + "\n"
+	}
+	if in.Enter {
+		said += "send-key enter\n"
+	}
+	_, err = f.WriteString(said)
+	return err
+}
+
+// Zoom fills the window with a pane, or puts it back.
+func (t Terminal) Zoom(ctx context.Context, id core.PaneID) error {
+	at, err := find(id)
+	if err != nil {
+		return err
+	}
+	_, err = t.run(ctx, nil, "zoom", "-s", at.Session, "-b", at.Block)
 	return err
 }
 

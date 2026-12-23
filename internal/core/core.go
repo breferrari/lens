@@ -75,6 +75,10 @@ type Pane struct {
 type Terminal interface {
 	Abilities() Abilities
 	Panes(context.Context) ([]Pane, error)
+	// Look reads a pane once. A pane that is gone is an error, not an empty screen.
+	Look(context.Context, PaneID) (Seen, error)
+	// SendIf types, once, if the pane still has the record of Seen and still shows its Part.
+	SendIf(context.Context, PaneID, Seen, Part, Input) (Outcome, error)
 	Zoom(context.Context, PaneID) error // fill the window with a pane, or put it back
 }
 
@@ -180,8 +184,8 @@ func place(s *Session, panes []Pane, can Abilities) {
 		}
 	}
 	state := Unknown
-	if len(own) == 1 {
-		state = own[0].State
+	if r, ok := open(own); ok {
+		state = r.State
 	}
 	switch {
 	case state == Unknown:

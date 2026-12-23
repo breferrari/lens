@@ -56,6 +56,11 @@ func TestHomeOfTheInventedWorld(t *testing.T) {
 		}
 	}
 
+	// Rex can tell which question is open, and can send. Nothing on Home says otherwise any more.
+	if text := screen.Draw(screen.View{Picture: p}, 50, 44).String(); strings.Contains(text, "No answers") {
+		t.Errorf("a reason not to answer, and there is none:\n%s", text)
+	}
+
 	// The same sessions on a terminal that can do less: still shown as waiting, with the reason.
 	plain := terminaltest.Plain{}
 	for _, s := range p.Sessions.Value {

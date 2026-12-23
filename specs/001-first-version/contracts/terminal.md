@@ -6,7 +6,7 @@ What `core` asks of a terminal. Rex is the first.
 |---|---|---|
 | `Panes` | every pane with its id, folder and processes | required |
 | `Look(pane)` | a `Seen`: record, screen with colours, record | required. The records are empty without `Status` |
-| `SendIf(pane, seen, part, input)` | sent, changed, or an error. `part` is the lines that must be the same | `Send` |
+| `SendIf(pane, seen, part, input)` | sent; changed: nothing was typed; failed: nothing was typed, with the reason; or unclear: it is not known whether it arrived, with the reason. `part` is the lines that must be the same | `Send` |
 | `Focus(pane)` | | `Focus` |
 | `Zoom(pane)` | | `Zoom` |
 | `Events` | status changed, text copied, link clicked | `Follow` |
@@ -18,14 +18,14 @@ What `core` asks of a terminal. Rex is the first.
 
 The tests in `internal/terminaltest` check this for each one:
 
-1. `SendIf` types nothing when the record's id differs from `seen`, or when `part` is not on screen exactly once, whole and with the same colours. A change outside `part` does not stop it.
+1. `SendIf` types nothing when the id of the record that counts differs from `seen` (the [data model](../data-model.md) says which one counts), when a second record asks, or when `part` is not on screen exactly once, whole and with the same colours. A change outside `part` does not stop it. A copy in the scrollback does not count.
 2. `SendIf` types nothing when `seen` holds two different records.
-3. `SendIf` types exactly the input, once, and presses Enter only when asked.
+3. `SendIf` types exactly the input, once, and presses Enter only when asked. A text with a line end or a control code in it is refused. If something else is asked between the text and Enter, Enter is not pressed and the result is unclear.
 4. Input never appears in the machine's list of running programs.
 5. A pane that is gone is an error, not an empty screen.
-6. A call that hangs ends at its time limit with an error.
+6. A call that hangs ends at its time limit with an error. For `SendIf` the result is then unclear, never "nothing was typed".
 7. A missing ability is stated, and calling it is an error that does nothing. Without `Status`, `SendIf` never types.
-8. Text comes back with colours but without any other control code.
+8. The text of a line comes back without any control code. The line as the terminal gave it, with its colours, is beside it: only for comparing and for reading the colours.
 9. `Events` ends when its context ends, and leaves no process behind.
 
 ## The invented second terminal

@@ -1,9 +1,15 @@
 ---
 id: LENS-16
 title: Send only if nothing changed
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-23T17:04:46Z'
+updated_date: '2026-12-23T17:25:24Z'
+field_updated_at:
+  status: '2026-12-23T17:25:15.027Z'
+  assignee: '2026-12-23T17:25:15.027Z'
+  content: '2026-12-23T17:25:24.600Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -17,6 +23,9 @@ ordinal: 14000
 workflow_history:
   - at: '2026-12-23T17:04:48Z'
     status: To Do
+  - at: '2026-12-23T17:25:15Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -33,3 +42,14 @@ One Rex script checks and sends, because the gap is then about 0.3 ms instead of
 - [ ] #4 The same tests pass on the stand-in and, in a scratch pane without an agent, on the real Rex
 - [ ] #5 With LENS_DRY every check runs, and the file gets what would have been typed
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. The contract tests first: a program that a test can steer, and cases for rules 1 to 8 that concern this task. They run on the stand-in, the invented terminal and the real Rex.
+2. Look and SendIf on core.Terminal. The outcomes are sent, changed, failed (nothing was typed, with the reason) and unclear (not known whether it arrived). Unclear is the zero value.
+3. Two scripts in internal/rex that share one piece: finding the visible rows. Screen first, then the record, then the key.
+4. A text with control codes in it is refused, because a line end would press Enter. Between a text and Enter the script waits 300 ms and reads the record again.
+5. LENS_DRY becomes a field of rex.Terminal: the same script with the write left out, then the file.
+6. The race of the research again, with and without comparing the lines.
+<!-- SECTION:PLAN:END -->

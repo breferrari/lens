@@ -14,7 +14,7 @@ func rec(state string, pid int) Record { return Record{ID: "1", State: state, PI
 
 func TestPlaceDecidesWhatIsShownAndWhetherItMayType(t *testing.T) {
 	t.Parallel()
-	const noStatus = "this terminal cannot tell which question is open"
+	const noStatus = "cannot tell which question is open"
 	for name, c := range map[string]struct {
 		file    State
 		records []Record

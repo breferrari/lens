@@ -2,6 +2,7 @@ package claude
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -15,9 +16,7 @@ import (
 func put(t *testing.T, dir string, change map[string]any, lines ...string) {
 	t.Helper()
 	f := map[string]any{"pid": os.Getpid(), "sessionId": "s-1", "cwd": "/made/up.shop", "kind": "interactive", "name": "shop", "status": "idle", "statusUpdatedAt": 1000, "promptedAt": 2000}
-	for k, v := range change {
-		f[k] = v
-	}
+	maps.Copy(f, change)
 	b, err := json.Marshal(f)
 	if err != nil {
 		t.Fatal(err)

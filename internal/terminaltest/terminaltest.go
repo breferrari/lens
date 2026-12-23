@@ -80,7 +80,7 @@ func Run(t *testing.T, c Case) {
 }
 
 // NoStatus is the reason the invented terminal gives.
-const NoStatus = "this terminal cannot tell which question is open"
+const NoStatus = "cannot tell which question is open"
 
 // Plain is an invented terminal that lists panes and little else.
 type Plain struct {

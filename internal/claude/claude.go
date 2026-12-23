@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -131,8 +132,8 @@ func (a Agent) last(f file) (text string, err error) {
 		return "", err
 	}
 	lines := bytes.Split(b, []byte("\n"))
-	for i := len(lines) - 1; i >= 0; i-- {
-		if t := said(lines[i]); t != "" {
+	for _, line := range slices.Backward(lines) {
+		if t := said(line); t != "" {
 			return t, nil
 		}
 	}

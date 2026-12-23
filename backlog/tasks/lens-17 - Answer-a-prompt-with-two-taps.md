@@ -4,9 +4,9 @@ title: Answer a prompt with two taps
 status: To Do
 assignee: []
 created_date: '2026-12-23T17:04:49Z'
-updated_date: '2026-12-23T17:16:42Z'
+updated_date: '2026-12-23T18:01:26Z'
 field_updated_at:
-  content: '2026-12-23T17:16:42.724Z'
+  content: '2026-12-23T18:01:26.101Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -14,6 +14,7 @@ dependencies:
   - LENS-16
   - LENS-15
   - LENS-13
+  - LENS-33
 references:
   - specs/001-first-version/spec.md
   - specs/001-first-version/plan.md

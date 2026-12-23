@@ -4,9 +4,9 @@ title: Answer a prompt with two taps
 status: To Do
 assignee: []
 created_date: '2026-12-23T17:04:49Z'
-updated_date: '2026-12-23T18:01:26Z'
+updated_date: '2026-12-23T21:40:54Z'
 field_updated_at:
-  content: '2026-12-23T18:01:26.101Z'
+  content: '2026-12-23T21:40:54.152Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -40,4 +40,5 @@ What Lens is for. FR-006 to FR-011, FR-016, story 2.
 - [ ] #4 TestInvariant3: no button that types when the pane is not certain
 - [ ] #5 TestInvariant4: a lasting permission shows its whole rule on the button, also at 50 columns
 - [ ] #6 On the terminal without Status there are no answers, with the reason
+- [ ] #7 The waiting tile on Home shows what is asked, as in the prototype: the command, or the question
 <!-- AC:END -->

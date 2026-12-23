@@ -104,7 +104,7 @@ So a new terminal is one package and one line in `main.go`, and a new agent is t
 
 | What | When |
 |---|---|
-| Who is waiting | when Rex reports a change; a look at the session files every 2 seconds, without starting a command |
+| Who is waiting | when Rex reports a change, at most twice a second; a look at the session files every 2 seconds, without starting a command |
 | Text of the other panes | every 20 seconds, only while Home is open |
 | Worktrees | every 30 seconds, only on Home or their own screen |
 | Pull requests | every 60 seconds, the same |
@@ -156,6 +156,9 @@ LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 - "Merge #42" with the session's name, and the whole rule on a button that grants something lasting. A long rule makes the button taller.
 - The exact words before the confirming tap, and the choice between two sessions of one repository.
 - The reasons for not answering, and "late" or "failed" for each source.
+- **Below 50 columns the bar loses buttons,** in this order: Follow, Next, Full, Up. Back, Home and Down are there down to 20 columns. In a bar of one row, a button without room for both shows its name and not its sign, and Home shows its number.
+- **When not all who wait fit into a short pane, or a tile does not fit at all,** Home has one row for each session. Headings, the last message, the time and the reason for not answering are left out first. All of them are one tap away. A source that failed keeps a row.
+- **Wide characters** take the columns that Rex gives them. The prototype counts `✅` as one column and a joined emoji as several.
 
 ## Order of work
 

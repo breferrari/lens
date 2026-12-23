@@ -44,6 +44,9 @@ func TestOnlyChangedCellsAreWritten(t *testing.T) {
 		"wide becomes narrow":     {frame(cells("日c")), frame(cells("abc")), "\x1b[1;1Hab"},
 		"narrow becomes wide":     {frame(cells("abc")), frame(cells("日c")), "\x1b[1;1H日"},
 		"behind a wide character": {frame(cells("日c")), frame(cells("日d")), "\x1b[1;3Hd"},
+		"after a wide character":  {frame(cells("abcd")), frame(cells("日xy")), "\x1b[1;1H日\x1b[1;3Hxy"}, // the terminal may think it is narrow
+		"after a joined one":      {frame(cells("abc")), frame([]screen.Cell{{Text: "⚠\ufe0f"}, {}, {Text: "x"}}), "\x1b[1;1H⚠\ufe0f\x1b[1;3Hx"},
+		"after an accent":         {frame(cells("abc")), frame([]screen.Cell{{Text: "e\u0301"}, {Text: "x"}, {Text: "y"}}), "\x1b[1;1He\u0301\x1b[1;2Hxy"},
 	} {
 		if got := changes(c.old, c.new); got != c.want {
 			t.Errorf("%s: got  %q\nwant %q", name, got, c.want)

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // Source is something Lens asks again and again. A failure never looks like an empty answer.
@@ -80,6 +81,8 @@ type Terminal interface {
 	// SendIf types, once, if the pane still has the record of Seen and still shows its Part.
 	SendIf(context.Context, PaneID, Seen, Part, Input) (Outcome, error)
 	Zoom(context.Context, PaneID) error // fill the window with a pane, or put it back
+	// Events tells what happens until the context ends, or until it cannot, and then says why. It needs Status.
+	Events(context.Context, func(Event)) error
 }
 
 // Agent is a kind of coding agent. It never talks to a terminal.
@@ -115,7 +118,31 @@ type Session struct {
 func (s Session) MayType() bool { return s.placed && s.Pane != "" && s.NoTyping == "" }
 
 // Waiting says whether it needs the user.
-func (s Session) Waiting() bool { return s.State == Asking }
+func (s Session) Waiting() bool { return s.State == Asking || s.Question() != "" }
+
+// Question is the last paragraph of what a session at rest said, if it ends in a question, or "". It is only shown:
+// nothing may be typed because of it.
+func (s Session) Question() string {
+	text := strings.TrimSpace(s.Last)
+	said := strings.TrimRightFunc(text, func(r rune) bool { return unicode.IsSpace(r) || strings.ContainsRune(`*_)"”`, r) })
+	if s.State != AtRest || !strings.HasSuffix(said, "?") {
+		return ""
+	}
+	from := len(text)
+	for {
+		line := strings.LastIndexByte(text[:from], '\n')
+		if strings.TrimSpace(text[line+1:from]) == "" { // an empty line is above the paragraph
+			break
+		}
+		if from = line; line < 0 {
+			return text
+		}
+	}
+	if from >= len(said) { // the question is in the paragraph before
+		return ""
+	}
+	return text[from+1:]
+}
 
 // Picture is everything the screens show.
 type Picture struct {

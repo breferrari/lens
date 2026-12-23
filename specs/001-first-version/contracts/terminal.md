@@ -9,7 +9,7 @@ What `core` asks of a terminal. Rex is the first.
 | `SendIf(pane, seen, part, input)` | sent; changed: nothing was typed; failed: nothing was typed, with the reason; or unclear: it is not known whether it arrived, with the reason. `part` is the lines that must be the same | `Send` |
 | `Focus(pane)` | | `Focus` |
 | `Zoom(pane)` | | `Zoom` |
-| `Events` | status changed, text copied, link clicked | `Follow` |
+| `Events` | status changed; later also text copied, link clicked | `Status` for the first, `Follow` for the others |
 
 - **`Status`** is the ability to say which question is open and when it changed. Answering a prompt needs `Status` and `Send`. So does a message to a session at rest, in this version.
 - An ability that is missing carries a short reason for the user.
@@ -26,7 +26,8 @@ The tests in `internal/terminaltest` check this for each one:
 6. A call that hangs ends at its time limit with an error. For `SendIf` the result is then unclear, never "nothing was typed".
 7. A missing ability is stated, and calling it is an error that does nothing. Without `Status`, `SendIf` never types.
 8. The text of a line comes back without any control code. The line as the terminal gave it, with its colours, is beside it: only for comparing and for reading the colours.
-9. `Events` ends when its context ends, and leaves no process behind.
+9. `Events` ends when its context ends, and leaves no process behind. If it cannot go on, it ends with an error, and Lens starts it again later.
+10. `Events` tells of a change in any session, and never because Lens looked.
 
 ## The invented second terminal
 

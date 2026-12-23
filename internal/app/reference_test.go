@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -42,29 +43,32 @@ func TestHomeLooksLikeThePrototype(t *testing.T) {
 		rows int
 		out  []reference.Area
 	}
-	for _, size := range [][2]int{{50, 40}, {104, 44}} {
-		w, h := size[0], size[1]
-		wide := w >= 84
-		waiting := piece{"WAITING ON YOU", 9, []reference.Area{{Row: 3, Col: 1, Rows: 1, Cols: w}, {Row: 7, Col: 1, Rows: 1, Cols: w}}} // what is asked: LENS-12
-		top := piece{"LENS", 1, []reference.Area{{Row: 1, Col: 24, Rows: 1, Cols: w}}}                                                  // how many are ready to merge: LENS-23
+	for _, w := range reference.Widths {
+		asked := reference.Area{Row: 3, Col: 1, Rows: 1, Cols: w}                       // what is asked: LENS-17
+		name := piece{"LENS", 2, []reference.Area{{Row: 1, Col: 24, Rows: 1, Cols: w}}} // how many are ready to merge: LENS-23
+		waiting := piece{"WAITING ON YOU", 9, []reference.Area{asked, {Row: 7, Col: 1, Rows: 1, Cols: w}}}
 		sessions := piece{"SESSIONS", 5, nil}
-		if wide {
-			waiting = piece{"WAITING ON YOU", 5, []reference.Area{{Row: 3, Col: 1, Rows: 1, Cols: w}}}
-			top = piece{"Now", 3, []reference.Area{{Row: 2, Col: 39, Rows: 1, Cols: w}}}
+		large, low := name, []piece{name, waiting} // the sessions are out of sight there, below the pull requests
+		if w == reference.Widths[1] {
+			waiting = piece{"WAITING ON YOU", 5, []reference.Area{asked}}
+			low = []piece{name, waiting, sessions}
+			large = piece{"Now", 3, []reference.Area{{Row: 2, Col: 39, Rows: 1, Cols: w}}}
 		}
-		for name, c := range map[string]struct {
-			rest   bool // nobody waits
-			pieces []piece
-		}{
-			"home":        {false, []piece{top, waiting, sessions}},
-			"home-nobody": {true, []piece{{"WAITING ON YOU", 3, nil}}},
+		for screenName, pieces := range map[string][]piece{
+			"home":          {large, waiting, sessions},
+			"home-scrolled": {large, sessions}, // everything Lens has so far fits, so it cannot scroll here
+			"home-low":      low,
+			"home-short":    {name, waiting},
+			"home-nobody":   {{"WAITING ON YOU", 3, nil}},
 		} {
+			i := slices.IndexFunc(reference.Screens, func(l reference.Listed) bool { return l.Name == screenName })
+			h := reference.Screens[i].Rows(w)
 			wd, err := world.New(t.TempDir())
 			if err != nil {
 				t.Fatal(err)
 			}
 			t.Cleanup(wd.Close)
-			if c.rest {
+			if screenName == "home-nobody" {
 				for _, s := range []string{"shop-api", "storefront"} {
 					if err := wd.Show(s, world.Finished); err != nil {
 						t.Fatal(err)
@@ -77,13 +81,13 @@ func TestHomeLooksLikeThePrototype(t *testing.T) {
 			if err := tty.Print(out, screen.Draw(screen.View{Picture: p}, w, h)); err != nil {
 				t.Fatal(err)
 			}
-			want, err := reference.Load(name, w)
+			want, err := reference.Load(screenName, w)
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, x := range c.pieces {
+			for _, x := range pieces {
 				if d := reference.Diff(part(t, out.Screen(), x.from, x.rows), part(t, want, x.from, x.rows), x.out...); d != "" {
-					t.Errorf("%s at %d columns, from %q: %s", name, w, x.from, d)
+					t.Errorf("%s at %d columns, from %q: %s", screenName, w, x.from, d)
 				}
 			}
 		}

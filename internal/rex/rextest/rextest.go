@@ -60,6 +60,7 @@ type state struct {
 	Panes []*Pane
 	Keys  []Key
 	Turn  int // counts what was asked or said, so that every record is a new one
+	Looks int // counts the scripts that ran: each one attaches to the session, and the real Rex tells that too
 }
 
 // stamp makes a record a new one, even if it says the same as the one before.
@@ -264,6 +265,8 @@ func (s Store) answer(args []string) error {
 			}
 			at[a] = args[i]
 		case "--json", "--trim":
+		case "--all":
+			at[a] = "yes"
 		default:
 			if strings.HasPrefix(a, "-") {
 				return refusal{2, "the stand-in does not know the flag " + a}
@@ -308,6 +311,12 @@ func (s Store) answer(args []string) error {
 		return nil
 	}
 
+	if len(words) > 0 && words[0] == "do" {
+		if err := s.with(true, func(st *state) error { st.Looks++; return nil }); err != nil {
+			return err
+		}
+	}
+
 	switch call := strings.Join(words[:min(3, len(words))], " "); {
 	case call == "whoami":
 		return say(map[string]any{"session_id": session, "block_id": os.Getenv(PaneVar), "rex_version": "1.0.1"})
@@ -326,6 +335,8 @@ func (s Store) answer(args []string) error {
 		return typed("<" + words[1] + ">")
 	case call == "zoom", len(words) == 2 && words[0] == "focus":
 		return nil
+	case call == "events" && at["--all"] != "":
+		return s.events(say)
 	case call == "events":
 		for os.Getppid() != 1 { // nothing happens by itself; end with the program that listens
 			time.Sleep(time.Second)
@@ -433,4 +444,60 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 		}
 	}
 	return say(result{Outcome: "sent"})
+}
+
+// events tells what changes in the store, until the program that listens is gone. It hears every way to change it,
+// so a test makes an event with Put, or by typing something that leads to another Look.
+func (s Store) events(say func(any) error) error {
+	inSession := func(event map[string]any) error {
+		return say(map[string]any{"type": "session_event", "payload": map[string]any{"session_id": session, "event": event}})
+	}
+	looks, told := -1, map[string]map[string]string{} // -1: what is there at the start is not told
+	for ; os.Getppid() != 1; time.Sleep(10 * time.Millisecond) {
+		var now state
+		if err := s.with(false, func(st *state) error { now = *st; return nil }); err != nil {
+			return err
+		}
+		if looks >= 0 && now.Looks != looks {
+			for _, what := range []string{"client_connected", "client_disconnected"} {
+				if err := inSession(map[string]any{"type": what, "payload": map[string]any{"client_id": "client:0"}}); err != nil {
+					return err
+				}
+			}
+		}
+		status := func(p, name string, payload map[string]any) error {
+			if looks < 0 {
+				return nil
+			}
+			return inSession(map[string]any{"type": "block_event", "payload": map[string]any{
+				"block_id": p, "creator_name": "com.superlogical.terminal", "name": name, "payload": payload,
+			}})
+		}
+		for _, p := range now.Panes {
+			there := map[string]string{}
+			named := map[string]Record{}
+			maps.Copy(named, p.Beside)
+			if p.Now.Record != nil {
+				named[""] = *p.Now.Record
+			}
+			for id, r := range named {
+				there[id] = r.At
+				if told[p.ID][id] != r.At {
+					if err := status(p.ID, "program_status_changed", map[string]any{"id": id, "record": r, "reason": "report"}); err != nil {
+						return err
+					}
+				}
+			}
+			for id := range told[p.ID] {
+				if there[id] == "" {
+					if err := status(p.ID, "program_status_removed", map[string]any{"ids": []string{id}, "reason": "clear"}); err != nil {
+						return err
+					}
+				}
+			}
+			told[p.ID] = there
+		}
+		looks = now.Looks
+	}
+	return nil
 }

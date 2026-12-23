@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -71,6 +72,49 @@ func left() (out []string) {
 	return out
 }
 
+// outside is Rex whose Events run outside the bubble of a test: a clock that is not real stands still for as long as
+// something in the bubble reads from a process, and that one is read until Lens ends.
+type outside struct {
+	rex.Terminal
+	begin chan struct{}
+	stop  chan context.CancelFunc
+	ended chan error
+	news  atomic.Int32
+	runs  atomic.Bool
+}
+
+func newOutside(t *testing.T, term rex.Terminal) *outside {
+	o := &outside{Terminal: term, begin: make(chan struct{}), stop: make(chan context.CancelFunc), ended: make(chan error)}
+	go func() {
+		for range o.begin {
+			ctx, stop := context.WithCancel(context.Background())
+			o.stop <- stop
+			o.runs.Store(true)
+			err := o.Terminal.Events(ctx, func(core.Event) { o.news.Add(1) })
+			o.runs.Store(false)
+			o.ended <- err
+		}
+	}()
+	t.Cleanup(func() { close(o.begin) })
+	return o
+}
+
+func (o *outside) Events(ctx context.Context, to func(core.Event)) error {
+	o.begin <- struct{}{}
+	stop := <-o.stop
+	for ctx.Err() == nil {
+		for ; o.news.Load() > 0; o.news.Add(-1) {
+			to(core.Event{Kind: core.StatusChanged})
+		}
+		select {
+		case <-time.After(100 * time.Millisecond):
+		case <-ctx.Done():
+		}
+	}
+	stop()
+	return <-o.ended
+}
+
 // Lens runs all day, so what it starts has to end. This does everything that can be done in it, with its real parts.
 // It is not parallel, because it looks at all that runs.
 func TestNothingIsLeftRunning(t *testing.T) {
@@ -98,6 +142,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 	files, env := reader.Files{Home: w.Home, Bat: bat}, w.Env()
 	repos := git.Repos{Env: env, Lines: files.Code}
 	hub := github.Client{Command: filepath.Join(w.Bin, "gh"), Env: env, Code: filepath.Join(w.Home, "dev"), Markdown: reader.Markdown, Distinct: repos.Distinct}
+	term := newOutside(t, rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()})
 	synctest.Test(t, func(t *testing.T) {
 		p := &pane{t: t, events: make(chan tty.Event), w: 50, h: 20}
 		ctx, stop := context.WithCancel(t.Context())
@@ -105,7 +150,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		ended := make(chan error, 1)
 		go func() {
 			ended <- app.App{
-				Terminal: rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()},
+				Terminal: term,
 				Agent:    claude.Agent{Dir: filepath.Join(w.Home, ".claude")},
 				Openers:  map[core.RefKind]core.Opener{core.RefFile: files, core.RefIssue: hub, core.RefCommit: repos},
 				Pane:     p,
@@ -156,6 +201,9 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		for !strings.Contains(p.now().String(), "Quit Lens") { // how long Home is changes with what is on it
 			tap(screen.PageDown)
 		}
+		if !term.runs.Load() {
+			t.Error("nobody listens to Rex, so this test would not see it left behind")
+		}
 		tap(screen.Quit)
 		for _, k := range kinds(t) {
 			if !done[k] {
@@ -164,6 +212,9 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		}
 		if err := <-ended; err != nil {
 			t.Error(err)
+		}
+		if term.runs.Load() {
+			t.Error("the command that listens to Rex still runs")
 		}
 		for _, g := range left() {
 			t.Errorf("still running:\n%s", g)

@@ -36,7 +36,8 @@ type Program interface {
 	Beside(name, state string)
 }
 
-// Run checks a terminal against the contract. One with Status and Send has to pass Invariant1 too.
+// Run checks a terminal against the contract. Every one has to pass Events too, and one with
+// Status and Send also Invariant1.
 func Run(t *testing.T, c Case) {
 	t.Helper()
 	can := c.Terminal.Abilities()
@@ -183,5 +184,8 @@ func (p Plain) Zoom(_ context.Context, id core.PaneID) error {
 	}
 	return nil
 }
+
+// Events is not there without Status.
+func (Plain) Events(context.Context, func(core.Event)) error { return errors.New(NoStatus) }
 
 var _ core.Terminal = Plain{}

@@ -1,13 +1,24 @@
 ---
-id: DRAFT-1
+id: LENS-15
 title: Fuzz the code that reads questions from the screen
-status: Draft
+status: To Do
 assignee: []
 created_date: '2026-12-23T16:13:50Z'
+updated_date: '2026-12-23T17:04:46Z'
+field_updated_at:
+  content: '2026-12-23T17:04:46.131Z'
 labels: []
-dependencies: []
+milestone: m-0
+dependencies:
+  - LENS-14
+references:
+  - specs/001-first-version/spec.md
+  - specs/001-first-version/plan.md
 priority: high
 type: task
+workflow_history:
+  - at: '2026-12-23T17:04:45Z'
+    status: To Do
 ---
 
 ## Description

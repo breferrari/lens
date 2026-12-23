@@ -4,12 +4,16 @@ title: Save the prototype's screens as the reference
 status: To Do
 assignee: []
 created_date: '2026-12-23T14:49:39Z'
-updated_date: '2026-12-23T15:44:00Z'
+updated_date: '2026-12-23T17:04:24Z'
 field_updated_at:
-  content: '2026-12-23T15:44:00.637Z'
+  content: '2026-12-23T17:04:24.033Z'
 labels: []
+milestone: m-0
 dependencies:
   - LENS-3
+references:
+  - specs/001-first-version/spec.md
+  - specs/001-first-version/plan.md
 type: task
 ordinal: 5000
 workflow_history:

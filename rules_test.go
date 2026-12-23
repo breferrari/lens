@@ -83,6 +83,9 @@ var allowed = map[string]string{
 	"internal/terminaltest": "internal/core",
 	"internal/world":        "internal/rex/rextest",
 	"internal/world/invent": "internal/world",
+
+	"internal/world/reference":      "",
+	"internal/world/reference/save": "internal/rex/rextest internal/world internal/world/reference",
 }
 
 func TestPartsImportOnlyWhatThePlanAllows(t *testing.T) {

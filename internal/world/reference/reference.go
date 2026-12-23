@@ -1,7 +1,9 @@
 // Package reference holds the screens of the prototype, saved cell by cell, and compares a screen with them.
 // It is for tests only.
 //
-//	reference.Check(t, "home", got)
+//	term := reference.NewTerminal(50, 40)
+//	err := tty.Print(term, frame)
+//	reference.Check(t, "home", term.Screen())
 //
 // The width of got decides which reference is used: every screen in Screens is saved at 50 and at 104 columns.
 // To see or make the screens again, run internal/world/reference/save.

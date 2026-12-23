@@ -132,10 +132,19 @@ func TestTerminal(t *testing.T) {
 	}
 }
 
+// The Go version prints a frame row by row, with a line end after the last one too.
+func TestTerminalTakesPrintedRows(t *testing.T) {
+	t.Parallel()
+	want := screen(t, 2, 2, "\x1b[1;1Hab\x1b[2;1H\x1b[36mcd")
+	if d := Diff(screen(t, 2, 2, "ab\x1b[0m\r\n\x1b[0;38;5;6mcd\x1b[0m\r\n"), want); d != "" {
+		t.Error(d)
+	}
+}
+
 // What the terminal does not know must not be dropped in silence, or a saved screen would be wrong.
 func TestTerminalRefusesWhatItDoesNotKnow(t *testing.T) {
 	t.Parallel()
-	for _, text := range []string{"\x1b[3A", "\x1b[5m", "\x1b[1;1Habc", "\x1b[9;1Ha", "\x1b[1;1H漢", "\x1b[1;1He\u0301", "\n", "\x1b]0;x\x07"} {
+	for _, text := range []string{"\x1b[3A", "\x1b[5m", "\x1b[1;1Habc", "\x1b[9;1Ha", "\x1b[1;1H漢", "\x1b[1;1He\u0301", "a\r\nb", "\t", "\x1b]0;x\x07"} {
 		if _, err := NewTerminal(2, 1).Write([]byte(text)); err == nil {
 			t.Errorf("%q was taken without an error", text)
 		}

@@ -13,7 +13,7 @@ import (
 
 // Terminal turns what a program writes into a Screen. It knows only what Lens writes: placed text, colours,
 // clearing, and pictures by the kitty protocol. Anything else is an error, so that no saved screen is wrong in
-// silence.
+// silence. It is an io.Writer, so a screen can be drawn into it and then compared.
 type Terminal struct {
 	cells      [][]Cell
 	pictures   []Picture
@@ -86,6 +86,14 @@ func (t *Terminal) Write(p []byte) (int, error) {
 var wide = regexp.MustCompile(`[\x{1100}-\x{115f}\x{2e80}-\x{a4cf}\x{ac00}-\x{d7a3}\x{f900}-\x{faff}\x{ff00}-\x{ff60}\x{1f000}-\x{1faff}]`)
 
 func (t *Terminal) put(r rune) error {
+	switch r {
+	case '\r':
+		t.col = 1
+		return nil
+	case '\n': // nothing scrolls: text below the last row is an error
+		t.row++
+		return nil
+	}
 	if !unicode.IsPrint(r) || unicode.Is(unicode.M, r) || wide.MatchString(string(r)) {
 		return fmt.Errorf("the terminal does not know how to draw %q", r)
 	}

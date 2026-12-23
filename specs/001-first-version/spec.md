@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-23
 
-**Status**: Draft
+**Status**: Approved by the maintainer on 2026-12-23
 
 **Input**: "The first version of Lens in Go: what the prototype does today, rebuilt so that other terminals can be added beside Rex. Answering stays inside what docs/reading-a-question.md showed is safe."
 
@@ -27,9 +27,9 @@ This is the scope. "Changed" means the constitution or [the question report](../
 | "Type it", which types an answer to `lens ask` without sending it | Kept, with the same checks as sending |
 | Full, Back, Home, Up, Down, and keys for each | Kept |
 | Opening a note by its name, from a folder you set | Kept |
-| Full text search in those notes (`qmd`) | **Proposed: leave out.** It searched for whatever was copied, which invariant 6 now forbids |
-| A folder of pictures on Home | **Proposed: leave out.** `lens show FOLDER` still opens one |
-| `lens reload` | **Proposed: leave out.** It was for working on the prototype |
+| Full text search in those notes (`qmd`) | **Left out.** It searched for whatever was copied, which invariant 6 now forbids |
+| A folder of pictures on Home | **Left out.** `lens show FOLDER` still opens one |
+| `lens reload` | **Left out.** It was for working on the prototype |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -99,8 +99,9 @@ I see which pull requests can be merged, which are failing and which are still r
 
 1. **Given** pull requests in every state, **When** I open Home, **Then** the ones that can be merged come first, and each says its state in words.
 2. **Given** one that can be merged and its session at rest, **When** I tap "Merge #42" and confirm, **Then** that session is asked to merge number 42. Lens merges nothing itself.
-3. **Given** no session is open for that repository, or it is not certain which one, **When** I open the pull request, **Then** I can read it, and there is no button that sends.
-4. **Given** GitHub does not answer, **When** I look at Home, **Then** I see the last known list, how old it is, and that GitHub did not answer.
+3. **Given** no session is open for that repository, **When** I open the pull request, **Then** I can read it, and there is no button that sends.
+4. **Given** two sessions are open for that repository, **When** I tap "Merge #42", **Then** I choose which session to ask, and see its name and the words before I confirm.
+5. **Given** GitHub does not answer, **When** I look at Home, **Then** I see the last known list, how old it is, and that GitHub did not answer.
 
 ---
 
@@ -189,7 +190,7 @@ Someone who uses another terminal adds it to Lens. They describe what it can do 
 
 - The pane is narrower than 50 columns or very short: Lens still shows who is waiting and a way back. Where the question does not fit, it scrolls, and the answers stay reachable.
 - A session's program was killed while it was asking: it is no longer listed as waiting.
-- Two sessions in one repository: Lens does not guess which one owns a pull request. It asks, or offers no button.
+- Two sessions in one repository: Lens does not guess which one to ask about a pull request. I choose. A session whose pane is not known for certain cannot be chosen.
 - A session is not in a pane of this terminal: it is shown, without buttons that type.
 - The terminal, GitHub or git is slow or hangs: Lens keeps working and says which source is late.
 - An optional helper is missing: only what needs it is missing, and Lens says so when it is tapped.
@@ -224,7 +225,7 @@ Someone who uses another terminal adds it to Lens. They describe what it can do 
 - **FR-012**: Lens MUST type a message only into a session that is at rest, with an empty message box, in a pane that is known for certain. If it cannot tell any of these, it types nothing and says which.
 - **FR-013**: Lens MUST NOT type a message into a session that is working. A prompt can open there at any moment, and digits in the message would answer it.
 - **FR-014**: The exact words MUST be on screen before the confirming tap.
-- **FR-015**: This MUST be shown safe against captures of the real program before it ships, as the question report did for prompts. That covers a draft of several lines, pasted text shown as a placeholder, and a message box that is scrolled or hidden.
+- **FR-015**: This MUST be shown safe against captures of the real program before it ships, as the question report did for prompts. That covers a draft of several lines, pasted text shown as a placeholder, and a message box that is scrolled or hidden. It MUST also measure the time between the last check and the message arriving, and what happens when a session wakes by itself and opens a prompt in that time, with digits in the message.
 
 **Taps**
 
@@ -242,7 +243,7 @@ Someone who uses another terminal adds it to Lens. They describe what it can do 
 **Pull requests and worktrees**
 
 - **FR-023**: Pull requests MUST be ordered by what can be done with them: can be merged, checks running, waiting for GitHub or its base, failing, conflicts, blocked, draft.
-- **FR-024**: Merging MUST be asked of the session that owns the repository, by number. Lens MUST NOT merge.
+- **FR-024**: Merging MUST be asked of a session open for that repository, by number. With more than one, the user chooses which, and the confirming button names the session and the pull request. Lens MUST NOT merge.
 - **FR-025**: Worktrees MUST show their branch, how many files changed, their pull request, and whether the folder is missing.
 
 **From other panes and from agents**
@@ -266,7 +267,7 @@ Someone who uses another terminal adds it to Lens. They describe what it can do 
 - **Session**: one running agent. It has a name, a project, a state (asking, working, at rest), the last thing it said, and at most one pane that is known for certain.
 - **Prompt**: what a session asks. It has an identity that changes each time something is asked, the request, its answers, and either "can be answered here" or the reason why not.
 - **Answer**: one choice, with the words that are shown and what is sent. It says whether it grants something lasting.
-- **Pull request**: number, title, state in words, repository, and the session that owns it, if that is certain.
+- **Pull request**: number, title, state in words, repository, and the sessions open for that repository.
 - **Worktree**: branch, folder, number of changes, and its pull request.
 - **Reference**: something named in a text that can be opened: an issue, file, commit or note, and where it was seen.
 - **Source**: where facts come from, when it last answered, and whether it failed.
@@ -285,6 +286,7 @@ Someone who uses another terminal adds it to Lens. They describe what it can do 
 - **SC-007**: With each source made to fail in turn, Lens says which one failed, and never shows an empty list for it.
 - **SC-008**: The second, invented terminal is added without changing a file of the screens, the safety rules or the agents.
 - **SC-009**: The maintainer uses it in place of the prototype for three working days, on the computer and the phone, without going back. Then it is ready to replace the prototype on `main`.
+- **SC-010**: Before the first release, it is measured how often Lens refuses a prompt in the maintainer's real layouts: on the computer, and on the phone folded and unfolded. The maintainer sees the number, with the reasons for refusing, and decides whether it is good enough.
 
 ## Assumptions
 
@@ -292,7 +294,8 @@ Someone who uses another terminal adds it to Lens. They describe what it can do 
 - One Lens per Rex session. Agents run in Rex panes, as Claude Code sessions.
 - Git is required. GitHub needs `gh`, signed in. Pictures and coloured code need their helpers, and Lens works without them.
 - The look stays the prototype's. LENS-5 saves it before the first screen is built.
-- A key can still arrive about 33 ms after the last check, as the question report explains. The maintainer has accepted this for prompts.
+- A key can still arrive about 33 ms after the last check, as the question report explains. The maintainer has accepted this for prompts only. Typing into a session at rest has the same kind of gap, because a session can wake by itself. That risk is not accepted yet: FR-015 measures it, and the maintainer decides.
 - The real width of the folded phone has not been measured. 50 columns is used until it is.
-- The 100 fresh prompts of SC-001 use the maintainer's quota, so they need their yes first.
+- The 100 fresh prompts of SC-001 and the captures of FR-015 use the maintainer's quota, so each needs their yes first.
+- Reading the hidden lines of a long prompt from the scrollback is not in this version. SC-010 shows whether it is needed.
 - Ideas beyond the prototype, such as answering multi-select, are not in this version.

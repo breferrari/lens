@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-23T17:04:57Z'
-updated_date: '2026-12-23T21:59:59Z'
+updated_date: '2026-12-23T22:10:18Z'
 field_updated_at:
   status: '2026-12-23T21:59:59.653Z'
   assignee: '2026-12-23T21:40:42.390Z'
-  content: '2026-12-23T21:59:59.653Z'
+  content: '2026-12-23T22:10:18.219Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -79,7 +79,7 @@ Seen in a real Rex 1.0.1 pane in the invented world: the gallery opens, and Rex 
 
 For the maintainer:
 
-- FR-022 says that files over 2 MB are not drawn. The prototype draws larger pictures, and photos are often larger. So a picture has a limit of its own, 100 MB. The plan says so. FR-022 itself is unchanged.
+- FR-022 said that files over 2 MB are not drawn. The maintainer decided that pictures get a limit of their own, 100 MB, and the spec says so now.
 - Large pictures take a while to send. See research.md. Sending each picture only once and then moving it would make scrolling a gallery lighter. Rex can do that. The prototype does not, so it is not in here.
 - A photo that says it has to be turned is not turned, as in the prototype.
 <!-- SECTION:NOTES:END -->

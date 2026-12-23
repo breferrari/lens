@@ -1,12 +1,15 @@
 ---
 id: LENS-13
 title: Try the reading rules on sessions with the user's own setup
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-23T17:04:38Z'
-updated_date: '2026-12-23T17:48:37Z'
+updated_date: '2026-12-23T18:01:24Z'
 field_updated_at:
-  content: '2026-12-23T17:48:37.112Z'
+  content: '2026-12-23T18:01:24.660Z'
+  status: '2026-12-23T18:01:24.660Z'
+  assignee: '2026-12-23T18:01:24.660Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -20,6 +23,10 @@ ordinal: 12000
 workflow_history:
   - at: '2026-12-23T17:04:40Z'
     status: To Do
+  - at: '2026-12-23T18:01:24Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -30,11 +37,19 @@ All captures come from safe mode, without a status line, hooks or plugins. This 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The maintainer said yes before their real sessions are read
+- [x] #1 The maintainer said yes before their real sessions are read
 - [ ] #2 Nothing is sent, and only counts and reasons are kept, never a capture
 - [ ] #3 The report says how often the rules refuse and why, and whether lines outside the prompt change by themselves
 - [ ] #4 If the rules have to change, the report and the plan say how
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. A watcher that gets only the two calls that read, and keeps counts and reasons.
+2. Watch the real sessions for some hours.
+3. Report what the rules refuse and why, and change them where they are wrong.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 

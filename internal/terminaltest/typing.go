@@ -295,27 +295,31 @@ func types(t *testing.T, whole Case) {
 		}
 	})
 
-	// Rules 3 and 4. The wait before Enter gives the time to read the list of running programs.
+	// Rules 3 and 4. The wait before Enter gives the time to read the list of running programs. On a busy computer the
+	// list can come too late. Then it proves nothing, so the test sends again until one was read in time.
 	t.Run("types the text once, then Enter, and shows it to no other program", func(t *testing.T) {
-		s, n := c.ask(t, screen), len(c.Program.Typed())
 		text := `secret "words" $HOME ` + "`x` & é漢"
-		var list []byte
-		var failed error
-		wait := c.after(n, func() { list, failed = exec.Command("ps", "-axww", "-o", "args=").Output() })
-		o, err := c.Terminal.SendIf(t.Context(), c.id, s, part(t, s), core.Input{Text: text, Enter: true})
-		wait()
-		if o != core.Sent || err != nil || failed != nil {
-			t.Errorf("got %v, %v, and from ps %v", o, err, failed)
+		for range 20 {
+			s, n := c.ask(t, screen), len(c.Program.Typed())
+			var list []byte
+			var failed error
+			wait := c.after(n, func() { list, failed = exec.Command("ps", "-axww", "-o", "args=").Output() })
+			o, err := c.Terminal.SendIf(t.Context(), c.id, s, part(t, s), core.Input{Text: text, Enter: true})
+			wait()
+			if o != core.Sent || err != nil || failed != nil {
+				t.Fatalf("got %v, %v, and from ps %v", o, err, failed)
+			}
+			if got := c.arrived(t, n); got != text+"\r" {
+				t.Fatalf("%q was typed, want %q", got, text+"\r")
+			}
+			if strings.Contains(string(list), "secret \"words") {
+				t.Fatal("the text is in the list of running programs")
+			}
+			if strings.Contains(string(list), "-- send:") {
+				return
+			}
 		}
-		if !strings.Contains(string(list), "-- send:") {
-			t.Error("nothing was being sent when the list was read, so it proves nothing")
-		}
-		if strings.Contains(string(list), "secret \"words") {
-			t.Error("the text is in the list of running programs")
-		}
-		if got := c.arrived(t, n); got != text+"\r" {
-			t.Errorf("%q was typed, want %q", got, text+"\r")
-		}
+		t.Error("nothing was being sent whenever the list was read, so it proves nothing")
 	})
 
 	t.Run("no Enter if something new is asked after the text", func(t *testing.T) {

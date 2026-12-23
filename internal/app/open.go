@@ -68,10 +68,12 @@ func (l *loop) open(p *page) {
 	l.forget()
 }
 
-// forget drops what pages far from this one hold. They are read again when the user comes back.
+// forget drops what pages far from this one hold. They are read again when the user comes back. A page that is also near
+// keeps it.
 func (l *loop) forget() {
-	for i, v := range l.pages {
-		if i < l.at-around || i > l.at+around {
+	near := l.pages[max(0, l.at-around):min(len(l.pages), l.at+around+1)]
+	for _, v := range l.pages {
+		if !slices.ContainsFunc(near, func(n visit) bool { return n.page == v.page }) {
 			v.doc = nil
 		}
 	}

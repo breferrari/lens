@@ -347,3 +347,30 @@ func TestAPageFarBackIsReadAgain(t *testing.T) {
 func appWith(o core.Opener) app.App {
 	return app.App{Openers: map[core.RefKind]core.Opener{core.RefFile: o}}
 }
+
+// Home opens the same page again, so it can stand in the order many times, near and far.
+func TestAPageThatIsAlsoFarBackKeepsItsText(t *testing.T) {
+	read(t, func(p *pane, l *library, _ *agent) {
+		p.open("a.md")
+		p.key("left")
+		p.open("b.md")
+		l.set("b.md", errors.New("the disk is gone"))
+		for i := range 14 { // the two take turns
+			p.key("h")
+			p.wait(time.Second)
+			var earlier []screen.Action
+			for _, b := range p.now().Taps {
+				if b.Do.Kind == screen.OpenEarlier {
+					earlier = append(earlier, b.Do)
+				}
+			}
+			p.tap(earlier[1])
+			p.wait(2 * time.Second)
+			if i%2 == 1 {
+				p.shows("This is b.", "the disk is gone")
+			} else {
+				p.shows("This is a")
+			}
+		}
+	})
+}

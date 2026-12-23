@@ -257,6 +257,21 @@ func TestScrolling(t *testing.T) {
 	})
 }
 
+func TestADragIsNotATap(t *testing.T) {
+	run(t, func(p *pane, _ *agent, _ *counting) {
+		x, y := p.find(openA)
+		p.send(at(tty.Press, x, y), at(tty.Drag, x, y+2), at(tty.Release, x, y+2))
+		p.shows("SESSIONS")
+		// The same when the finger comes back to where it began.
+		p.send(at(tty.Press, x, y), at(tty.Drag, x, y-2), at(tty.Drag, x, y), at(tty.Release, x, y))
+		p.shows("SESSIONS")
+		// A thumb is never quite still: one row is a tap.
+		p.send(at(tty.Press, x, y), at(tty.Drag, x, y+1), at(tty.Release, x, y+1))
+		p.shows("a said this.")
+		p.hides("SESSIONS")
+	})
+}
+
 func TestInvariant12ATapJustAfterAMoveDoesNothing(t *testing.T) {
 	const said = "the list moved just then"
 	for _, c := range []struct {

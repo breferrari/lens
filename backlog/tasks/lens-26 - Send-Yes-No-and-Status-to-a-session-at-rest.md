@@ -4,6 +4,9 @@ title: Send Yes, No and Status? to a session at rest
 status: To Do
 assignee: []
 created_date: '2026-12-23T17:05:13Z'
+updated_date: '2026-12-23T17:40:00Z'
+field_updated_at:
+  content: '2026-12-23T17:40:00.712Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -32,4 +35,5 @@ FR-012 to FR-014, FR-016, story 3.
 - [ ] #2 TestInvariant2: nothing is typed over a draft, or when Lens cannot tell
 - [ ] #3 TestInvariant3 and 13 hold for messages too
 - [ ] #4 While a session works the buttons are off, and Lens says why
+- [ ] #5 The code that reads the message box is fuzzed the way LENS-15 does it for prompts, with the captures as starting cases: no odd screen makes a draft look like an empty box
 <!-- AC:END -->

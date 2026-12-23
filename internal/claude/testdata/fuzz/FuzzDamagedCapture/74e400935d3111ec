@@ -1,0 +1,4 @@
+go test fuzz v1
+byte('"')
+byte('-')
+[]byte("b00b00 00 00x00000")

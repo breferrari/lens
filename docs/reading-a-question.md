@@ -38,7 +38,11 @@ A new Claude Code version that draws prompts differently breaks rule 2 or 3, so 
 
 **Every answer in the last column grants more than the one request, so all of them are lasting permissions under invariant 4.** Lens can show the answer's whole text. For a web search or an MCP tool it says "this tool", so the button has to add the tool's name.
 
+**The folder of a shell permission stands only on the screen,** so a damaged one would name another folder. In every capture it is the folder the session works in. Lens offers that answer only then, and otherwise leaves it to the pane.
+
 **When part of the request is on screen only,** Lens must know that the screen and the record belong together: it reads the record, then the screen, then the record again, and refuses if `updated_at` changed. In ten prompts that came one right after another, the screen matched the record from the first look, eight looks each.
+
+Damage to what is on screen only cannot always be seen. Lens refuses if the line numbers of a file have a gap or a repeat. It cannot notice a line that is gone from a tool's arguments or a description, the last lines of a file, or a gap between removed and added lines.
 
 A request longer than the pane is refused, because Claude Code marks lines as hidden. The hidden lines are still in the scrollback, so Lens could show them later.
 

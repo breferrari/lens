@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"time"
 
@@ -21,6 +22,7 @@ type choice struct {
 	session string
 	prompt  core.Prompt // none for a message
 	key     string      // of the answer, or the words of the message
+	pull    int         // the number of the pull request that the message is about
 }
 
 // choose marks an answer. The tap names the question it was meant for.
@@ -30,11 +32,17 @@ func (l *loop) choose(a screen.Action) {
 	}
 	s, _ := l.view.Picture.Session(a.Session)
 	if a.Prompt == "" {
-		if why := s.NoMessage(); why != "" {
+		c := choice{session: a.Session, key: a.Answer}
+		if !l.home {
+			if d := l.pages[l.at].doc; d != nil && d.Pull != nil {
+				c.pull = d.Pull.Number
+			}
+		}
+		if why := l.unsaid(c); why != "" {
 			l.view.Note = why
 			return
 		}
-		l.chosen = &choice{session: a.Session, key: a.Answer}
+		l.chosen = &c
 		return
 	}
 	p, why := l.view.Picture.Asked(s)
@@ -44,8 +52,29 @@ func (l *loop) choose(a screen.Action) {
 	case p.ID() != a.Prompt:
 		l.view.Note = questionChanged
 	default:
-		l.chosen = &choice{a.Session, p, a.Answer}
+		l.chosen = &choice{session: a.Session, prompt: p, key: a.Answer}
 	}
+}
+
+// unsaid is why a message cannot be sent now, or "". One about a pull request needs that to be as it was, on the page
+// that is open.
+func (l *loop) unsaid(c choice) string {
+	s, _ := l.view.Picture.Session(c.session)
+	if c.pull == 0 || l.home {
+		return s.NoMessage()
+	}
+	d := l.pages[l.at].doc
+	if d == nil || d.Pull == nil || d.Pull.Number != c.pull {
+		return fmt.Sprintf("#%d is not open any more", c.pull)
+	}
+	if !slices.ContainsFunc(d.Pull.Messages(), func(m core.Message) bool { return m.Words == c.key }) {
+		return fmt.Sprintf("#%d: %s", c.pull, d.Pull.State)
+	}
+	repo, _ := l.view.Picture.Repo(d.Ref.In)
+	if !slices.ContainsFunc(l.view.Picture.In(repo), func(x core.Session) bool { return x.ID == c.session }) {
+		return "that session is not in its repository now"
+	}
+	return s.NoMessage()
 }
 
 // recheck forgets the choice when something else is asked. While an answer is on its way, that is found out there.
@@ -56,7 +85,7 @@ func (l *loop) recheck() {
 	}
 	s, _ := l.view.Picture.Session(c.session)
 	if c.prompt.ID() == "" {
-		if why := s.NoMessage(); why != "" {
+		if why := l.unsaid(*c); why != "" {
 			l.chosen, l.view.Note = nil, why
 		}
 		return
@@ -115,7 +144,7 @@ func (l *loop) say(s core.Session, words string, enter bool) {
 		note := l.typed(ctx, s, words, enter)
 		return func() {
 			l.calmly(func() {
-				l.sending, l.chosen, l.view.Note, l.news = false, nil, note, true
+				l.sending, l.chosen, l.which, l.view.Note, l.news = false, nil, nil, note, true
 				l.catchUp()
 			})
 		}

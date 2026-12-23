@@ -12,6 +12,9 @@ import (
 // AllPulls shows the pull requests that Home left out.
 const AllPulls ActionKind = "all pull requests"
 
+// Which leads to the sessions to choose from. Answer is what to say, or empty to go to one.
+const Which ActionKind = "which session"
+
 const firstPulls = 8 // more would push the sessions far down
 
 var (
@@ -166,12 +169,12 @@ func pullFailures(p core.Picture) (out []string) {
 // about is the line below the title. For an open pull request it says where it stands and who works in its repository.
 func about(v View) string {
 	d := v.Doc
-	if d.State == "" {
+	if d.Pull == nil {
 		return d.Sub
 	}
 	repo, known := v.Picture.Repo(d.Ref.In)
 	if !known {
-		return d.State + " · " + d.Sub
+		return d.Pull.State + " · " + d.Sub
 	}
 	who := "no session open for it"
 	switch open := v.Picture.In(repo); {
@@ -186,5 +189,44 @@ func about(v View) string {
 		}
 		who = "its sessions are " + strings.Join(names, ", ")
 	}
-	return d.State + " · " + who + " · " + d.Sub
+	return d.Pull.State + " · " + who + " · " + d.Sub
+}
+
+// asks gives the buttons that say something to a session of the repository, or go to it. With more than one session the
+// first tap only chooses what to say, and then the sessions are the buttons.
+func (f *Frame) asks(v View) (list []option) {
+	repo, _ := v.Picture.Repo(v.Doc.Ref.In)
+	var open []core.Session
+	for _, s := range v.Picture.In(repo) {
+		if s.Pane != "" {
+			open = append(open, s)
+		}
+	}
+	if len(open) == 0 {
+		return nil
+	}
+	if v.Which != nil {
+		for _, s := range open {
+			o := option{title: s.Name, more: does(s) + " · " + short(s.Folder, v.Home), do: Action{Kind: GoToPane, Session: s.ID}}
+			if *v.Which != "" {
+				o.do = Action{Kind: Choose, Session: s.ID, Answer: *v.Which}
+				o.off, o.marked = s.NoMessage() != "", v.For == s.ID
+			}
+			list = append(list, o)
+		}
+		return list
+	}
+	do := func(alone Action) Action {
+		if len(open) > 1 {
+			return Action{Kind: Which, Answer: alone.Answer}
+		}
+		return alone
+	}
+	for _, m := range v.Doc.Pull.Messages() {
+		list = append(list, option{title: m.Name, short: true, do: do(Action{Kind: Choose, Session: open[0].ID, Answer: m.Words}), off: len(open) == 1 && open[0].NoMessage() != ""})
+	}
+	if v.Can.Why(core.Focus) == "" {
+		list = append(list, option{title: "Go to pane", short: true, do: do(Action{Kind: GoToPane, Session: open[0].ID})})
+	}
+	return list
 }

@@ -182,13 +182,17 @@ func invented(t *testing.T, wd *world.World, gh string) core.Picture {
 	return p
 }
 
-// A pull request opened from Home. What sends something comes with LENS-27.
+// The sessions of the saved pages are at rest here: a message can only go to one that is.
 func TestPullRequestsLookLikeThePrototype(t *testing.T) {
 	t.Parallel()
 	w, openers := projects(t)
 	p := invented(t, w, filepath.Join(w.Bin, "gh"))
+	for i := range p.Sessions.Value {
+		p.Sessions.Value[i].State = core.AtRest
+	}
 	for name, c := range map[string]struct{ ref, says string }{
 		"pull-request":         {"acme/shop-api#42", "can be merged · its session is shop-api"},
+		"pull-request-chosen":  {"acme/shop-api#42", "types: Merge #42."},
 		"pull-request-blocked": {"acme/storefront#87", "2 checks running · its session is storefront"},
 	} {
 		d, err := openers[core.RefIssue].Open(t.Context(), number(c.ref), nil)
@@ -197,12 +201,20 @@ func TestPullRequestsLookLikeThePrototype(t *testing.T) {
 		}
 		for _, size := range [][2]int{{50, 40}, {104, 44}} {
 			w, h := size[0], size[1]
-			f := screen.Draw(screen.View{Picture: p, Doc: &d, Fresh: true}, w, h)
+			v := screen.View{Picture: p, Doc: &d, Fresh: true, Can: able{}.Abilities()}
+			if name == "pull-request-chosen" {
+				v.Chosen, v.For = "Merge #42.", "shop-api-0000"
+			}
+			f := screen.Draw(v, w, h)
 			if !strings.Contains(f.String(), c.says) {
 				t.Errorf("%q is not there:\n%s", c.says, f)
 			}
-			buttons := reference.Area{Row: below(h, w).Row - 5, Col: 1, Rows: 3, Cols: w}
-			check(t, name, f, reference.Area{Row: 2, Col: 1, Rows: 1, Cols: w}, buttons)
+			row := below(h, w).Row
+			leave := []reference.Area{{Row: 2, Col: 1, Rows: 1, Cols: w}, {Row: row - 1, Col: 1, Rows: 1, Cols: w}} // the words stand above the bar once chosen
+			if name != "pull-request-blocked" {
+				leave = append(leave, reference.Area{Row: row - 4, Col: 1, Rows: 1, Cols: w / 3}) // "Merge it" there
+			}
+			check(t, name, f, leave...)
 		}
 	}
 	// Without a session there is nobody to ask.

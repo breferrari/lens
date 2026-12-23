@@ -53,6 +53,16 @@ func (f *Frame) document(v View) {
 		f.list(d.Items, v.Scroll)
 		return
 	}
+	if d.Pull != nil {
+		if list := f.asks(v); len(list) > 0 {
+			chosen := v.Chosen
+			if v.Which != nil {
+				chosen = "" // all of them would say it, so the session is what is marked
+			}
+			f.choices(d.Text, v.Scroll, list, chosen)
+			return
+		}
+	}
 	start := -1
 	if v.Fresh {
 		start = d.Start

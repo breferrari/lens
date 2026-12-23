@@ -221,15 +221,16 @@ func (c Client) view(ctx context.Context, at place, number string) (core.Documen
 	if repo == "" {
 		return core.Document{}, errUnread
 	}
-	state := ""
+	var pull *core.Pull
 	if kind == "pull request" && t.State == "OPEN" {
-		_, state = t.stands()
+		pull = new(core.Pull)
+		*pull = t.pull(repo)
 	}
 	return core.Document{
 		Ref:   ref(repo, t.Number),
 		Title: fmt.Sprintf("#%d %s", t.Number, line(t.Title)),
 		Sub:   repo + " " + kind,
-		State: state,
+		Pull:  pull,
 		Text:  c.text(t, kind == "pull request"),
 	}, nil
 }
@@ -380,11 +381,15 @@ func (c Client) Pulls(parent context.Context, r core.Repo) ([]core.Pull, error) 
 		if repo == "" {
 			return nil, errUnread
 		}
-		q := core.Pull{Ref: ref(repo, t.Number), Number: t.Number, Title: line(t.Title)}
-		q.Stage, q.State = t.stands()
-		out = append(out, q)
+		out = append(out, t.pull(repo))
 	}
 	return out, nil
+}
+
+func (t thing) pull(repo string) core.Pull {
+	q := core.Pull{Ref: ref(repo, t.Number), Number: t.Number, Title: line(t.Title)}
+	q.Stage, q.State = t.stands()
+	return q
 }
 
 // repo is the repository in the address of a thing, or "".

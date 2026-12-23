@@ -140,7 +140,7 @@ func TestInvariant5APullRequestActsOnNothing(t *testing.T) {
 	s.Name, s.Folder = bad, r.Folders[0]
 	p := picture(s)
 	p.Repos, p.NoRepos = []core.Repo{r}, errors.New(bad)
-	d := core.Document{Ref: q.Ref, Title: bad, Sub: bad, State: bad}
+	d := core.Document{Ref: q.Ref, Title: bad, Sub: bad, Pull: &q}
 	for _, v := range []View{{Picture: p}, {Picture: p, Doc: &d}} {
 		for _, size := range [][2]int{{30, 12}, {50, 40}} {
 			for _, row := range Draw(v, size[0], size[1]).Rows {
@@ -158,7 +158,7 @@ func TestThePageOfAPullRequestSaysWhoWorksThere(t *testing.T) {
 	t.Parallel()
 	q := pull(1, core.Ready, "can be merged")
 	q.Ref.In = "acme/shop"
-	d := core.Document{Ref: q.Ref, Title: "#1", Sub: "acme/shop pull request", State: "can be merged"}
+	d := core.Document{Ref: q.Ref, Title: "#1", Sub: "acme/shop pull request", Pull: &q}
 	in := func(s core.Session) core.Session { s.Folder = "/shop"; return s }
 	for want, list := range map[string][]core.Session{
 		"can be merged · no session open for it · acme/shop pull request":            {works},
@@ -171,6 +171,6 @@ func TestThePageOfAPullRequestSaysWhoWorksThere(t *testing.T) {
 		has(t, Draw(View{Picture: p, Doc: &d}, 104, 44), want)
 	}
 	has(t, Draw(View{Doc: &d}, 104, 44), "can be merged · acme/shop pull request") // not from the list
-	d.State = ""
+	d.Pull = nil
 	has(t, Draw(View{Doc: &d}, 104, 44), "\n acme/shop pull request")
 }

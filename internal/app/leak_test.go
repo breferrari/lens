@@ -165,7 +165,13 @@ func TestNothingIsLeftRunning(t *testing.T) {
 				Openers:  map[core.RefKind]core.Opener{core.RefFile: files, core.RefIssue: hub, core.RefCommit: repos, core.RefPictures: pictures, core.RefNote: vault, core.RefSearch: vault},
 				Pictures: pictures.Count,
 
-				Repositories: repos.Repositories,
+				Repositories: func(ctx context.Context, folders []string) ([]core.Repo, error) {
+					list, err := repos.Repositories(ctx, folders)
+					for i := range list {
+						list[i].Folders = append(list[i].Folders, folders...) // so there is more than one session to choose from
+					}
+					return list, err
+				},
 				Pulls: func(ctx context.Context, r core.Repo) ([]core.Pull, error) { // more than Home shows at first
 					list, err := hub.Pulls(ctx, r)
 					return slices.Repeat(list, 5), err
@@ -214,8 +220,10 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		p.shows("export const a")
 		tap(screen.GoBack, screen.GoBack)
 		open(core.RefIssue)
-		p.shows("can be merged · its session is shop-api")
-		tap(screen.GoBack)
+		p.shows("can be merged · its sessions are")
+		tap(screen.Which)
+		p.shows("choose the session")
+		tap(screen.GoBack, screen.GoBack)
 		first("open a note", func(a screen.Action) bool { return a.Ref == note("Guest carts") })
 		p.shows("They live in the browser.")
 		tap(screen.GoBack)

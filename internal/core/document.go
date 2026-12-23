@@ -12,7 +12,7 @@ type Document struct {
 	Ref   Ref // what it is, in full, so that it can be opened again
 	Title string
 	Sub   string // the line below the title: where it is
-	State string // of an open pull request: where it stands, in words
+	Pull  *Pull  // if it is an open pull request
 	Text  []Paragraph
 	Items []Item // a list to choose from, in place of Text
 	Image *Image // a picture, in place of Text

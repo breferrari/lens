@@ -19,12 +19,8 @@ func (f *Frame) session(v View) {
 		f.head("This session has ended", "", failed)
 		return
 	}
-	folder := s.Folder
-	if rest, ok := strings.CutPrefix(folder, v.Home); ok && v.Home != "" && (rest == "" || rest[0] == '/') {
-		folder = "~" + rest
-	}
 	sub := does(s)
-	if folder != "" {
+	if folder := short(s.Folder, v.Home); folder != "" {
 		sub = folder + " · " + sub
 	}
 	f.head(s.Name, sub, failed)
@@ -51,6 +47,13 @@ func (f *Frame) session(v View) {
 		}
 	}
 	f.choices(text, scroll, append(list, f.only(v, s, goTo)...), v.Chosen)
+}
+
+func short(folder, home string) string {
+	if rest, ok := strings.CutPrefix(folder, home); ok && home != "" && (rest == "" || rest[0] == '/') {
+		return "~" + rest
+	}
+	return folder
 }
 
 func said(s core.Session) string { return cmp.Or(s.Last, "It has not said anything yet.") }
@@ -136,12 +139,17 @@ type option struct {
 	do          Action
 	short       bool // its name says it all, so it may be small, in the middle
 	off         bool // a tap only says why
+	marked      bool // it is the one that was chosen
+}
+
+func (o option) on(chosen string) bool {
+	return o.marked || o.do.Kind == Choose && o.do.Answer == chosen && !o.off
 }
 
 // lines is all that the button says, never cut.
 func (o option) lines(w int, chosen string) (out []line) {
 	mark, look := "○ ", dim
-	if o.do.Kind == Choose && o.do.Answer == chosen {
+	if o.on(chosen) {
 		mark, look = "● ", Style{}
 	}
 	for i, l := range wrap(oneLine(o.title), w-4) {
@@ -244,7 +252,7 @@ func (f *Frame) row(ps []core.Paragraph, scroll int, list []option, chosen strin
 
 func (f *Frame) small(at span, y, h int, o option, chosen string) {
 	bg, look := tileBG, Style{Bold: true}
-	if o.do.Kind == Choose && o.do.Answer == chosen {
+	if o.on(chosen) {
 		bg = hotBG
 	}
 	if o.off {
@@ -267,13 +275,19 @@ func plain(text string) (ps []core.Paragraph) {
 
 func (f *Frame) option(y, h int, o option, chosen string) {
 	bg := tileBG
-	if o.do.Kind == Choose && o.do.Answer == chosen {
+	if o.on(chosen) {
 		bg = hotBG
 	}
 	lines := o.lines(f.W-2, chosen)
 	if o.short {
 		f.small(span{1, f.W - 2}, y, h, o, chosen)
 		return
+	}
+	if o.off {
+		bg = offBG
+		for i := range lines {
+			lines[i].Style = dim
+		}
 	}
 	f.tile(1, y, f.W-2, h, bg, lines, o.do)
 }

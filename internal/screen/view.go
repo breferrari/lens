@@ -17,6 +17,8 @@ type View struct {
 	Said     []core.Paragraph // what it last said, if that is more than plain text
 	Home     string           // the home folder, to shorten names
 	Chosen   string           // the answer that is marked: its key, or the words of the message
+	For      string           // the session that gets it, if its page is not the one that is open
+	Which    *string          // set while the user chooses a session on the page of a pull request: what to say, or "" to go there
 	Sending  bool             // it is on its way
 	Doc      *core.Document   // what is open, if it is no session. Without both it is Home
 	Fresh    bool             // it was just opened, so it starts where it says and not at Scroll
@@ -85,6 +87,10 @@ type button struct {
 }
 
 // bar holds a button for every key, big enough for a thumb.
+const backWide = 8 // columns of Back beside a button that needs the rest
+
+var noteLook = Style{FG: Color{Kind: Palette, R: 3}}
+
 func (f *Frame) bar(v View) {
 	h := barHeight(f.W, f.H)
 	y, narrow := f.H-h, f.W < 70
@@ -92,15 +98,43 @@ func (f *Frame) bar(v View) {
 	if v.Looking {
 		note = "looking…"
 	}
-	s, _ := v.Picture.Session(v.Session)
-	message := v.Chosen != "" && s.State != core.Asking
-	whole := !message || Width("types: "+v.Chosen) <= f.W-2
-	if message && note == "" {
-		if note = "types: " + v.Chosen; !whole {
-			note = "this pane is too narrow to show the words"
+	who := cmp.Or(v.Session, v.For)
+	s, _ := v.Picture.Session(who)
+	message := v.Chosen != "" && (v.Doc != nil || s.State != core.Asking)
+	send := button{"➤", "Send it", Action{Kind: Confirm, Session: who, Answer: v.Chosen}, !v.Sending, true}
+	typeIt := button{"✎", "Type it", Action{Kind: TypeOnly, Session: who, Answer: v.Chosen}, !v.Sending, false}
+	var wide bool // the button that sends needs more room than its share
+	if message {
+		if v.Doc != nil && v.Doc.Pull != nil { // it says what and where, because nothing else on the page does
+			send.icon, send.name = "➤ Send it", "to "+oneLine(s.Name)
+			for _, m := range v.Doc.Pull.Messages() {
+				if m.Words == v.Chosen && m.Target != "" {
+					send.icon, send.name = "➤ "+m.Target, "in "+oneLine(s.Name)
+				}
+			}
+		}
+		need := max(Width(send.icon), Width(send.name))
+		if h != 4 {
+			need = Width(send.icon + " " + send.name)
+		}
+		wide = v.Doc != nil && need > (f.W-4)/3
+		words := wrap("types: "+oneLine(v.Chosen), f.W-2)
+		switch {
+		case note != "":
+		case wide && need > f.W-backWide-3, len(words) > 2, len(words) == 2 && h == 1:
+			note, send.on, typeIt.on = "this pane is too narrow to show the words", false, false
+		case len(words) == 2:
+			f.put(0, y-2, strings.Repeat(" ", f.W), Style{}) // the edge of a tile may reach into this row
+			f.put(1, y-2, words[0], noteLook)
+			note = words[1]
+		default:
+			note = words[0]
 		}
 	}
-	f.put(1, y-1, clip(note, f.W-2), Style{FG: Color{Kind: Palette, R: 3}})
+	if note == "" && v.Which != nil {
+		note = "choose the session"
+	}
+	f.put(1, y-1, clip(note, f.W-2), noteLook)
 
 	home := button{"⌂", "Home", Action{Kind: GoHome}, v.Session != "" || v.Doc != nil, false}
 	n := 0
@@ -129,15 +163,15 @@ func (f *Frame) bar(v View) {
 	if v.Follow {
 		list[6].icon = "●"
 	}
-	if v.Chosen != "" && v.Session != "" { // only what matters now, as large as it can be
-		do := Action{Kind: Confirm, Session: v.Session, Answer: v.Chosen}
-		if message {
-			draft := do
-			draft.Kind = TypeOnly
-			list = []button{list[0], {"✎", "Type it", draft, whole && !v.Sending, false}, {"➤", "Send it", do, whole && !v.Sending, true}}
-		} else {
-			do.Prompt = v.Picture.Prompts[v.Session].ID()
-			list = []button{list[0], {"➤", "Choose it", do, !v.Sending, true}}
+	if v.Chosen != "" && who != "" { // only what matters now, as large as it can be
+		switch {
+		case wide:
+			list = []button{list[0], send}
+		case message:
+			list = []button{list[0], typeIt, send}
+		default:
+			send.name, send.do.Prompt = "Choose it", v.Picture.Prompts[who].ID()
+			list = []button{list[0], send}
 		}
 	} else if f.W < 50 { // the least a finger can hit is 5 columns, so what is needed least goes: Follow, Next, Full, Up
 		most := []ActionKind{GoBack, GoHome, PageDown, PageUp, FillWindow, GoNext}
@@ -154,7 +188,11 @@ func (f *Frame) bar(v View) {
 	for _, b := range list {
 		lengths = append(lengths, len(b.name))
 	}
-	for i, at := range spread(len(list), f.W, lengths) {
+	places := spread(len(list), f.W, lengths)
+	if wide {
+		places = []span{{1, backWide}, {backWide + 2, max(0, f.W-backWide-3)}}
+	}
+	for i, at := range places {
 		b := list[i]
 		bg, icon, name := offBG, Style{Dim: true}, Style{Dim: true}
 		if b.on {

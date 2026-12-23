@@ -147,14 +147,17 @@ func (s Session) Question() string {
 }
 
 // Message is something that can be said to a session at rest.
-type Message struct{ Name, Words string }
+type Message struct {
+	Name, Words string
+	Target      string // what it is about, by its exact name, if it cannot be undone
+}
 
 // Messages are those Lens offers.
 func (s Session) Messages() []Message {
 	if s.Question() != "" {
-		return []Message{{"Yes", "yes"}, {"No", "no"}}
+		return []Message{{Name: "Yes", Words: "yes"}, {Name: "No", Words: "no"}}
 	}
-	return []Message{{"Status?", "Where are we? Short answer."}}
+	return []Message{{Name: "Status?", Words: "Where are we? Short answer."}}
 }
 
 // NoMessage is why nothing can be said to a session now, or "". Its message box is looked at just before typing.

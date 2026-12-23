@@ -163,13 +163,14 @@ func (f *Frame) spans(x, y int, list []core.Span, from, to int) {
 
 // cutAt is how many bytes of a text fit in some columns.
 func cutAt(s string, w int) int {
-	n := 0
-	for i, r := range s {
-		if n += runeWidth(r); n > w {
-			return i
+	n, end := 0, 0
+	for p, c := range parts(s) {
+		if n += c; n > w {
+			break
 		}
+		end += len(p)
 	}
-	return len(s)
+	return end
 }
 
 // name finds the name in a text that a tap on or beside it means. A finger is not exact, so the nearest one wins.

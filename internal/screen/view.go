@@ -222,17 +222,19 @@ func breaks(l string, w int) (out [][2]int) {
 		if n > 0 && n+Width(strings.TrimRight(word, " ")) > w {
 			out, from, end, n = append(out, trimmed(l, from, end)), at, at, 0
 		}
-		for i, r := range word {
-			if n+runeWidth(r) > w {
-				if r == ' ' {
+		i := at
+		for p, c := range parts(word) {
+			i += len(p)
+			if n+c > w {
+				if p == " " {
 					continue
 				}
 				if n > 0 {
-					out, from, n = append(out, trimmed(l, from, end)), at+i, 0
+					out, from, n = append(out, trimmed(l, from, end)), i-len(p), 0
 				}
 			}
-			n += runeWidth(r)
-			end = at + i + len(string(r))
+			n += c
+			end = i
 		}
 		at += len(word)
 	}

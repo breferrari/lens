@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"unicode/utf8"
 	"unsafe"
 
 	"github.com/breferrari/lens/internal/screen"
@@ -158,11 +159,15 @@ func changes(old, f *screen.Frame) string {
 				x = end
 				continue
 			}
-			fmt.Fprintf(&b, "\x1b[%d;%dH", y+1, x+1)
-			for ; x < len(r) && (x < end || !same(x)); x++ {
+			for lost := true; x < len(r) && (x < end || !same(x)); x++ {
 				if r[x].Text == "" {
 					continue
 				}
+				if lost {
+					fmt.Fprintf(&b, "\x1b[%d;%dH", y+1, x+1)
+				}
+				// The terminal may give such a character another width. Then only that place is wrong, not the rest of the row.
+				lost = len(r[x].Text) > 1 && (utf8.RuneCountInString(r[x].Text) > 1 || x+1 < len(r) && r[x+1].Text == "")
 				if r[x].Style != now {
 					b.WriteString(code(r[x].Style))
 					now = r[x].Style

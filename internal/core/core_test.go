@@ -90,8 +90,8 @@ func TestAPaneThatCannotBeReadAllowsNoTyping(t *testing.T) {
 
 func TestWaitingComesFirst(t *testing.T) {
 	t.Parallel()
-	got := Place([]Session{{Name: "b", State: Working}, {Name: "c", State: Asking}, {Name: "a", State: AtRest}}, nil, full)
-	if got[0].Name != "c" || got[1].Name != "a" || got[2].Name != "b" {
+	got := Place([]Session{{Name: "b", State: Working}, {Name: "c", State: Asking}, {Name: "a", State: AtRest}, {Name: "d", State: AtRest, Last: "Shall I?"}}, nil, full)
+	if got[0].Name != "c" || got[1].Name != "d" || got[2].Name != "a" || got[3].Name != "b" {
 		t.Errorf("got %v", got)
 	}
 }

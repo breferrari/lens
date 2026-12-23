@@ -20,4 +20,5 @@ step "errors not handled (errcheck)" go run github.com/kisielk/errcheck@v1.30.0 
 step "tests, in random order" go test -race -shuffle=on ./...
 step "build" go build -o lens .
 step "publishing guard" node .claude/scripts/guard.test.mjs
+step "clean-up" node tools/clean-up.test.mjs
 exit $failed

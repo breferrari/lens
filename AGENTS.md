@@ -28,6 +28,7 @@ Tasks live only in `backlog/`: no `tasks.md`, no roadmap file, no task status in
 2. **Split:** `/split-plan` turns the plan into tasks.
 3. **Build:** `/next-task` takes one task to a pull request.
 4. **Merge:** the maintainer merges. An agent never merges without their yes for that pull request.
+5. **Clean up:** once it is merged, `tools/clean-up` removes the task's worktree and local branch. `--dry-run` only shows. What it leaves for you to decide, never force.
 
 A small fix skips step 1. For anything larger, open an issue before you build it.
 

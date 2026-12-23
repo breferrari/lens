@@ -7,13 +7,15 @@ description: Take the next ready Lens task from Backlog.md (tools/backlog) and c
 
 One task, one worktree, one pull request.
 
-1. **Find it.** `git fetch`, then `tools/backlog task list --ready --json`. Take the first. If none is ready, say what blocks the rest and stop.
-2. **Claim it.** Make a worktree beside this one from `origin/lets-go`. In it, set the task to In Progress and assign it. Commit that and push the branch right away, so others see it is taken. From a fork, open a draft pull request too.
-3. **Plan.** Read the task, its spec and the constitution. Write a short plan in the task, show it, and **wait for a yes from the person you work for**. No answer is not a yes.
-4. **Build, test first.** One failing test per criterion, failing for the right reason. Each invariant touched has its `TestInvariant<N>` test.
-5. **Check.** Run `tools/check`, and read the change against `docs/go.md`. For anything on screen, look at it at 50 columns and at 104, in the invented world.
-6. **Close.** Check each criterion with its evidence, set the task to Done, and update the spec if behaviour changed. All of it goes in the same pull request.
-7. **Open the pull request** against `lets-go`, assigned to `@me` if you have write access. Report what was checked and what was not. The maintainer merges.
+1. **Clean up** what an earlier session left: `tools/clean-up`. It removes the worktree and local branch of each merged pull request. Pass on every line that says `you decide`, and go on.
+2. **Find it.** `git fetch`, then `tools/backlog task list --ready --json`. Take the first. If none is ready, say what blocks the rest and stop.
+3. **Claim it.** Make a worktree beside this one from `origin/lets-go`. In it, set the task to In Progress and assign it. Commit that and push the branch right away, so others see it is taken. From a fork, open a draft pull request too.
+4. **Plan.** Read the task, its spec and the constitution. Write a short plan in the task, show it, and **wait for a yes from the person you work for**. No answer is not a yes.
+5. **Build, test first.** One failing test per criterion, failing for the right reason. Each invariant touched has its `TestInvariant<N>` test.
+6. **Check.** Run `tools/check`, and read the change against `docs/go.md`. For anything on screen, look at it at 50 columns and at 104, in the invented world.
+7. **Close.** Check each criterion with its evidence, set the task to Done, and update the spec if behaviour changed. All of it goes in the same pull request.
+8. **Open the pull request** against `lets-go`, assigned to `@me` if you have write access. Report what was checked and what was not. The maintainer merges.
+9. **Clean up once it is merged.** From another worktree with the current `lets-go`, run `tools/clean-up`. If it says `you decide`, ask the person you work for: never force it. GitHub deletes the remote branch. On a fork, delete your own.
 
 ## A question comes up
 

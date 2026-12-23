@@ -46,7 +46,7 @@ func TestRexPassesTheContract(t *testing.T) {
 		}
 	}
 	terminaltest.Run(t, terminaltest.Case{
-		Terminal: rex.Terminal{Command: filepath.Join(w.Bin, "rex"), Env: w.Env()}, PID: pid, State: "blocked",
+		Terminal: rex.Terminal{Command: filepath.Join(w.Bin, "rex"), Env: w.Env()}, PID: pid, State: core.Asking,
 		Broken: command(t, "echo no server >&2; exit 1"), Hangs: command(t, "sleep 20"),
 	})
 }
@@ -54,9 +54,8 @@ func TestRexPassesTheContract(t *testing.T) {
 func TestAnswersRexShouldNotGive(t *testing.T) {
 	t.Parallel()
 	for name, script := range map[string]string{
-		"nothing":              "",
-		"not JSON":             "echo hello",
-		"a pane without state": `echo '{"panes":[{"id":"p","failed":"stopped"}]}'`,
+		"nothing":  "",
+		"not JSON": "echo hello",
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -68,6 +67,30 @@ func TestAnswersRexShouldNotGive(t *testing.T) {
 	panes, err := command(t, "echo '{}'").Panes(t.Context())
 	if err != nil || len(panes) != 0 {
 		t.Errorf("a Rex without panes: got %v, %v", panes, err)
+	}
+}
+
+func TestOnePaneThatFailsDoesNotTakeTheOthersAlong(t *testing.T) {
+	t.Parallel()
+	panes, err := command(t, `echo '{"panes":[{"id":"p","failed":"stopped"},{"id":"q","records":[{"state":"idle"}]}]}'`).Panes(t.Context())
+	if err != nil || len(panes) != 2 {
+		t.Fatalf("got %v, %v", panes, err)
+	}
+	if panes[0].Err == nil || len(panes[0].Records) != 0 || panes[1].Err != nil || len(panes[1].Records) != 1 {
+		t.Errorf("got %+v", panes)
+	}
+}
+
+func TestStatesInTheWordsOfLens(t *testing.T) {
+	t.Parallel()
+	for word, want := range map[string]core.State{"blocked": core.Asking, "working": core.Working, "idle": core.AtRest, "done": core.AtRest, "error": core.Unknown, "asking": core.Unknown, "": core.Unknown} {
+		panes, err := command(t, `echo '{"panes":[{"id":"p","records":[{"state":"`+word+`"}]}]}'`).Panes(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := panes[0].Records[0].State; got != want {
+			t.Errorf("%q became %q, want %q", word, got, want)
+		}
 	}
 }
 

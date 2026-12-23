@@ -4,7 +4,7 @@ import "testing"
 
 func TestSeenBelongsToOneRecord(t *testing.T) {
 	t.Parallel()
-	a, b := Record{ID: "1", State: "blocked"}, Record{ID: "2", State: "blocked"}
+	a, b := Record{ID: "1", State: Asking}, Record{ID: "2", State: Asking}
 	for name, c := range map[string]struct {
 		s    Seen
 		want bool

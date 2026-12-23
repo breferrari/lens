@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/terminaltest"
 )
@@ -45,7 +46,7 @@ func TestRealRexPassesTheContract(t *testing.T) {
 	}
 	time.Sleep(300 * time.Millisecond) // Rex has to read the report too
 	terminaltest.Run(t, terminaltest.Case{
-		Terminal: rex.Terminal{}, PID: pid, State: "blocked",
+		Terminal: rex.Terminal{}, PID: pid, State: core.Asking,
 		Broken: command(t, "exit 1"), Hangs: command(t, "sleep 20"),
 	})
 }

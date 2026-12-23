@@ -10,7 +10,7 @@ var epoch = time.Unix(1000, 0)
 
 var full = Abilities{Status: "", Send: ""}
 
-func rec(state string, pid int) Record { return Record{ID: "1", State: state, PID: pid} }
+func rec(state State, pid int) Record { return Record{ID: "1", State: state, PID: pid} }
 
 func TestPlaceDecidesWhatIsShownAndWhetherItMayType(t *testing.T) {
 	t.Parallel()
@@ -23,17 +23,16 @@ func TestPlaceDecidesWhatIsShownAndWhetherItMayType(t *testing.T) {
 		typing  bool
 		why     string
 	}{
-		"both say asking":             {Asking, []Record{rec("blocked", 7)}, full, Asking, true, ""},
-		"both say at rest":            {AtRest, []Record{rec("done", 7)}, full, AtRest, true, ""},
-		"idle is at rest too":         {AtRest, []Record{rec("idle", 7)}, full, AtRest, true, ""},
-		"they disagree":               {Working, []Record{rec("blocked", 7)}, full, Asking, false, "its state just changed"},
+		"both say asking":             {Asking, []Record{rec(Asking, 7)}, full, Asking, true, ""},
+		"both say at rest":            {AtRest, []Record{rec(AtRest, 7)}, full, AtRest, true, ""},
+		"they disagree":               {Working, []Record{rec(Asking, 7)}, full, Asking, false, "its state just changed"},
 		"no record":                   {Asking, nil, full, Asking, false, "the terminal does not know its state yet"},
-		"a record of another program": {Asking, []Record{rec("idle", 8)}, full, Asking, false, "the terminal does not know its state yet"},
-		"a state nobody knows":        {Asking, []Record{rec("dreaming", 7)}, full, Asking, false, "the terminal does not know its state yet"},
-		"two records":                 {Asking, []Record{rec("blocked", 7), rec("idle", 7)}, full, Asking, false, "the terminal does not know its state yet"},
+		"a record of another program": {Asking, []Record{rec(AtRest, 8)}, full, Asking, false, "the terminal does not know its state yet"},
+		"a state nobody knows":        {Asking, []Record{rec(Unknown, 7)}, full, Asking, false, "the terminal does not know its state yet"},
+		"two records":                 {Asking, []Record{rec(Asking, 7), rec(AtRest, 7)}, full, Asking, false, "the terminal does not know its state yet"},
 		"a terminal without Status":   {Asking, nil, Abilities{Status: noStatus, Send: ""}, Asking, false, noStatus},
-		"a terminal that cannot type": {Asking, []Record{rec("blocked", 7)}, Abilities{Status: "", Send: "it is read only"}, Asking, false, "it is read only"},
-		"an ability nobody mentioned": {Asking, []Record{rec("blocked", 7)}, Abilities{Status: ""}, Asking, false, "this terminal does not say whether it can do that"},
+		"a terminal that cannot type": {Asking, []Record{rec(Asking, 7)}, Abilities{Status: "", Send: "it is read only"}, Asking, false, "it is read only"},
+		"an ability nobody mentioned": {Asking, []Record{rec(Asking, 7)}, Abilities{Status: ""}, Asking, false, "this terminal does not say whether it can do that"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -48,7 +47,7 @@ func TestPlaceDecidesWhatIsShownAndWhetherItMayType(t *testing.T) {
 // Invariant 3: without a pane that is known for certain, nothing may type.
 func TestInvariant3PaneOnlyWhenCertain(t *testing.T) {
 	t.Parallel()
-	r := []Record{rec("blocked", 7)}
+	r := []Record{rec(Asking, 7)}
 	for name, c := range map[string]struct {
 		pid   int
 		panes []Pane
@@ -73,6 +72,14 @@ func TestInvariant3PaneOnlyWhenCertain(t *testing.T) {
 	}
 	if (Session{}).MayType() {
 		t.Error("a session nobody placed may type")
+	}
+}
+
+func TestAPaneThatCannotBeReadAllowsNoTyping(t *testing.T) {
+	t.Parallel()
+	got := Place([]Session{{PID: 7, State: Asking}}, []Pane{{ID: "p", PIDs: []int{7}, Err: errors.New("stopped")}}, full)[0]
+	if got.MayType() || got.Pane != "p" || !got.Waiting() || got.NoTyping != "the terminal could not read its state" {
+		t.Errorf("got %+v", got)
 	}
 }
 

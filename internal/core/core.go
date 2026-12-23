@@ -56,9 +56,10 @@ type PaneID string
 
 // Record is what a program told its terminal about itself.
 type Record struct {
-	ID               string // changes each time something is asked
-	State, Kind, Msg string
-	PID              int
+	ID        string // changes each time something is asked
+	State     State  // Unknown if the terminal has no word of ours for it
+	Kind, Msg string
+	PID       int
 }
 
 // Pane is one pane, with the numbers of the processes that run in it.
@@ -67,6 +68,7 @@ type Pane struct {
 	Folder  string
 	PIDs    []int
 	Records []Record
+	Err     error // why its records could not be read; the other panes are not affected
 }
 
 // Terminal is where panes live. It grows with each task that needs more of the contract.
@@ -116,9 +118,6 @@ type Picture struct {
 	Panes    error // why the terminal did not answer
 }
 
-// what a program's report means. Anything else is not known.
-var reported = map[string]State{"blocked": Asking, "working": Working, "idle": AtRest, "done": AtRest}
-
 // Place finds the pane of each session and decides whether anything may be typed there. Who waits comes first.
 func Place(sessions []Session, panes []Pane, can Abilities) []Session {
 	out := slices.Clone(sessions)
@@ -154,6 +153,10 @@ func place(s *Session, panes []Pane, can Abilities) {
 		s.NoTyping = why
 		return
 	}
+	if at[0].Err != nil {
+		s.NoTyping = "the terminal could not read its state"
+		return
+	}
 	var own []Record
 	for _, r := range at[0].Records {
 		if r.PID == s.PID {
@@ -162,7 +165,7 @@ func place(s *Session, panes []Pane, can Abilities) {
 	}
 	state := Unknown
 	if len(own) == 1 {
-		state = reported[own[0].State]
+		state = own[0].State
 	}
 	switch {
 	case state == Unknown:

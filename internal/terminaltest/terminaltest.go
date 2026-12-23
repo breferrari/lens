@@ -15,7 +15,7 @@ import (
 type Case struct {
 	Terminal core.Terminal
 	PID      int           // the program's process
-	State    string        // what it reported, if the terminal has Status
+	State    core.State    // what it reported, if the terminal has Status
 	Broken   core.Terminal // the same terminal, when it cannot be reached
 	Hangs    core.Terminal // the same terminal, when it never answers; it must give up within 5 seconds
 }

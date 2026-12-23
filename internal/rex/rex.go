@@ -44,6 +44,9 @@ type pane struct {
 	}
 }
 
+// states is what a program can report to Rex, in the words of Lens. Any other word stays unknown.
+var states = map[string]core.State{"blocked": core.Asking, "working": core.Working, "idle": core.AtRest, "done": core.AtRest}
+
 type process struct {
 	PID int
 	CWD string
@@ -57,17 +60,17 @@ func (t Terminal) Panes(ctx context.Context) ([]core.Pane, error) {
 	}
 	var out []core.Pane
 	for _, p := range got.Panes {
-		if p.Failed != "" {
-			return nil, fmt.Errorf("read the status of a pane: %s", core.Clean(p.Failed))
-		}
 		q := core.Pane{ID: core.PaneID(p.Session + "/" + p.ID), Folder: p.Process.Foreground.CWD}
 		for _, x := range append([]process{p.Process.Child, p.Process.Foreground}, p.Process.Ancestors...) {
 			if x.PID > 0 {
 				q.PIDs = append(q.PIDs, x.PID)
 			}
 		}
+		if p.Failed != "" {
+			q.Err = fmt.Errorf("read the status of a pane: %s", core.Clean(p.Failed))
+		}
 		for _, r := range p.Records {
-			q.Records = append(q.Records, core.Record{ID: r.UpdatedAt, State: r.State, Kind: r.Kind, Msg: core.Clean(r.Msg), PID: r.Owner.PID})
+			q.Records = append(q.Records, core.Record{ID: r.UpdatedAt, State: states[r.State], Kind: r.Kind, Msg: core.Clean(r.Msg), PID: r.Owner.PID})
 		}
 		out = append(out, q)
 	}

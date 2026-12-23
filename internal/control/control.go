@@ -1,4 +1,5 @@
-// Package control makes sure that one Lens owns the control socket, and that only its user can reach it.
+// Package control makes sure that one Lens owns the control socket, and that only its user can reach it. Over it, other
+// commands ask that Lens for something.
 package control
 
 import (
@@ -91,4 +92,10 @@ func clear(path string) error {
 }
 
 // Close gives the socket back. The lock file stays, because removing it could take it from the next owner.
-func (s *Socket) Close() error { return errors.Join(s.listener.Close(), s.lock.Close()) }
+func (s *Socket) Close() error {
+	err := s.listener.Close()
+	if errors.Is(err, net.ErrClosed) { // Serve did it
+		err = nil
+	}
+	return errors.Join(err, s.lock.Close())
+}

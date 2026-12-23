@@ -155,6 +155,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 	term := newOutside(t, rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()})
 	synctest.Test(t, func(t *testing.T) {
 		p := &pane{t: t, events: make(chan tty.Event), w: 50, h: 20}
+		requests := make(chan core.Request)
 		ctx, stop := context.WithCancel(t.Context())
 		defer stop()
 		ended := make(chan error, 1)
@@ -165,6 +166,18 @@ func TestNothingIsLeftRunning(t *testing.T) {
 				Agent:    claude.Agent{Dir: filepath.Join(w.Home, ".claude")},
 				Openers:  map[core.RefKind]core.Opener{core.RefFile: files, core.RefIssue: hub, core.RefCommit: repos, core.RefChanges: repos, core.RefPictures: pictures, core.RefNote: vault, core.RefSearch: vault},
 				Pictures: pictures.Count,
+				Requests: func(ctx context.Context, take func(core.Request) error) error {
+					for {
+						select {
+						case r := <-requests:
+							if err := take(r); err != nil {
+								return err
+							}
+						case <-ctx.Done():
+							return nil
+						}
+					}
+				},
 
 				Repositories: func(ctx context.Context, folders []string) ([]core.Repo, error) {
 					list, err := repos.Repositories(ctx, folders)
@@ -283,6 +296,15 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		time.Sleep(3 * time.Second)
 		p.shows("typed into the prompt, not sent")
 		tap(screen.GoHome)
+		requests <- core.Request{Show: filepath.Join(album, "01 Morning.png"), Title: "From an agent"}
+		time.Sleep(3 * time.Second)
+		p.shows("From an agent")
+		requests <- core.Request{Pane: w.Block("docs-site"), Ask: "Which one?", Options: []core.Option{{Text: "a"}, {Text: "b", Picture: filepath.Join(album, "01 Morning.png")}}}
+		time.Sleep(3 * time.Second)
+		if p.shows("docs-site asks", "01 Morning"); len(p.now().Pictures) != 1 {
+			t.Error("the picture to choose is not there")
+		}
+		tap(screen.Choose, screen.GoBack, screen.GoHome)
 		for !strings.Contains(p.now().String(), "7 more pull requests") {
 			tap(screen.PageDown)
 		}

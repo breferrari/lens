@@ -22,6 +22,7 @@ type choice struct {
 	session string
 	prompt  core.Prompt // none for a message
 	key     string      // of the answer, or the words of the message
+	ask     *screen.Ask // the question of an agent that it answers. It may be marked before it can be sent
 	pull    int         // the number of the pull request that the message is about
 }
 
@@ -32,6 +33,15 @@ func (l *loop) choose(a screen.Action) {
 	}
 	s, _ := l.view.Picture.Session(a.Session)
 	if a.Prompt == "" {
+		if q := l.question(); q != nil {
+			if q.Answered != "" {
+				l.view.Note = "it has your answer"
+				return
+			}
+			s, _ := l.from(q.Request.Pane)
+			l.chosen = &choice{session: s.ID, key: a.Answer, ask: q}
+			return
+		}
 		c := choice{session: a.Session, key: a.Answer}
 		if !l.home {
 			if d := l.pages[l.at].doc; d != nil && d.Pull != nil {
@@ -80,7 +90,7 @@ func (l *loop) unsaid(c choice) string {
 // recheck forgets the choice when something else is asked. While an answer is on its way, that is found out there.
 func (l *loop) recheck() {
 	c := l.chosen
-	if c == nil || l.sending {
+	if c == nil || l.sending || c.ask != nil {
 		return
 	}
 	s, _ := l.view.Picture.Session(c.session)
@@ -104,9 +114,17 @@ func (l *loop) confirm(a screen.Action) {
 		return
 	}
 	s, _ := l.view.Picture.Session(c.session)
+	if c.ask != nil {
+		if why := l.unready(c.ask, c.session); why != "" {
+			l.view.Note = why
+			return
+		}
+		l.say(s, c.key, a.Kind == screen.Confirm, func() { c.ask.Answered = c.key })
+		return
+	}
 	if a.Prompt == "" {
 		if l.recheck(); l.chosen != nil {
-			l.say(s, c.key, a.Kind == screen.Confirm)
+			l.say(s, c.key, a.Kind == screen.Confirm, func() {})
 		}
 		return
 	}
@@ -137,13 +155,17 @@ func (l *loop) confirm(a screen.Action) {
 	})
 }
 
-// say types a message into the message box of a session at rest, and sends it if asked to.
-func (l *loop) say(s core.Session, words string, enter bool) {
+// say types a message into the message box of a session at rest, and sends it if asked to. Once it is
+// there, it calls done.
+func (l *loop) say(s core.Session, words string, enter bool, done func()) {
 	l.sending, l.view.Note = true, "sending…"
 	l.start(func(ctx context.Context) func() {
-		note := l.typed(ctx, s, words, enter)
+		note, there := l.typed(ctx, s, words, enter)
 		return func() {
 			l.calmly(func() {
+				if there {
+					done()
+				}
 				l.sending, l.chosen, l.which, l.view.Note, l.news = false, nil, nil, note, true
 				l.catchUp()
 			})
@@ -152,37 +174,37 @@ func (l *loop) say(s core.Session, words string, enter bool) {
 }
 
 // typed looks at everything again before it types: what the session's own file says, the record, and the message box.
-func (l *loop) typed(ctx context.Context, s core.Session, words string, enter bool) string {
+func (l *loop) typed(ctx context.Context, s core.Session, words string, enter bool) (note string, there bool) {
 	list, err := l.Agent.Sessions(ctx)
 	i := slices.IndexFunc(list, func(x core.Session) bool { return x.ID == s.ID && x.PID == s.PID })
 	if i < 0 {
 		if err != nil {
-			return "nothing was typed: " + err.Error()
+			return "nothing was typed: " + err.Error(), false
 		}
-		return "nothing was typed: this session has ended"
+		return "nothing was typed: this session has ended", false
 	}
 	seen, err := l.Terminal.Look(ctx, s.Pane)
 	if err != nil {
-		return "nothing was typed: " + err.Error()
+		return "nothing was typed: " + err.Error(), false
 	}
 	box := l.Agent.Box(list[i], seen)
 	switch box.State {
 	case core.BoxDraft:
-		return "it has an unsent draft: nothing was typed"
+		return "it has an unsent draft: nothing was typed", false
 	case core.BoxUnclear:
-		return "cannot read its message box: nothing typed"
+		return "cannot read its message box: nothing typed", false
 	}
 	switch o, err := l.Terminal.SendIf(ctx, s.Pane, seen, box.Part, core.Input{Text: words, Enter: enter, Shows: box.Sign + words}); {
 	case o == core.Changed:
-		return "it changed just then: nothing was typed"
+		return "it changed just then: nothing was typed", false
 	case o == core.Sent && enter:
-		return "sent"
+		return "sent", true
 	case o == core.Sent:
-		return "typed into the prompt, not sent"
+		return "typed into the prompt, not sent", true
 	case err != nil:
-		return err.Error()
+		return err.Error(), false
 	}
-	return "not sure whether it arrived, look in its pane"
+	return "not sure whether it arrived, look in its pane", false
 }
 
 // send types the answer and says what became of it. It runs beside the loop.

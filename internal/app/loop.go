@@ -8,6 +8,7 @@ import (
 	"os"
 	"runtime/debug"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -46,6 +47,8 @@ type App struct {
 	Resized  <-chan os.Signal
 	Openers  map[core.RefKind]core.Opener       // what opens each kind of thing that a text or a list names
 	Pictures func(context.Context) (int, error) // counts those in the folder of pictures; nil if there is none
+	// Requests hands over what agents send, until the context ends; nil if they cannot.
+	Requests func(ctx context.Context, take func(core.Request) error) error
 	// Repositories tells which repository each folder belongs to. Pulls gives the open pull requests of one, and Trees its
 	// worktrees. nil if nobody can.
 	Repositories func(ctx context.Context, folders []string) ([]core.Repo, error)
@@ -155,6 +158,8 @@ func (a App) Run(ctx context.Context) error {
 	if l.can.Why(core.Status) == "" {
 		l.listen(changed)
 	}
+	requests := make(chan core.Request)
+	l.serve(requests)
 	l.look()
 	l.count()
 	for !l.quit {
@@ -168,6 +173,8 @@ func (a App) Run(ctx context.Context) error {
 			l.input(e)
 		case f := <-results:
 			f()
+		case r := <-requests:
+			l.calmly(func() { l.take(r) })
 		case <-changed:
 			l.news = true
 			l.catchUp()
@@ -309,8 +316,12 @@ func (l *loop) draw() error {
 	}
 	l.show()
 	v.Home, v.Chosen, v.For, v.Which, v.Sending = l.Home, "", "", l.which, l.sending
+	v.NotYet = ""
 	if l.chosen != nil {
 		v.Chosen, v.For = l.chosen.key, l.chosen.session
+		if v.Ask != nil {
+			v.NotYet = l.unready(v.Ask, l.chosen.session)
+		}
 	}
 	f := screen.Draw(*v, w, h)
 	l.shown(f.Scroll)
@@ -415,6 +426,9 @@ func (l *loop) key(name string) {
 		if name >= "1" && name <= "9" && len(name) == 1 {
 			n := int(name[0] - '0')
 			if !l.press(func(a screen.Action) bool {
+				if l.question() != nil { // by its own number, because not all of them may be on the screen
+					return a.Kind == screen.Choose && strings.HasPrefix(a.Answer, name+". ")
+				}
 				if a.Kind == screen.Choose && a.Prompt == "" || a.Kind == screen.Which { // a message has no key of its own, so they are counted
 					n--
 					return n == 0

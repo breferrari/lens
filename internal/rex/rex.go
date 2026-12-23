@@ -94,7 +94,7 @@ func (t Terminal) Panes(ctx context.Context) ([]core.Pane, error) {
 	}
 	var out []core.Pane
 	for _, p := range got.Panes {
-		q := core.Pane{ID: core.PaneID(p.Session + "/" + p.ID), Folder: p.Process.Foreground.CWD, Group: p.Session, Label: p.Label, Window: p.Window}
+		q := core.Pane{ID: core.PaneID(p.Session + "/" + p.ID), Inside: p.ID, Folder: p.Process.Foreground.CWD, Group: p.Session, Label: p.Label, Window: p.Window}
 		for _, x := range append([]process{p.Process.Child, p.Process.Foreground}, p.Process.Ancestors...) {
 			if x.PID > 0 {
 				q.PIDs = append(q.PIDs, x.PID)
@@ -354,3 +354,7 @@ func (t Terminal) run(ctx context.Context, in []byte, args ...string) ([]byte, e
 	}
 	return o, err
 }
+
+// Here is what Rex calls the pane that this program was started in, or empty if that is not in Rex. It is the Inside of
+// that pane.
+func Here() string { return os.Getenv("REX_BLOCK") }

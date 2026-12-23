@@ -82,7 +82,7 @@ internal/
 | `core` | nothing of Lens |
 | `rex`, `claude`, `git`, `github`, `reader`, `notes`, `screen` | `core` |
 | `tty` | `screen`, for the cells it draws |
-| `control` | nothing of Lens |
+| `control` | `core` |
 | `app` | `core`, `screen`, `tty`, `control` |
 | `main` | every part of Lens, but none of the three below |
 | `rextest` | nothing of Lens |
@@ -189,6 +189,9 @@ LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 - "Merge #42" with the session's name, and the whole rule on a button that grants something lasting. A long rule makes the button taller.
 - **Several sessions in the repository of a pull request:** after "Merge #42", "What's left?" or "Go to pane" they are a list to choose from. The prototype picks one, by its name.
 - **What is said about a pull request** is dim while its session works or has a question open, like "Status?". If the pull request cannot be merged any more, a chosen "Merge #42" is taken back. The open page asks GitHub again every 60 seconds.
+- **A question of an agent** says who asks. An option is there whole, where the prototype cuts it, and what will be typed stands above the bar. With many pictures the page scrolls, because less than eight rows show nothing.
+- **What an agent sends while something is being answered** waits on Home, as "waits for you", and a line says so. The prototype opens it over the question. A question that has its answer cannot be answered again.
+- **`lens show` of a file that is not there** fails for the agent. The prototype opens nothing and says nothing.
 - The exact words before the confirming tap, and the choice between two sessions of one repository.
 - The reasons for not answering, and "late" or "failed" for each source.
 - **Below 50 columns the bar loses buttons,** in this order: Follow, Next, Full, Up. Back, Home and Down are there down to 20 columns. In a bar of one row, a button without room for both shows its name and not its sign, and Home shows its number.

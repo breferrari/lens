@@ -29,6 +29,8 @@ type page struct {
 	failed  string // why it could not be read again
 	fresh   bool   // not drawn yet
 	read    time.Time
+	name    string      // what whoever showed it calls it, in place of its title
+	ask     *screen.Ask // or a question of an agent
 	scroll  int
 }
 
@@ -73,10 +75,19 @@ func (l *loop) open(p *page) {
 		l.pages = l.pages[1:]
 	}
 	l.at, l.home = len(l.pages)-1, false
-	l.earlier = slices.DeleteFunc(l.earlier, func(q *page) bool { return q.title == p.title })
-	l.earlier = slices.Insert(l.earlier, 0, p)
-	l.earlier = l.earlier[:min(len(l.earlier), offered)]
+	l.offer(p)
 	l.forget()
+}
+
+// offer puts a page first on the list that Home has. What the user has not seen yet stays on it.
+func (l *loop) offer(p *page) {
+	l.earlier = slices.DeleteFunc(l.earlier, func(q *page) bool { return q == p || q.title == p.title && q.ask == nil && p.ask == nil })
+	l.earlier = slices.Insert(l.earlier, 0, p)
+	n := 0
+	l.earlier = slices.DeleteFunc(l.earlier, func(q *page) bool {
+		n++
+		return n > offered && !q.fresh
+	})
 }
 
 // forget drops what pages far from this one hold. They are read again when the user comes back. A page that is also near
@@ -170,7 +181,7 @@ func (l *loop) meanings(r core.Ref) []core.Ref {
 // refresh reads the open page again, because an agent may have changed it. What it showed stays there until then, and
 // also if it cannot be read any more.
 func (l *loop) refresh() {
-	if l.home || l.pages[l.at].session != "" {
+	if l.home || l.pages[l.at].session != "" || l.pages[l.at].ask != nil {
 		return
 	}
 	p := l.pages[l.at].page
@@ -178,7 +189,13 @@ func (l *loop) refresh() {
 	l.beside([]core.Ref{p.ref}, p.doc == nil, func(_ core.Ref, d core.Document, err error) {
 		if err != nil {
 			p.failed = "Could not be read again: " + why(err)
+			if p.fresh && p.doc == nil {
+				p.failed = "Could not be opened: " + why(err)
+			}
 			return
+		}
+		if p.name != "" {
+			d.Title = p.name
 		}
 		p.doc, p.failed = &d, ""
 		l.recheck()
@@ -303,19 +320,23 @@ func (l *loop) folders(kind core.RefKind) (out []string) {
 // show puts what is open into the view.
 func (l *loop) show() {
 	v := &l.view
-	v.Session, v.Doc, v.Failed, v.Fresh, v.Earlier, v.Looking = "", nil, "", false, nil, l.opening.loud
+	v.Session, v.Doc, v.Ask, v.Failed, v.Fresh, v.Earlier, v.Looking = "", nil, nil, "", false, nil, l.opening.loud
 	if l.home {
 		v.Scroll = l.homeTop
 		for _, p := range l.earlier {
-			v.Earlier = append(v.Earlier, screen.Earlier{Page: p.number, Title: p.title})
+			v.Earlier = append(v.Earlier, screen.Earlier{Page: p.number, Title: p.title, New: p.fresh})
 		}
 		return
 	}
 	l.renew()
 	p := l.pages[l.at]
+	if p.ask != nil {
+		s, _ := l.from(p.ask.Request.Pane)
+		p.ask.Who = s.Name
+	}
 	v.Said = l.markup(p.session)
-	v.Session, v.Scroll, v.Doc, v.Failed, v.Fresh = p.session, p.scroll, p.doc, p.failed, p.fresh
-	if p.session == "" && p.doc == nil {
+	v.Session, v.Scroll, v.Doc, v.Ask, v.Failed, v.Fresh = p.session, p.scroll, p.doc, p.ask, p.failed, p.fresh
+	if p.ask == nil && p.session == "" && p.doc == nil {
 		v.Doc = &core.Document{Title: p.title}
 	}
 }
@@ -342,7 +363,7 @@ func (l *loop) markup(id string) []core.Paragraph {
 func (l *loop) shown(scroll int) {
 	if l.home {
 		l.homeTop = scroll
-	} else if p := l.pages[l.at]; p.session != "" || p.doc != nil {
+	} else if p := l.pages[l.at]; p.session != "" || p.doc != nil || p.ask != nil {
 		p.scroll, p.fresh = scroll, false
 	}
 }

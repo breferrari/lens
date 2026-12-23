@@ -8,7 +8,7 @@ What it does for the user is in the [spec](../spec.md). This is the exact form.
 |---|---|---|
 | `lens` | runs in this pane | 0; 1 if one is already running |
 | `lens show PATH [--title TEXT]` | opens a file, picture or folder | 0; 1 if Lens is not running; 2 if used wrongly |
-| `lens ask QUESTION OPTION OPTION...` | asks. At least two options, each a text or a picture | the same |
+| `lens ask QUESTION OPTION OPTION...` | asks. At least two options, each a text or a picture. The name of a picture that is not there counts as a text | the same |
 | `lens reload` | restarts Lens with the installed version | the same |
 | `lens version` | prints the version. Used by reload to try the new program | 0 |
 
@@ -16,7 +16,7 @@ What it does for the user is in the [spec](../spec.md). This is the exact form.
 
 ## The socket
 
-One request for each connection, as one line of JSON, at most 1 MB. One line comes back: `{"ok":true}` or `{"error":"..."}`. A request names the pane it came from. Lens finds the session in that pane by itself and does not trust a name in the request.
+One request for each connection, as one line of JSON, at most 1 MB. One line comes back: `{"ok":true}` or `{"error":"..."}`. A request names the pane it came from, as the terminal calls it inside that pane. Lens finds the session in that pane by itself and does not trust a name in the request.
 
 ## Keys
 

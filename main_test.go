@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -237,6 +238,83 @@ func TestInvariant7ASecondLensSaysThatOneIsRunning(t *testing.T) {
 }
 
 // A session names a file, a tap opens it, and it is found in the folder of that session.
+// command runs "lens" with these words as an agent does, in the pane of a session.
+func command(t *testing.T, w *world.World, socket string, words ...string) (said string, code int) {
+	t.Helper()
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := exec.CommandContext(t.Context(), self, words...)
+	c.Env = append(w.In("storefront"), "LENS_TEST_RUN=yes", socket)
+	c.Dir = w.Home
+	out, err := c.CombinedOutput()
+	if _, ended := errors.AsType[*exec.ExitError](err); err != nil && !ended {
+		t.Fatal(err)
+	}
+	return string(out), c.ProcessState.ExitCode()
+}
+
+// Everything between "lens ask" in the pane of an agent and the answer in it.
+func TestAnAgentCanShowAndAsk(t *testing.T) {
+	w, err := world.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	for _, file := range []string{"news.md", "b.png"} {
+		if err := os.WriteFile(filepath.Join(w.Home, file), []byte("Fresh from the agent.\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := w.Show("storefront", world.RealRest); err != nil {
+		t.Fatal(err)
+	}
+	dir, err := os.MkdirTemp("/tmp", "lens") // a socket cannot have a long path
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Error(err)
+		}
+	}()
+	socket := "LENS_SOCK=" + filepath.Join(dir, "s")
+	try := func(code int, want string, words ...string) {
+		t.Helper()
+		if said, got := command(t, w, socket, words...); got != code || !strings.Contains(said, want) || code == 0 && said != "" {
+			t.Errorf("lens %q ended with %d and said %q, want %d and %q", words, got, said, code, want)
+		}
+	}
+	try(1, "no Lens pane is running", "show", "news.md")
+	try(1, "no Lens pane is running", "ask", "Which?", "a", "b")
+
+	l := start(t, w, "yes", socket)
+	l.waitFor("storefront")
+	for _, words := range [][]string{{"show"}, {"show", "a", "b"}, {"show", "news.md", "--title"}, {"ask", "Which?", "a"}, {"ask"}, {"dance"}, {"ask", "Which?", "a", " "}} {
+		try(2, "usage: ", words...)
+	}
+	try(1, "no such file", "show", "gone.md")
+	try(0, "", "show", "news.md", "--title", "The news")
+	l.rowOf("The news", "Fresh from the agent.")
+	try(0, "", "ask", "Which sign?", "Open", "Welcome, come in", "b.png", "no-picture.png")
+	l.rowOf("storefront asks", "Welcome, come in", "cannot be drawn")
+	time.Sleep(400 * time.Millisecond) // Lens refuses what comes just after a move
+	l.send("2")
+	l.rowOf("types: 2. Welcome, come in", "Send it")
+	time.Sleep(400 * time.Millisecond)
+	l.send("\r")
+	l.rowOf(" sent ")
+	if got := w.Program("storefront").Typed(); got != "2. Welcome, come in\r" {
+		t.Errorf("typed %q", got)
+	}
+	l.send("q")
+	if err := l.Wait(); err != nil {
+		t.Error(err, l.said)
+	}
+	try(1, "no Lens pane is running", "show", "news.md")
+}
+
 func TestAFileOpensInThePane(t *testing.T) {
 	t.Parallel()
 	w := made(t)

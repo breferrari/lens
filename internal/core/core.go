@@ -66,6 +66,7 @@ type Record struct {
 
 // Pane is one pane, with the numbers of the processes that run in it.
 type Pane struct {
+	Inside  string // what the programs in it are told that it is called
 	ID      PaneID
 	Folder  string
 	PIDs    []int

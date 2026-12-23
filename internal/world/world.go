@@ -172,6 +172,9 @@ func (w *World) Env() []string {
 	}
 }
 
+// In is the environment of what a session starts itself.
+func (w *World) In(name string) []string { return append(w.Env(), rextest.PaneVar+"="+w.Block(name)) }
+
 // Block is the pane a session runs in.
 func (w *World) Block(name string) string {
 	for i, n := range names {
@@ -275,7 +278,7 @@ func (w *World) box(name string, empty rextest.Look) (map[string]rextest.Look, e
 		return nil, err
 	}
 	out := map[string]rextest.Look{}
-	for _, text := range []string{"yes", "no", "Where are we? Short answer.", "Merge #42.", "What is left before #42 can merge? Short answer."} {
+	for _, text := range []string{"yes", "no", "Where are we? Short answer.", "Merge #42.", "What is left before #42 can merge? Short answer.", "2. Welcome, come in", "2. 03 Evening"} {
 		full := empty
 		full.Screen = strings.Replace(empty.Screen, "\n❯\u00a0\n", "\n❯\u00a0"+text+"\n", 1)
 		full.Next = map[string]rextest.Look{"\r": busy}

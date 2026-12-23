@@ -128,7 +128,7 @@ func (f Files) load(name string, folders []string) (content, error) {
 		err = c.list()
 	case !info.Mode().IsRegular():
 		c.instead = kind(info.Mode())
-	case isPicture(path):
+	case IsPicture(path):
 		c.picture = true
 	default:
 		err = c.read()
@@ -192,7 +192,7 @@ func (c *content) list() error {
 	for _, e := range all {
 		if !strings.HasPrefix(e.Name(), ".") {
 			c.names = append(c.names, e.Name())
-			if isPicture(e.Name()) && !e.IsDir() {
+			if IsPicture(e.Name()) && !e.IsDir() {
 				c.pictures = append(c.pictures, e.Name())
 			}
 		}

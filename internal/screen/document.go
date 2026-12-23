@@ -16,6 +16,7 @@ const (
 type Earlier struct {
 	Page  int // its number, for the action
 	Title string
+	New   bool // not seen yet
 }
 
 const (

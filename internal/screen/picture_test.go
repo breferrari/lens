@@ -133,7 +133,7 @@ func TestHomeHasAButtonForThePictures(t *testing.T) {
 		}
 		return false
 	}
-	v := View{Picture: picture(works), Earlier: []Earlier{{7, "cart.ts"}}}
+	v := View{Picture: picture(works), Earlier: []Earlier{{Page: 7, Title: "cart.ts"}}}
 	if button(v) {
 		t.Error("there is one before the folder was looked into")
 	}

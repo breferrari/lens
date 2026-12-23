@@ -1,0 +1,26 @@
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Haiku 5.5 with medium effort · Claude    
+ ▝▝   ▝▝   /invented/made-up-folder-made-up-folder-made-up-folder-/empty3
+
+
+❯ Use the Write tool to create fruit.txt with two lines: apple, pear. Do only that one tool call,   
+  then reply with only OK.                                                                          
+  
+⏺ Write(fruit.txt)
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+ Create file
+ fruit.txt
+
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+  1 apple
+  2 pear
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+
+ Do you want to create fruit.txt?
+ ❯ 1. Yes
+   2. Yes, and switch to accept edits (auto-approve file edits and common file commands) for this
+      session (shift+tab)
+   3. No
+
+ tab to amend · ctrl+x r to report unwanted prompt · esc to cancel

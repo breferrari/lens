@@ -1,0 +1,130 @@
+                                           
+      3 -three                                    
+                                           
+      1 +new                                      
+                                           
+
+⏺ OK
+
+✻ Worked for 2s · done 5:15 PM
+
+❯ Use the Write tool to create long.txt with 90 li
+nes: line 1, line 2, up to line 90. Do only that  
+  one tool call, then reply with only OK.         
+                                                  
+
+⏺ Write(long.txt)
+  ⎿  Wrote 90 lines to long.txt
+       1 line 1
+       2 line 2
+       3 line 3
+       4 line 4
+       5 line 5
+       6 line 6
+       7 line 7
+       8 line 8
+       9 line 9
+      10 line 10
+     … +80 lines (ctrl+o to expand)
+
+⏺ OK
+
+✻ Cogitated for 3s · done 5:15 PM
+
+❯ Use the shop set_price tool with product "Mug", 
+price 3, and as note one sentence of about 900    
+  characters about mugs that ends with the word ZE
+BRA. Do only that one tool call, then reply with  
+  only OK.                                        
+                                                  
+  
+⏺ Calling shop… (ctrl+o to expand)
+
+──────────────────────────────────────────────────
+──────────────────────────────────────────────────
+ Tool use
+ shop — Set Price Tool: (MCP)
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ product: "Mug"
+ price: 3
+ note:
+  ⎿  Wrote 90 lines to long.txt
+       1 line 1
+       2 line 2
+       3 line 3
+       4 line 4
+       5 line 5
+       6 line 6
+       7 line 7
+       8 line 8
+       9 line 9
+      10 line 10
+     … +80 lines (ctrl+o to expand)
+
+⏺ OK
+
+✻ Cogitated for 3s · done 5:15 PM
+
+❯ Use the shop set_price tool with product "Mug", 
+  price 3, and as note one sentence of about 900  
+  characters about mugs that ends with the word   
+  ZEBRA. Do only that one tool call, then reply   
+  with only OK.                                   
+
+⏺ Calling shop… (ctrl+o to expand)
+
+──────────────────────────────────────────────────
+ Tool use
+ shop — Set Price Tool: (MCP)
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ product: "Mug"
+ price: 3
+ note:
+   │ Mugs have been a part of everyday life
+   │ for a very long time, serving as vessels
+   │  for tea, coffee, cocoa, and countless
+   │ other warm drinks, and their history
+   │ stretches back through many cultures in
+   │ which people shaped clay, carved stone,
+   │ and later fired porcelain and glazed
+   │ earthenware to hold liquids that were
+   │ prized for both their warmth and their
+   │ comfort, while over the centuries
+   │ potters developed a wide range of
+   │ handles, lips, glazes, and proportions
+   │ that reflected local materials, tastes,
+   │ and rituals, so that a single mug today
+   │ can carry with it a surprising amount of
+   │  craft, geography, and personal meaning,
+   │  whether it is a chipped ceramic cup
+   │ kept on a kitchen shelf for years, a
+   │ sturdy enamel camping mug that has
+   │ survived many mornings on cold mountain
+   │ trails, a thick stoneware vessel favored
+   │  by someone who likes their coffee
+   │ strong and their hands warm, or a glass
+   │ mug used to display layered teas and the
+   │  slow bloom of loose leaves as they open
+   │  in hot water, and in each case the
+   │ simple act of wrapping both hands around
+   │  something warm has a quiet power to
+   │ slow the day down for a moment, which is
+   │  perhaps why mugs remain one of the most
+   │  familiar and cherished objects people
+   │ own, quietly accompanying conversations,
+   │  deadlines, reading sessions, and long
+   │ rainy afternoons, all the way down to
+   │ the last sip, ZEBRA
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ About the shop — Set Price Tool:
+ │ Set the price of a made-up product
+
+ │ This tool: shop — Set Price
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. Yes, and don't ask again for this tool in
+      this project
+   3. No
+ ↑ 10 more lines
+ tab to amend · esc to cancel

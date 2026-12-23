@@ -1,0 +1,99 @@
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Haiku 5.5 with medium effort · Claude M
+ax
+ ▝▝   ▝▝   /invented/made-up-folder-made-up-folder
+-made-up-folder-/empty3
+
+
+❯ Use the Write tool to create fruit.txt with two 
+lines: apple, pear. Do only that one tool call,   
+  then reply with only OK.                        
+                                                  
+
+⏺ Write(fruit.txt)
+  ⎿  Wrote 2 lines to fruit.txt
+      1 apple
+      2 pear
+           made-up-folder-m/empty3
+
+
+❯ Use the Write tool to create fruit.txt with two 
+  lines: apple, pear. Do only that one tool       
+  call, then reply with only OK.                  
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Haiku 5.5 with medium effort · Claude M
+ax
+ ▝▝   ▝▝   /invented/made-up-folder-made-up-folder
+-made-up-folder-/empty3
+
+
+❯ Use the Write tool to create fruit.txt with two 
+lines: apple, pear. Do only that one tool call,   
+  then reply with only OK.                        
+                                                  
+
+⏺ Write(fruit.txt)
+  ⎿  Wrote 2 lines to fruit.txt
+      1 apple
+      2 pear
+
+⏺ OK
+
+✻ Cooked for 2s · done 5:14 PM
+
+❯ Use the Read tool on list.txt, then the Edit too
+l to change two to 2 in it. Do only that one tool 
+  call, then reply with only OK.                  
+                                                  
+
+⏺ Write(fruit.txt)
+  ⎿  Wrote 2 lines to fruit.txt
+      1 apple
+      2 pear
+
+⏺ OK
+
+✻ Cooked for 2s · done 5:14 PM
+
+❯ Use the Read tool on list.txt, then the Edit    
+  tool to change two to 2 in it. Do only that one 
+  tool call, then reply with only OK.             
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ OK
+
+✻ Churned for 3s · done 5:14 PM
+
+❯ Use the WebFetch tool on https://example.com    
+  with the prompt "title". Do only that one tool  
+  call, then reply with only OK.                  
+
+⏺ Fetch(https://example.com)
+  ⎿  Received 14 bytes
+
+⏺ OK
+
+✻ Churned for 7s · done 5:14 PM
+
+❯ Use the WebSearch tool for: height of a         
+  giraffe. Do only that one tool call, then reply 
+  with only OK.                                   
+
+⏺ Web Search("height of a giraffe")
+
+──────────────────────────────────────────────────
+ Tool use
+ │ Claude wants to search the web for: height
+ │ of a giraffe
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ Web Search("height of a giraffe")
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ │ This tool: Web Search
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. Yes, and don't ask again for this tool in
+      this project
+   3. No
+
+ tab to amend · esc to cancel

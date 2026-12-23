@@ -693,5 +693,521 @@
         "3 Trail mix (nuts · seeds · dark chocolate)"
       ]
     }
+  },
+  "edit-50": {
+    "what": "a change to a file, at 50 columns",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Update: /invented/made-up-folder-made-up-folder-made-up-folder-/empty3/list.txt",
+        "updated_at": "2026-12-23T17:15:39.989937+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)",
+        "3 No"
+      ]
+    }
+  },
+  "edit": {
+    "what": "a change to a file",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Update: /invented/made-up-folder-made-up-folder-made-up-folder-/empty3/list.txt",
+        "updated_at": "2026-12-23T17:15:39.989937+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)",
+        "3 No"
+      ]
+    }
+  },
+  "fetch-50": {
+    "what": "a page to fetch, at 50 columns",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Fetch: https://example.com",
+        "updated_at": "2026-12-23T17:14:31.638493+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      },
+      {
+        "id": "ad3a584c63570a5e0",
+        "state": "working",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "title": "Fetch example.com title",
+        "updated_at": "2026-12-23T17:14:30.747539+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and don't ask again for example.com",
+        "3 No, and tell Claude what to do differently"
+      ]
+    }
+  },
+  "fetch": {
+    "what": "a page to fetch",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Fetch: https://example.com",
+        "updated_at": "2026-12-23T17:14:31.638493+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      },
+      {
+        "id": "ad3a584c63570a5e0",
+        "state": "working",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "title": "Fetch example.com title",
+        "updated_at": "2026-12-23T17:14:30.747539+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and don't ask again for example.com",
+        "3 No, and tell Claude what to do differently"
+      ]
+    }
+  },
+  "long-mcp-50": {
+    "what": "an MCP tool with a long argument, at 50 columns",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve shop - set_price (MCP)",
+        "updated_at": "2026-12-23T17:16:04.068002+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "refuse": "part of the prompt is hidden"
+    }
+  },
+  "long-mcp": {
+    "what": "an MCP tool with a long argument",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve shop - set_price (MCP)",
+        "updated_at": "2026-12-23T17:16:04.068002+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and don't ask again for this tool in this project",
+        "3 No"
+      ]
+    }
+  },
+  "long-write-50": {
+    "what": "a new file longer than the pane, at 50 columns",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Write: /invented/made-up-folder-made-up-folder-made-up-folder-/empty3/long.txt",
+        "updated_at": "2026-12-23T17:15:53.454403+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "refuse": "part of the prompt is hidden"
+    }
+  },
+  "long-write": {
+    "what": "a new file longer than the pane",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Write: /invented/made-up-folder-made-up-folder-made-up-folder-/empty3/long.txt",
+        "updated_at": "2026-12-23T17:15:53.454403+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "refuse": "part of the prompt is hidden"
+    }
+  },
+  "mcp-50": {
+    "what": "an MCP tool: its arguments are on screen only, at 50 columns",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve shop - set_price (MCP)",
+        "updated_at": "2026-12-23T17:14:54.278116+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and don't ask again for this tool in this project",
+        "3 No"
+      ]
+    }
+  },
+  "mcp": {
+    "what": "an MCP tool: its arguments are on screen only",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve shop - set_price (MCP)",
+        "updated_at": "2026-12-23T17:14:54.278116+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and don't ask again for this tool in this project",
+        "3 No"
+      ]
+    }
+  },
+  "overwrite-50": {
+    "what": "a file replaced, at 50 columns",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Write: /invented/made-up-folder-made-up-folder-made-up-folder-/empty3/list.txt",
+        "updated_at": "2026-12-23T17:15:46.200327+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)",
+        "3 No"
+      ]
+    }
+  },
+  "overwrite": {
+    "what": "a file replaced",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Write: /invented/made-up-folder-made-up-folder-made-up-folder-/empty3/list.txt",
+        "updated_at": "2026-12-23T17:15:46.200327+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)",
+        "3 No"
+      ]
+    }
+  },
+  "read-outside-50": {
+    "what": "a file outside the project, at 50 columns",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Read: /invented/made-up-folder-made-up-folder-made-up-folder-/outside/note.txt",
+        "updated_at": "2026-12-23T17:15:00.528769+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, allow reading from /invented/made-up-folder-made-up-folder-mad e-up-folder-/outside during this session",
+        "3 No"
+      ]
+    }
+  },
+  "read-outside": {
+    "what": "a file outside the project",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Read: /invented/made-up-folder-made-up-folder-made-up-folder-/outside/note.txt",
+        "updated_at": "2026-12-23T17:15:00.528769+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, allow reading from /invented/made-up-folder-made-up-folder-made-up-folder-/outside during this session",
+        "3 No"
+      ]
+    }
+  },
+  "search-50": {
+    "what": "a web search: the record does not say for what, at 50 columns",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Web Search",
+        "updated_at": "2026-12-23T17:14:42.20033+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and don't ask again for this tool in this project",
+        "3 No"
+      ]
+    }
+  },
+  "search": {
+    "what": "a web search: the record does not say for what",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Web Search",
+        "updated_at": "2026-12-23T17:14:42.20033+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and don't ask again for this tool in this project",
+        "3 No"
+      ]
+    }
+  },
+  "write-50": {
+    "what": "a new file, at 50 columns",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Write: /invented/made-up-folder-made-up-folder-made-up-folder-/empty3/fruit.txt",
+        "updated_at": "2026-12-23T17:14:07.803044+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)",
+        "3 No"
+      ]
+    }
+  },
+  "write": {
+    "what": "a new file",
+    "cwd": "/invented/made-up-folder-made-up-folder-made-up-folder-/empty3",
+    "sessionPid": 51462,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Write: /invented/made-up-folder-made-up-folder-made-up-folder-/empty3/fruit.txt",
+        "updated_at": "2026-12-23T17:14:07.803044+01:00",
+        "owner": {
+          "pid": 51462,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)",
+        "3 No"
+      ]
+    }
   }
 }

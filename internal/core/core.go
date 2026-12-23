@@ -80,7 +80,8 @@ type Terminal interface {
 	Look(context.Context, PaneID) (Seen, error)
 	// SendIf types, once, if the pane still has the record of Seen and still shows its Part.
 	SendIf(context.Context, PaneID, Seen, Part, Input) (Outcome, error)
-	Zoom(context.Context, PaneID) error // fill the window with a pane, or put it back
+	Zoom(context.Context, PaneID) error  // fill the window with a pane, or put it back
+	Focus(context.Context, PaneID) error // go to a pane
 	// Events tells what happens until the context ends, or until it cannot, and then says why. It needs Status.
 	Events(context.Context, func(Event)) error
 }
@@ -148,9 +149,35 @@ func (s Session) Question() string {
 type Picture struct {
 	Now      time.Time
 	Sessions Source[[]Session]
-	Panes    error       // why the terminal did not answer
-	Own      PaneID      // the pane Lens is in, or empty if that is not certain
-	Pictures Source[int] // how many the folder of pictures holds
+	Prompts  map[string]Prompt // what each session that asks has open, by the id of the session
+	Pictures Source[int]       // how many the folder of pictures holds
+	Panes    error             // why the terminal did not answer
+	Own      PaneID            // the pane Lens is in, or empty if that is not certain
+}
+
+// Session finds one by its id.
+func (p Picture) Session(id string) (Session, bool) {
+	for _, s := range p.Sessions.Value {
+		if s.ID == id {
+			return s, true
+		}
+	}
+	return Session{}, false
+}
+
+// Asked is what a session asks, and why it cannot be answered here. Only without a reason may an answer be offered or
+// sent. What was read is there in both cases, to be shown.
+func (p Picture) Asked(s Session) (Prompt, string) {
+	q, read := p.Prompts[s.ID]
+	switch {
+	case !s.MayType():
+		return q, cmp.Or(s.NoTyping, "its pane is not certain")
+	case !read:
+		return q, "Lens has not read it yet"
+	case q.Refusal == "" && (q.ID() == "" || len(q.Answers) == 0):
+		return q, "Lens found no answers in it"
+	}
+	return q, q.Refusal
 }
 
 // PaneOf is the pane a process runs in, or empty unless it is exactly one.

@@ -49,6 +49,9 @@ func (l *loop) leave() {
 		l.opening.stop()
 	}
 	l.opening = opening{number: l.opening.number + 1}
+	if !l.sending {
+		l.chosen = nil
+	}
 }
 
 // open adds a page after the one that is open, and forgets those that Next would have gone to.

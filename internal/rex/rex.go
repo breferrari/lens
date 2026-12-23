@@ -48,7 +48,7 @@ type Terminal struct {
 // Abilities is what this version of Lens uses of Rex. Each task that brings more of the contract adds its own.
 func (Terminal) Abilities() core.Abilities {
 	const later = "Lens cannot do that yet"
-	return core.Abilities{core.Status: "", core.Send: "", core.Focus: later, core.Zoom: "", core.Follow: later}
+	return core.Abilities{core.Status: "", core.Send: "", core.Focus: "", core.Zoom: "", core.Follow: later}
 }
 
 type pane struct {
@@ -241,6 +241,16 @@ func (t Terminal) Zoom(ctx context.Context, id core.PaneID) error {
 		return err
 	}
 	_, err = t.run(ctx, nil, "zoom", "-s", at.Session, "-b", at.Block)
+	return err
+}
+
+// Focus goes to a pane, also in another session.
+func (t Terminal) Focus(ctx context.Context, id core.PaneID) error {
+	at, err := find(id)
+	if err != nil {
+		return err
+	}
+	_, err = t.run(ctx, nil, "focus", "-s", at.Session, at.Block)
 	return err
 }
 

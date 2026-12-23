@@ -282,7 +282,7 @@ func waitingRows(p core.Picture, list []core.Session, w int) (rows []row, first 
 	}
 	var c []card
 	for _, s := range list {
-		l := []line{{title(s), Style{Bold: true}}, {lastWords(s), Style{}}, {agoText(p.Now, s.Since), Style{}}}
+		l := []line{{title(s), Style{Bold: true}}, {asked(p, s), Style{}}, {agoText(p.Now, s.Since), Style{}}}
 		if s.NoTyping != "" {
 			l = append(l, line{"No answers: " + s.NoTyping, Style{}})
 		}
@@ -306,6 +306,14 @@ func look(s core.Session) Style {
 }
 
 var marks = regexp.MustCompile("^#+\\s|[*`]")
+
+// asked is the line of a tile that waits.
+func asked(p core.Picture, s core.Session) string {
+	if q := p.Prompts[s.ID].Short; s.State == core.Asking && q != "" {
+		return q
+	}
+	return lastWords(s)
+}
 
 // lastWords is the line of a tile: the question a session at rest ended with, or the first line of what it said.
 func lastWords(s core.Session) string {

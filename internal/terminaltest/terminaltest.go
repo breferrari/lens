@@ -94,6 +94,22 @@ func Run(t *testing.T, c Case) {
 			t.Error("it could not be reached, and says it worked")
 		}
 	})
+	t.Run("goes to a pane", func(t *testing.T) {
+		panes, err := c.Terminal.Panes(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		at := core.PaneOf(c.PID, panes)
+		if err := c.Terminal.Focus(t.Context(), at); (err == nil) != (can.Why(core.Focus) == "") {
+			t.Errorf("it gave %v, and the ability says %q", err, can.Why(core.Focus))
+		}
+		if err := c.Terminal.Focus(t.Context(), ""); err == nil {
+			t.Error("it took no pane for a pane")
+		}
+		if err := c.Broken.Focus(t.Context(), at); err == nil {
+			t.Error("it could not be reached, and says it worked")
+		}
+	})
 	t.Run("a failure is not an empty list", func(t *testing.T) {
 		if panes, err := c.Broken.Panes(t.Context()); err == nil {
 			t.Errorf("it could not be reached, and answered %v", panes)
@@ -183,6 +199,11 @@ func (p Plain) Zoom(_ context.Context, id core.PaneID) error {
 		return errors.New("there is no such pane")
 	}
 	return nil
+}
+
+// Focus is not there.
+func (p Plain) Focus(context.Context, core.PaneID) error {
+	return errors.New(p.Abilities().Why(core.Focus))
 }
 
 // Events is not there without Status.

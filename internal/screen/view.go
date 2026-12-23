@@ -14,6 +14,9 @@ type View struct {
 	Picture core.Picture
 	Can     core.Abilities
 	Session string         // the session whose page is open
+	Home    string         // the home folder, to shorten names
+	Chosen  string         // the key of the answer that is marked
+	Sending bool           // it is on its way
 	Doc     *core.Document // what is open, if it is no session. Without both it is Home
 	Fresh   bool           // it was just opened, so it starts where it says and not at Scroll
 	Failed  string         // why it could not be read again
@@ -116,7 +119,10 @@ func (f *Frame) bar(v View) {
 	if v.Follow {
 		list[6].icon = "●"
 	}
-	if f.W < 50 { // the least a finger can hit is 5 columns, so what is needed least goes: Follow, Next, Full, Up
+	if v.Chosen != "" && v.Session != "" { // only what matters now, as large as it can be
+		do := Action{Kind: Confirm, Session: v.Session, Prompt: v.Picture.Prompts[v.Session].ID(), Answer: v.Chosen}
+		list = []button{list[0], {"➤", "Choose it", do, !v.Sending, true}}
+	} else if f.W < 50 { // the least a finger can hit is 5 columns, so what is needed least goes: Follow, Next, Full, Up
 		most := []ActionKind{GoBack, GoHome, PageDown, PageUp, FillWindow, GoNext}
 		most = most[:max(0, min(len(most), (f.W-1)/6))]
 		var kept []button
@@ -181,33 +187,6 @@ func spread(n, w int, lengths []int) []span {
 		x += out[i].w + 1
 	}
 	return out
-}
-
-// session is the page of one session: what it last said.
-func (f *Frame) session(v View) {
-	title, sub, text := "This session has ended", "", ""
-	for _, s := range v.Picture.Sessions.Value {
-		if s.ID != v.Session {
-			continue
-		}
-		title, sub, text = s.Name, does(s), s.Last
-		if text == "" {
-			text = "It has not said anything yet."
-		}
-		if s.NoTyping != "" {
-			text += "\n\nNo answers: " + s.NoTyping
-		}
-	}
-	failed := ""
-	if err := v.Picture.Sessions.Err; err != nil {
-		failed = "Could not read the sessions: " + err.Error()
-	}
-	f.head(title, sub, failed)
-	var list []core.Paragraph
-	for l := range strings.SplitSeq(core.Readable(text), "\n") {
-		list = append(list, core.Paragraph{Spans: []core.Span{{Text: l}}})
-	}
-	f.text(list, 0, -1, v.Scroll)
 }
 
 func does(s core.Session) string {

@@ -4,6 +4,9 @@ title: Add lens reload
 status: To Do
 assignee: []
 created_date: '2026-12-23T17:05:23Z'
+updated_date: '2026-12-23T17:22:46Z'
+field_updated_at:
+  content: '2026-12-23T17:22:46.610Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -30,4 +33,5 @@ FR-040, story 10.
 - [ ] #1 The installed version starts in the same pane with the same settings
 - [ ] #2 A new version that cannot start leaves the old one running, and Lens says why
 - [ ] #3 A reload while an answer is sent never sends it twice
+- [ ] #4 TestInvariant7: during a reload no second Lens can start, and the new one owns the socket
 <!-- AC:END -->

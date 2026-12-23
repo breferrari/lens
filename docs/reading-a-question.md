@@ -2,6 +2,8 @@
 
 The result of LENS-4 and LENS-7, measured on 2026-12-23 with Claude Code 2.1.357 and Rex 1.0.1, in throwaway sessions.
 
+**Every session ran in safe mode:** without a status line, hooks, plugins or the user's own settings, and with one small model. Real sessions can draw more around a prompt, and a status line can change by itself. That has not been tried yet, so it is unknown how often Lens would refuse there.
+
 **Yes, for questions with one answer and for permission prompts, if Lens answers only when Rex and the screen agree.** Everything else has to be answered in its own pane for now. One small risk cannot be removed: see [The gap](#the-gap).
 
 ## The rule
@@ -73,10 +75,11 @@ Lens checks, then sends, and Rex has no way to send only if nothing changed. The
 - another prompt opened: the key answers it. `1` usually means yes.
 - no prompt opened: the digit lands in the message box, unsent, in front of whatever is typed next.
 
-This needs someone to answer in the pane itself in the same 33 ms, or Claude Code to close the prompt by itself then. Lens can make it smaller, by talking to Rex without starting a command each time. It can also notice afterwards, because the record changes, and say so. It cannot take the key back.
+This needs someone to answer in the pane itself in the same 33 ms, or Claude Code to close the prompt by itself then. **Lens can make it about a hundred times smaller,** by checking and sending inside one Rex script. The key then follows the check after about 0.3 ms. The [research for the first version](../specs/001-first-version/research.md) compares both ways. Lens can also notice afterwards, because the record changes, and say so. It cannot take the key back.
 
 ## Not tried
 
+- **A session with the user's own setup,** such as a status line, hooks and plugins. See the top of this page.
 - Permission prompts for notebooks, skills and other tools. Lens refuses what it does not know.
 - Records longer than Rex allows (2,048 bytes), other languages of Claude Code, and other versions.
 - Linux, and any terminal other than Rex.

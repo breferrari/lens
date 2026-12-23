@@ -1,0 +1,33 @@
+# Contract: commands, keys and settings
+
+What it does for the user is in the [spec](../spec.md). This is the exact form.
+
+## Commands
+
+| Command | Does | Exit code |
+|---|---|---|
+| `lens` | runs in this pane | 0; 1 if one is already running |
+| `lens show PATH [--title TEXT]` | opens a file, picture or folder | 0; 1 if Lens is not running; 2 if used wrongly |
+| `lens ask QUESTION OPTION OPTION...` | asks. At least two options, each a text or a picture | the same |
+| `lens reload` | restarts Lens with the installed version | the same |
+| `lens version` | prints the version. Used by reload to try the new program | 0 |
+
+`show`, `ask` and `reload` return when Lens has taken the request, not when it is answered. The answer to `ask` is typed into the asking session as `2. the option's text`.
+
+## The socket
+
+One request for each connection, as one line of JSON, at most 1 MB. One line comes back: `{"ok":true}` or `{"error":"..."}`. A request names the pane it came from. Lens finds the session in that pane by itself and does not trust a name in the request.
+
+## Keys
+
+| Key | Does |
+|---|---|
+| `h`, `p`, `q`, Ctrl-C | Home, Follow, quit, quit |
+| ← Backspace, → | Back, Next |
+| ↑ ↓ `k` `j`, Page Up, Page Down, Space | scroll |
+| `1` to `9` | choose an answer, or open an entry |
+| Enter | confirm what is chosen |
+
+## Settings
+
+`LENS_CODE`, `LENS_NOTES`, `LENS_QMD_INDEX`, `LENS_PICTURES`, `LENS_SOCK`, `LENS_WATCH` and `LENS_DRY`, as in the spec. With `LENS_DRY`, every check still runs, and the file gets what would have been typed.

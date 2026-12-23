@@ -1,0 +1,175 @@
+# Implementation Plan: The first version
+
+**Branch**: `plan-001-first-version` | **Date**: 2026-12-23 | **Spec**: [spec.md](./spec.md)
+
+**Status**: Approved by the maintainer on 2026-12-23
+
+## Summary
+
+Lens becomes one Go program made of parts that meet only in the middle. A terminal part knows Rex, an agent part knows Claude Code, a work part knows git and GitHub. The core joins what they report into one picture and holds the safety rules, without naming any of them. Screens turn that picture into cells and tap areas, and do nothing else.
+
+The most important finding of the research: **Lens can check and send inside one Rex script.** The key then follows the last check after about 0.3 ms instead of 33. In a stress test where the question changed every 80 ms, checking first and sending after hit the wrong question 40 times in 150, and one script did it 2 times in 746. See [research.md](./research.md).
+
+## Technical Context
+
+**Language/Version**: Go 1.27
+
+**Primary Dependencies**: none outside Go's own library (invariant 9)
+
+**Storage**: none. Lens keeps its state in memory. A control socket and temporary pictures live in the user's cache folder
+
+**Testing**: `go test`, the invented world, the captures in `internal/world/testdata`, saved screens of the prototype, and `tools/check`
+
+**Target Platform**: macOS, inside Rex 1.0.1 or later
+
+**Project Type**: terminal program with a few commands
+
+**Performance Goals**: a waiting session on Home within 2 seconds; a tap answered on the next frame; idle CPU no more than the prototype
+
+**Constraints**: works at 50 columns; no command without a time limit; one goroutine owns the screen
+
+**Scale/Scope**: about 20 panes, 10 sessions and 10 repositories at once. Eight kinds of screen
+
+**Commands it runs**: `rex`, `git`, `gh`; and, when present, `bat`, `magick`, `rsvg-convert`, `qmd`
+
+## Constitution Check
+
+Checked before the research and again after the design. No violation.
+
+| Rule | How the plan meets it |
+|---|---|
+| 1 same question | `SendIf` sends only if the record and the prompt on screen are still what the user saw. The terminal does it in one script |
+| 2 drafts | The agent part reads the message box. "Cannot tell" is a result of its own and never means "empty" |
+| 3 certain pane | A session gets a pane only if exactly one pane runs its process |
+| 4 exact target | The core builds the button text from the target. An answer whose rule is not known in full is not offered |
+| 5 outside text | Stripped where it enters, and the output drops control characters again as the last step |
+| 6 copied text | A type of its own that prints only its length. Searching the notes for it works as in the prototype |
+| 7 control socket | A private folder, and a lock held while Lens runs |
+| 8 failed sources | Every source is a value with an age and an error. A screen cannot draw the list without them |
+| 9 no modules | A test reads `go.mod` |
+| 10 only `internal/rex` talks to Rex | The test exists and grows into the import test below |
+| 11 idle CPU | Rex pushes changes, so polling shrinks. The limit is set once the loop runs, by measuring both versions |
+| 12 a tap after a move | The loop keeps the time of the last move and drops such taps |
+| 13 two taps | Only the loop can confirm, and only what was chosen before |
+
+## The parts
+
+```text
+main.go              reads the command line and connects the parts: the only place that names them all
+internal/
+├── core/            sessions, prompts, sources, abilities, and the safety rules. Imports no other part
+├── rex/             the terminal: panes, text, status, SendIf, focus, zoom, events
+│   ├── rextest/     the stand-in for the rex command (exists)
+│   └── *.lua        two short scripts: look, and send if nothing changed
+├── claude/          the agent: finds sessions, what they last said, reads a prompt and the message box
+├── git/             worktrees, changes, commits
+├── github/          pull requests and issues, through gh
+├── reader/          turns a reference into a document: files, folders, pictures, colours
+├── notes/           notes by name, and full text search
+├── screen/          a picture and a size in; cells, tap areas and images out
+├── tty/             raw mode, drawing only what changed, keys and taps
+├── control/         the socket behind show, ask and reload
+├── app/             the loop: where the user is, what is chosen, when to look again
+├── terminaltest/    the tests every terminal has to pass, and an invented terminal with fewer abilities
+└── world/           the invented world (exists)
+```
+
+**Structure Decision**: small packages named after what they provide. The interfaces for a terminal, an agent and a source of work sit in `core`, where they are used. Contracts: [terminal](./contracts/terminal.md), [agent](./contracts/agent.md), [commands](./contracts/commands.md).
+
+**Who may import whom.** A test reads the imports and fails on anything else:
+
+| Part | May import |
+|---|---|
+| `core` | nothing of Lens |
+| `rex`, `claude`, `git`, `github`, `reader`, `notes`, `screen` | `core` |
+| `tty` | `screen`, for the cells it draws |
+| `control` | nothing of Lens |
+| `app` | `core`, `screen`, `tty`, `control` |
+| `main` | every part of Lens, but none of the three below |
+| `rextest` | nothing of Lens |
+| `terminaltest` | `core` |
+| `world` | `rextest` |
+
+The last three are for tests and for `invent`. No part of Lens may import them, except in its own tests.
+
+So a new terminal is one package and one line in `main.go`, and a new agent is the same.
+
+## How it works
+
+**The loop.** One goroutine owns all state. Everything else sends it messages: a tap, a key, a change in Rex, a finished command. It updates the state, asks `screen` for a frame, and hands that to `tty`, which writes only the cells that differ. Slow work runs beside it with a time limit and comes back as a message.
+
+**A tap area holds what to do as data,** such as "choose answer 2 of prompt X", not as code. So a test can read what every button on a screen does, and a tap on an old frame can be refused.
+
+**When it looks again:**
+
+| What | When |
+|---|---|
+| Who is waiting | when Rex reports a change; a look at the session files every 2 seconds, without starting a command |
+| Text of the other panes | every 20 seconds, only while Home is open |
+| Worktrees | every 30 seconds, only on Home or their own screen |
+| Pull requests | every 60 seconds, the same |
+
+**Answering a prompt:**
+
+1. *Look:* one script returns the record, the screen and the record again.
+2. *Read:* the agent part turns that into a prompt, or a reason why not.
+3. *Choose, then confirm:* the first tap marks the answer, the second sends it.
+4. *Send if:* one script compares the record, and the prompt on screen, with what was read in step 1. It types only if both are the same.
+5. *Look again,* and say what happened. Never send twice.
+
+A message to a session at rest takes the same path, with the message box in place of the prompt. The state must be "at rest" and the box empty. It needs a terminal with `Status` too, in this version.
+
+**What "the same" covers.** The agent part marks the lines that matter, and only those are compared, with their colours:
+
+- *a prompt:* from its top line to its last line, so also the cursor, every answer and any "more lines" mark
+- *the message box:* from the line above it to the line below it
+
+Lines outside, such as a status line, may change. The marked lines must be there once and whole. If they are missing, cut off or there twice, nothing is sent.
+
+**Restart in place.** `lens reload` first starts the new program once with `lens version`. If that works, Lens restores the terminal and replaces itself, so the pane and its settings stay. If not, it says why and goes on.
+
+## Where it differs from the prototype's screens
+
+LENS-5 saves the prototype's screens first. Every other difference is a mistake.
+
+- **Next, a seventh button in the bar,** beside Back. The prototype goes forward only by key. At 50 columns each button is then 6 columns wide instead of 7.
+- **"Quit Lens" at the end of Home,** not in the bar, so nobody hits it by accident.
+- "Merge #42" with the session's name, and the whole rule on a button that grants something lasting. A long rule makes the button taller.
+- The reasons for not answering, and "late" or "failed" for each source.
+
+## Order of work
+
+Each step leaves Lens working. `/split-plan` cuts them into tasks.
+
+1. **The reference:** save the prototype's screens (LENS-5).
+2. **A thin slice through every part:** one real session shown on Home, with the import test, the terminal tests and the invented second terminal. The borders are tested before there is much behind them.
+3. **The loop:** taps, keys, the bar, redrawing, quitting, one Lens at a time. Brings DRAFT-2. Then measure idle CPU and set the limit of invariant 11. **The maintainer tries the seven buttons on the phone before anything is built on them.** If they are too narrow, Next moves elsewhere.
+4. **See who needs me:** all of Home for sessions, and every source with its age or failure.
+5. **Answer a prompt:** first try the reading rules on sessions with the maintainer's own setup. Then the reader, with DRAFT-1, two taps and `SendIf`.
+6. **Read things:** documents, references, Back and Next, pictures, notes by name.
+7. **Pull requests and worktrees.**
+8. **Tell a session something:** first captures of the real message box (FR-015), then Yes, No, Status?, "Merge #42" and "What's left?".
+9. **Follow with the search in the notes, `lens show`, `lens ask`, `lens reload`, `LENS_DRY`.**
+10. **Before the release:** 100 fresh prompts, how often it refuses in real layouts, three days of use.
+
+Steps 6 and 7 do not wait for step 5. Until step 8, a pull request can be read but not merged from Lens.
+
+## Waiting for a decision
+
+- **Looking at the maintainer's real sessions,** in step 5. It sends nothing, but it reads their screens. Only counts and reasons are kept, never a capture.
+- **The maintainer's quota,** before the captures of step 8 and the prompts of step 10.
+
+## Risks
+
+- **Rex changes its scripts or its record.** The scripts are short and use documented calls. A test against the real Rex, in a scratch pane without an agent, runs before each release and after each update of Rex. CI has no Rex.
+- **The stand-in for Rex cannot run Lua.** It copies what the scripts do. The same test runs against both, so a difference shows.
+- **All captures so far come from sessions without the user's own setup.** A status line, hooks or plugins may draw inside or close to a prompt. Step 5 finds out before the reader is built.
+- **The message box may change by itself,** for example its grey suggestion. `SendIf` then refuses although nothing is wrong. Step 8 measures how often.
+- **Claude Code changes its prompts.** Lens refuses and says so. New captures show what changed.
+
+## Complexity Tracking
+
+| More than the minimum | Why | Simpler way not taken |
+|---|---|---|
+| An interface for terminals with one real terminal | The spec asks for it (story 9), and the tests use a second one | Calling Rex directly: adding a terminal would then touch everything |
+| Two Lua scripts | The gap before sending shrinks from about 33 ms to 0.3 | Separate `rex` commands: 40 wrong in 150 under stress |

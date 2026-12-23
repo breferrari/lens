@@ -1,0 +1,41 @@
+# Contract: a terminal
+
+What `core` asks of a terminal. Rex is the first.
+
+| Call | Gives | Ability |
+|---|---|---|
+| `Panes` | every pane with its id, folder and processes | required |
+| `Look(pane)` | a `Seen`: record, screen with colours, record | required. The records are empty without `Status` |
+| `SendIf(pane, seen, part, input)` | sent, changed, or an error. `part` is the lines that must be the same | `Send` |
+| `Focus(pane)` | | `Focus` |
+| `Zoom(pane)` | | `Zoom` |
+| `Events` | status changed, text copied, link clicked | `Follow` |
+
+- **`Status`** is the ability to say which question is open and when it changed. Answering a prompt needs `Status` and `Send`. So does a message to a session at rest, in this version.
+- An ability that is missing carries a short reason for the user.
+
+## What every terminal must do
+
+The tests in `internal/terminaltest` check this for each one:
+
+1. `SendIf` types nothing when the record's id differs from `seen`, or when `part` is not on screen exactly once, whole and with the same colours. A change outside `part` does not stop it.
+2. `SendIf` types nothing when `seen` holds two different records.
+3. `SendIf` types exactly the input, once, and presses Enter only when asked.
+4. Input never appears in the machine's list of running programs.
+5. A pane that is gone is an error, not an empty screen.
+6. A call that hangs ends at its time limit with an error.
+7. A missing ability is stated, and calling it is an error that does nothing. Without `Status`, `SendIf` never types.
+8. Text comes back with colours but without any other control code.
+9. `Events` ends when its context ends, and leaves no process behind.
+
+## The invented second terminal
+
+It has no `Status` and no `Focus`. On it, these tests must pass:
+
+- a session that asks is at the top of Home, with what is on its screen, no answers, and the reason
+- a session at rest is shown as at rest, and offers no message, with the reason
+- there is no "Go to pane" button
+
+## Adding one
+
+One package that implements this, its line in `main.go`, and a test that runs `terminaltest` on it. If anything else has to change, the border is wrong, and that is the thing to fix.

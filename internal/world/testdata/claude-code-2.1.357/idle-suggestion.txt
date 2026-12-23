@@ -1,0 +1,40 @@
+          ⠄            ⠐                                                        ⠈    ⠐      ⠄
+ ▐▛███▛█   Claude Code v2.1.357       
+▝▜██████▀  Haiku 5.5 with medium effort · Claude                     ⢀                 ✻       
+ ▝▝   ▝▝   /invented/made-up-folder-made-up-folder-made-up-folder-made-u                       
+                              ✻      ⠠                                                           ⠐
+⚠ Safe mode: all customizations are off (CLAUDE.md, skills, plugins, hooks, MCP, agents, and more)
+  Restart without --safe-mode to turn customizations back on   ⡀      ⢀    
+                    ⠠           ⠐                       
+                    ⠄                                    ⠈                                        ⠂
+                                                                         ⡀ ⠂
+                                                        ⠁  ⠁             ⠈   
+                                                                             ⠂
+                                                        ⠐ ⠈               ✻
+                                                                                 ✻
+                                *                     
+          ⡀                                                                  ⠠
+✻        *                                                                                *
+
+                                                       
+                                                       *
+                                        
+
+
+
+                                         ✻
+
+
+
+
+
+
+
+
+
+                                                                                 /snow to turn off
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Try "edit <filepath> to…"
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏸ manual mode on · ? for shortcuts

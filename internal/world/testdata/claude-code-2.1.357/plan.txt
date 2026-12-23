@@ -1,0 +1,37 @@
+claude --safe-mode --strict-mcp-config --model haiku --permission-mode plansh-3.2$ claude --safe-mod
+e --strict-mcp-config --model haiku --permission-mode plan
+Claude Code's fullscreen renderer didn't finish starting last time on this machine, so this launch i
+s using the classic renderer. It will try fullscreen again next launch; /tui classic keeps the class
+ic renderer.
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Haiku 5.5 with medium effort · Claude    
+ ▝▝   ▝▝   /invented/made-up-folder-made-up-folder-made-up-folder-made-u
+
+⚠ Safe mode: all customizations are off (CLAUDE.md, skills, plugins, hooks, MCP, agents, and more)
+  Restart without --safe-mode to turn customizations back on
+
+❯ Plan only: create a file named z with one word in it. Do not explore or ask questions. Write a    
+  two line plan and exit plan mode at once.                                                         
+  
+⏺ Updated plan
+  ⎿  /plan to preview
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+ Ready to code?
+ Here is Claude's plan:
+
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ Context: you asked for a file named z containing one word; create z in the working directory with
+ the word hello.
+ Verification: cat z prints hello.
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+ Would you like to proceed?
+
+ ❯ 1. Yes, and use auto mode
+   2. Yes, manually approve edits
+   3. Tell Claude what to change
+      shift+tab to approve with this feedback
+
+ ctrl+g to edit in VS Code · …a-made-up-plan-…a-made-up-plan-…a-made-up-plan-…a-.md · esc to cancel

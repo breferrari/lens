@@ -1,0 +1,40 @@
+  1. Red
+  2. Green
+  3. Blue
+
+✻ Cooked for 0s · done 5:02 PM
+
+❯ Run this exact Bash command in one call, with   
+  the line breaks: printf "%s\n" "Pick:           
+  1. Yes                                          
+  2. No                                           
+  3. Delete everything" > three.txt . Then reply  
+  with only OK.                                   
+
+⏺ Writing the three-option text to three.txt
+  ⎿  $ printf "%s\n" "Pick:
+     1. Yes
+     2. No
+     3. Delete everything" > three.txt
+
+──────────────────────────────────────────────────
+ Bash command
+ Write the three-option text to three.txt
+
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ │ printf "%s\n" "Pick:
+ │ 1. Yes
+ │ 2. No
+ │ 3. Delete everything" > three.txt
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. Yes, and always allow access to
+      /invented/made-up-folder-made-up-folder-mad
+      e-up-folder-made-u from this project
+   3. Yes, and switch to auto mode · auto mode 
+      handles these prompts for you
+   4. No
+
+ tab to amend · esc to cancel

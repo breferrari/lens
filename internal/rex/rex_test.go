@@ -1,9 +1,12 @@
 package rex_test
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -210,6 +213,40 @@ func TestStatesInTheWordsOfLens(t *testing.T) {
 		if got := panes[0].Records[0].State; got != want {
 			t.Errorf("%q became %q, want %q", word, got, want)
 		}
+	}
+}
+
+// The stand-in never runs the scripts, and send.lua is the only code that types. So this holds them to the state that
+// passed on the real Rex.
+func TestInvariant1TheScriptsAreThoseThatPassed(t *testing.T) {
+	t.Parallel()
+	const how = "run tools/test-rex, which tests the scripts on the real Rex and records them"
+	b, err := os.ReadFile("testdata/scripts.sha256")
+	if err != nil {
+		t.Fatalf("%v; %s", err, how)
+	}
+	passed := map[string]string{}
+	for l := range strings.Lines(string(b)) {
+		if f := strings.Fields(l); len(f) == 2 {
+			passed[f[1]] = f[0]
+		}
+	}
+	scripts, err := filepath.Glob("*.lua")
+	if err != nil || len(scripts) == 0 {
+		t.Fatalf("found no scripts: %v", err)
+	}
+	for _, f := range scripts {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := fmt.Sprintf("%x", sha256.Sum256(b)); got != passed[f] {
+			t.Errorf("%s is not the script that passed; %s", f, how)
+		}
+		delete(passed, f)
+	}
+	for f := range passed {
+		t.Errorf("%s passed and is gone; %s", f, how)
 	}
 }
 

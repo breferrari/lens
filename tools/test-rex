@@ -1,0 +1,13 @@
+#!/bin/sh
+# Runs the tests against the real Rex, and records which scripts passed them. CI has no Rex, and the stand-in copies the
+# scripts instead of running them. So a normal test fails when a script is not the recorded one.
+# It opens Rex sessions of its own, without an agent, and closes them again.
+cd "$(dirname "$0")/../internal/rex" || exit 1
+record=testdata/scripts.sha256
+before=$(shasum -a 256 -- *.lua) || exit 1
+out=$(go test -count=1 -timeout 2m -tags realrex -run '^Test(Invariant[0-9]+)?RealRex' -v . 2>&1); code=$?
+echo "$out" | grep -E '^(--- |ok)'
+if [ $code != 0 ]; then echo "$out" | tail -40; echo "nothing recorded: the tests failed"; exit 1; fi
+if ! echo "$out" | grep -q '^--- PASS: TestInvariant1RealRex'; then echo "nothing recorded: the test that matters did not run"; exit 1; fi
+if [ "$before" != "$(shasum -a 256 -- *.lua)" ]; then echo "nothing recorded: a script changed while the tests ran"; exit 1; fi
+mkdir -p testdata && echo "$before" > "$record" && echo "recorded in internal/rex/$record"

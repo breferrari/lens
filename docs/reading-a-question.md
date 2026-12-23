@@ -73,7 +73,7 @@ Lens checks, then sends, and Rex has no way to send only if nothing changed. The
 - another prompt opened: the key answers it. `1` usually means yes.
 - no prompt opened: the digit lands in the message box, unsent, in front of whatever is typed next.
 
-This needs someone to answer in the pane itself in the same 33 ms, or Claude Code to close the prompt by itself then. Lens can make it smaller, by talking to Rex without starting a command each time. It can also notice afterwards, because the record changes, and say so. It cannot take the key back.
+This needs someone to answer in the pane itself in the same 33 ms, or Claude Code to close the prompt by itself then. **Lens can make it about a hundred times smaller,** by checking and sending inside one Rex script. The key then follows the check after about 0.3 ms. The [research for the first version](../specs/001-first-version/research.md) compares both ways. Lens can also notice afterwards, because the record changes, and say so. It cannot take the key back.
 
 ## Not tried
 

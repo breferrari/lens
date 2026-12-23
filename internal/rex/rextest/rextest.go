@@ -1,0 +1,236 @@
+// Package rextest is a stand-in for the rex command. It answers from a file, in the shape of the real one
+// (Rex 1.0.1), and records what was typed. What it does not know, it refuses.
+package rextest
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"syscall"
+	"time"
+)
+
+const session = "session:00000000-0000-4000-8000-000000000000"
+
+// Name is the command this stands in for. PaneVar is how a program learns which pane it runs in, and
+// ServerVar which server it belongs to.
+const (
+	Name      = "rex"
+	PaneVar   = "REX_BLOCK"
+	ServerVar = "REX_SERVER"
+)
+
+// Record is one program status record.
+type Record struct {
+	State string `json:"state"`
+	Kind  string `json:"kind,omitempty"`
+	App   string `json:"app"`
+	Msg   string `json:"msg,omitempty"`
+}
+
+// Look is what a pane shows, and the files its program writes when it gets there.
+type Look struct {
+	Screen string // with escape codes
+	Record *Record
+	Files  map[string]string
+}
+
+// Pane is one terminal.
+type Pane struct {
+	ID, Name, CWD string
+	PID           int
+	Now           Look
+	Next          map[string]Look // what one typed text leads to
+}
+
+// Key is something that was typed.
+type Key struct{ Session, Text string }
+
+type state struct {
+	Panes []*Pane
+	Keys  []Key
+}
+
+// Store is the file the stand-in answers from. Each call of the command is its own process.
+type Store string
+
+func (s Store) with(change bool, f func(*state) error) error {
+	h, err := os.OpenFile(string(s), os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		return err
+	}
+	defer h.Close()
+	if err := syscall.Flock(int(h.Fd()), syscall.LOCK_EX); err != nil {
+		return err
+	}
+	var st state
+	if err := json.NewDecoder(h).Decode(&st); err != nil && err != io.EOF {
+		return err
+	}
+	if err := f(&st); err != nil || !change {
+		return err
+	}
+	b, err := json.Marshal(st)
+	if err != nil {
+		return err
+	}
+	if err := h.Truncate(0); err != nil {
+		return err
+	}
+	_, err = h.WriteAt(b, 0)
+	return err
+}
+
+func (l Look) write() error {
+	for f, text := range l.Files {
+		if err := os.WriteFile(f, []byte(text), 0o600); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Put adds a pane, or replaces the one with the same id.
+func (s Store) Put(p Pane) error {
+	return s.with(true, func(st *state) error {
+		if err := p.Now.write(); err != nil {
+			return err
+		}
+		for i, q := range st.Panes {
+			if q.ID == p.ID {
+				st.Panes[i] = &p
+				return nil
+			}
+		}
+		st.Panes = append(st.Panes, &p)
+		return nil
+	})
+}
+
+// Keys returns everything typed so far, in order.
+func (s Store) Keys() (keys []Key, err error) {
+	err = s.with(false, func(st *state) error { keys = st.Keys; return nil })
+	return
+}
+
+type refusal struct {
+	code int
+	text string
+}
+
+func (r refusal) Error() string { return r.text }
+
+// Main answers one call of rex and returns its exit code.
+func (s Store) Main(args []string) int {
+	err := s.answer(args)
+	if err == nil {
+		return 0
+	}
+	fmt.Fprintln(os.Stderr, "Error:", err)
+	var r refusal
+	if errors.As(err, &r) {
+		return r.code
+	}
+	return 1
+}
+
+var escape = regexp.MustCompile(`\x1b\[[0-9;?]*[A-Za-z]`)
+
+func (s Store) answer(args []string) error {
+	at := map[string]string{"-b": os.Getenv(PaneVar), "--format": "text"}
+	var words []string
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; a {
+		case "-b", "-s", "--format":
+			if i++; i == len(args) {
+				return refusal{2, "flag needs an argument: " + a}
+			}
+			at[a] = args[i]
+		case "--json", "--trim":
+		default:
+			if strings.HasPrefix(a, "-") {
+				return refusal{2, "the stand-in does not know the flag " + a}
+			}
+			words = append(words, a)
+		}
+	}
+	say := func(v any) error { return json.NewEncoder(os.Stdout).Encode(v) }
+	pane := func(change bool, f func(*state, *Pane) error) error {
+		return s.with(change, func(st *state) error {
+			for _, p := range st.Panes {
+				if p.ID == at["-b"] {
+					return f(st, p)
+				}
+			}
+			return refusal{3, fmt.Sprintf("block target %q not found", at["-b"])}
+		})
+	}
+	typed := func(text string) error {
+		return pane(true, func(st *state, p *Pane) error {
+			st.Keys = append(st.Keys, Key{p.Name, text})
+			if next, ok := p.Next[text]; ok {
+				p.Now, p.Next = next, nil
+				return next.write()
+			}
+			return nil
+		})
+	}
+
+	switch call := strings.Join(words[:min(3, len(words))], " "); {
+	case call == "whoami":
+		return say(map[string]any{"session_id": session, "block_id": os.Getenv(PaneVar), "rex_version": "1.0.1"})
+	case call == "capture":
+		return pane(false, func(_ *state, p *Pane) error {
+			text := p.Now.Screen
+			if at["--format"] == "text" {
+				text = escape.ReplaceAllString(text, "")
+			}
+			fmt.Println(text)
+			return nil
+		})
+	case len(words) == 2 && words[0] == "send":
+		return typed(words[1])
+	case len(words) == 2 && words[0] == "send-key":
+		return typed("<" + words[1] + ">")
+	case call == "zoom", len(words) == 2 && words[0] == "focus":
+		return nil
+	case call == "events":
+		for os.Getppid() != 1 { // nothing happens by itself; end with the program that listens
+			time.Sleep(time.Second)
+		}
+		return nil
+	case call == "api call session.view":
+		return s.with(false, func(st *state) error {
+			blocks := []map[string]string{}
+			for _, p := range st.Panes {
+				blocks = append(blocks, map[string]string{"block_id": p.ID, "label": p.Name})
+			}
+			return say(map[string]any{"session_id": session, "windows": []any{map[string]any{"window_id": "window:0", "layers": []any{map[string]any{"layer_id": "layer:0", "blocks": blocks}}}}})
+		})
+	case strings.HasPrefix(call, "block call "):
+		return pane(false, func(_ *state, p *Pane) error {
+			switch words[2] {
+			case "size":
+				return say(map[string]int{"cell_width_px": 9, "cell_height_px": 19})
+			case "process":
+				return say(map[string]any{"foreground": map[string]any{"pid": p.PID, "name": "claude", "cwd": p.CWD}, "ancestors": []any{}, "home": filepath.Dir(filepath.Dir(p.CWD))})
+			case "program_status":
+				records := []any{}
+				if r := p.Now.Record; r != nil {
+					records = append(records, struct {
+						Record
+						Owner map[string]any `json:"owner"`
+					}{*r, map[string]any{"pid": p.PID, "name": "claude"}})
+				}
+				return say(map[string]any{"records": records})
+			}
+			return refusal{1, "the stand-in does not know the method " + words[2]}
+		})
+	}
+	return refusal{1, "the stand-in does not know: rex " + strings.Join(args, " ")}
+}

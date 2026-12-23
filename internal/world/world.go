@@ -1,0 +1,311 @@
+// Package world builds an invented world for tests and pictures: projects, Claude Code sessions, and stand-ins
+// for rex, gh and claude. Nothing in it is real, and nothing done in it reaches anything real.
+package world
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/breferrari/lens/internal/rex/rextest"
+)
+
+// Now is the time in the world. It never moves.
+var Now = time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)
+
+const stateVar = "INVENTED_WORLD" // where a stand-in finds the world it belongs to
+
+// Kind is what a session is doing.
+type Kind string
+
+const (
+	Question    Kind = "question"
+	Permission  Kind = "permission"
+	MultiSelect Kind = "multi-select"
+	FreeText    Kind = "free text"
+	Draft       Kind = "draft"
+	Finished    Kind = "finished"
+	Busy        Kind = "busy"
+)
+
+// Kinds are all of them.
+var Kinds = []Kind{Question, Permission, MultiSelect, FreeText, Draft, Finished, Busy}
+
+// Key is something typed into a session.
+type Key = rextest.Key
+
+// World is one invented world on disk.
+type World struct {
+	Home, Bin string
+	store     rextest.Store
+	pids      map[string]int
+	stops     []func()
+}
+
+var names = []string{"shop-api", "storefront", "docs-site"}
+
+const lensPane = "block:00000000-0000-4000-8000-000000000000"
+
+func itoa(n int) string { return strconv.Itoa(n) }
+
+// StandIn turns this program into rex, gh or claude when it was started under that name.
+// Call it first in main, or in TestMain. Otherwise it returns and does nothing.
+func StandIn() {
+	dir := os.Getenv(stateVar)
+	switch name := filepath.Base(os.Args[0]); {
+	case dir == "":
+	case name == rextest.Name:
+		os.Exit(rextest.Store(filepath.Join(dir, "rex.json")).Main(os.Args[1:]))
+	case name == "gh":
+		os.Exit(gh(os.Args[1:]))
+	case name == "claude":
+		io.Copy(io.Discard, os.Stdin) // a session lives until the world closes its input
+		os.Exit(0)
+	}
+}
+
+// New builds a world in an empty folder: one session asks, one wants permission, one works.
+func New(dir string) (*World, error) {
+	dir, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return nil, err
+	}
+	w := &World{Home: filepath.Join(dir, "home"), Bin: filepath.Join(dir, "bin"), store: rextest.Store(filepath.Join(dir, "rex.json")), pids: map[string]int{}}
+	if err := w.build(); err != nil {
+		w.Close()
+		return nil, err
+	}
+	return w, nil
+}
+
+// Close ends the invented sessions. The folder is the caller's.
+func (w *World) Close() {
+	for _, stop := range w.stops {
+		stop()
+	}
+	w.stops = nil
+}
+
+func (w *World) build() error {
+	self, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	for _, d := range []string{w.Bin, filepath.Join(w.Home, ".claude/sessions")} {
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			return err
+		}
+	}
+	for _, name := range []string{rextest.Name, "gh", "claude"} {
+		if err := os.Symlink(self, filepath.Join(w.Bin, name)); err != nil {
+			return err
+		}
+	}
+	if err := w.projects(); err != nil {
+		return err
+	}
+	if err := w.store.Put(rextest.Pane{ID: lensPane, Name: "lens", CWD: filepath.Join(w.Home, "dev", names[0]), PID: os.Getpid()}); err != nil {
+		return err
+	}
+	for _, name := range names {
+		if err := w.start(name); err != nil {
+			return err
+		}
+	}
+	for name, kind := range map[string]Kind{"shop-api": Permission, "storefront": Question, "docs-site": Busy} {
+		if err := w.Show(name, kind); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// start runs a process that stands for a session, because Lens finds a session's pane through its process.
+func (w *World) start(name string) error {
+	c := exec.Command(filepath.Join(w.Bin, "claude"))
+	c.Dir = filepath.Join(w.Home, "dev", name)
+	for _, e := range w.Env() {
+		if !strings.HasPrefix(e, rextest.PaneVar+"=") {
+			c.Env = append(c.Env, e)
+		}
+	}
+	c.Env = append(c.Env, rextest.PaneVar+"="+w.Block(name))
+	in, err := c.StdinPipe()
+	if err != nil {
+		return err
+	}
+	if err := c.Start(); err != nil {
+		return err
+	}
+	w.pids[name] = c.Process.Pid
+	w.stops = append(w.stops, func() { in.Close(); c.Wait() })
+	return nil
+}
+
+// Env is the environment for a program that runs in the world, in the pane of Lens itself.
+func (w *World) Env() []string {
+	return []string{
+		"HOME=" + w.Home,
+		"PATH=" + w.Bin + string(os.PathListSeparator) + os.Getenv("PATH"),
+		"TMPDIR=" + os.TempDir(),
+		"TERM=xterm-256color", "LANG=en_US.UTF-8", "TZ=UTC",
+		"GIT_CONFIG_GLOBAL=" + os.DevNull, "GIT_CONFIG_NOSYSTEM=1",
+		"LENS_SOCK=" + filepath.Join(filepath.Dir(w.Bin), "lens.sock"),
+		"GORACE=atexit_sleep_ms=0", // a stand-in built with -race would wait a second at every exit
+		stateVar + "=" + filepath.Dir(w.Bin),
+		rextest.PaneVar + "=" + lensPane,
+	}
+}
+
+// Block is the pane a session runs in.
+func (w *World) Block(name string) string {
+	for i, n := range names {
+		if n == name {
+			return fmt.Sprintf("block:00000000-0000-4000-8000-%012d", i+1)
+		}
+	}
+	return ""
+}
+
+// Typed is everything that was typed into any session, in order.
+func (w *World) Typed() []Key {
+	keys, err := w.store.Keys()
+	if err != nil {
+		panic(err) // an unreadable record must not look like "nothing was typed"
+	}
+	return keys
+}
+
+func (w *World) sessionFile(name string) string {
+	return filepath.Join(w.Home, ".claude/sessions", itoa(w.pids[name])+".json")
+}
+
+// Show puts a session in a state, as if it had just got there.
+func (w *World) Show(name string, kind Kind) error {
+	if w.pids[name] == 0 {
+		return fmt.Errorf("no session %q", name)
+	}
+	look, err := w.look(name, kind)
+	if err != nil {
+		return err
+	}
+	p := rextest.Pane{ID: w.Block(name), Name: name, CWD: filepath.Join(w.Home, "dev", name), PID: w.pids[name], Now: look}
+	if s := scenes[kind]; s.waiting != "" && kind != MultiSelect {
+		after, err := w.look(name, Busy)
+		if err != nil {
+			return err
+		}
+		p.Next = map[string]rextest.Look{}
+		for _, k := range s.keys {
+			p.Next[k] = after
+		}
+	}
+	return w.store.Put(p)
+}
+
+var notWord = regexp.MustCompile(`[^A-Za-z0-9]`)
+
+func (w *World) look(name string, kind Kind) (rextest.Look, error) {
+	s, ok := scenes[kind]
+	if !ok {
+		return rextest.Look{}, fmt.Errorf("no kind %q", kind)
+	}
+	cwd := filepath.Join(w.Home, "dev", name)
+	talk := filepath.Join(w.Home, ".claude/projects", notWord.ReplaceAllString(cwd, "-"))
+	if err := os.MkdirAll(talk, 0o700); err != nil {
+		return rextest.Look{}, err
+	}
+	at := Now.Add(-s.ago).UnixMilli()
+	file := map[string]any{"pid": w.pids[name], "sessionId": name + "-0000", "cwd": cwd, "kind": "interactive", "name": name, "status": s.status, "statusUpdatedAt": at, "promptedAt": at}
+	if s.waiting != "" {
+		file["waitingFor"] = s.waiting
+	}
+	status, err := json.Marshal(file)
+	if err != nil {
+		return rextest.Look{}, err
+	}
+	said, err := json.Marshal(map[string]any{"type": "assistant", "message": map[string]any{"content": []any{map[string]string{"type": "text", "text": s.said}}}})
+	if err != nil {
+		return rextest.Look{}, err
+	}
+	r := s.record
+	r.App = "claude-code"
+	return rextest.Look{Screen: s.screen, Record: &r, Files: map[string]string{
+		w.sessionFile(name):                     string(status),
+		filepath.Join(talk, name+"-0000.jsonl"): string(said) + "\n",
+	}}, nil
+}
+
+// ----- projects -----
+
+type project struct {
+	name  string
+	trees map[string][]string // a branch with a worktree of its own, and the files changed in it
+}
+
+var projects = []project{
+	{"shop-api", map[string][]string{"keep-cart": nil, "orders-table": {"src/orders.sql"}}},
+	{"storefront", map[string][]string{"delivery-dates": nil, "empty-cart": {"src/cart1.ts", "src/cart2.ts", "src/cart3.ts"}, "icons": nil}},
+	{"docs-site", nil},
+}
+
+func (w *World) projects() error {
+	errs := make([]error, len(projects))
+	var all sync.WaitGroup
+	for i, p := range projects {
+		all.Go(func() { errs[i] = w.project(p) })
+	}
+	all.Wait()
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (w *World) project(p project) error {
+	dir := filepath.Join(w.Home, "dev", p.name)
+	if err := put(filepath.Join(dir, "src/search.ts"), "export const search = 1\n"); err != nil {
+		return err
+	}
+	steps := [][]string{
+		{"init", "-q", "-b", "main"}, {"add", "-A"}, {"commit", "-q", "-m", "Start"},
+		{"remote", "add", "origin", "https://github.com/acme/" + p.name},
+	}
+	for branch := range p.trees {
+		steps = append(steps, []string{"worktree", "add", "-q", "-b", branch, dir + "." + branch})
+	}
+	when := Now.Add(-24 * time.Hour).Format(time.RFC3339)
+	for _, a := range steps {
+		c := exec.Command("git", a...)
+		c.Dir = dir
+		c.Env = append(w.Env(), "GIT_AUTHOR_NAME=Ada", "GIT_AUTHOR_EMAIL=ada@example.com", "GIT_AUTHOR_DATE="+when, "GIT_COMMITTER_NAME=Ada", "GIT_COMMITTER_EMAIL=ada@example.com", "GIT_COMMITTER_DATE="+when)
+		if o, err := c.CombinedOutput(); err != nil {
+			return fmt.Errorf("git %v: %w: %s", a, err, o)
+		}
+	}
+	for branch, files := range p.trees {
+		for _, f := range files {
+			if err := put(filepath.Join(dir+"."+branch, f), "new\n"); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func put(file, text string) error {
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		return err
+	}
+	return os.WriteFile(file, []byte(text), 0o600)
+}

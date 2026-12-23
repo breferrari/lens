@@ -1,7 +1,5 @@
 # Lens Constitution
 
-**Draft. Not in force until Brenno approves it.**
-
 ## Principles
 
 1. **Touch first.** Every action has a button and every screen has a way back. Keys are a second way, never the only one.
@@ -34,4 +32,4 @@ Lens types into live sessions, so a mistake acts in the user's name. Each invari
 
 Brenno approves every change. Removing or weakening an invariant is its own pull request, with the reason. Numbers are never reused.
 
-**Version**: 0.2.0 | **Ratified**: not yet | **Last Amended**: 2026-12-23
+**Version**: 1.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23

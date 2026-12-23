@@ -160,7 +160,7 @@ When the user goes anywhere else, what is being opened is given up. So a late re
 
 **A commit in a text** is 7 to 40 digits and letters from a to f, with both among them, and not a part of a longer name. The prototype knew commits only on Home and in copied text, but the spec asks for them in texts too. Opening one runs no command from the settings of its repository, and asks no server for what is missing.
 
-**Restart in place.** `lens reload` first starts the new program once with `lens version`. If that works, Lens restores the terminal and replaces itself, so the pane and its settings stay. If not, it says why and goes on.
+**Restart in place.** `lens reload` first starts the new program once with `lens version`. If that works, Lens restores the terminal and replaces itself, so the pane and its settings stay. If not, it says why and goes on. An answer on its way is finished first. The lock of the control socket passes from one to the other, so no other Lens can start in between. What was open is not kept, as in the prototype: Lens starts on Home, and a question from `lens ask` that has no answer yet is gone.
 
 ## Where it differs from the prototype's screens
 

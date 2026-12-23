@@ -7,13 +7,14 @@ import (
 	"strings"
 )
 
-// Request is what an agent wants on the screen: something to look at, or a question.
+// Request is what a command wants from the Lens that runs: to show something, to ask something, or to start again.
 type Request struct {
 	Pane    string   `json:"pane,omitempty"` // it came from, by what it is called inside: Pane.Inside
 	Show    string   `json:"show,omitempty"` // a path in full
 	Title   string   `json:"title,omitempty"`
 	Ask     string   `json:"ask,omitempty"`
 	Options []Option `json:"options,omitempty"`
+	Reload  bool     `json:"reload,omitempty"` // with the version that is installed now
 }
 
 // Option is one answer to choose.
@@ -25,8 +26,10 @@ type Option struct {
 // Wrong says what does not fit, or gives nil.
 func (r Request) Wrong() error {
 	switch {
-	case (r.Show == "") == (r.Ask == ""):
-		return errors.New("ask for one thing: show or ask")
+	case r.Reload && r.Show == "" && r.Ask == "":
+		return nil
+	case r.Reload || (r.Show == "") == (r.Ask == ""):
+		return errors.New("ask for one thing: show, ask or reload")
 	case r.Show != "" && !filepath.IsAbs(r.Show):
 		return errors.New("the path is not whole")
 	case r.Ask != "" && len(r.Options) < 2:

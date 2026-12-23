@@ -1,0 +1,56 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"runtime/debug"
+	"strings"
+	"syscall"
+	"time"
+)
+
+// lockVar hands the lock of the control socket to the version that takes over. It is not a setting.
+const lockVar = "LENS_LOCK"
+
+// version says which Lens this is. A new one is asked for it before it takes over, to see whether it starts at all.
+func version(more []string) error {
+	if len(more) > 0 {
+		return usage(howToRest)
+	}
+	v := "unknown"
+	if b, ok := debug.ReadBuildInfo(); ok {
+		v = b.Main.Version
+	}
+	_, err := fmt.Println("lens", v)
+	return err
+}
+
+// try starts the program that is installed now, only to ask for its version.
+func try(ctx context.Context, self string) error {
+	ctx, end := context.WithTimeout(ctx, 30*time.Second) // the system checks a new program at its first start
+	defer end()
+	c := exec.CommandContext(ctx, self, "version")
+	c.WaitDelay = time.Second
+	var said bytes.Buffer
+	c.Stderr = &said
+	err := c.Run()
+	switch line, _, _ := strings.Cut(strings.TrimSpace(said.String()), "\n"); {
+	case err == nil:
+		return nil
+	case ctx.Err() != nil:
+		return errors.New("it did not answer in time")
+	case line != "":
+		return errors.New(line)
+	}
+	return err
+}
+
+// replace turns this process into the program that is installed now, in the same pane and with the same settings. It
+// returns only if that fails.
+func replace(self, kept string) error {
+	return syscall.Exec(self, os.Args, append(os.Environ(), lockVar+"="+kept))
+}

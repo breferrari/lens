@@ -9,14 +9,16 @@ What it does for the user is in the [spec](../spec.md). This is the exact form.
 | `lens` | runs in this pane | 0; 1 if one is already running |
 | `lens show PATH [--title TEXT]` | opens a file, picture or folder | 0; 1 if Lens is not running; 2 if used wrongly |
 | `lens ask QUESTION OPTION OPTION...` | asks. At least two options, each a text or a picture. The name of a picture that is not there counts as a text | the same |
-| `lens reload` | restarts Lens with the installed version | the same |
-| `lens version` | prints the version. Used by reload to try the new program | 0 |
+| `lens reload` | restarts Lens with the installed version. Whether that worked is said in the pane | the same |
+| `lens version` | prints the version. Used by reload to try the new program | 0; 2 if used wrongly |
 
 `show`, `ask` and `reload` return when Lens has taken the request, not when it is answered. The answer to `ask` is typed into the asking session as `2. the option's text`.
 
 ## The socket
 
 One request for each connection, as one line of JSON, at most 1 MB. One line comes back: `{"ok":true}` or `{"error":"..."}`. A request names the pane it came from, as the terminal calls it inside that pane. Lens finds the session in that pane by itself and does not trust a name in the request.
+
+At a restart the old version gives the new one the lock of the socket, as an open file with its number in `LENS_LOCK`. That is not a setting: a number that is not this lock is ignored.
 
 ## Keys
 

@@ -70,6 +70,12 @@ func start(t *testing.T, w *world.World, how string, env ...string) *started {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return startAt(t, w, self, how, env...)
+}
+
+// startAt starts the Lens that is installed at a place.
+func startAt(t *testing.T, w *world.World, self, how string, env ...string) *started {
+	t.Helper()
 	outside, inside := ttytest.New(t)
 	l := &started{t: t, Cmd: exec.CommandContext(t.Context(), self), outside: outside, inside: inside, before: ttytest.Settings(t, inside), said: &strings.Builder{}, got: make(chan string, 1000)}
 	l.Env = append(append(w.Env(), "LENS_TEST_RUN="+how), env...)
@@ -237,7 +243,6 @@ func TestInvariant7ASecondLensSaysThatOneIsRunning(t *testing.T) {
 	}
 }
 
-// A session names a file, a tap opens it, and it is found in the folder of that session.
 // command runs "lens" with these words as an agent does, in the pane of a session.
 func command(t *testing.T, w *world.World, socket string, words ...string) (said string, code int) {
 	t.Helper()
@@ -255,6 +260,21 @@ func command(t *testing.T, w *world.World, socket string, words ...string) (said
 	return string(out), c.ProcessState.ExitCode()
 }
 
+// short is a folder with a short path, because that of a socket cannot be long.
+func short(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("/tmp", "lens")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Error(err)
+		}
+	})
+	return dir
+}
+
 // Everything between "lens ask" in the pane of an agent and the answer in it.
 func TestAnAgentCanShowAndAsk(t *testing.T) {
 	w, err := world.New(t.TempDir())
@@ -270,16 +290,7 @@ func TestAnAgentCanShowAndAsk(t *testing.T) {
 	if err := w.Show("storefront", world.RealRest); err != nil {
 		t.Fatal(err)
 	}
-	dir, err := os.MkdirTemp("/tmp", "lens") // a socket cannot have a long path
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		if err := os.RemoveAll(dir); err != nil {
-			t.Error(err)
-		}
-	}()
-	socket := "LENS_SOCK=" + filepath.Join(dir, "s")
+	socket := "LENS_SOCK=" + filepath.Join(short(t), "s")
 	try := func(code int, want string, words ...string) {
 		t.Helper()
 		if said, got := command(t, w, socket, words...); got != code || !strings.Contains(said, want) || code == 0 && said != "" {
@@ -315,6 +326,7 @@ func TestAnAgentCanShowAndAsk(t *testing.T) {
 	try(1, "no Lens pane is running", "show", "news.md")
 }
 
+// A session names a file, a tap opens it, and it is found in the folder of that session.
 func TestAFileOpensInThePane(t *testing.T) {
 	t.Parallel()
 	w := made(t)
@@ -427,5 +439,100 @@ func TestTheFolderOfPicturesIsBesideLens(t *testing.T) {
 		if got, err := pictures(reader.Files{}); got != want || err != nil {
 			t.Errorf("LENS_PICTURES=%q: got %+v, %v, want %+v", set, got, err, want)
 		}
+	}
+}
+
+// Three versions are installed over a running Lens, and each time "lens reload" is run.
+func TestInvariant7ReloadKeepsOneLensInThePane(t *testing.T) {
+	w := made(t)
+	real, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := short(t)
+	self, socket := filepath.Join(dir, "lens"), "LENS_SOCK="+filepath.Join(dir, "s")
+	install := func(script string) {
+		t.Helper()
+		if err := os.WriteFile(self+".new", []byte("#!/bin/sh\n"+script), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Rename(self+".new", self); err != nil {
+			t.Fatal(err)
+		}
+	}
+	reload := func() {
+		t.Helper()
+		if said, code := command(t, w, socket, "reload"); code != 0 || said != "" {
+			t.Fatalf("lens reload ended with %d and said %q", code, said)
+		}
+	}
+	alone := func() {
+		t.Helper()
+		if said, code := command(t, w, socket); code != 1 || !strings.Contains(said, "already running") {
+			t.Errorf("a second Lens ended with %d and said %q", code, said)
+		}
+	}
+	if said, code := command(t, w, socket, "reload"); code != 1 || !strings.Contains(said, "no Lens pane is running") {
+		t.Errorf("without a Lens it ended with %d and said %q", code, said)
+	}
+	if said, code := command(t, w, socket, "version"); code != 0 || !strings.HasPrefix(said, "lens ") {
+		t.Errorf("lens version ended with %d and said %q", code, said)
+	}
+
+	if err := os.Symlink(real, self); err != nil {
+		t.Fatal(err)
+	}
+	l := startAt(t, w, self, "yes", socket)
+	l.waitFor("storefront")
+
+	install("echo made up >&2; exit 3\n")
+	reload()
+	l.rowOf("the new version cannot start: made up")
+	alone()
+
+	install(`rm "$0"` + "\n") // it is gone when it is needed
+	reload()
+	l.rowOf("could not restart: no such file")
+	alone()
+
+	// The new version first tries what another one would do in this moment.
+	install(fmt.Sprintf(`if [ "$1" != version ]; then
+	env -u LENS_LOCK %q >%q.other 2>&1
+	echo $$ >%q.pid.new && mv %q.pid.new %q.pid
+fi
+exec %q "$@"
+`, real, self, self, self, self, real))
+	reload()
+	for limit := time.Now().Add(patient); ; time.Sleep(50 * time.Millisecond) {
+		if _, err := os.Stat(self + ".pid"); err == nil {
+			break
+		}
+		if time.Now().After(limit) {
+			t.Fatalf("the new version did not come. The old one said %q", l.said)
+		}
+	}
+	if b, err := os.ReadFile(self + ".other"); err != nil || !strings.Contains(string(b), "already running") {
+		t.Errorf("another Lens could start in between: %q, %v", b, err)
+	}
+	if b, err := os.ReadFile(self + ".pid"); err != nil || strings.TrimSpace(string(b)) != fmt.Sprint(l.Process.Pid) {
+		t.Errorf("it is process %q, want %d: %v", b, l.Process.Pid, err)
+	}
+	if err := os.WriteFile(filepath.Join(w.Home, "after.md"), []byte("Read after the restart.\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for limit := time.Now().Add(patient); ; time.Sleep(50 * time.Millisecond) {
+		said, code := command(t, w, socket, "show", filepath.Join(w.Home, "after.md"))
+		if code == 0 {
+			break
+		}
+		if time.Now().After(limit) {
+			t.Fatalf("the new version does not answer: %q", said)
+		}
+	}
+	l.rowOf("Read after the restart.")
+	alone()
+	l.send("q")
+	if err := l.Wait(); err != nil {
+		t.Error(err, l.said)
 	}
 }

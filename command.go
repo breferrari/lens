@@ -22,6 +22,7 @@ func (u usage) Error() string { return "usage: " + string(u) }
 const (
 	howToShow = "lens show PATH [--title TEXT]"
 	howToAsk  = `lens ask "QUESTION" OPTION OPTION...`
+	howToRest = "lens reload or lens version, without more words"
 )
 
 // request makes what an agent wants out of the words of a command.
@@ -62,8 +63,13 @@ func request(args []string) (r core.Request, err error) {
 			}
 			r.Options = append(r.Options, o)
 		}
+	case "reload":
+		if len(rest) > 0 {
+			return r, usage(howToRest)
+		}
+		r.Reload = true
 	default:
-		return r, usage("lens, " + howToShow + " or " + howToAsk)
+		return r, usage("lens, " + howToShow + ", " + howToAsk + ", lens reload or lens version")
 	}
 	if err := r.Wrong(); err != nil {
 		return r, usage(err.Error())

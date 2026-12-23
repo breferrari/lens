@@ -29,8 +29,11 @@ func main() {
 	}
 }
 
-// run is the only place that names the terminal and the agent, and that reads settings.
+// run is the only place that names the terminal and the agent, with lens, and that reads settings.
 func run(args []string) (err error) {
+	if len(args) > 0 && args[0] == "version" {
+		return version(args[1:])
+	}
 	at := os.Getenv("LENS_SOCK")
 	if at == "" {
 		if at, err = control.Path(); err != nil {
@@ -40,15 +43,40 @@ func run(args []string) (err error) {
 	if len(args) > 0 {
 		return tell(at, args)
 	}
+	self, err := os.Executable() // before anything is installed over it
+	if err != nil {
+		return fmt.Errorf("find the program of Lens: %w", err)
+	}
+	a, err := lens(self)
+	if err != nil {
+		return err
+	}
+	kept, note := os.Getenv(lockVar), ""
+	if err := os.Unsetenv(lockVar); err != nil { // it is for this start only
+		return err
+	}
+	for {
+		socket, err := control.Again(at, kept)
+		if err != nil {
+			return err
+		}
+		a.Requests, a.Note = socket.Serve, note
+		if err := show(a); !errors.Is(err, app.ErrReload) {
+			return errors.Join(err, socket.Close())
+		}
+		if kept, err = socket.Keep(); err != nil {
+			return err
+		}
+		note = "could not restart: " + replace(self, kept).Error()
+	}
+}
+
+// lens puts the parts together.
+func lens(self string) (a app.App, err error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return err
+		return a, err
 	}
-	socket, err := control.Own(at)
-	if err != nil {
-		return err
-	}
-	defer func() { err = errors.Join(err, socket.Close()) }()
 
 	projects := os.Getenv("LENS_CODE")
 	if projects == "" {
@@ -57,17 +85,17 @@ func run(args []string) (err error) {
 	files := reader.Files{Home: home, Pictures: &reader.Pictures{}}
 	album, err := pictures(files)
 	if err != nil {
-		return err
+		return a, err
 	}
 	repos := git.Repos{Home: home, Lines: files.Code}
 	hub := github.Client{Code: projects, Markdown: reader.Markdown, Distinct: repos.Distinct}
 	vault := notes.Folder{Dir: os.Getenv("LENS_NOTES"), Index: os.Getenv("LENS_QMD_INDEX"), Files: files}
 	if vault.Dir != "" {
 		if vault.Dir, err = filepath.Abs(vault.Dir); err != nil {
-			return fmt.Errorf("find the folder of notes: %w", err)
+			return a, fmt.Errorf("find the folder of notes: %w", err)
 		}
 	}
-	return show(app.App{
+	return app.App{
 		Home:     home,
 		Markdown: reader.Markdown,
 		Terminal: rex.Terminal{Dry: os.Getenv("LENS_DRY")},
@@ -84,13 +112,13 @@ func run(args []string) (err error) {
 		Pictures: album.Count,
 		Known:    app.Known{File: files.Find, Commits: repos.Commits, Project: hub.Project, Notes: vault.Names},
 		Watch:    os.Getenv("LENS_WATCH"),
+		Try:      func(ctx context.Context) error { return try(ctx, self) },
 		Folders:  []string{vault.Dir, projects},
-		Requests: socket.Serve,
 
 		Repositories: repos.Repositories,
 		Pulls:        hub.Pulls,
 		Trees:        repos.Trees,
-	})
+	}, nil
 }
 
 // pictures finds the folder of pictures: the one from the settings, or the one beside Lens.

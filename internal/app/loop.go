@@ -48,6 +48,9 @@ type App struct {
 	Openers  map[core.RefKind]core.Opener       // what opens each kind of thing that a text or a list names
 	Pictures func(context.Context) (int, error) // counts those in the folder of pictures; nil if there is none
 	// Requests hands over what agents send, until the context ends; nil if they cannot.
+	// Try starts the installed version once and ends it, to see whether it can start. nil means that Lens cannot restart.
+	Try      func(context.Context) error
+	Note     string // to say at the start
 	Requests func(ctx context.Context, take func(core.Request) error) error
 	// Repositories tells which repository each folder belongs to. Pulls gives the open pull requests of one, and Trees its
 	// worktrees. nil if nobody can.
@@ -110,8 +113,13 @@ type loop struct {
 	said    said
 	named   mentions
 	sending bool // an answer is on its way
+	trying  bool // the installed version is being tried
+	reload  bool // it can start, and does when nothing is being sent
 	start   func(func(context.Context) func())
 }
+
+// ErrReload is how Run ends when the installed version is to take its place.
+var ErrReload = errors.New("start again")
 
 // Run shows Lens until the user quits, the context ends, or the pane is gone.
 func (a App) Run(ctx context.Context) error {
@@ -133,6 +141,7 @@ func (a App) Run(ctx context.Context) error {
 	events := make(chan tty.Event)
 	l := &loop{App: a, can: a.Terminal.Abilities(), home: true, start: start, soon: time.NewTimer(again)}
 	defer l.soon.Stop()
+	l.view.Note = a.Note
 	if l.Now == nil {
 		l.Now = time.Now
 	}
@@ -163,6 +172,9 @@ func (a App) Run(ctx context.Context) error {
 	l.look()
 	l.count()
 	for !l.quit {
+		if l.reload && !l.sending {
+			return ErrReload
+		}
 		if err := l.draw(); err != nil {
 			return err
 		}

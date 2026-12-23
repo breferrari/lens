@@ -129,6 +129,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		t.Fatal(err)
 	}
 	hash := lastCommit(t, w, "shop-api")
+	w.Program("docs-site").Draw("See #11, #12, #13, #14, #15, src/search.ts and " + hash.Name)
 	// One session names a folder with one file in it, and scripts stand in for bat and magick.
 	said, err := filepath.Glob(filepath.Join(w.Home, ".claude/projects/*docs-site/*.jsonl"))
 	if err != nil || len(said) != 1 {
@@ -176,7 +177,9 @@ func TestNothingIsLeftRunning(t *testing.T) {
 					list, err := hub.Pulls(ctx, r)
 					return slices.Repeat(list, 5), err
 				},
-				Pane: p,
+				Known: app.Known{File: files.Find, Commits: repos.Commits, Project: hub.Project, Notes: vault.Names},
+				Pane:  p,
+				PID:   os.Getpid(),
 			}.Run(ctx)
 		}()
 
@@ -237,6 +240,14 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			tap(screen.PageDown)
 		}
 		tap(screen.OpenEarlier, screen.GoBack)
+		rest := func(b screen.Tap) bool { return b.Do.Kind == screen.AllMentions }
+		for range 20 {
+			if slices.ContainsFunc(p.now().Taps, rest) {
+				break
+			}
+			tap(screen.PageUp)
+		}
+		tap(screen.AllMentions)
 		for !strings.Contains(p.now().String(), "open the gallery") {
 			tap(screen.PageDown)
 		}

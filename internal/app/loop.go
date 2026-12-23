@@ -49,6 +49,8 @@ type App struct {
 	// nobody can.
 	Repositories func(ctx context.Context, folders []string) ([]core.Repo, error)
 	Pulls        func(context.Context, core.Repo) ([]core.Pull, error)
+	Known        Known                         // what tells whether something is there that another pane names
+	Watch        string                        // the session of the terminal whose panes are read; "" means the one Lens is in
 	Folders      []string                      // where a name is looked for after the folders of the panes
 	Markdown     func(string) []core.Paragraph // draws what a session said; nil means as plain text
 	Home         string                        // the home folder, to shorten names
@@ -100,6 +102,7 @@ type loop struct {
 	chosen  *choice
 	which   *string // set while the user chooses a session: what to say to it, or "" to go there
 	said    said
+	named   mentions
 	sending bool // an answer is on its way
 	start   func(func(context.Context) func())
 }
@@ -177,6 +180,7 @@ func (a App) Run(ctx context.Context) error {
 			l.count()
 			l.pulls()
 			l.reread()
+			l.mentioned()
 		}
 	}
 	return ended
@@ -212,6 +216,7 @@ func (l *loop) look() {
 				l.recheck()
 			})
 			l.pulls()
+			l.mentioned()
 			l.catchUp()
 		}
 	})
@@ -446,7 +451,9 @@ func (l *loop) do(a screen.Action) {
 		l.again(a.Page)
 	case screen.GoHome:
 		l.leave()
-		l.home, l.homeTop, l.view.AllPulls = true, 0, false
+		l.home, l.homeTop, l.view.AllPulls, l.view.AllMentions = true, 0, false, false
+	case screen.AllMentions:
+		l.view.AllMentions = true
 	case screen.AllPulls:
 		l.view.AllPulls = true
 	case screen.GoBack:

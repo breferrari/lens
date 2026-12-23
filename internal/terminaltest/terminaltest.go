@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -129,6 +130,7 @@ func Run(t *testing.T, c Case) {
 		}
 	})
 	looks(t, c)
+	reads(t, c)
 	if can.Why(core.Status) != "" || can.Why(core.Send) != "" {
 		neverTypes(t, c)
 		return
@@ -142,7 +144,8 @@ const NoStatus = "cannot tell which question is open"
 // Plain is an invented terminal that lists panes and little else.
 type Plain struct {
 	List   []core.Pane
-	Screen []string // what every pane shows
+	Screen []string                  // what every pane shows
+	Texts  map[core.PaneID]core.Text // what Read gives of a pane, if it is not Screen
 	Err    error
 	Hang   bool
 }
@@ -183,6 +186,24 @@ func (p Plain) Look(ctx context.Context, id core.PaneID) (core.Seen, error) {
 		s.Lines = append(s.Lines, core.Line{Text: core.Clean(l), Raw: l})
 	}
 	return s, nil
+}
+
+// Read has the screen, or what Texts says.
+func (p Plain) Read(ctx context.Context, ids []core.PaneID) (out []core.Text, err error) {
+	if err := p.wait(ctx); err != nil {
+		return nil, err
+	}
+	for _, id := range ids {
+		x, ok := p.Texts[id]
+		if !ok {
+			x.Text = core.Readable(strings.Join(p.Screen, "\n"))
+		}
+		if !slices.ContainsFunc(p.List, func(q core.Pane) bool { return q.ID == id }) {
+			x = core.Text{Err: core.ErrGone}
+		}
+		out = append(out, x)
+	}
+	return out, nil
 }
 
 // SendIf never types, because without Status it cannot know what is open.

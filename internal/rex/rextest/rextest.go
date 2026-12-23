@@ -383,13 +383,34 @@ func (s Store) answer(args []string) error {
 		return s.with(false, func(st *state) error {
 			panes := []map[string]any{}
 			for _, p := range st.Panes {
-				q := map[string]any{"session": session, "id": p.ID, "process": p.process()}
+				q := map[string]any{"session": session, "label": "invented", "window": "window:0", "id": p.ID, "process": p.process()}
 				if r := p.records(); len(r) > 0 {
 					q["records"] = r
 				}
 				panes = append(panes, q)
 			}
 			return say(map[string]any{"panes": panes})
+		})
+	case call == "do" && strings.HasPrefix(at["-e"], "-- text:"):
+		var in struct {
+			Panes []struct{ Session, Block string }
+			Lines int
+		}
+		if err := json.NewDecoder(os.Stdin).Decode(&in); err != nil {
+			return err
+		}
+		return s.with(false, func(st *state) error {
+			var texts []map[string]string
+			for _, w := range in.Panes {
+				i := slices.IndexFunc(st.Panes, func(p *Pane) bool { return p.ID == w.Block && w.Session == session })
+				if i < 0 {
+					texts = append(texts, map[string]string{"failed": "format: not_found: no such block"})
+					continue
+				}
+				l := strings.Split(strings.TrimRight(escape.ReplaceAllString(st.Panes[i].Now.Screen, ""), "\n"), "\n")
+				texts = append(texts, map[string]string{"text": strings.Join(l[max(0, len(l)-in.Lines):], "\n")})
+			}
+			return say(map[string]any{"texts": texts})
 		})
 	case call == "do" && strings.HasPrefix(at["-e"], "-- look:"):
 		if err := given(); err != nil {

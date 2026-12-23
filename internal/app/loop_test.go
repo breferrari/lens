@@ -51,6 +51,17 @@ type counting struct {
 	mu     sync.Mutex
 	asked  int
 	zoomed []core.PaneID
+	read   int
+}
+
+// Abilities copies nothing that a test changes.
+func (*counting) Abilities() core.Abilities { return terminaltest.Plain{}.Abilities() }
+
+func (c *counting) Read(ctx context.Context, ids []core.PaneID) ([]core.Text, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.read++
+	return c.Plain.Read(ctx, ids)
 }
 
 func (c *counting) Panes(ctx context.Context) ([]core.Pane, error) {

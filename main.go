@@ -60,13 +60,13 @@ func run(args []string) (err error) {
 		return err
 	}
 	repos := git.Repos{Lines: files.Code}
+	hub := github.Client{Code: code, Markdown: reader.Markdown, Distinct: repos.Distinct}
 	vault := notes.Folder{Dir: os.Getenv("LENS_NOTES"), Index: os.Getenv("LENS_QMD_INDEX"), Files: files}
 	if vault.Dir != "" {
 		if vault.Dir, err = filepath.Abs(vault.Dir); err != nil {
 			return fmt.Errorf("find the folder of notes: %w", err)
 		}
 	}
-	hub := github.Client{Code: code, Markdown: reader.Markdown, Distinct: repos.Distinct}
 	return show(app.App{
 		Home:     home,
 		Markdown: reader.Markdown,
@@ -81,6 +81,8 @@ func run(args []string) (err error) {
 			core.RefSearch:   vault,
 		},
 		Pictures: album.Count,
+		Known:    app.Known{File: files.Find, Commits: repos.Commits, Project: hub.Project, Notes: vault.Names},
+		Watch:    os.Getenv("LENS_WATCH"),
 		Folders:  []string{vault.Dir, code},
 
 		Repositories: repos.Repositories,

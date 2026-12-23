@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -169,6 +170,11 @@ func (f *failure) noRepository() bool {
 
 // run gives what git says about a folder, or little more than most of it.
 func (r Repos) run(ctx context.Context, dir string, args ...string) (string, error) {
+	return r.feed(ctx, nil, dir, args...)
+}
+
+// feed is run for a command that reads what it is asked.
+func (r Repos) feed(ctx context.Context, in io.Reader, dir string, args ...string) (string, error) {
 	c := exec.CommandContext(ctx, cmp.Or(r.Command, "git"), append([]string{"--no-pager", "--no-optional-locks", "-C", dir}, args...)...)
 	env := r.Env
 	if env == nil {
@@ -179,7 +185,7 @@ func (r Repos) run(ctx context.Context, dir string, args ...string) (string, err
 	c.WaitDelay = time.Second
 	var out start
 	var errs bytes.Buffer
-	c.Stdout, c.Stderr = &out, &errs
+	c.Stdin, c.Stdout, c.Stderr = in, &out, &errs
 	err := c.Run()
 	switch e, ended := errors.AsType[*exec.ExitError](err); {
 	case ctx.Err() != nil:

@@ -104,7 +104,7 @@ So a new terminal is one package and one line in `main.go`, and a new agent is t
 | What | When |
 |---|---|
 | Who is waiting | when Rex reports a change, at most twice a second; a look at the session files every 2 seconds, without starting a command |
-| Text of the other panes | every 20 seconds, only while Home is open |
+| Text of the other panes | every 20 seconds, only while Home is open; at the next look when the user comes back to Home after 5 seconds or more |
 | Worktrees | every 30 seconds, only on Home or their own screen |
 | Pull requests | every 60 seconds, the same |
 
@@ -152,6 +152,8 @@ When the user goes anywhere else, what is being opened is given up. So a late re
 
 **What is nothing to open is searched for in the notes,** as in the prototype: a name in brackets, a file, a number or a commit that is not there, and an address that is not on GitHub. `qmd search` looks for the words and uses no model. It gets letters, digits, dots and underscores only, so a text cannot become an option. It names a note by its first heading and by its path. Lens goes by the path: the prototype went by the heading, and lost every note where that is not the name of the file. When the notes cannot be read or searched, the line above the bar says so in place of "nothing found". An index that does not exist looks to Lens like one that has nothing, because `qmd` makes an empty one and answers "nothing". A page that is gone when the user comes back to it is not searched for.
 
+**What the other panes mention.** One script reads the last 120 lines of each pane in the terminal's session that Lens is in, or in the one that `LENS_WATCH` names by its id or name. It only looks. The panes in the window of Lens come first, and in each pane the newest line. A name becomes a button only if it is there: a file in a folder where it is looked for, that of its own pane first; a commit in a repository of these panes; a note by its whole name. Git is asked once for each folder, and only when there is a new hash. A number is not checked, because that takes a server. As in the prototype a number alone needs two digits, and a note without brackets a space and eight letters. If a pane cannot be read, what it named before stays, and a line says so. One that was closed names nothing.
+
 **Which repository a number means.** A text can say it, as `acme/shop-api#42`, as a link, or with the name of a project in `LENS_CODE`. Then only that one is asked: the prototype went on to other repositories, and could open another `#42` than the one named. On the page of an issue or pull request, its own repository comes first. Otherwise every repository of the other panes is asked, once each, and if several have the number the user chooses. `gh` has no code for "not there", so Lens knows it by its words, and takes everything else for a failure. If only some of them fail, what the others have opens, with a line that says which one was left out.
 
 **A commit in a text** is 7 to 40 digits and letters from a to f, with both among them, and not a part of a longer name. The prototype knew commits only on Home and in copied text, but the spec asks for them in texts too. Opening one runs no command from the settings of its repository, and asks no server for what is missing.
@@ -173,6 +175,9 @@ LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 - **"Only the beginning"** in the second line of a commit that is too long to draw whole. The prototype cuts it at the same place and does not say so.
 - **Why a picture cannot be drawn,** in the place of the picture. The prototype leaves the place empty.
 - **How many entries a gallery leaves out,** in its second line, when there are more than 40 pictures or other files beside them. The prototype says nothing.
+- **"5 more", a button for what other panes mention** and that has no room in its one or two rows. It shows all of it. The prototype leaves out what does not fit, and everything after the 14th.
+- **Why the other panes could not all be read,** below the heading of what they mention, and "Not looked yet." before the first time. The prototype says "Nothing recognisable" in each case.
+- **More is recognised in the other panes:** a pull request or issue by its address on GitHub or as `acme/shop-api#42`, with its repository on the button, and a note in brackets.
 - **Why the notes could not be searched,** in the line above the bar, for example because `qmd` is not installed. The prototype says "nothing found". The same line says how many of the notes that `qmd` found are not in the folder.
 - **The name of the file on the entry of a note.** The prototype shows its first heading, and only the notes where both are the same. So the saved screen has no difference.
 - **"Quit Lens" at the end of Home,** not in the bar, so nobody hits it by accident.

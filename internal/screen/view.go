@@ -11,28 +11,29 @@ import (
 
 // View is all that decides what is drawn.
 type View struct {
-	Picture  core.Picture
-	Can      core.Abilities
-	Session  string           // the session whose page is open
-	Said     []core.Paragraph // what it last said, if that is more than plain text
-	Home     string           // the home folder, to shorten names
-	Chosen   string           // the answer that is marked: its key, or the words of the message
-	For      string           // the session that gets it, if its page is not the one that is open
-	Which    *string          // set while the user chooses a session on the page of a pull request: what to say, or "" to go there
-	Sending  bool             // it is on its way
-	Doc      *core.Document   // what is open, if it is no session. Without both it is Home
-	Fresh    bool             // it was just opened, so it starts where it says and not at Scroll
-	Failed   string           // why it could not be read again
-	Earlier  []Earlier        // for Home, the newest first
-	AllPulls bool             // Home shows every pull request, and not only the first ones
-	Looking  bool             // something is being opened
-	Scroll   int              // rows
-	CellW    int              // the size of a cell in pixels, to keep the shape of a picture; 0 if it is not known
-	CellH    int
-	Back     bool // whether there is something to go back to
-	Next     bool
-	Follow   bool
-	Note     string // one line above the bar
+	Picture     core.Picture
+	Can         core.Abilities
+	Session     string           // the session whose page is open
+	Said        []core.Paragraph // what it last said, if that is more than plain text
+	Home        string           // the home folder, to shorten names
+	Chosen      string           // the answer that is marked: its key, or the words of the message
+	For         string           // the session that gets it, if its page is not the one that is open
+	Which       *string          // set while the user chooses a session on the page of a pull request: what to say, or "" to go there
+	Sending     bool             // it is on its way
+	Doc         *core.Document   // what is open, if it is no session. Without both it is Home
+	Fresh       bool             // it was just opened, so it starts where it says and not at Scroll
+	Failed      string           // why it could not be read again
+	Earlier     []Earlier        // for Home, the newest first
+	AllPulls    bool             // Home shows every pull request, and not only the first ones
+	AllMentions bool             // Home shows all that is mentioned, and not only what fits into its place
+	Looking     bool             // something is being opened
+	Scroll      int              // rows
+	CellW       int              // the size of a cell in pixels, to keep the shape of a picture; 0 if it is not known
+	CellH       int
+	Back        bool // whether there is something to go back to
+	Next        bool
+	Follow      bool
+	Note        string // one line above the bar
 }
 
 // The actions of the bar and of Home. What a tile of its own does is beside OpenSession.

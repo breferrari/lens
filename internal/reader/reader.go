@@ -141,6 +141,14 @@ func (f Files) load(name string, folders []string) (content, error) {
 	return c, err
 }
 
+// Find gives the whole path of a file or folder, or fs.ErrNotExist. A name means the same as in Open.
+func (f Files) Find(ctx context.Context, name string, folders []string) (string, error) {
+	return core.Within(ctx, func() (string, error) {
+		path, _, err := f.find(name, folders)
+		return path, err
+	})
+}
+
 // find gives the first thing by that name. As in the prototype, a name that begins with / is tried in the folders too,
 // because on GitHub it means the top of the repository.
 func (f Files) find(name string, folders []string) (path string, info fs.FileInfo, err error) {

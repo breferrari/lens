@@ -6,6 +6,7 @@ What `core` asks of a terminal. Rex is the first.
 |---|---|---|
 | `Panes` | every pane with its id, folder and processes | required |
 | `Look(pane)` | a `Seen`: record, screen with colours, record | required. The records are empty without `Status` |
+| `Read(panes)` | the last 120 lines of each pane, with what has scrolled out of sight, as plain text; or for one pane why not | required |
 | `SendIf(pane, seen, part, input)` | sent; changed: nothing was typed; failed: nothing was typed, with the reason; or unclear: it is not known whether it arrived, with the reason. `part` is the lines that must be the same | `Send` |
 | `Focus(pane)` | | `Focus` |
 | `Zoom(pane)` | | `Zoom` |
@@ -28,8 +29,8 @@ The tests in `internal/terminaltest` check this for each one:
 8. The text of a line comes back without any control code. The line as the terminal gave it, with its colours, is beside it: only for comparing and for reading the colours.
 9. `Events` ends when its context ends, and leaves no process behind. If it cannot go on, it ends with an error, and Lens starts it again later.
 10. `Events` tells of a change in any session, and never because Lens looked.
-
 11. For a message box, `SendIf` also types nothing when the cursor is not where it was in `seen`. Before Enter, exactly the text must stand in the box, leaving out white space. Otherwise Enter is not pressed and the result is unclear.
+12. `Read` gives the panes in the order they were asked for. One that is gone or cannot be read takes nothing from the others, and it changes nothing in any of them.
 
 ## The invented second terminal
 

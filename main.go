@@ -59,7 +59,7 @@ func run(args []string) (err error) {
 	if err != nil {
 		return err
 	}
-	repos := git.Repos{Lines: files.Code}
+	repos := git.Repos{Home: home, Lines: files.Code}
 	hub := github.Client{Code: code, Markdown: reader.Markdown, Distinct: repos.Distinct}
 	vault := notes.Folder{Dir: os.Getenv("LENS_NOTES"), Index: os.Getenv("LENS_QMD_INDEX"), Files: files}
 	if vault.Dir != "" {
@@ -76,6 +76,7 @@ func run(args []string) (err error) {
 			core.RefFile:     files,
 			core.RefIssue:    hub,
 			core.RefCommit:   repos,
+			core.RefChanges:  repos,
 			core.RefPictures: album,
 			core.RefNote:     vault,
 			core.RefSearch:   vault,
@@ -87,6 +88,7 @@ func run(args []string) (err error) {
 
 		Repositories: repos.Repositories,
 		Pulls:        hub.Pulls,
+		Trees:        repos.Trees,
 	})
 }
 

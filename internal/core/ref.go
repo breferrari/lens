@@ -33,6 +33,10 @@ const (
 	// RefSearch is every note that has the words of Name. It is what is left for a text that is nothing to open.
 	RefSearch RefKind = "search"
 
+	// RefTrees is the worktrees of a repository, by its Repo.Dir, and RefChanges what is new in one, by its folder.
+	RefTrees   RefKind = "worktrees"
+	RefChanges RefKind = "changes"
+
 	// RefPictures is the folder of pictures that Home has a button for, if it has no Name. With one it is a gallery or a
 	// picture out of one, which goes by a shorter title.
 	RefPictures RefKind = "pictures"
@@ -41,6 +45,9 @@ const (
 func (r Ref) String() string {
 	if r.Kind == RefPictures && r.Name == "" {
 		return "the folder of pictures"
+	}
+	if r.Kind == RefTrees {
+		return "the worktrees"
 	}
 	if r.Line > 0 {
 		return fmt.Sprintf("%s:%d", r.Name, r.Line)

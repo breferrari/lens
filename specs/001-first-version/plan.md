@@ -135,6 +135,8 @@ A new kind of thing to read is a new kind of `Ref`, the place in `core.FindRefs`
 
 When the user goes anywhere else, what is being opened is given up. So a late result never pulls anyone away. A page keeps its place, shows at once when the user comes back, and is read again beside that. If this fails, it keeps what it had and says so in its second line. Pages far back drop their text and keep their place.
 
+**The worktrees of a project.** Git names them and counts what changed in each. It is asked every 30 seconds, on Home and on the page of a project. That page is made again from what is known each time it is drawn, so it updates by itself. A repository without files of its own is no worktree. Looking runs no diff command, pager or file watcher that the settings of a repository name. A file named in the changes of a worktree is looked for there first, because every worktree has one by that name. A pull request belongs to a worktree if it is from the same branch, but not if it is from a fork whose branch is called like the one it goes into.
+
 **The list of pull requests.** Git says which repository each folder of a session or a pane belongs to, and `gh` lists the open pull requests of each. Every repository is a source of its own, asked beside the others, so a slow one holds up nobody and a failed one keeps its last list. The age in the heading is that of the oldest answer. A repository without a remote on GitHub has none, and that is no failure. One that GitHub does not show to the signed-in user is.
 
 **Pictures.** `magick` draws every format but SVG, and `rsvg-convert` draws SVG. A `core.Image` is the PNG that comes out, at most 1600 pixels wide and high, or 480 in a gallery.
@@ -171,6 +173,9 @@ LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 - **The second line of a pull request** says where it stands, which sessions are open for it, and its repository, in that order, because the end is cut at 50 columns. The prototype leaves out the repository if a session is open, and the state if none is.
 - **Which repository GitHub did not answer for,** since when and why, in a row below the heading of the pull requests. The prototype says only that one did not. At 50 columns the heading then has no time, because the prototype's is cut in the middle.
 - **Pull requests that never came** have a heading that says so, and the summary gives no number before the first answer. The prototype shows nothing and says "0 ready to merge".
+- **What git could not say about worktrees.** The tile of a project and its page say what was not read, since when and why. On the page the prototype says "folder is missing" for every failure, and on Home it leaves a new project out.
+- **The changes of a repository without a commit** are shown as well. The prototype says that there are none.
+- **"Only the beginning"** in the second line of changes that are too long, as for a commit.
 - **"3 more pull requests",** a button after the first eight. The prototype leaves the others out and does not say so.
 - **"Only the beginning"** in the second line of a commit that is too long to draw whole. The prototype cuts it at the same place and does not say so.
 - **Why a picture cannot be drawn,** in the place of the picture. The prototype leaves the place empty.

@@ -22,6 +22,7 @@ const (
 	allPane  = 20 * time.Second       // between looks at the terminal when no session changed
 	gap      = 500 * time.Millisecond // the least between two looks at the terminal, however much it tells
 	relisten = 10 * time.Second       // before listening to the terminal again after that ended
+	retree   = 30 * time.Second       // between looks at the worktrees
 	repull   = 60 * time.Second       // between looks at the pull requests
 	recount  = 30 * time.Second       // between looks into the folder of pictures
 	lost     = 10 * time.Second       // a finger that is silent for so long was lifted where nobody saw it
@@ -45,10 +46,11 @@ type App struct {
 	Resized  <-chan os.Signal
 	Openers  map[core.RefKind]core.Opener       // what opens each kind of thing that a text or a list names
 	Pictures func(context.Context) (int, error) // counts those in the folder of pictures; nil if there is none
-	// Repositories tells which repository each folder belongs to, and Pulls gives the open pull requests of one. nil if
-	// nobody can.
+	// Repositories tells which repository each folder belongs to. Pulls gives the open pull requests of one, and Trees its
+	// worktrees. nil if nobody can.
 	Repositories func(ctx context.Context, folders []string) ([]core.Repo, error)
 	Pulls        func(context.Context, core.Repo) ([]core.Pull, error)
+	Trees        func(context.Context, core.Repo) ([]core.Tree, error)
 	Known        Known                         // what tells whether something is there that another pane names
 	Watch        string                        // the session of the terminal whose panes are read; "" means the one Lens is in
 	Folders      []string                      // where a name is looked for after the folders of the panes
@@ -98,7 +100,8 @@ type loop struct {
 	counted time.Time // when the pictures were counted last
 	counts  bool      // it is being done
 	pulled  time.Time // when the pull requests were asked for last
-	pulling int       // how many commands for that still run
+	asked   time.Time // and the repositories
+	asking  int       // how much of that still runs
 	chosen  *choice
 	which   *string // set while the user chooses a session: what to say to it, or "" to go there
 	said    said
@@ -178,7 +181,7 @@ func (a App) Run(ctx context.Context) error {
 			}
 			l.look()
 			l.count()
-			l.pulls()
+			l.repos()
 			l.reread()
 			l.mentioned()
 		}
@@ -215,7 +218,7 @@ func (l *loop) look() {
 				Update(&l.view.Picture, found, l.can, l.PID, l.Now())
 				l.recheck()
 			})
-			l.pulls()
+			l.repos()
 			l.mentioned()
 			l.catchUp()
 		}

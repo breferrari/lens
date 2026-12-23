@@ -44,9 +44,9 @@ func projects(t *testing.T) (w *world.World, openers map[core.RefKind]core.Opene
 		t.Fatal(err)
 	}
 	files := reader.Files{Home: w.Home, Bat: bat}
-	repos := git.Repos{Env: append(w.Env(), "GIT_TEST_DATE_NOW="+strconv.FormatInt(world.Now.Unix(), 10)), Lines: files.Code}
+	repos := git.Repos{Home: w.Home, Env: append(w.Env(), "GIT_TEST_DATE_NOW="+strconv.FormatInt(world.Now.Unix(), 10)), Lines: files.Code}
 	return w, map[core.RefKind]core.Opener{
-		core.RefFile: files, core.RefCommit: repos,
+		core.RefFile: files, core.RefCommit: repos, core.RefChanges: repos,
 		core.RefIssue: github.Client{
 			Command: filepath.Join(w.Bin, "gh"), Env: w.Env(), Code: filepath.Join(w.Home, "dev"),
 			Markdown: reader.Markdown, Distinct: repos.Distinct,

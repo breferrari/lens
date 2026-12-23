@@ -12,6 +12,7 @@ type Repo struct {
 	Name    string   // of its folder
 	Folders []string // those of the panes and sessions that belong to it
 	Pulls   Source[[]Pull]
+	Trees   Source[[]Tree]
 }
 
 // Pull is an open pull request.
@@ -21,6 +22,7 @@ type Pull struct {
 	Title  string
 	Stage  Stage
 	State  string // in words
+	Branch string // or "" if its name says nothing about the branches here
 }
 
 // Messages are what Lens offers to say about it to a session of its repository. Lens merges nothing itself.

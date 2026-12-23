@@ -9,43 +9,56 @@ import (
 	"github.com/breferrari/lens/internal/core"
 )
 
-// pulls asks for the pull requests of every repository that somebody works in, while Home can be seen. Each one is asked
-// for itself, so that a slow one holds up nobody.
-func (l *loop) pulls() {
-	if l.Repositories == nil || l.Pulls == nil || l.pulling > 0 || !l.home || !l.found.asked || !l.pulled.IsZero() && time.Since(l.pulled) < repull {
+// repos asks for the worktrees and the pull requests of every repository that somebody works in, while they can be
+// seen. Each one is asked for itself, so that a slow one holds up nobody.
+func (l *loop) repos() {
+	seen := l.home || l.pages[l.at].ref.Kind == core.RefTrees
+	if l.Repositories == nil || l.asking > 0 || !seen || !l.found.asked || !l.asked.IsZero() && time.Since(l.asked) < retree {
 		return
 	}
-	l.pulling, l.pulled = 1, time.Now()
+	l.asking, l.asked = 1, time.Now()
+	pulls := l.pulled.IsZero() || time.Since(l.pulled) > repull-retree/2 // every second time
+	if pulls {
+		l.pulled = l.asked
+	}
 	folders := l.works()
 	l.start(func(ctx context.Context) func() {
 		ctx, end := context.WithTimeout(ctx, patience)
 		defer end()
 		repos, err := l.Repositories(ctx, folders)
 		return func() {
-			l.pulling--
+			l.asking--
+			before := l.view.Picture.Repos
 			l.calmly(func() { l.meet(repos, err) })
 			for _, r := range repos {
-				l.pullsOf(r)
+				if l.Trees != nil {
+					ask(l, r, l.Trees, func(r *core.Repo) *core.Source[[]core.Tree] { return &r.Trees })
+				}
+				is := func(b core.Repo) bool { return b.Dir == r.Dir }
+				if l.Pulls != nil && (pulls || !slices.ContainsFunc(before, is)) { // a new one does not wait for its turn
+					ask(l, r, l.Pulls, func(r *core.Repo) *core.Source[[]core.Pull] { return &r.Pulls })
+				}
 			}
 		}
 	})
 }
 
-func (l *loop) pullsOf(r core.Repo) {
-	l.pulling++
+// ask fills one source of a repository.
+func ask[T any](l *loop, r core.Repo, get func(context.Context, core.Repo) (T, error), source func(*core.Repo) *core.Source[T]) {
+	l.asking++
 	l.start(func(ctx context.Context) func() {
 		ctx, end := context.WithTimeout(ctx, patience)
 		defer end()
-		list, err := l.Pulls(ctx, r)
+		list, err := get(ctx, r)
 		if err != nil {
 			err = errors.New(why(err))
 		}
 		return func() {
-			l.pulling--
+			l.asking--
 			l.calmly(func() {
 				for i := range l.view.Picture.Repos {
 					if p := &l.view.Picture.Repos[i]; p.Dir == r.Dir {
-						p.Pulls.Set(list, err, l.Now())
+						source(p).Set(list, err, l.Now())
 					}
 				}
 			})
@@ -61,7 +74,7 @@ func (l *loop) meet(repos []core.Repo, err error) {
 	for _, old := range p.Repos {
 		i := slices.IndexFunc(now, func(r core.Repo) bool { return r.Dir == old.Dir })
 		if i >= 0 {
-			now[i].Pulls = old.Pulls
+			now[i].Pulls, now[i].Trees = old.Pulls, old.Trees
 		} else if err != nil {
 			now = append(now, old)
 		}

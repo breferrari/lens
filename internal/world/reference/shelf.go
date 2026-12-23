@@ -27,6 +27,11 @@ var Colours string
 //go:embed shelf/commit.diff.ansi
 var CommitColours string
 
+// ChangesColours is the same for the changed file of the saved screens. The name was changes.diff.
+//
+//go:embed shelf/changes.diff.ansi
+var ChangesColours string
+
 const planText = `---
 status: draft
 ---

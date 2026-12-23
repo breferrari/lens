@@ -122,6 +122,7 @@ func (l *loop) entry(i int) {
 	if l.home {
 		return
 	}
+	l.renew()
 	if d := l.pages[l.at].doc; d != nil && i < len(d.Items) {
 		l.do(screen.Action{Kind: screen.OpenRef, Ref: d.Items[i].Open})
 	}
@@ -199,6 +200,11 @@ func (l *loop) reread() {
 func (l *loop) beside(refs []core.Ref, loud bool, then func(core.Ref, core.Document, error)) {
 	var turns []func(context.Context) (core.Document, error)
 	for _, r := range refs {
+		if r.Kind == core.RefTrees { // what Lens knows already
+			d, err := l.trees(r)
+			then(r, d, err)
+			return
+		}
 		opener, folders := l.Openers[r.Kind], l.folders(r.Kind)
 		if opener == nil {
 			then(r, core.Document{}, errors.New("nothing here can open it yet"))
@@ -267,6 +273,9 @@ func (l *loop) folders(kind core.RefKind) (out []string) {
 		}
 	}
 	if !l.home {
+		if at := l.pages[l.at].ref; at.Kind == core.RefChanges { // the same file is in every worktree, and this one is meant
+			add(at.Name)
+		}
 		for _, s := range l.view.Picture.Sessions.Value {
 			if s.ID == l.pages[l.at].session {
 				add(s.Folder)
@@ -302,6 +311,7 @@ func (l *loop) show() {
 		}
 		return
 	}
+	l.renew()
 	p := l.pages[l.at]
 	v.Said = l.markup(p.session)
 	v.Session, v.Scroll, v.Doc, v.Failed, v.Fresh = p.session, p.scroll, p.doc, p.failed, p.fresh

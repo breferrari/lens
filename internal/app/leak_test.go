@@ -163,7 +163,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			ended <- app.App{
 				Terminal: term,
 				Agent:    claude.Agent{Dir: filepath.Join(w.Home, ".claude")},
-				Openers:  map[core.RefKind]core.Opener{core.RefFile: files, core.RefIssue: hub, core.RefCommit: repos, core.RefPictures: pictures, core.RefNote: vault, core.RefSearch: vault},
+				Openers:  map[core.RefKind]core.Opener{core.RefFile: files, core.RefIssue: hub, core.RefCommit: repos, core.RefChanges: repos, core.RefPictures: pictures, core.RefNote: vault, core.RefSearch: vault},
 				Pictures: pictures.Count,
 
 				Repositories: func(ctx context.Context, folders []string) ([]core.Repo, error) {
@@ -173,6 +173,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 					}
 					return list, err
 				},
+				Trees: repos.Trees,
 				Pulls: func(ctx context.Context, r core.Repo) ([]core.Pull, error) { // more than Home shows at first
 					list, err := hub.Pulls(ctx, r)
 					return slices.Repeat(list, 5), err
@@ -248,6 +249,14 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			tap(screen.PageUp)
 		}
 		tap(screen.AllMentions)
+		for !strings.Contains(p.now().String(), "with uncommitted changes") {
+			tap(screen.PageDown)
+		}
+		open(core.RefTrees)
+		p.shows(" worktrees", "Browse the files")
+		open(core.RefChanges)
+		p.shows("## ")
+		tap(screen.GoBack, screen.GoHome)
 		for !strings.Contains(p.now().String(), "open the gallery") {
 			tap(screen.PageDown)
 		}

@@ -96,7 +96,7 @@ func (f *Frame) home(v View) {
 		}
 	}
 	rows, first := waitingRows(p, waiting, w)
-	rest := slices.Concat(pullRows(v, w), sessionRows(others, p, w), mentionRows(v, w, f.H), moreRows(v, w))
+	rest := slices.Concat(pullRows(v, w), sessionRows(others, p, w), mentionRows(v, w, f.H), treeRows(p, w), moreRows(v, w))
 	rows = append(rows, rest...)
 	sum, end := summary(p, len(waiting)), f.H-barHeight(w, f.H)-1
 	top := f.headerHeight()
@@ -163,6 +163,9 @@ func smallRows(v View, waiting, others []core.Session, w int) (rows []row) {
 	}
 	for _, c := range smallMentions(v) {
 		button(tileBG, line{c.text, Style{Bold: true, FG: Color{Kind: Palette, R: 6}}}, c.do)
+	}
+	for _, r := range byName(p) {
+		button(tileBG, line{r.Name + ": " + counts(r), Style{Bold: true}}, openTrees(r))
 	}
 	for _, e := range v.Earlier {
 		button(tileBG, line{e.Title, Style{Bold: true}}, Action{Kind: OpenEarlier, Page: e.Page})

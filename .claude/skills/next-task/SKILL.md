@@ -8,12 +8,12 @@ description: Take the next ready Lens task from Backlog.md (tools/backlog) and c
 One task, one worktree, one pull request.
 
 1. **Find it.** `git fetch`, then `tools/backlog task list --ready --json`. Take the first. If none is ready, say what blocks the rest and stop.
-2. **Claim it.** Make a worktree beside this one from `origin/lets-go`. In it, set the task to In Progress and assign it. Commit that and push the branch right away, so other machines see it is taken.
-3. **Plan.** Read the task, its spec and the constitution. Write a short plan in the task, show it, and **wait for Brenno's yes**. No answer is not a yes.
+2. **Claim it.** Make a worktree beside this one from `origin/lets-go`. In it, set the task to In Progress and assign it. Commit that and push the branch right away, so others see it is taken. From a fork, open a draft pull request too.
+3. **Plan.** Read the task, its spec and the constitution. Write a short plan in the task, show it, and **wait for a yes from the person you work for**. No answer is not a yes.
 4. **Build, test first.** One failing test per criterion, failing for the right reason. Each invariant touched has its `TestInvariant<N>` test.
-5. **Check.** Run every command in AGENTS.md. For anything on screen, look at it at 50 columns and at 104, in the invented world.
+5. **Check.** Run `tools/check`, and read the change against `docs/go.md`. For anything on screen, look at it at 50 columns and at 104, in the invented world.
 6. **Close.** Check each criterion with its evidence, set the task to Done, and update the spec if behaviour changed. All of it goes in the same pull request.
-7. **Open the pull request** against `lets-go`, assigned to `@me`. Report what was checked and what was not. Brenno merges.
+7. **Open the pull request** against `lets-go`, assigned to `@me` if you have write access. Report what was checked and what was not. The maintainer merges.
 
 ## A question comes up
 

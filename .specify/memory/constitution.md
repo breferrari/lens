@@ -30,6 +30,6 @@ Lens types into live sessions, so a mistake acts in the user's name. Each invari
 
 ## Changing this file
 
-Brenno approves every change. Removing or weakening an invariant is its own pull request, with the reason. Numbers are never reused.
+The maintainer approves every change. Removing or weakening an invariant is its own pull request, with the reason. Numbers are never reused.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
+**Version**: 1.0.1 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23

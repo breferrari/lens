@@ -4,32 +4,92 @@
 
 **Created**: 2026-12-23
 
-**Status**: Approved by the maintainer on 2026-12-23
+**Status**: Approved by the maintainer on 2026-12-23, with nothing left out. The change to invariant 6 is still to be approved
 
 **Input**: "The first version of Lens in Go: what the prototype does today, rebuilt so that other terminals can be added beside Rex. Answering stays inside what docs/reading-a-question.md showed is safe."
 
 ## What the prototype does, and what happens to it
 
-This is the scope. "Changed" means the constitution or [the question report](../../docs/reading-a-question.md) asks for something else than the prototype does.
+**Nothing the prototype does is left out.** Something changes only where the constitution or [the question report](../../docs/reading-a-question.md) requires it, and the row says why. A change found later follows the same rule, and the maintainer decides it.
+
+**Screens**
 
 | The prototype | In this version |
 |---|---|
-| Home: who is waiting, pull requests, sessions, mentioned, worktrees, opened earlier | Kept |
-| Answer a question or a permission prompt | **Changed:** only when Rex and the screen agree. Otherwise it shows the prompt and a button to its pane, and says why |
-| Yes, No and Status? for a session that is not asking | **Changed:** two taps, the words are shown first, and only to a session at rest |
-| Pull request screen, with "Merge it" and "What's left?" | **Changed:** "Merge #42", two taps, only to a session at rest |
-| Worktrees, their changes, and browsing files | Kept |
-| Reader for text, code, pictures, commits and issues, with links to tap | Kept |
-| Mentioned in your other panes | Kept |
-| Follow: opens what you copy or click in another pane | **Changed:** never leaves a question while you are answering it, and copied text goes nowhere unless it is recognised |
-| `lens show` | Kept |
-| `lens ask`, with text or pictures as options | **Changed:** answers only into a pane with a known session. It can no longer type into a plain shell, where a draft cannot be seen |
-| "Type it", which types an answer to `lens ask` without sending it | Kept, with the same checks as sending |
-| Full, Back, Home, Up, Down, and keys for each | Kept |
-| Opening a note by its name, from a folder you set | Kept |
-| Full text search in those notes (`qmd`) | **Left out.** It searched for whatever was copied, which invariant 6 now forbids |
-| A folder of pictures on Home | **Left out.** `lens show FOLDER` still opens one |
-| `lens reload` | **Left out.** It was for working on the prototype |
+| Home: who is waiting, pull requests, sessions, mentioned, worktrees, pictures, opened earlier | Kept |
+| A summary at the top of Home, and the number waiting on the Home button of every other screen | Kept |
+| Question and permission prompt, with its answers | **Changed:** answers only when Rex and the screen agree. Otherwise it shows the prompt, says why, and has a button to its pane. This includes plans and several questions in one, where the prototype offers answers although it cannot be sure which question is open |
+| "Type something" and "Chat about this" lead to the pane | Kept |
+| A session that is not asking: its last message, and Yes, No or Status? | **Changed:** the words are shown before the confirming tap, and they go only to a session at rest. A prompt can open in a working one at any moment |
+| A session outside this terminal: its last message, without buttons | Kept |
+| Pull request: facts, checks, text and comments, "Merge it" and "What's left?" | **Changed:** the button says "Merge #42", and both go only to a session at rest. With two sessions in the repository you choose; the prototype picked one |
+| Worktrees of a project, "Browse the files", and the changes in each | Kept |
+| Reader: notes and text, code with colours and line numbers, a file at a given line, pictures, folders, commits, issues with their comments | Kept |
+| A folder of pictures as a gallery | Kept |
+| The folder of pictures on Home | Kept |
+| A choice when a number exists in several repositories | Kept |
+
+**Buttons and touch**
+
+| The prototype | In this version |
+|---|---|
+| Back, Home, Up, Down, Full, Follow, Go to pane | Kept |
+| "Choose it" and "Send it" as the second tap | Kept |
+| "Type it": types an answer to `lens ask` without sending it | Kept, with the same checks as sending |
+| Scroll with a finger or the wheel | Kept |
+| Tap a reference inside a text, or just beside it | Kept |
+| A tap just after the list moved does nothing | Kept |
+
+**Following and searching**
+
+| The prototype | In this version |
+|---|---|
+| What the other panes mention: issues, files, commits, notes | Kept |
+| Follow: opens what you copy, select or click in another pane | **Changed:** never replaces a question you are answering |
+| Says only what kind of thing was copied and how long it is | Kept |
+| Opens a note by its name | Kept |
+| Full text search in the notes, for a name tapped in a text | Kept |
+| Full text search in the notes, for text that was copied | **Changed:** runs when you tap "Search notes", never by itself. Copied text may be a password. See [Searching for copied text](#searching-for-copied-text) |
+
+**Commands**
+
+| The prototype | In this version |
+|---|---|
+| `lens` starts the pane, and says so if one is already running | Kept |
+| `lens show FILE`, also for a folder, with `--title` | Kept |
+| `lens ask "Question" OPTION OPTION...`, with text or pictures | **Changed:** answers only into a pane with a known session at rest. It can no longer type into a plain shell, where a draft cannot be seen |
+| `lens reload` starts the new version in the same pane | Kept |
+
+**Keys**
+
+| The prototype | In this version |
+|---|---|
+| `h` home, `p` Follow, ← or Backspace back, → forward | Kept |
+| ↑ ↓ `k` `j` scroll, Page Up, Page Down and Space for a page | Kept |
+| `1` to `9` choose, Enter confirms | Kept |
+| `q` or Ctrl-C quits | Kept. **Added:** a Quit button, because every action needs one |
+
+**Settings**
+
+| The prototype | In this version |
+|---|---|
+| `LENS_CODE`: where your repositories are | Kept |
+| `LENS_NOTES`: a folder of notes | Kept |
+| `LENS_QMD_INDEX`: the index for full text search | Kept |
+| `LENS_PICTURES`: the folder of pictures, with a `pictures` folder beside Lens as the default | Kept |
+| `LENS_SOCK`: another place for the control socket | Kept |
+| `LENS_WATCH`: watch another Rex session than its own | Kept |
+| `LENS_DRY`: write what would be typed to a file instead of typing it | Kept |
+
+### Searching for copied text
+
+Invariant 6 forbids passing copied text that is not recognised to another command, so this needs a narrow exception. **Proposed wording, for the maintainer to approve:**
+
+> 6. Copied text that is not recognised as something to open is never shown, logged, stored or passed to another command. Lens says only how long it is, because it may be a password. **One exception: when the user taps "Search notes", that text goes to the keyword search of their own notes on this machine, and nowhere else. Until then Lens holds it in memory only, for at most 60 seconds, and drops it when anything else is copied.**
+
+Weakening an invariant is its own pull request. Until that one is merged, invariant 6 stands as it is and this search is not built.
+
+One thing remains even then. The search is a separate program, so while it runs, usually well under a second, the text can be seen in the machine's list of running programs. The search command itself keeps no record of it: this was read in the source of qmd 2.5.3, for its `search` command only.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -120,6 +180,8 @@ An agent mentions an issue, a file or a commit. I tap it and read it in Lens, in
 3. **Given** a number exists in several repositories, **When** I tap it, **Then** I choose which one.
 4. **Given** a file is a picture, code, text, too large or binary, **When** I open it, **Then** I see it, or one line that says why not.
 5. **Given** a text contains control codes, **When** it is shown, **Then** they do nothing.
+6. **Given** I have a folder of pictures, **When** I open Home, **Then** there is a button with how many there are, and it opens them as a gallery.
+7. **Given** a text names a note that does not exist, **When** I tap the name, **Then** the notes that contain it are listed.
 
 ---
 
@@ -144,13 +206,17 @@ With Follow on, I copy or click something in another pane, and Lens opens what i
 
 **Why this priority**: It is quick when both panes are in view, but everything it opens can also be reached by tapping.
 
-**Independent Test**: Send copies and clicks from the invented terminal: known things open, unknown text shows only its length, and nothing about it is kept.
+**Independent Test**: Send copies and clicks from the invented terminal: known things open, unknown text shows only its length, and nothing leaves Lens before "Search notes" is tapped.
 
 **Acceptance Scenarios**:
 
 1. **Given** Follow is on, **When** I copy an issue number in another pane, **Then** it opens.
 2. **Given** I copy something Lens does not recognise, **When** it arrives, **Then** Lens says how long it was and nothing more.
 3. **Given** I have a question open, **When** I copy something, **Then** the question stays, and a line says that something can be opened.
+4. **Given** my notes can be searched, **When** I copy words Lens does not recognise, **Then** nothing is searched, and a button says "Search notes" and how many characters it would search for.
+5. **Given** that button is there, **When** I tap it, **Then** the notes that contain those words are listed, and the words themselves are not shown.
+6. **Given** that button is there, **When** I copy something else, turn Follow off, or 60 seconds pass, **Then** the first text is gone, and the button with it.
+7. **Given** the button has just changed to a newer copy, **When** my tap was meant for the older one, **Then** nothing is searched, and Lens says that the screen moved.
 
 ---
 
@@ -186,6 +252,22 @@ Someone who uses another terminal adds it to Lens. They describe what it can do 
 3. **Given** a new terminal, **When** it is added, **Then** no file of the screens, the safety rules or the agents changes.
 4. **Given** a new kind of agent, **When** it is added, **Then** no file of a terminal changes.
 
+---
+
+### User Story 10 - Start the new version in place (Priority: P3)
+
+I have updated Lens. I run `lens reload` in any pane, and the new version starts where the old one was.
+
+**Why this priority**: The pane keeps its place and size, which matters most on a phone. It is needed only after an update.
+
+**Independent Test**: Replace the program with a newer one and with a broken one, and reload each time.
+
+**Acceptance Scenarios**:
+
+1. **Given** a newer version is installed, **When** I run `lens reload`, **Then** it starts in the same pane, with the same settings.
+2. **Given** the new version cannot start, **When** I run `lens reload`, **Then** the pane says why, and does not close or keep trying.
+3. **Given** I am confirming an answer, **When** a reload arrives, **Then** the answer is sent once or not at all, and never again after the restart.
+
 ### Edge Cases
 
 - The pane is narrower than 50 columns or very short: Lens still shows who is waiting and a way back. Where the question does not fit, it scrolls, and the answers stay reachable.
@@ -205,7 +287,7 @@ Someone who uses another terminal adds it to Lens. They describe what it can do 
 
 **Seeing**
 
-- **FR-001**: Home MUST list, in this order: who is waiting, pull requests, other sessions, what the other panes mention, worktrees, and what was opened earlier.
+- **FR-001**: Home MUST list, in this order: who is waiting, pull requests, other sessions, what the other panes mention, worktrees, the folder of pictures, and what was opened earlier.
 - **FR-002**: A waiting session MUST show its name, what it wants, and since when.
 - **FR-003**: A session counts as waiting when it has a prompt open, or when it is at rest and its last message ends in a question.
 - **FR-004**: Each source MUST be shown as one of: up to date, late with its age, or failed. An empty list MUST only appear when the source answered.
@@ -239,6 +321,7 @@ Someone who uses another terminal adds it to Lens. They describe what it can do 
 - **FR-020**: Back MUST return to the previous screen at the same place.
 - **FR-021**: Text from outside MUST be shown without its control codes, and never run.
 - **FR-022**: Files over 2 MB and binary files MUST be named and not drawn.
+- **FR-039**: Home MUST have a button for the folder of pictures when it holds any. A folder that is mostly pictures MUST open as a gallery.
 
 **Pull requests and worktrees**
 
@@ -249,10 +332,19 @@ Someone who uses another terminal adds it to Lens. They describe what it can do 
 **From other panes and from agents**
 
 - **FR-026**: Follow MUST be a button that shows whether it is on. It starts on.
-- **FR-027**: Copied text that is not recognised MUST NOT be shown, logged, stored or given to another command.
+- **FR-027**: Copied text that is not recognised MUST NOT be shown, logged, stored or given to another command, with FR-036 as the only exception.
 - **FR-028**: Neither Follow nor an agent's `show` or `ask` may replace a question I am answering.
+- **FR-036**: For copied text that is not recognised, Lens MUST offer "Search notes" when Follow is on and a notes index is set. Only a tap on it starts the search, only in the user's own notes on this machine. The button shows the length, never the text, and so do the results.
+- **FR-037**: Lens MUST hold that text in memory only, one text at a time. It MUST drop it after the search, after 60 seconds, when anything else is copied, when Follow is turned off, and when Lens ends or reloads. While a question is being answered the button waits, and the 60 seconds go on.
+- **FR-038**: A name tapped inside a text that is not a note MUST be searched for in the notes. That text is already on screen, so FR-027 does not apply.
 - **FR-029**: `lens show` and `lens ask` MUST reach only the Lens of the same user, and fail when none is running.
 - **FR-030**: An answer to `lens ask` MUST follow FR-012. While the session is still working, confirming is off, and Lens says why. Nothing is sent later by itself.
+
+**Commands, keys and settings**
+
+- **FR-040**: `lens reload` MUST start the installed version in the same pane with the same settings. If that fails, the pane MUST say why and stay open.
+- **FR-041**: Every command, key and setting in the tables above MUST work as it does in the prototype, except where its row says otherwise.
+- **FR-042**: Quitting MUST have a button as well as a key.
 
 **Terminals and agents**
 

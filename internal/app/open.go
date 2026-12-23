@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/breferrari/lens/internal/core"
@@ -124,9 +125,9 @@ func (l *loop) read(r core.Ref) {
 	if !l.home && r.In == "" && l.pages[l.at].ref.Kind == r.Kind { // a page about one repository means that one
 		r.In = l.pages[l.at].ref.In
 	}
-	l.beside(r, true, func(d core.Document, err error) {
+	l.beside(l.meanings(r), true, func(asked core.Ref, d core.Document, err error) {
 		if err != nil {
-			l.view.Note = failed(r, err)
+			l.view.Note = failed(asked, err)
 			return
 		}
 		p := l.newPage()
@@ -136,6 +137,28 @@ func (l *loop) read(r core.Ref) {
 	})
 }
 
+// meanings is what a name in a text can mean, in the order to try, as in the prototype: what it looks like, a note by
+// that name, and at last words that stand in the notes.
+func (l *loop) meanings(r core.Ref) []core.Ref {
+	all := []core.Ref{r}
+	add := func(k core.RefKind) {
+		if k != r.Kind && l.Openers[k] != nil {
+			all = append(all, core.Ref{Kind: k, Name: r.Name})
+		}
+	}
+	switch r.Kind {
+	case core.RefNote:
+		if strings.ContainsAny(r.Name, "/.") {
+			add(core.RefFile)
+		}
+		add(core.RefSearch)
+	case core.RefFile, core.RefIssue, core.RefCommit:
+		add(core.RefNote)
+		add(core.RefSearch)
+	}
+	return all
+}
+
 // refresh reads the open page again, because an agent may have changed it. What it showed stays there until then, and
 // also if it cannot be read any more.
 func (l *loop) refresh() {
@@ -143,7 +166,7 @@ func (l *loop) refresh() {
 		return
 	}
 	p := l.pages[l.at].page
-	l.beside(p.ref, p.doc == nil, func(d core.Document, err error) {
+	l.beside([]core.Ref{p.ref}, p.doc == nil, func(_ core.Ref, d core.Document, err error) {
 		if err != nil {
 			p.failed = "Could not be read again: " + why(err)
 			return
@@ -152,12 +175,17 @@ func (l *loop) refresh() {
 	})
 }
 
-// beside opens something without holding up the loop. If the user went elsewhere meanwhile, then is not called.
-func (l *loop) beside(r core.Ref, loud bool, then func(core.Document, error)) {
-	opener, folders := l.Openers[r.Kind], l.folders(r.Kind)
-	if opener == nil {
-		then(core.Document{}, errors.New("nothing here can open it yet"))
-		return
+// beside opens the first of these that is there, without holding up the loop. It tells which one it was, or which one
+// could not be looked for. If the user went elsewhere meanwhile, then is not called.
+func (l *loop) beside(refs []core.Ref, loud bool, then func(core.Ref, core.Document, error)) {
+	var turns []func(context.Context) (core.Document, error)
+	for _, r := range refs {
+		opener, folders := l.Openers[r.Kind], l.folders(r.Kind)
+		if opener == nil {
+			then(r, core.Document{}, errors.New("nothing here can open it yet"))
+			return
+		}
+		turns = append(turns, func(ctx context.Context) (core.Document, error) { return opener.Open(ctx, r, folders) })
 	}
 	stopped, stop := context.WithCancel(context.Background())
 	l.opening.stop, l.opening.loud = stop, loud
@@ -166,12 +194,18 @@ func (l *loop) beside(r core.Ref, loud bool, then func(core.Document, error)) {
 		ctx, end := context.WithTimeout(ctx, patience)
 		defer end()
 		defer context.AfterFunc(stopped, end)()
-		d, err := opener.Open(ctx, r, folders)
+		asked, d, err := refs[0], core.Document{}, error(nil)
+		for i, open := range turns {
+			if d, err = open(ctx); !errors.Is(err, fs.ErrNotExist) {
+				asked = refs[i]
+				break
+			}
+		}
 		return func() {
 			l.calmly(func() {
 				if l.opening.number == number {
 					l.leave()
-					then(d, err)
+					then(asked, d, err)
 				}
 			})
 		}
@@ -184,6 +218,12 @@ func failed(r core.Ref, err error) string {
 	}
 	if errors.Is(err, fs.ErrNotExist) {
 		return "nothing found for " + r.String()
+	}
+	switch r.Kind { // without the name, or the reason would not fit
+	case core.RefNote:
+		return "could not read the notes: " + why(err)
+	case core.RefSearch:
+		return "could not search the notes: " + why(err)
 	}
 	return "could not open " + r.String() + ": " + why(err)
 }

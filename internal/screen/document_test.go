@@ -107,9 +107,9 @@ func TestTappingAName(t *testing.T) {
 		{34, 8, long}, {35, 8, Action{}}, // four columns beside it, and five
 		{2, 3, openFile(file("b.md"))}, // the one below is nearer
 		{24, 3, issue}, {26, 3, issue},
-		{25, 4, issue},    // below it
-		{28, 3, Action{}}, // on a note, which leads nowhere yet, though a number stands near
-		{12, 4, cart},     // below it, where nothing else is near
+		{25, 4, issue}, // below it
+		{28, 3, openFile(core.Ref{Kind: core.RefNote, Name: "c"})}, // though a number stands near
+		{12, 4, cart}, // below it, where nothing else is near
 		{3, 4, openFile(file("b.md"))},
 		{3, 5, openFile(file("b.md"))},
 		{3, 6, Action{}}, {39, 3, Action{}},

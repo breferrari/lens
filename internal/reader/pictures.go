@@ -68,7 +68,7 @@ func (a Album) Count(ctx context.Context) (int, error) {
 	if !p.counting.TryLock() { // nothing can end a read that hangs, and there must not be more and more of them
 		return 0, errors.New("the disk does not answer")
 	}
-	n, err := within(ctx, func() (int, error) {
+	n, err := core.Within(ctx, func() (int, error) {
 		defer p.counting.Unlock()
 		c := content{path: a.Dir}
 		err := c.list()
@@ -159,7 +159,7 @@ func (p *Pictures) keep(k key, m *core.Image) {
 
 // draw makes a PNG that is at most max pixels wide and high, or says why not.
 func (p *Pictures) draw(ctx context.Context, path string, max int) (picture *core.Image, why string) {
-	s, err := within(ctx, func() (source, error) { return look(path) })
+	s, err := core.Within(ctx, func() (source, error) { return look(path) })
 	if errors.Is(err, context.DeadlineExceeded) {
 		return nil, "it took too long"
 	}

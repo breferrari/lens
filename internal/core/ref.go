@@ -19,7 +19,7 @@ type Ref struct {
 type RefKind string
 
 const (
-	NoRef   RefKind = "" // names something that Lens cannot open
+	NoRef   RefKind = "" // names nothing
 	RefFile RefKind = "file"
 
 	// RefIssue is an issue or a pull request, by its number: "#42", "acme/shop-api#42", or "shop-api #42" with the
@@ -27,6 +27,11 @@ const (
 	RefIssue RefKind = "issue"
 	// RefCommit is a commit, by the start of its hash. In is a folder.
 	RefCommit RefKind = "commit"
+
+	// RefNote is a note by its name, with folders before it if several have that name.
+	RefNote RefKind = "note"
+	// RefSearch is every note that has the words of Name. It is what is left for a text that is nothing to open.
+	RefSearch RefKind = "search"
 
 	// RefPictures is the folder of pictures that Home has a button for, if it has no Name. With one it is a gallery or a
 	// picture out of one, which goes by a shorter title.
@@ -56,11 +61,11 @@ var (
 	link   = regexp.MustCompile(`^https?://(?:www\.)?github\.com/([\w.-]+/[\w.-]+)/(?:issues|pull)/(\d{1,9})\b`)
 )
 
-// FindRefs finds what a text names. What Lens cannot open yet is found too, with NoRef: a tap on it must not open
-// something else that stands near.
+// FindRefs finds what a text names. An address or a number that Lens cannot open is found too, to search the notes for
+// it: a tap on it must not open something else that stands near.
 func FindRefs(text string) (out []Found) {
 	for _, m := range refs.FindAllStringSubmatchIndex(text, -1) {
-		f := Found{From: m[0], To: m[1]}
+		f := Found{Kind: RefSearch, Name: text[m[0]:m[1]], From: m[0], To: m[1]}
 		group := func(i int) string {
 			if m[2*i] < 0 {
 				return ""
@@ -70,7 +75,9 @@ func FindRefs(text string) (out []Found) {
 		issue, file, commit := group(1), group(2), group(4)
 		switch {
 		case issue != "":
-			if number.MatchString(issue) && (f.To == len(text) || !word(text[f.To])) { // or it is a colour
+			if f.To < len(text) && word(text[f.To]) {
+				f.Ref = Ref{} // a colour
+			} else if number.MatchString(issue) {
 				f.Ref = Ref{Kind: RefIssue, Name: issue}
 			}
 		case file != "":
@@ -83,6 +90,8 @@ func FindRefs(text string) (out []Found) {
 				continue
 			}
 			f.Ref = Ref{Kind: RefCommit, Name: commit}
+		case strings.HasPrefix(f.Name, "[["):
+			f.Ref = inBrackets(strings.Trim(f.Name, "[]"))
 		default:
 			if l := link.FindStringSubmatch(text[f.From:f.To]); l != nil {
 				f.Ref = Ref{Kind: RefIssue, Name: l[1] + "#" + l[2]}
@@ -91,6 +100,19 @@ func FindRefs(text string) (out []Found) {
 		out = append(out, f)
 	}
 	return out
+}
+
+// inBrackets is what [[...]] means: the name of a note, perhaps with a heading in it and with other words to show.
+func inBrackets(s string) Ref {
+	s, _, _ = strings.Cut(s, "|")
+	if s = strings.TrimSpace(s); strings.HasPrefix(s, "#") && number.FindString(s) == s {
+		return Ref{Kind: RefIssue, Name: s}
+	}
+	s, _, _ = strings.Cut(s, "#")
+	if s = strings.TrimSpace(s); s == "" {
+		return Ref{} // a heading of the same text
+	}
+	return Ref{Kind: RefNote, Name: s}
 }
 
 func word(b byte) bool {

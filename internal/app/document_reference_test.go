@@ -76,6 +76,7 @@ func TestDocumentsLookLikeThePrototype(t *testing.T) {
 		"markdown":          {file: "~/shelf/Plan for the cart.md"},
 		"markdown-scrolled": {file: "~/shelf/Plan for the cart.md", scrolled: true},
 		"code":              {file: "~/shelf/cart.ts", bat: true},
+		"show-titled":       {file: "~/shelf/cart.ts", bat: true},
 		"code-line":         {file: "~/shelf/cart.ts", line: 30, bat: true},
 		"code-plain":        {file: "~/shelf/cart.ts"},
 		"too-big":           {file: "~/shelf/large.txt"},
@@ -91,6 +92,9 @@ func TestDocumentsLookLikeThePrototype(t *testing.T) {
 			}
 			for _, size := range [][2]int{{50, 40}, {104, 44}} {
 				w, h := size[0], size[1]
+				if name == "show-titled" { // which the loop puts there
+					d.Title = "The code of the cart"
+				}
 				v := screen.View{Doc: &d, Fresh: true, Note: d.Note, CellW: cellW, CellH: cellH}
 				got := screen.Draw(v, w, h)
 				if c.scrolled {

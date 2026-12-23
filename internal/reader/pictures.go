@@ -91,7 +91,8 @@ func (f Files) pictures() *Pictures {
 }
 
 // The formats of the prototype.
-var isPicture = regexp.MustCompile(`(?i)\.(png|jpe?g|gif|webp|svg|heic|tiff?)$`).MatchString
+// IsPicture says whether a name is that of a picture.
+var IsPicture = regexp.MustCompile(`(?i)\.(png|jpe?g|gif|webp|svg|heic|tiff?)$`).MatchString
 
 var number = regexp.MustCompile(`^\d+ `)
 

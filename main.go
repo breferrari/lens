@@ -25,24 +25,24 @@ import (
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "lens:", err)
-		os.Exit(1)
+		os.Exit(code(err))
 	}
 }
 
 // run is the only place that names the terminal and the agent, and that reads settings.
 func run(args []string) (err error) {
-	if len(args) > 0 {
-		return fmt.Errorf("the Go version cannot do %q yet; use prototype/lens", args[0])
-	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return err
-	}
 	at := os.Getenv("LENS_SOCK")
 	if at == "" {
 		if at, err = control.Path(); err != nil {
 			return fmt.Errorf("find a place for the control socket: %w", err)
 		}
+	}
+	if len(args) > 0 {
+		return tell(at, args)
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
 	}
 	socket, err := control.Own(at)
 	if err != nil {
@@ -50,9 +50,9 @@ func run(args []string) (err error) {
 	}
 	defer func() { err = errors.Join(err, socket.Close()) }()
 
-	code := os.Getenv("LENS_CODE")
-	if code == "" {
-		code = filepath.Join(home, "dev")
+	projects := os.Getenv("LENS_CODE")
+	if projects == "" {
+		projects = filepath.Join(home, "dev")
 	}
 	files := reader.Files{Home: home, Pictures: &reader.Pictures{}}
 	album, err := pictures(files)
@@ -60,7 +60,7 @@ func run(args []string) (err error) {
 		return err
 	}
 	repos := git.Repos{Home: home, Lines: files.Code}
-	hub := github.Client{Code: code, Markdown: reader.Markdown, Distinct: repos.Distinct}
+	hub := github.Client{Code: projects, Markdown: reader.Markdown, Distinct: repos.Distinct}
 	vault := notes.Folder{Dir: os.Getenv("LENS_NOTES"), Index: os.Getenv("LENS_QMD_INDEX"), Files: files}
 	if vault.Dir != "" {
 		if vault.Dir, err = filepath.Abs(vault.Dir); err != nil {
@@ -84,7 +84,8 @@ func run(args []string) (err error) {
 		Pictures: album.Count,
 		Known:    app.Known{File: files.Find, Commits: repos.Commits, Project: hub.Project, Notes: vault.Names},
 		Watch:    os.Getenv("LENS_WATCH"),
-		Folders:  []string{vault.Dir, code},
+		Folders:  []string{vault.Dir, projects},
+		Requests: socket.Serve,
 
 		Repositories: repos.Repositories,
 		Pulls:        hub.Pulls,

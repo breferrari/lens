@@ -18,6 +18,8 @@ type View struct {
 	Home        string           // the home folder, to shorten names
 	Chosen      string           // the answer that is marked: its key, or the words of the message
 	For         string           // the session that gets it, if its page is not the one that is open
+	Ask         *Ask             // the question of an agent, if that is what is open
+	NotYet      string           // why what is chosen cannot be sent now, or ""
 	Which       *string          // set while the user chooses a session on the page of a pull request: what to say, or "" to go there
 	Sending     bool             // it is on its way
 	Doc         *core.Document   // what is open, if it is no session. Without both it is Home
@@ -52,6 +54,8 @@ const (
 func Draw(v View, w, h int) *Frame {
 	f := blank(w, h)
 	switch {
+	case v.Ask != nil:
+		f.ask(v)
 	case v.Doc != nil:
 		f.document(v)
 	case v.Session != "":
@@ -88,6 +92,16 @@ type button struct {
 }
 
 // bar holds a button for every key, big enough for a thumb.
+// over clears some rows of the page, for something that matters more. What cannot be seen whole there takes no tap.
+func (f *Frame) over(y, rows int) {
+	for i := range rows {
+		f.put(0, y+i, strings.Repeat(" ", f.W), Style{})
+	}
+	if rows > 1 { // the first one is the gap below the page
+		f.Taps = slices.DeleteFunc(f.Taps, func(t Tap) bool { return t.Y+t.H > y })
+	}
+}
+
 const backWide = 8 // columns of Back beside a button that needs the rest
 
 var noteLook = Style{FG: Color{Kind: Palette, R: 3}}
@@ -101,7 +115,7 @@ func (f *Frame) bar(v View) {
 	}
 	who := cmp.Or(v.Session, v.For)
 	s, _ := v.Picture.Session(who)
-	message := v.Chosen != "" && (v.Doc != nil || s.State != core.Asking)
+	message := v.Chosen != "" && (v.Ask != nil || v.Doc != nil || s.State != core.Asking)
 	send := button{"➤", "Send it", Action{Kind: Confirm, Session: who, Answer: v.Chosen}, !v.Sending, true}
 	typeIt := button{"✎", "Type it", Action{Kind: TypeOnly, Session: who, Answer: v.Chosen}, !v.Sending, false}
 	var wide bool // the button that sends needs more room than its share
@@ -121,15 +135,21 @@ func (f *Frame) bar(v View) {
 		wide = v.Doc != nil && need > (f.W-4)/3
 		words := wrap("types: "+oneLine(v.Chosen), f.W-2)
 		switch {
-		case note != "":
-		case wide && need > f.W-backWide-3, len(words) > 2, len(words) == 2 && h == 1:
+		case v.NotYet != "":
+			note, send.on, typeIt.on = cmp.Or(note, v.NotYet), false, false
+		case v.Sending:
+		case wide && need > f.W-backWide-3, len(words) > max(2, f.room()/2), len(words) == 2 && h == 1:
 			note, send.on, typeIt.on = "this pane is too narrow to show the words", false, false
-		case len(words) == 2:
-			f.put(0, y-2, strings.Repeat(" ", f.W), Style{}) // the edge of a tile may reach into this row
-			f.put(1, y-2, words[0], noteLook)
-			note = words[1]
 		default:
-			note = words[0]
+			if note != "" { // it came by itself, and must not hide what a tap would send
+				words = slices.Insert(words, 0, clip(note, f.W-2))
+			}
+			last := len(words) - 1
+			f.over(y-1-last, last)
+			for i, l := range words[:last] {
+				f.put(1, y-1-last+i, l, noteLook)
+			}
+			note = words[last]
 		}
 	}
 	if note == "" && v.Which != nil {
@@ -137,7 +157,7 @@ func (f *Frame) bar(v View) {
 	}
 	f.put(1, y-1, clip(note, f.W-2), noteLook)
 
-	home := button{"⌂", "Home", Action{Kind: GoHome}, v.Session != "" || v.Doc != nil, false}
+	home := button{"⌂", "Home", Action{Kind: GoHome}, v.Session != "" || v.Doc != nil || v.Ask != nil, false}
 	n := 0
 	for _, s := range v.Picture.Sessions.Value {
 		if s.Waiting() {
@@ -164,7 +184,7 @@ func (f *Frame) bar(v View) {
 	if v.Follow {
 		list[6].icon = "●"
 	}
-	if v.Chosen != "" && who != "" { // only what matters now, as large as it can be
+	if v.Chosen != "" && (who != "" || v.Ask != nil) { // only what matters now, as large as it can be
 		switch {
 		case wide:
 			list = []button{list[0], send}

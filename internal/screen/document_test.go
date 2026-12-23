@@ -153,7 +153,7 @@ func TestNamesInWhatASessionSaid(t *testing.T) {
 
 func TestHomeListsWhatWasOpenedEarlier(t *testing.T) {
 	t.Parallel()
-	v := View{Picture: picture(works), Earlier: []Earlier{{7, "cart.ts"}, {3, "shelf/"}}}
+	v := View{Picture: picture(works), Earlier: []Earlier{{Page: 7, Title: "cart.ts"}, {Page: 3, Title: "shelf/"}}}
 	f := Draw(v, 50, 40)
 	has(t, f, "MORE\n  cart.ts\n  opened earlier\n\n  shelf/\n  opened earlier\n")
 	if got := content(f)[1].Do; got != (Action{Kind: OpenEarlier, Page: 7}) || content(f)[len(content(f))-1].Do.Kind != Quit {

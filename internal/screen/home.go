@@ -377,7 +377,11 @@ func moreRows(v View, w int) []row {
 		c = append(c, card{tileBG, []line{{name, Style{Bold: true}}, {"open the gallery", dim}}, Action{Kind: OpenRef, Ref: core.Ref{Kind: core.RefPictures}}})
 	}
 	for _, e := range v.Earlier {
-		c = append(c, card{tileBG, []line{{e.Title, Style{Bold: true}}, {"opened earlier", dim}}, Action{Kind: OpenEarlier, Page: e.Page}})
+		says := line{"opened earlier", dim}
+		if e.New {
+			says = line{"waits for you", noteLook}
+		}
+		c = append(c, card{tileBG, []line{{e.Title, Style{Bold: true}}, says}, Action{Kind: OpenEarlier, Page: e.Page}})
 	}
 	rows = append(rows, tiles(c, w, 2)...)
 	return append(rows, cards([]card{{tileBG, []line{{"Quit Lens", Style{Bold: true}}, {"or press q", dim}}, Action{Kind: Quit}}}, w)...)

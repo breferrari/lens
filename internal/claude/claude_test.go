@@ -8,12 +8,13 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/breferrari/lens/internal/core"
 )
 
 // put writes a session that runs, because its process is this test.
-func put(t *testing.T, dir string, change map[string]any, lines ...string) {
+func put(t testing.TB, dir string, change map[string]any, lines ...string) {
 	t.Helper()
 	f := map[string]any{"pid": os.Getpid(), "sessionId": "s-1", "cwd": "/made/up.shop", "kind": "interactive", "name": "shop", "status": "idle", "statusUpdatedAt": 1000, "promptedAt": 2000}
 	maps.Copy(f, change)
@@ -110,5 +111,61 @@ func TestInvariant8UnreadableSessionsAreReported(t *testing.T) {
 	got, err := Agent{Dir: dir}.Sessions(t.Context())
 	if err == nil || len(got) != 1 {
 		t.Errorf("got %d sessions and error %v, want 1 and an error", len(got), err)
+	}
+}
+
+// Lens looks every two seconds, all day, and a conversation can be long.
+func TestAConversationIsReadAgainOnlyWhenItChanged(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	say := func(s string) string {
+		return `{"type":"assistant","message":{"content":[{"type":"text","text":"` + s + `"}]}}`
+	}
+	put(t, dir, nil, say("one"))
+	a := New(dir)
+	last := func() string {
+		t.Helper()
+		s, err := a.Sessions(t.Context())
+		if err != nil || len(s) != 1 {
+			t.Fatalf("got %v, %v", s, err)
+		}
+		return s[0].Last
+	}
+	if got := last(); got != "one" {
+		t.Fatalf("got %q", got)
+	}
+	talk := filepath.Join(dir, "projects", "-made-up-shop", "s-1.jsonl")
+	i, err := os.Stat(talk)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Another text of the same length, with the old time: nobody can see that it changed, so it is not read.
+	put(t, dir, nil, say("two"))
+	if err := os.Chtimes(talk, i.ModTime(), i.ModTime()); err != nil {
+		t.Fatal(err)
+	}
+	if got := last(); got != "one" {
+		t.Errorf("it was read again: %q", got)
+	}
+	for text, at := range map[string]time.Time{"six": i.ModTime().Add(time.Nanosecond), "a longer one": i.ModTime()} {
+		put(t, dir, nil, say(text))
+		if err := os.Chtimes(talk, at, at); err != nil {
+			t.Fatal(err)
+		}
+		if got := last(); got != text {
+			t.Errorf("got %q, want %q", got, text)
+		}
+	}
+
+	// What is not running any more is not kept.
+	if err := os.Remove(filepath.Join(dir, "sessions", strconv.Itoa(os.Getpid())+".json")); err != nil {
+		t.Fatal(err)
+	}
+	if s, err := a.Sessions(t.Context()); err != nil || len(s) != 0 {
+		t.Fatalf("got %v, %v", s, err)
+	}
+	if n := len(a.kept.talks); n != 0 {
+		t.Errorf("it keeps %d conversations of ended sessions", n)
 	}
 }

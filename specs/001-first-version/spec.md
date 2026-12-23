@@ -363,7 +363,6 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - **SC-003**: A session that starts to wait is at the top of Home within 2 seconds.
 - **SC-004**: Every screen can be used at 50 columns and at 104, with nothing cut off that a button needs.
 - **SC-005**: Where nothing was changed on purpose, each screen is the same as the prototype's saved screen, cell for cell. Each difference is listed with its reason.
-- **SC-006**: Idle for ten minutes in the same world, Lens and the commands it starts use no more CPU than the prototype and its commands. The measured number becomes the limit of invariant 11.
 - **SC-007**: With each source made to fail in turn, Lens says which one failed, and never shows an empty list for it.
 - **SC-008**: The second, invented terminal is added without changing a file of the screens, the safety rules or the agents.
 - **SC-009**: The maintainer uses it in place of the prototype for three working days, on the computer and the phone, without going back. Then it is ready to replace the prototype on `main`.

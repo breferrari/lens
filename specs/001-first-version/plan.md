@@ -24,7 +24,7 @@ The most important finding of the research: **Lens can check and send inside one
 
 **Project Type**: terminal program with a few commands
 
-**Performance Goals**: a waiting session on Home within 2 seconds; a tap answered on the next frame; idle CPU no more than the prototype
+**Performance Goals**: a waiting session on Home within 2 seconds; a tap answered on the next frame
 
 **Constraints**: works at 50 columns; no command without a time limit; one goroutine owns the screen
 
@@ -166,7 +166,7 @@ Each step leaves Lens working. `/split-plan` cuts them into tasks.
 
 1. **The reference:** save the prototype's screens (LENS-5).
 2. **A thin slice through every part:** one real session shown on Home, with the import test, the terminal tests and the invented second terminal. The borders are tested before there is much behind them.
-3. **The loop:** taps, keys, the bar, redrawing, quitting, one Lens at a time. Brings DRAFT-2. Then measure idle CPU and set the limit of invariant 11. **The maintainer tries the seven buttons on the phone before anything is built on them.** If they are too narrow, Next moves elsewhere.
+3. **The loop:** taps, keys, the bar, redrawing, quitting, one Lens at a time. Brings DRAFT-2. **The maintainer tries the seven buttons on the phone before anything is built on them.** If they are too narrow, Next moves elsewhere.
 4. **See who needs me:** all of Home for sessions, and every source with its age or failure.
 5. **Answer a prompt:** the reader, with DRAFT-1, and `SendIf`. Then try the reading rules on sessions with the maintainer's own setup, before two taps can send anything.
 6. **Read things:** documents, references, Back and Next, pictures, notes by name.

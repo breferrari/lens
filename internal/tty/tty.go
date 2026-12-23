@@ -2,43 +2,184 @@
 package tty
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"strings"
+	"sync"
 	"syscall"
 	"unsafe"
 
 	"github.com/breferrari/lens/internal/screen"
 )
 
-// Size is the width and height of a terminal.
-func Size(f *os.File) (w, h int, err error) {
+// Terminal is the pane Lens is drawn in, while Lens has it.
+type Terminal struct {
+	in, out   *os.File
+	before    syscall.Termios
+	shown     *screen.Frame
+	wake, end *os.File // writing to end wakes a reader
+	close     sync.Once
+}
+
+const (
+	enter = "\x1b[?1049h\x1b[?25l\x1b[?1002h\x1b[?1006h\x1b[?2004h\x1b[2J"
+	leave = "\x1b[0m\x1b[?2004l\x1b[?1006l\x1b[?1002l\x1b[?25h\x1b[?1049l"
+)
+
+// Open takes the pane over: keys and taps come at once and are not shown. Close gives it back as it was.
+func Open(in, out *os.File) (*Terminal, error) {
+	t := &Terminal{in: in, out: out}
+	if err := control(in, syscall.TIOCGETA, unsafe.Pointer(&t.before)); err != nil {
+		return nil, fmt.Errorf("lens needs a terminal: %w", err)
+	}
+	var err error
+	if t.wake, t.end, err = os.Pipe(); err != nil {
+		return nil, err
+	}
+	raw := t.before
+	raw.Iflag &^= syscall.IGNBRK | syscall.BRKINT | syscall.PARMRK | syscall.ISTRIP | syscall.INLCR | syscall.IGNCR | syscall.ICRNL | syscall.IXON
+	raw.Oflag &^= syscall.OPOST
+	raw.Lflag &^= syscall.ECHO | syscall.ECHONL | syscall.ICANON | syscall.ISIG | syscall.IEXTEN
+	raw.Cflag = raw.Cflag&^(syscall.CSIZE|syscall.PARENB) | syscall.CS8
+	raw.Cc[syscall.VMIN], raw.Cc[syscall.VTIME] = 1, 0
+	if err := control(in, syscall.TIOCSETA, unsafe.Pointer(&raw)); err != nil {
+		return nil, errors.Join(fmt.Errorf("take over the terminal: %w", err), t.wake.Close(), t.end.Close())
+	}
+	if _, err := io.WriteString(out, enter); err != nil {
+		return nil, errors.Join(err, t.Close())
+	}
+	return t, nil
+}
+
+// Close gives the pane back. It may be called more than once, and after a crash.
+func (t *Terminal) Close() (err error) {
+	t.close.Do(func() {
+		_, e := io.WriteString(t.out, leave)
+		// Not TIOCSETAF, which waits until the terminal has read everything: a stuck one would hold Lens up.
+		unread := int32(syscall.O_WRONLY) // FREAD in C: what was typed and not read, such as half a tap
+		err = errors.Join(e, control(t.in, syscall.TIOCSETA, unsafe.Pointer(&t.before)), control(t.in, syscall.TIOCFLUSH, unsafe.Pointer(&unread)), t.end.Close())
+	})
+	return err
+}
+
+// Size is the width and height of the pane.
+func (t *Terminal) Size() (w, h int, err error) {
 	var s struct{ Row, Col, X, Y uint16 }
-	if _, _, e := syscall.Syscall(syscall.SYS_IOCTL, f.Fd(), syscall.TIOCGWINSZ, uintptr(unsafe.Pointer(&s))); e != 0 {
-		return 0, 0, fmt.Errorf("read the size of the terminal: %w", e)
+	if err := control(t.out, syscall.TIOCGWINSZ, unsafe.Pointer(&s)); err != nil {
+		return 0, 0, fmt.Errorf("read the size of the terminal: %w", err)
 	}
 	return int(s.Col), int(s.Row), nil
 }
 
-// Print writes a whole frame, line by line.
-func Print(w io.Writer, f *screen.Frame) error {
+func control(f *os.File, what uintptr, with unsafe.Pointer) error {
+	if _, _, e := syscall.Syscall(syscall.SYS_IOCTL, f.Fd(), what, uintptr(with)); e != 0 {
+		return e
+	}
+	return nil
+}
+
+// Read hands over what the user does until the context ends, or gives io.EOF when the pane is gone.
+func (t *Terminal) Read(ctx context.Context, to func(Event)) error {
+	stop := context.AfterFunc(ctx, func() { _, _ = t.end.Write([]byte{0}) }) // it fails only when Close has woken the reader already
+	defer stop()
+	var (
+		p   parser
+		buf [4096]byte
+	)
+	in, wake := int(t.in.Fd()), int(t.wake.Fd())
+	for ctx.Err() == nil {
+		// Not a plain read: nothing could end that, and Go cannot wait for /dev/tty on macOS by itself.
+		var ready syscall.FdSet
+		ready.Bits[in/32] |= 1 << (in % 32)
+		ready.Bits[wake/32] |= 1 << (wake % 32)
+		if err := syscall.Select(max(in, wake)+1, &ready, nil, nil, nil); errors.Is(err, syscall.EINTR) {
+			continue
+		} else if err != nil {
+			return fmt.Errorf("wait for a tap: %w", err)
+		}
+		if ready.Bits[wake/32]&(1<<(wake%32)) != 0 {
+			return ctx.Err()
+		}
+		n, err := syscall.Read(in, buf[:])
+		if errors.Is(err, syscall.EINTR) {
+			continue
+		}
+		if n == 0 || errors.Is(err, syscall.EIO) {
+			return io.EOF
+		}
+		if err != nil {
+			return fmt.Errorf("read a tap: %w", err)
+		}
+		for _, e := range p.feed(buf[:n]) {
+			to(e)
+		}
+	}
+	return ctx.Err()
+}
+
+// Forget makes the next Draw write everything, because the terminal may have moved what was there.
+func (t *Terminal) Forget() { t.shown = nil }
+
+// Draw writes the cells that differ from the last frame, so nothing blinks.
+func (t *Terminal) Draw(f *screen.Frame) error {
+	s := changes(t.shown, f)
+	if s == "" {
+		return nil
+	}
+	if _, err := io.WriteString(t.out, "\x1b[?2026h"+s+"\x1b[?2026l"); err != nil {
+		return fmt.Errorf("draw: %w", err)
+	}
+	t.shown = f
+	return nil
+}
+
+func changes(old, f *screen.Frame) string {
 	var b strings.Builder
+	if old == nil || old.W != f.W || old.H != f.H {
+		old = nil
+		b.WriteString("\x1b[0m\x1b[2J")
+	}
+	now := screen.Style{}
 	for y, r := range f.Rows {
-		if y > 0 {
-			b.WriteString("\r\n")
-		}
-		now := screen.Style{}
-		for _, c := range r {
-			if c.Style != now {
-				b.WriteString(code(c.Style))
-				now = c.Style
+		same := func(x int) bool { return old != nil && old.Rows[y][x] == r[x] }
+		for x := 0; x < len(r); {
+			end := x + 1
+			for end < len(r) && r[end].Text == "" { // both halves of a wide character go together
+				end++
 			}
-			b.WriteString(safe(c.Text))
+			changed := false
+			for i := x; i < end; i++ {
+				changed = changed || !same(i)
+			}
+			if !changed {
+				x = end
+				continue
+			}
+			fmt.Fprintf(&b, "\x1b[%d;%dH", y+1, x+1)
+			for ; x < len(r) && (x < end || !same(x)); x++ {
+				if r[x].Text == "" {
+					continue
+				}
+				if r[x].Style != now {
+					b.WriteString(code(r[x].Style))
+					now = r[x].Style
+				}
+				b.WriteString(safe(r[x].Text))
+			}
 		}
+	}
+	if now != (screen.Style{}) {
 		b.WriteString("\x1b[0m")
 	}
-	_, err := io.WriteString(w, b.String()+"\r\n")
+	return b.String()
+}
+
+// Print writes a whole frame.
+func Print(w io.Writer, f *screen.Frame) error {
+	_, err := io.WriteString(w, changes(nil, f))
 	return err
 }
 

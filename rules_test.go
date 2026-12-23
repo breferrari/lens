@@ -70,17 +70,19 @@ func TestInvariant9NoDependencies(t *testing.T) {
 
 // allowed is who may import whom, by the plan of the first version. Tests may import anything.
 var allowed = map[string]string{
-	"internal/core":   "",
-	"internal/rex":    "internal/core",
-	"internal/claude": "internal/core",
-	"internal/screen": "internal/core",
-	"internal/tty":    "internal/screen",
-	"internal/app":    "internal/core internal/screen internal/tty internal/control",
-	".":               "internal/app internal/claude internal/control internal/core internal/rex internal/screen internal/tty",
+	"internal/core":    "",
+	"internal/rex":     "internal/core",
+	"internal/claude":  "internal/core",
+	"internal/screen":  "internal/core",
+	"internal/tty":     "internal/screen",
+	"internal/control": "",
+	"internal/app":     "internal/core internal/screen internal/tty internal/control",
+	".":                "internal/app internal/claude internal/control internal/core internal/rex internal/screen internal/tty",
 
 	// for tests and for invent only: no part of Lens is allowed to import them, because none lists them
 	"internal/rex/rextest":  "",
 	"internal/terminaltest": "internal/core",
+	"internal/tty/ttytest":  "",
 	"internal/world":        "internal/rex/rextest",
 	"internal/world/invent": "internal/world",
 

@@ -1,0 +1,370 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"runtime/debug"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/screen"
+	"github.com/breferrari/lens/internal/tty"
+)
+
+const (
+	settle  = 350 * time.Millisecond // how long a finger may still be on its way to what was there before
+	again   = 2 * time.Second        // between looks at the sessions
+	allPane = 20 * time.Second       // between looks at the terminal when no session changed
+	lost    = 10 * time.Second       // a finger that is silent for so long was lifted where nobody saw it
+	keep    = 60                     // pages to go back to
+)
+
+// Pane is where Lens is drawn.
+type Pane interface {
+	Size() (w, h int, err error)
+	Draw(*screen.Frame) error
+	Forget()
+	Read(context.Context, func(tty.Event)) error
+}
+
+// App is Lens in its pane.
+type App struct {
+	Terminal core.Terminal
+	Agent    core.Agent
+	Pane     Pane
+	Resized  <-chan os.Signal
+	PID      int              // of Lens, to know its own pane
+	Now      func() time.Time // what the screens call now; nil means the clock
+}
+
+type page struct {
+	session string
+	scroll  int
+	entry   bool // opened from Home, so Back goes there
+}
+
+// finger is one that is down.
+type finger struct {
+	y0, y   int
+	do      *screen.Tap // what it is on, or nil
+	tooSoon bool
+	drag    bool
+	at      time.Time // last seen
+}
+
+// old is a frame that something has moved on from.
+type old struct {
+	frame *screen.Frame
+	until time.Time
+}
+
+// loop is all the state there is. Only the goroutine of Run touches it.
+type loop struct {
+	App
+	can     core.Abilities
+	view    screen.View
+	pages   []page
+	at      int // the open page, or the one that Next opens from Home
+	home    bool
+	homeTop int
+	frame   *screen.Frame
+	before  []old
+	down    *finger
+	later   []func() // what came while a finger was down
+	found   Found
+	looking bool
+	full    time.Time // when the terminal was asked last
+	quit    bool
+	start   func(func(context.Context) func())
+}
+
+// Run shows Lens until the user quits, the context ends, or the pane is gone.
+func (a App) Run(ctx context.Context) error {
+	ctx, stop := context.WithCancel(ctx)
+	var running sync.WaitGroup
+	defer running.Wait()
+	defer stop()
+
+	results := make(chan func())
+	start := func(work func(context.Context) func()) {
+		running.Go(func() {
+			done := guard(ctx, work)
+			select {
+			case results <- done:
+			case <-ctx.Done():
+			}
+		})
+	}
+	events := make(chan tty.Event)
+	l := &loop{App: a, can: a.Terminal.Abilities(), home: true, start: start}
+	if l.Now == nil {
+		l.Now = time.Now
+	}
+	var ended error
+	start(func(ctx context.Context) func() {
+		err := a.Pane.Read(ctx, func(e tty.Event) {
+			select {
+			case events <- e:
+			case <-ctx.Done():
+			}
+		})
+		return func() {
+			l.quit = true
+			if !errors.Is(err, io.EOF) {
+				ended = err
+			}
+		}
+	})
+	tick := time.NewTicker(again)
+	defer tick.Stop()
+
+	l.look()
+	for !l.quit {
+		if err := l.draw(); err != nil {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case e := <-events:
+			l.input(e)
+		case f := <-results:
+			f()
+		case <-a.Resized:
+			a.Pane.Forget()
+		case <-tick.C:
+			if l.down != nil && time.Since(l.down.at) > lost {
+				l.lift()
+			}
+			l.look()
+		}
+	}
+	return ended
+}
+
+// guard turns a crash beside the loop into one inside it, where the pane is given back first.
+func guard(ctx context.Context, work func(context.Context) func()) (done func()) {
+	defer func() {
+		if r := recover(); r != nil {
+			text := fmt.Sprintf("%v\n\n%s", r, debug.Stack())
+			done = func() { panic(text) }
+		}
+	}()
+	return work(ctx)
+}
+
+// look asks what changed, one look at a time.
+func (l *loop) look() {
+	if l.looking {
+		return
+	}
+	l.looking = true
+	last, all := l.found, time.Since(l.full) >= allPane
+	if all {
+		l.full = time.Now()
+	}
+	l.start(func(ctx context.Context) func() {
+		found := Look(ctx, l.Terminal, l.Agent, last, all)
+		return func() {
+			l.looking, l.found = false, found
+			l.calmly(func() { Update(&l.view.Picture, found, l.can, l.PID, l.Now()) })
+		}
+	})
+}
+
+// calmly changes what is shown, but not under a finger.
+func (l *loop) calmly(change func()) {
+	if l.down != nil {
+		l.later = append(l.later, change)
+		return
+	}
+	change()
+}
+
+func (l *loop) lift() {
+	l.down = nil
+	for _, f := range l.later {
+		f()
+	}
+	l.later = nil
+}
+
+func (l *loop) draw() error {
+	w, h, err := l.Pane.Size()
+	if err != nil {
+		return err
+	}
+	v := &l.view
+	v.Can, v.Back = l.can, !l.home
+	v.Session, v.Scroll, v.Next = "", l.homeTop, len(l.pages) > 0
+	if !l.home {
+		v.Session, v.Scroll, v.Next = l.pages[l.at].session, l.pages[l.at].scroll, l.at < len(l.pages)-1
+	}
+	f := screen.Draw(*v, w, h)
+	*l.scroll() = f.Scroll
+	now := time.Now()
+	l.before = slices.DeleteFunc(l.before, func(o old) bool { return !now.Before(o.until) })
+	if l.frame != nil && !slices.Equal(l.frame.Taps, f.Taps) {
+		l.before = append(l.before, old{l.frame, now.Add(settle)})
+	}
+	l.frame = f
+	return l.Pane.Draw(f)
+}
+
+func (l *loop) scroll() *int {
+	if l.home {
+		return &l.homeTop
+	}
+	return &l.pages[l.at].scroll
+}
+
+// tooSoon says whether a tap may be meant for what was there a moment ago. The bar stays in its place,
+// so there only a button that became another one counts.
+func (l *loop) tooSoon(x, y int) bool {
+	now, at := time.Now(), l.frame.At(x, y)
+	for _, o := range l.before {
+		if !now.Before(o.until) {
+			continue
+		}
+		was := o.frame.At(x, y)
+		if at != nil && at.Bar && o.frame.H == l.frame.H && o.frame.W == l.frame.W {
+			if was != nil && was.Do != at.Do {
+				return true
+			}
+		} else if !slices.Equal(content(o.frame), content(l.frame)) || o.frame.H != l.frame.H || o.frame.W != l.frame.W {
+			return true
+		}
+	}
+	return false
+}
+
+func content(f *screen.Frame) []screen.Tap {
+	return slices.DeleteFunc(slices.Clone(f.Taps), func(t screen.Tap) bool { return t.Bar })
+}
+
+func (l *loop) input(e tty.Event) {
+	switch e.Kind {
+	case tty.Press:
+		l.lift()
+		l.down = &finger{y0: e.Y, y: e.Y, do: l.frame.At(e.X, e.Y), tooSoon: l.tooSoon(e.X, e.Y), at: time.Now()}
+	case tty.Drag:
+		if d := l.down; d != nil {
+			d.at = time.Now()
+			d.drag = d.drag || max(e.Y-d.y0, d.y0-e.Y) > 1
+			if d.drag {
+				*l.scroll() += d.y - e.Y
+				d.y = e.Y
+			}
+		}
+	case tty.Release:
+		d := l.down
+		if d == nil {
+			return
+		}
+		l.lift()
+		switch {
+		case d.drag:
+		case d.tooSoon:
+			l.view.Note = "the list moved just then, tap again"
+		case d.do != nil:
+			l.do(d.do.Do)
+		}
+	case tty.Wheel:
+		*l.scroll() += e.By
+	case tty.Key:
+		l.key(e.Name)
+	}
+}
+
+func (l *loop) key(name string) {
+	switch name {
+	case "h":
+		l.do(screen.Action{Kind: screen.GoHome})
+	case "left", "backspace":
+		l.do(screen.Action{Kind: screen.GoBack})
+	case "right":
+		l.do(screen.Action{Kind: screen.GoNext})
+	case "page up":
+		l.do(screen.Action{Kind: screen.PageUp})
+	case "page down", "space":
+		l.do(screen.Action{Kind: screen.PageDown})
+	case "p":
+		l.do(screen.Action{Kind: screen.ToggleFollow})
+	case "q", "ctrl-c":
+		l.do(screen.Action{Kind: screen.Quit})
+	case "up", "k":
+		*l.scroll()--
+	case "down", "j":
+		*l.scroll()++
+	}
+}
+
+func (l *loop) do(a screen.Action) {
+	l.view.Note = ""
+	switch a.Kind {
+	case screen.OpenSession:
+		l.open(page{session: a.Session})
+	case screen.GoHome:
+		l.home, l.homeTop = true, 0
+	case screen.GoBack:
+		if !l.home && l.at > 0 && !l.pages[l.at].entry {
+			l.at--
+		} else {
+			l.home = true
+		}
+	case screen.GoNext:
+		if l.home {
+			l.home = len(l.pages) == 0
+		} else if l.at < len(l.pages)-1 {
+			l.at++
+		}
+	case screen.PageUp:
+		*l.scroll() -= l.frame.Page
+	case screen.PageDown:
+		*l.scroll() += l.frame.Page
+	case screen.FillWindow:
+		l.zoom()
+	case screen.ToggleFollow:
+		l.view.Note = "Follow: " + l.can.Why(core.Follow)
+	case screen.Quit:
+		l.quit = true
+	}
+}
+
+func (l *loop) open(p page) {
+	next := 0
+	if len(l.pages) > 0 {
+		next = l.at + 1
+	}
+	p.entry = l.home
+	l.pages = append(l.pages[:next], p)
+	if len(l.pages) > keep {
+		l.pages = l.pages[1:]
+	}
+	l.at, l.home = len(l.pages)-1, false
+}
+
+func (l *loop) zoom() {
+	own := l.view.Picture.Own
+	if why := l.can.Why(core.Zoom); why != "" {
+		l.view.Note = "Full: " + why
+		return
+	}
+	if own == "" {
+		l.view.Note = "Full: Lens cannot tell which pane it is in."
+		return
+	}
+	l.start(func(ctx context.Context) func() {
+		err := l.Terminal.Zoom(ctx, own)
+		return func() {
+			if err != nil {
+				l.view.Note = "Full: " + err.Error()
+			}
+		}
+	})
+}

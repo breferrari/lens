@@ -4,6 +4,7 @@ package terminaltest
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -59,6 +60,24 @@ func Run(t *testing.T, c Case) {
 			t.Errorf("got records %+v, want one from process %d that says %q", r, c.PID, c.State)
 		}
 	})
+	t.Run("fills the window with a pane and puts it back", func(t *testing.T) {
+		panes, err := c.Terminal.Panes(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		at := core.PaneOf(c.PID, panes)
+		for range 2 {
+			if err := c.Terminal.Zoom(t.Context(), at); (err == nil) != (can.Why(core.Zoom) == "") {
+				t.Errorf("zoom gave %v, and the ability says %q", err, can.Why(core.Zoom))
+			}
+		}
+		if err := c.Terminal.Zoom(t.Context(), ""); err == nil {
+			t.Error("it took no pane for a pane")
+		}
+		if err := c.Broken.Zoom(t.Context(), at); err == nil {
+			t.Error("it could not be reached, and says it worked")
+		}
+	})
 	t.Run("a failure is not an empty list", func(t *testing.T) {
 		if panes, err := c.Broken.Panes(t.Context()); err == nil {
 			t.Errorf("it could not be reached, and answered %v", panes)
@@ -106,6 +125,17 @@ func (p Plain) Panes(ctx context.Context) ([]core.Pane, error) {
 		return nil, err
 	}
 	return slices.Clone(p.List), p.Err
+}
+
+// Zoom only checks that the pane is there.
+func (p Plain) Zoom(_ context.Context, id core.PaneID) error {
+	if p.Err != nil {
+		return p.Err
+	}
+	if !slices.ContainsFunc(p.List, func(q core.Pane) bool { return q.ID == id }) {
+		return errors.New("there is no such pane")
+	}
+	return nil
 }
 
 var _ core.Terminal = Plain{}

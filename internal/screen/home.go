@@ -12,6 +12,8 @@ func rgb(r, g, b uint8) Color { return Color{Exact, r, g, b} }
 var (
 	tileBG = rgb(42, 43, 60)
 	hotBG  = rgb(49, 86, 140)
+	offBG  = rgb(30, 31, 44)
+	keyBG  = rgb(58, 60, 84)
 	calm   = rgb(137, 220, 235)
 	bad    = rgb(243, 139, 168)
 	green  = Color{Kind: Palette, R: 2}
@@ -31,34 +33,45 @@ type line struct {
 
 // tile is a filled block, the unit everything that can be tapped is made of.
 func (f *Frame) tile(x, y, w, h int, bg Color, lines []line, do Action) {
+	if len(lines) == 2 && h == 3 {
+		h = 4 // the half rows
+	}
+	f.block(x, y, w, h, bg, lines, false)
+	f.Taps = append(f.Taps, Tap{X: x, Y: y, W: w, H: h, Do: do})
+}
+
+func (f *Frame) block(x, y, w, h int, bg Color, lines []line, middle bool) {
 	first := max(0, (h-len(lines))/2)
-	if len(lines) == 2 && h == 3 { // two lines cannot sit in the middle of three rows, so it gets half a row above and below
+	if len(lines) == 2 && h == 4 { // two lines cannot sit in the middle of three rows, so it gets half a row above and below
 		for i := range w {
 			f.put(x+i, y, "▄", Style{FG: bg})
 			f.put(x+i, y+3, "▀", Style{FG: bg})
 		}
 		for i, l := range lines {
-			f.fill(x, y+1+i, w, bg, l)
+			f.fill(x, y+1+i, w, bg, l, middle)
 		}
-		h = 4
 	} else {
 		for i := range h {
 			var l line
 			if i >= first && i-first < len(lines) {
 				l = lines[i-first]
 			}
-			f.fill(x, y+i, w, bg, l)
+			f.fill(x, y+i, w, bg, l, middle)
 		}
 	}
-	f.Taps = append(f.Taps, Tap{x, y, w, h, do})
 }
 
-func (f *Frame) fill(x, y, w int, bg Color, l line) {
+func (f *Frame) fill(x, y, w int, bg Color, l line, middle bool) {
 	for i := range w {
 		f.put(x+i, y, " ", Style{BG: bg})
 	}
 	l.BG = bg
-	f.put(x+1, y, clip(l.text, w-2), l.Style)
+	text, in := clip(l.text, w-2), 1
+	if middle {
+		text = clip(l.text, w)
+		in = (w - Width(text)) / 2
+	}
+	f.put(x+in, y, text, l.Style)
 }
 
 // row is a part of Home that is drawn whole or not at all.
@@ -68,9 +81,9 @@ type row struct {
 	draw    func(f *Frame, y int)
 }
 
-// Home shows who needs the user first, and then what the others do.
-func Home(p core.Picture, w, h int) *Frame {
-	f := blank(w, h)
+// home shows who needs the user first, and then what the others do.
+func (f *Frame) home(v View) {
+	p, w := v.Picture, f.W
 	var waiting, others []core.Session
 	for _, s := range p.Sessions.Value {
 		if s.Waiting() {
@@ -80,26 +93,25 @@ func Home(p core.Picture, w, h int) *Frame {
 		}
 	}
 	top := f.header(summary(p, len(waiting)))
-	bar := 3
-	if h < 18 {
-		bar = 1
-	} else if w < 70 {
-		bar = 4
+	end := f.H - barHeight(w, f.H) - 1
+	rows := append(waitingRows(p, waiting, w), sessionRows(others, p, w)...)
+	rows = append(rows, moreRows(w)...)
+	all := 0
+	for _, r := range rows {
+		all += r.h
 	}
-	end := h - bar - 1
-	rows := append(waitingRows(p, waiting, w), sessionRows(p, others, w)...)
-	y := top - 1
+	top--
+	y := top - f.scrolled(v.Scroll, all, end-top, max(4, f.H-14))
 	for i, r := range rows {
 		needs := r.h
 		if r.heading && i+1 < len(rows) {
 			needs += rows[i+1].h
 		}
-		if y+needs <= end {
+		if y >= top && y+needs <= end {
 			r.draw(f, y)
 		}
 		y += r.h
 	}
-	return f
 }
 
 func summary(p core.Picture, waiting int) string {
@@ -203,22 +215,24 @@ func waitingRows(p core.Picture, list []core.Session, w int) []row {
 	return append(rows, cards(c, w)...)
 }
 
-func sessionRows(p core.Picture, list []core.Session, w int) []row {
+func sessionRows(list []core.Session, p core.Picture, w int) []row {
 	if len(list) == 0 {
 		return nil
 	}
 	var c []card
 	for _, s := range list {
-		does, look, since := "finished", Style{Bold: true, Dim: true}, agoText(p.Now, s.Since)
-		switch s.State {
-		case core.Working:
-			does, look, since = "working", Style{Bold: true, FG: calm}, "last prompt "+since
-		case core.Unknown:
-			does = "not known what it does"
+		look, since := Style{Bold: true, Dim: true}, agoText(p.Now, s.Since)
+		if s.State == core.Working {
+			look, since = Style{Bold: true, FG: calm}, "last prompt "+since
 		}
-		c = append(c, card{tileBG, []line{{"● " + s.Name + ": " + does, look}, {s.Last, dim}, {since, Style{}}}, Action{OpenSession, s.ID}})
+		c = append(c, card{tileBG, []line{{"● " + s.Name + ": " + does(s), look}, {s.Last, dim}, {since, Style{}}}, Action{OpenSession, s.ID}})
 	}
 	return append([]row{heading("SESSIONS")}, cards(c, w)...)
+}
+
+// moreRows ends Home with the button that quits. It is not in the bar, so nobody hits it by accident.
+func moreRows(w int) []row {
+	return append([]row{heading("MORE")}, cards([]card{{tileBG, []line{{"Quit Lens", Style{Bold: true}}, {"or press q", dim}}, Action{Kind: Quit}}}, w)...)
 }
 
 func agoText(now, then time.Time) string {

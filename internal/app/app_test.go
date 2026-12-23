@@ -21,6 +21,12 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
+func picture(t *testing.T, term core.Terminal, agent core.Agent) (p core.Picture) {
+	t.Helper()
+	app.Update(&p, app.Look(t.Context(), term, agent, app.Found{}, true), term.Abilities(), 0, world.Now)
+	return p
+}
+
 // One real slice: files and commands of the invented world in, a screen out.
 func TestHomeOfTheInventedWorld(t *testing.T) {
 	t.Parallel()
@@ -32,7 +38,7 @@ func TestHomeOfTheInventedWorld(t *testing.T) {
 	term := rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()}
 	agent := claude.Agent{Dir: filepath.Join(w.Home, ".claude")}
 
-	p := app.Look(t.Context(), term, agent, world.Now)
+	p := picture(t, term, agent)
 	if p.Panes != nil || p.Sessions.Err != nil {
 		t.Fatalf("it could not look: %v, %v", p.Panes, p.Sessions.Err)
 	}
@@ -42,7 +48,7 @@ func TestHomeOfTheInventedWorld(t *testing.T) {
 		}
 	}
 	for _, size := range [][2]int{{50, 40}, {104, 44}} {
-		text := screen.Home(p, size[0], size[1]).String()
+		text := screen.Draw(screen.View{Picture: p}, size[0], size[1]).String()
 		for _, want := range []string{"2 waiting on you", "● shop-api: wants permission", "● storefront: has a question", "2 min ago", "● docs-site: working", "The search page now loads", "last prompt 4 min ago"} {
 			if !strings.Contains(text, want) {
 				t.Errorf("at %d columns, %q is not there:\n%s", size[0], want, text)
@@ -55,7 +61,7 @@ func TestHomeOfTheInventedWorld(t *testing.T) {
 	for _, s := range p.Sessions.Value {
 		plain.List = append(plain.List, core.Pane{ID: core.PaneID(s.Name), PIDs: []int{s.PID}})
 	}
-	text := screen.Home(app.Look(t.Context(), plain, agent, world.Now), 50, 44).String()
+	text := screen.Draw(screen.View{Picture: picture(t, plain, agent)}, 50, 44).String()
 	if n := strings.Count(text, "No answers: "+terminaltest.NoStatus); n != 2 || !strings.Contains(text, "2 waiting on you") {
 		t.Errorf("without Status, %d sessions give the reason, want 2:\n%s", n, text)
 	}

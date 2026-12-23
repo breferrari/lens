@@ -3,15 +3,17 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
-	"time"
+	"syscall"
 
 	"github.com/breferrari/lens/internal/app"
 	"github.com/breferrari/lens/internal/claude"
+	"github.com/breferrari/lens/internal/control"
 	"github.com/breferrari/lens/internal/rex"
-	"github.com/breferrari/lens/internal/screen"
 	"github.com/breferrari/lens/internal/tty"
 )
 
@@ -22,8 +24,8 @@ func main() {
 	}
 }
 
-// run is the only place that names the terminal and the agent. For now it shows Home once and ends.
-func run(args []string) error {
+// run is the only place that names the terminal and the agent, and that reads settings.
+func run(args []string) (err error) {
 	if len(args) > 0 {
 		return fmt.Errorf("the Go version cannot do %q yet; use prototype/lens", args[0])
 	}
@@ -31,10 +33,38 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	w, h, err := tty.Size(os.Stdout)
+	at := os.Getenv("LENS_SOCK")
+	if at == "" {
+		if at, err = control.Path(); err != nil {
+			return fmt.Errorf("find a place for the control socket: %w", err)
+		}
+	}
+	socket, err := control.Own(at)
 	if err != nil {
 		return err
 	}
-	p := app.Look(context.Background(), rex.Terminal{}, claude.Agent{Dir: filepath.Join(home, ".claude")}, time.Now())
-	return tty.Print(os.Stdout, screen.Home(p, w, h))
+	defer func() { err = errors.Join(err, socket.Close()) }()
+
+	return show(app.App{Terminal: rex.Terminal{}, Agent: claude.Agent{Dir: filepath.Join(home, ".claude")}})
+}
+
+// show runs Lens in this pane and gives the pane back, however it ends.
+func show(a app.App) (err error) {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	defer stop()
+	resized := make(chan os.Signal, 1)
+	signal.Notify(resized, syscall.SIGWINCH)
+	defer signal.Stop(resized)
+
+	pane, err := tty.Open(os.Stdin, os.Stdout)
+	if err != nil {
+		return err
+	}
+	defer func() { // also after a crash, so that its text can be read and the pane can be used
+		if e := pane.Close(); ctx.Err() == nil { // if Lens was told to end, the pane may be gone already
+			err = errors.Join(err, e)
+		}
+	}()
+	a.Pane, a.Resized, a.PID = pane, resized, os.Getpid()
+	return a.Run(ctx)
 }

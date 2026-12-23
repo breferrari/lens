@@ -52,6 +52,7 @@ const OpenSession ActionKind = "open session"
 type Tap struct {
 	X, Y, W, H int // from 0
 	Do         Action
+	Bar        bool // in the bar, which stays where it is when the rest moves
 }
 
 // Frame is one finished screen.
@@ -59,6 +60,20 @@ type Frame struct {
 	W, H int
 	Rows [][]Cell
 	Taps []Tap
+
+	Scroll   int  // where it really is, inside what there is
+	Page     int  // rows that a page moves
+	Up, Down bool // whether there is more
+}
+
+// At is what a tap there would do, or nil.
+func (f *Frame) At(x, y int) *Tap {
+	for i := len(f.Taps) - 1; i >= 0; i-- {
+		if t := &f.Taps[i]; x >= t.X && x < t.X+t.W && y >= t.Y && y < t.Y+t.H {
+			return t
+		}
+	}
+	return nil
 }
 
 func blank(w, h int) *Frame {

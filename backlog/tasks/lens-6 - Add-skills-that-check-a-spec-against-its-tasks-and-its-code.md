@@ -27,7 +27,7 @@ find-gaps runs when a feature's tasks are all done. It compares the code with th
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 check-spec finds requirements with no task, tasks with no requirement, contradictions, vague wording, and work that touches an invariant without naming it. It reports only and changes nothing
-- [ ] #2 find-gaps lists what is missing, partial or contradictory, with the file or test as evidence. After Brenno's yes it creates the missing tasks with criteria and a --ref, and never a second copy. It never edits the spec, the plan, the code or existing tasks. With nothing missing it says so and creates nothing
+- [ ] #2 find-gaps lists what is missing, partial or contradictory, with the file or test as evidence. After the maintainer's yes it creates the missing tasks with criteria and a --ref, and never a second copy. It never edits the spec, the plan, the code or existing tasks. With nothing missing it says so and creates nothing
 - [ ] #3 Each one was tried on a small made-up feature: it finds a planted gap, and reports nothing on a clean one
 - [ ] #4 Both are in How work moves in AGENTS.md, and the Spec Kit decision names them as the replacements
 <!-- AC:END -->

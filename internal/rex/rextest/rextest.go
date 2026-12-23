@@ -132,8 +132,7 @@ func (s Store) Main(args []string) int {
 		return 0
 	}
 	fmt.Fprintln(os.Stderr, "Error:", err)
-	var r refusal
-	if errors.As(err, &r) {
+	if r, ok := errors.AsType[refusal](err); ok {
 		return r.code
 	}
 	return 1

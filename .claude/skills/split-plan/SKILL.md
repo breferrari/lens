@@ -1,14 +1,14 @@
 ---
 name: split-plan
-description: Turn an approved plan (specs/NNN-name/plan.md) into Backlog.md tasks. Use after Brenno approves a plan, or when he says "split the plan". Replaces Spec Kit's tasks step.
+description: Turn an approved plan (specs/NNN-name/plan.md) into Backlog.md tasks. Use after the maintainer approves a plan, or when asked to "split the plan". Replaces Spec Kit's tasks step.
 ---
 
 # split-plan
 
-1. **Check the plan is approved.** If Brenno has not approved it, stop and ask.
+1. **Check the plan is approved.** If the maintainer has not approved it, stop and ask.
 2. **Look for tasks that exist:** `tools/backlog task list --search "NNN-name" --plain`. Add what is missing, never a second copy.
 3. **Cut it into tasks.** Each one is one pull request that leaves Lens working. A task that touches an invariant names it in its criteria.
-4. **Show Brenno the list** (title, criteria, what waits on what) and wait for his yes.
+4. **Show the maintainer the list** (title, criteria, what waits on what) and wait for their yes.
 5. **Create them** in order, each with:
 
    ```sh

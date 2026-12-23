@@ -178,6 +178,8 @@ func invented(t *testing.T, wd *world.World, gh string) core.Picture {
 	for i, r := range p.Repos {
 		list, err := github.Client{Command: gh, Env: wd.Env()}.Pulls(t.Context(), r)
 		p.Repos[i].Pulls.Set(list, err, world.Now)
+		trees, err := git.Repos{Env: wd.Env()}.Trees(t.Context(), r)
+		p.Repos[i].Trees.Set(trees, err, world.Now)
 	}
 	return p
 }

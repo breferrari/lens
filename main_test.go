@@ -295,7 +295,7 @@ func TestNoPictureIsLeft(t *testing.T) {
 			l := start(t, w, "yes", "LENS_PICTURES="+album, "TMPDIR="+temp)
 			l.rowOf("#42", "#87", "Not all read") // what comes later and moves the button: Lens is not in its pane here
 			l.send("\x1b[6~")
-			l.tap(l.rowOf("9 pictures"))
+			l.tap(l.rowOf("1 worktree ·", "9 pictures")) // the worktrees come later too
 			l.waitFor("Snow")
 			l.waitFor("\x1b_Ga=T,")
 			end(l)

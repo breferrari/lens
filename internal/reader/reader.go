@@ -104,12 +104,7 @@ func say(text string) []core.Paragraph {
 }
 
 // short is a path as people write it.
-func (f Files) short(path string) string {
-	if rest, ok := strings.CutPrefix(path, f.Home); ok && f.Home != "" && (rest == "" || rest[0] == '/') {
-		return "~" + rest
-	}
-	return path
-}
+func (f Files) short(path string) string { return core.Short(path, f.Home) }
 
 // content is what the disk holds under a name.
 type content struct {

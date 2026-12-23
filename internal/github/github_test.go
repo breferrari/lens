@@ -339,8 +339,8 @@ func TestTheOpenPullRequests(t *testing.T) {
 	s := made(t)
 	got, err := s.Pulls(t.Context(), s.repo("storefront"))
 	want := []core.Pull{
-		{Ref: number("acme/storefront#87", "acme/storefront"), Number: 87, Title: "feat: show delivery dates at checkout", Stage: core.Running, State: "2 checks running"},
-		{Ref: number("acme/storefront#81", "acme/storefront"), Number: 81, Title: "chore: update the icon set", Stage: core.Failing, State: "1 check failing"},
+		{Ref: number("acme/storefront#87", "acme/storefront"), Number: 87, Title: "feat: show delivery dates at checkout", Stage: core.Running, State: "2 checks running", Branch: "delivery-dates"},
+		{Ref: number("acme/storefront#81", "acme/storefront"), Number: 81, Title: "chore: update the icon set", Stage: core.Failing, State: "1 check failing", Branch: "icons"},
 	}
 	if err != nil || !slices.Equal(got, want) {
 		t.Errorf("got %+v, %v", got, err)
@@ -379,6 +379,20 @@ func TestInvariant8AListThatCouldNotBeRead(t *testing.T) {
 	s.Command, s.Limit = s.script("exec sleep 60"), 300*time.Millisecond
 	if _, err := s.Pulls(t.Context(), s.repo("shop-api")); err == nil || err.Error() != "GitHub did not answer in time" {
 		t.Errorf("got %v", err)
+	}
+}
+
+// The main branch of somebody's fork says nothing about the main branch here.
+func TestTheBranchOfAPullRequest(t *testing.T) {
+	t.Parallel()
+	s := made(t)
+	one := func(head string, fork string) string {
+		return `{"number":7,"url":"https://github.com/acme/shop-api/pull/7","headRefName":"` + head + `","baseRefName":"main","isCrossRepository":` + fork + `}`
+	}
+	s.Command = s.script("echo '[" + one("main", "true") + "," + one("cart", "true") + "," + one("cart", "false") + "]'")
+	got, err := s.Pulls(t.Context(), s.repo("shop-api"))
+	if err != nil || len(got) != 3 || got[0].Branch != "" || got[1].Branch != "cart" || got[2].Branch != "cart" {
+		t.Errorf("got %+v, %v", got, err)
 	}
 }
 

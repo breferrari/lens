@@ -25,11 +25,12 @@ const (
 	most     = 200_000 // bytes of a commit that are drawn
 )
 
-// Repos opens commits, and tells which repository a folder belongs to.
+// Repos opens commits and the changes of a worktree, and tells which repository a folder belongs to.
 type Repos struct {
 	Command string        // "" means git, wherever the PATH has it
 	Env     []string      // nil means the environment of Lens
 	Limit   time.Duration // for opening one thing; 0 means 10 seconds
+	Home    string        // the home folder, to shorten names
 
 	// Lines gives a text its colours. The name says what kind of text it is. nil means without colours.
 	Lines func(ctx context.Context, name, text string) (lines []core.Paragraph, note string)
@@ -37,8 +38,14 @@ type Repos struct {
 
 var hash = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
 
-// Open implements core.Opener for commits. The first folder whose repository has the commit wins.
+// Open implements core.Opener for commits and for the changes of a worktree. The first folder whose repository has the
+// commit wins.
 func (r Repos) Open(ctx context.Context, c core.Ref, folders []string) (core.Document, error) {
+	if c.Kind == core.RefChanges {
+		ctx, stop := context.WithTimeout(ctx, cmp.Or(r.Limit, patience))
+		defer stop()
+		return r.changes(ctx, c.Name)
+	}
 	if !hash.MatchString(c.Name) {
 		return core.Document{}, fs.ErrNotExist
 	}
@@ -74,19 +81,12 @@ func (r Repos) commit(ctx context.Context, name, full, dir string) (core.Documen
 	if err != nil {
 		return core.Document{}, cmp.Or(ctx.Err(), err)
 	}
-	if len(said) > most {
-		said = said[:strings.LastIndexByte(said[:most], '\n')+1]
+	said, cut := beginning(said)
+	if cut {
 		d.Sub += " · only the beginning"
 	}
-	said = core.Readable(said)
-	if r.Lines != nil {
-		d.Text, d.Note = r.Lines(ctx, "commit.diff", said)
-		return d, ctx.Err()
-	}
-	for l := range strings.SplitSeq(strings.TrimSuffix(said, "\n"), "\n") {
-		d.Text = append(d.Text, core.Paragraph{Spans: []core.Span{{Text: l}}, Cut: true})
-	}
-	return d, nil
+	d.Text, d.Note = r.lines(ctx, "commit.diff", core.Readable(said))
+	return d, ctx.Err()
 }
 
 // Distinct gives the first folder of each repository, in their order. Worktrees belong to one repository. Folders
@@ -129,7 +129,7 @@ func (r Repos) Repositories(ctx context.Context, folders []string) (out []core.R
 		}
 		at, failed := r.shared(ctx, dir)
 		if ctx.Err() != nil {
-			return out, errors.New("git did not answer in time")
+			return out, errSlow
 		}
 		if failed != nil {
 			if e, ok := errors.AsType[*failure](failed); !ok || !e.noRepository() {
@@ -170,11 +170,15 @@ func (f *failure) noRepository() bool {
 
 // run gives what git says about a folder, or little more than most of it.
 func (r Repos) run(ctx context.Context, dir string, args ...string) (string, error) {
-	return r.feed(ctx, nil, dir, args...)
+	return r.upTo(ctx, most, nil, dir, args...)
 }
 
 // feed is run for a command that reads what it is asked.
 func (r Repos) feed(ctx context.Context, in io.Reader, dir string, args ...string) (string, error) {
+	return r.upTo(ctx, most, in, dir, args...)
+}
+
+func (r Repos) upTo(ctx context.Context, limit int, in io.Reader, dir string, args ...string) (string, error) {
 	c := exec.CommandContext(ctx, cmp.Or(r.Command, "git"), append([]string{"--no-pager", "--no-optional-locks", "-C", dir}, args...)...)
 	env := r.Env
 	if env == nil {
@@ -183,7 +187,7 @@ func (r Repos) feed(ctx context.Context, in io.Reader, dir string, args ...strin
 	// Its words are compared, so they have to be English. It must not ask a server for what is missing, nor the user.
 	c.Env = slices.Concat(env, []string{"LC_ALL=C", "GIT_NO_LAZY_FETCH=1", "GIT_TERMINAL_PROMPT=0"}) // never append: others may use it
 	c.WaitDelay = time.Second
-	var out start
+	out := start{most: limit}
 	var errs bytes.Buffer
 	c.Stdin, c.Stdout, c.Stderr = in, &out, &errs
 	err := c.Run()
@@ -203,11 +207,12 @@ func (r Repos) feed(ctx context.Context, in io.Reader, dir string, args ...strin
 // start keeps the start of what is written to it, and then makes the writer stop.
 type start struct {
 	b    bytes.Buffer
+	most int
 	full bool
 }
 
 func (s *start) Write(p []byte) (int, error) {
-	if s.full = s.b.Len() > most; s.full {
+	if s.full = s.b.Len() > s.most; s.full {
 		return 0, errors.New("that is enough")
 	}
 	return s.b.Write(p)

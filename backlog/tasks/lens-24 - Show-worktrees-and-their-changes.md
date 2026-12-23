@@ -1,15 +1,15 @@
 ---
 id: LENS-24
 title: Show worktrees and their changes
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-23T17:05:08Z'
-updated_date: '2026-12-23T22:44:38Z'
+updated_date: '2026-12-23T22:56:15Z'
 field_updated_at:
-  content: '2026-12-23T22:44:38.648Z'
-  status: '2026-12-23T22:44:38.648Z'
+  status: '2026-12-23T22:56:15.531Z'
   assignee: '2026-12-23T22:44:38.648Z'
+  content: '2026-12-23T22:56:15.532Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -26,6 +26,10 @@ workflow_history:
   - at: '2026-12-23T22:44:38Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-23T22:56:15Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -36,11 +40,11 @@ FR-025, story 6.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each project shows its worktrees, the changed ones first, with branch, number of changes and pull request
-- [ ] #2 A missing folder is named as missing
-- [ ] #3 The changes of a worktree open, and Browse the files works
-- [ ] #4 TestInvariant5 and 8 hold for what git says
-- [ ] #5 Its screens match the saved ones at 50 and 104 columns. The plan lists each difference with its reason
+- [x] #1 Each project shows its worktrees, the changed ones first, with branch, number of changes and pull request
+- [x] #2 A missing folder is named as missing
+- [x] #3 The changes of a worktree open, and Browse the files works
+- [x] #4 TestInvariant5 and 8 hold for what git says
+- [x] #5 Its screens match the saved ones at 50 and 104 columns. The plan lists each difference with its reason
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -51,3 +55,14 @@ FR-025, story 6.
 3. app: ask every 30 seconds, on Home and on the page of a project, which updates by itself
 4. screen: the tiles on Home. Compare with the saved screens and list the differences in the plan
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Evidence, by criterion:
+1. TestTheWorktreesOfAProject, TestThePageOfAProjectUpdatesByItself
+2. The same two
+3. TestTheChangesOfAWorktree, TestAFileInTheChangesIsTheOneOfThatWorktree, TestWorktreesLookLikeThePrototype, and TestNothingIsLeftRunning
+4. TestInvariant5ChangesAreOnlyText, TestInvariant8AWorktreeGitCannotRead, TestInvariant8HomeSaysWhatGitDidNotSay
+5. TestWorktreesLookLikeThePrototype, TestHomeLooksLikeThePrototype. The differences are in the plan
+<!-- SECTION:NOTES:END -->

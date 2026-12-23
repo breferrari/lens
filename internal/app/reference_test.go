@@ -47,17 +47,18 @@ func TestHomeLooksLikeThePrototype(t *testing.T) {
 		name := piece{"LENS", 2, nil}
 		waiting := piece{"WAITING ON YOU", 9, []reference.Area{asked, {Row: 7, Col: 1, Rows: 1, Cols: w}}}
 		sessions, pulls := piece{"SESSIONS", 5, nil}, piece{"PULL REQUESTS", 13, nil}
+		trees := piece{"WORKTREES", 10, nil}
 		large, low := name, []piece{name, waiting}
 		late := []piece{{"PULL REQUESTS", 1, []reference.Area{{Row: 1, Col: 39, Rows: 1, Cols: w}}}, {"#42", 4, nil}} // the time has no room
 		if w == reference.Widths[1] {
 			waiting = piece{"WAITING ON YOU", 5, []reference.Area{asked}}
-			pulls.rows = 9
+			pulls.rows, trees.rows = 9, 6
 			low = []piece{name, waiting, pulls, sessions}
 			large, late[0].out = piece{"Now", 3, nil}, nil
 		}
 		for screenName, pieces := range map[string][]piece{
 			"home":          {large, waiting, pulls, sessions},
-			"home-scrolled": {large, sessions}, // everything Lens has so far fits, so it cannot scroll here
+			"home-scrolled": {large, sessions, trees},
 			"home-low":      low,
 			"home-short":    {name, waiting},
 			"home-nobody":   {large, {"WAITING ON YOU", 3, nil}, pulls},
@@ -87,7 +88,11 @@ func TestHomeLooksLikeThePrototype(t *testing.T) {
 			}
 			p := invented(t, wd, gh)
 			out := reference.NewTerminal(w, h)
-			if err := tty.Print(out, screen.Draw(screen.View{Picture: p}, w, h)); err != nil {
+			f := screen.Draw(screen.View{Picture: p}, w, h)
+			if screenName == "home-scrolled" {
+				f = screen.Draw(screen.View{Picture: p, Scroll: f.Page}, w, h)
+			}
+			if err := tty.Print(out, f); err != nil {
 				t.Fatal(err)
 			}
 			want, err := reference.Load(screenName, w)

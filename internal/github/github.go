@@ -190,6 +190,9 @@ type (
 		Title, State, Body   string
 		URL                  string
 		IsDraft              bool
+		Head                 string `json:"headRefName"`
+		Base                 string `json:"baseRefName"`
+		Fork                 bool   `json:"isCrossRepository"`
 		Merge                string `json:"mergeStateStatus"`
 		Additions, Deletions int
 		Author               login
@@ -367,7 +370,7 @@ func (c Client) Pulls(parent context.Context, r core.Repo) ([]core.Pull, error) 
 	ctx, stop := context.WithTimeout(parent, cmp.Or(c.Limit, patience))
 	defer stop()
 	var list []thing
-	err := c.ask(ctx, place{dir: r.Folders[0]}, &list, "pr", "list", "--limit", "30", "--json", "number,title,url,isDraft,mergeStateStatus,statusCheckRollup")
+	err := c.ask(ctx, place{dir: r.Folders[0]}, &list, "pr", "list", "--limit", "30", "--json", "number,title,url,isDraft,mergeStateStatus,statusCheckRollup,headRefName,baseRefName,isCrossRepository")
 	switch {
 	case err != nil && ctx.Err() != nil:
 		return nil, cmp.Or(parent.Err(), errSlow)
@@ -392,6 +395,9 @@ func (c Client) Pulls(parent context.Context, r core.Repo) ([]core.Pull, error) 
 func (t thing) pull(repo string) core.Pull {
 	q := core.Pull{Ref: ref(repo, t.Number), Number: t.Number, Title: line(t.Title)}
 	q.Stage, q.State = t.stands()
+	if !t.Fork || t.Head != t.Base { // the main branch of a fork is not the one here
+		q.Branch = core.Readable(t.Head)
+	}
 	return q
 }
 

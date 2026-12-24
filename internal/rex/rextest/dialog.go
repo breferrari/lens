@@ -124,7 +124,8 @@ func (d *Dialog) msg() string {
 
 func (d *Dialog) screen() string {
 	lines := []string{grey + strings.Repeat("─", 100) + off, ""}
-	head := "  \x1b[1mAsk" + off + " "
+	var head strings.Builder
+	head.WriteString("  \x1b[1mAsk" + off + " ")
 	for i := range len(d.Asks) + 1 {
 		title := " Submit "
 		if i < len(d.Asks) {
@@ -137,11 +138,11 @@ func (d *Dialog) screen() string {
 			title = "\x1b[1m\x1b[7m" + title + off
 		}
 		if i > 0 {
-			head += " "
+			head.WriteString(" ")
 		}
-		head += title
+		head.WriteString(title)
 	}
-	lines[1] = strings.TrimRight(head, " ")
+	lines[1] = strings.TrimRight(head.String(), " ")
 	lines = append(lines, "")
 	at := func(row int) string {
 		if d.Cursor == row {

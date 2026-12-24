@@ -56,7 +56,7 @@ The date is only in `start`. A file can hold several recordings, one after the o
 |---|---|---|
 | `start` | a recording begins, or goes on in a new file | `date`, `lens`, `commit`, `terminal`, `terminal-version`, `goes-on`, then all of `pane` |
 | `pane` | one of these changed, such as when the user goes from the phone to the computer | `cols`, `rows`, `colours`, `pictures`, `app`, `app-version` |
-| `tap` | a finger was lifted | `what`, `page`, [`session`], [`kind`, `ref`], [`prompt`], [`text`], [`why`], `x`, `y` |
+| `tap` | a finger was lifted | `what`, `page`, [`session`], [`kind`, `ref`], [`prompt`, [`at`]], [`text`], [`why`], `x`, `y` |
 | `key` | a key was pressed, or a text was pasted | `what`, `page`, then the same in brackets as for a button of `tap` |
 | `opened` | another page is open, or the question before quitting | `page`, `about` |
 | `said` | Lens says something else above the bar, also why it refused | `what`, [`rest`] |
@@ -114,15 +114,74 @@ The words of the terminal in `why` are the one exception. They come from the err
 
 ## A dialog with several questions
 
-These belong to the feature that answers such a dialog. They are here so that the log does not have to change for it.
+`prompt` has a line for each page, as for every question. These say more, and each step has all of its lines.
 
-| Word | Facts |
+| Word | When | Facts, in this order |
+|---|---|---|
+| `dialog` | such a dialog was read, or its titles changed | `session`, `id`, `questions`, `titles` (a sign for each) |
+| `question` | another page is open, or its answers or marks changed | `id`, `at`, `sign`, `answers`, `picked`, `marked`, `by` |
+| `review` | the last page came, for each question | `id`, `at`, `text`, `same` |
+| `chose` | the user confirmed a step | `id`, `at`, `sign`, then `answer`, `key`, `text`, or only `press`. Own words have `answer=own` and `text`. Several answers have a line each |
+| `typed` | as above | `at`, `sign`, then `key`, `press` or `text`, then the rest as above |
+| `shows` | Lens looked at what became of an answer | `id`, `after`, [`at`, `marked`, `picked`, `screen`], `outcome` |
+| `moved` | going to another question ended | `id`, `from`, `to`, `outcome` |
+| `submitted` | submitting ended | `id`, `questions`, `outcome` |
+
+- **`id`** is the sign of the record, so it is the same for all pages of one dialog and for no other. `prompt=` has the same sign in `prompt`, `tap` and `key`, and in those two `at` follows it.
+- **`at`** is the place of the question, from 1. The last page has the place after the last question.
+- **`sign`** stands for the text of the question, and is `none` on the last page.
+- **`picked`** is the answers that the question has, `marked` the questions that have one.
+- **`by`** says how Lens knows which one is open: `record and titles` for the first, `titles` for the others. If it does not know, there is no such line, and `no-answers` in `prompt` says why.
+- **`same`** compares what the last page lists with what was chosen in Lens: `yes`, `no`, `not from here`, or `no answer`.
+- **If nothing was typed**, `typed` says why, and there is no `shows`.
+- **`after`** is the question that the key was for, and `screen` a sign for everything that the dialog shows now.
+
+| `outcome` of | Values |
 |---|---|
-| `dialog` | `questions` (how many), and for each its `sign`, how many `answers`, and `by`: how it was recognised |
-| `question` | `at` (which one is open, from 1), `sign`, `answers`, `picked` |
-| `chose` | `at`, `sign`, `answer` (which one, from 1), `text` |
-| `typed` | as above, with `at`, and `sign` of the question that was checked just before |
-| `shows` | after each key: `at`, `picked`, and the sign of the whole screen |
-| `submitted` | `questions`, `outcome` |
+| `shows` | `taken`, `not taken`, `turned` (somebody turned the page), `gone`, `unclear` |
+| `moved` | `moved`, `not moved`, `turned`, `gone`, `unclear`, `not typed` |
+| `submitted` | `submitted`, `still open`, `declined`, `unclear`, `not typed` |
 
-What was tapped is what was sent if, for each question, `chose` and `typed` have the same `at`, `sign` and `text`.
+**What was tapped is what was sent** if this is true for each question of one `id`:
+
+1. Before each `chose` is a `tap what=confirm` with the same `id` and `at`, and after it one `typed` with the same `at`, `sign`, and `key` or `press`. In `tap`, `text` is the sign of that key, so the same key always has the same one there.
+2. The last `chose` of that question has the same `text` as its `review`, and `same=yes`. With several answers, `review` has them in one text, so there only `same` says it.
+3. One `chose` and one `typed` with the place of the last page follow, and then one `submitted` with that `id`.
+
+`TestADialogWithSeveralQuestionsFromTheFirstTapToTheSubmit` checks exactly this from the lines alone. These are from it, without the lines between them:
+
+```text
+22:50:11.763 dialog session=71b05889 id=6f886da1 questions=3 titles=850e8455,1deca768,be91a791
+22:50:11.763 question id=6f886da1 at=1 sign=daefcc84 answers=3 picked=none marked=none by="record and titles"
+22:50:12.695 tap what=choose page=session session=71b05889 prompt=6f886da1 at=1 text=1:570800dc x=4 y=8
+22:50:13.104 tap what=confirm page=session session=71b05889 prompt=6f886da1 at=1 text=1:570800dc x=4 y=29
+22:50:13.104 chose id=6f886da1 at=1 sign=daefcc84 answer=1 key=1 text=6:26431c14
+22:50:13.130 typed at=1 sign=daefcc84 key=1 enter=no working=no dry=no outcome=sent stopped-by=nothing
+22:50:13.356 shows id=6f886da1 after=1 at=2 marked=1 picked=none screen=ad9f63a3 outcome=taken
+…
+22:50:17.416 tap what=confirm page=session session=71b05889 prompt=6f886da1 at=3 text=4:c65ba9dd x=4 y=26
+22:50:17.416 chose id=6f886da1 at=3 sign=0d1125bf press=left
+22:50:17.450 typed at=3 sign=0d1125bf press=left enter=no working=no dry=no outcome=sent stopped-by=nothing
+22:50:17.694 moved id=6f886da1 from=3 to=2 outcome=moved
+22:50:17.694 question id=6f886da1 at=2 sign=447a61d0 answers=2 picked=2 marked=1,2,3 by=titles
+22:50:18.098 tap what=choose page=session session=71b05889 prompt=6f886da1 at=2 text=1:570800dc x=4 y=8
+22:50:18.502 tap what=confirm page=session session=71b05889 prompt=6f886da1 at=2 text=1:570800dc x=4 y=26
+22:50:18.502 chose id=6f886da1 at=2 sign=447a61d0 answer=1 key=1 text=4:172e98d6
+22:50:18.533 typed at=2 sign=447a61d0 key=1 enter=no working=no dry=no outcome=sent stopped-by=nothing
+22:50:18.757 shows id=6f886da1 after=2 at=3 marked=1,2,3 picked=2 screen=8e4f241b outcome=taken
+22:50:18.757 question id=6f886da1 at=3 sign=0d1125bf answers=2 picked=2 marked=1,2,3 by=titles
+22:50:19.163 tap what=choose page=session session=71b05889 prompt=6f886da1 at=3 text=1:570800dc x=4 y=8
+22:50:19.572 tap what=confirm page=session session=71b05889 prompt=6f886da1 at=3 text=1:570800dc x=4 y=26
+22:50:19.573 chose id=6f886da1 at=3 sign=0d1125bf answer=1 key=1 text=6:b3446dd1
+22:50:19.598 typed at=3 sign=0d1125bf key=1 enter=no working=no dry=no outcome=sent stopped-by=nothing
+22:50:19.814 shows id=6f886da1 after=3 at=4 marked=1,2,3 picked=none screen=a12e9d3a outcome=taken
+22:50:19.814 question id=6f886da1 at=4 sign=none answers=1 picked=none marked=1,2,3 by=titles
+22:50:19.814 review id=6f886da1 at=1 text=6:26431c14 same=yes
+22:50:19.814 review id=6f886da1 at=2 text=4:172e98d6 same=yes
+22:50:19.814 review id=6f886da1 at=3 text=6:b3446dd1 same=yes
+22:50:20.217 tap what=choose page=session session=71b05889 prompt=6f886da1 at=4 text=1:570800dc x=4 y=17
+22:50:20.624 tap what=confirm page=session session=71b05889 prompt=6f886da1 at=4 text=1:570800dc x=4 y=25
+22:50:20.625 chose id=6f886da1 at=4 sign=none answer=1 key=1 text=14:049b2b25
+22:50:20.645 typed at=4 sign=none key=1 enter=no working=no dry=no outcome=sent stopped-by=nothing
+22:50:20.853 submitted id=6f886da1 questions=3 outcome=submitted
+```

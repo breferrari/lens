@@ -69,7 +69,7 @@ There is no model in it, so it uses no tokens. The projects in these pictures ar
 - **It types into live sessions.** Every answer takes two taps. It will not type over an unsent draft. A key can still arrive just after a question changed: the gap is about 0.3 ms, and [the report](docs/reading-a-question.md#the-gap) explains it.
 - **It shows text from your other panes**, so mind who can see the screen.
 - **It depends on Claude Code internals.** It reads the files in `~/.claude` and the way questions look on screen. Neither is a documented interface, so an update can break it. If Lens is not sure what a screen says, it offers no answers, says why, and has a button to the pane. Last checked with Claude Code 2.1.358 and Rex 1.0.1.
-- **Some things are answered in their own pane:** plans, questions that take several answers, and very long commands.
+- **Some things are answered in their own pane:** plans, a single question that takes several answers, and very long commands.
 
 ## The prototype
 

@@ -614,8 +614,9 @@ func TestADialogWithSeveralQuestionsFromTheFirstTapToTheSubmit(t *testing.T) {
 func proves(log string, questions int) string {
 	type fact map[string]string
 	pairs := regexp.MustCompile(`([\w-]+)=("[^"]*"|\S*)`)
-	var chose, typed fact
-	last := map[string]fact{} // what was chosen for each question, once it was typed
+	var tap, chose, typed fact
+	keys := map[string]string{} // the sign that the key has in a tap
+	last := map[string]fact{}   // what was chosen for each question, once it was typed
 	review := map[string]fact{}
 	submitted, texts := false, map[string]string{}
 	for l := range strings.Lines(log) {
@@ -628,7 +629,14 @@ func proves(log string, questions int) string {
 			f[m[1]] = strings.Trim(m[2], `"`)
 		}
 		switch words[1] {
+		case "tap":
+			tap = f
 		case "chose":
+			key := f["key"] + f["press"]
+			if tap["what"] != "confirm" || tap["prompt"] != f["id"] || tap["at"] != f["at"] || keys[key] != "" && keys[key] != tap["text"] {
+				return "what was chosen is not what was tapped at " + f["at"]
+			}
+			keys[key] = tap["text"]
 			if chose != nil {
 				return "something was chosen, and nothing was typed: " + chose["at"]
 			}

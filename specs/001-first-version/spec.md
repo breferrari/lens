@@ -18,7 +18,7 @@
 |---|---|
 | Home: who is waiting, pull requests, sessions, mentioned, worktrees, pictures, opened earlier | Kept |
 | A summary at the top of Home, and the number waiting on the Home button of every other screen | Kept |
-| Question and permission prompt, with its answers | **Changed:** answers only when Rex and the screen agree. Otherwise it shows the prompt, says why, and has a button to its pane. This includes plans and several questions in one, where the prototype offers answers although it cannot be sure which question is open |
+| Question and permission prompt, with its answers | **Changed:** answers only when Rex and the screen agree. Otherwise it shows the prompt, says why, and has a button to its pane. This includes plans, where the prototype offers answers although it cannot be sure. Several questions in one dialog are [a feature of their own](../003-several-questions/spec.md) |
 | "Type something" and "Chat about this" lead to the pane | "Type something" opens a field in Lens for the user's own words. "Chat about this" still leads to the pane |
 | A session that is not asking: its last message, and Yes, No or Status? | **Changed:** the words are shown before the confirming tap, and Yes, No and Status? go only to a session at rest. What you write yourself also goes to one that works |
 | A session outside this terminal: its last message, without buttons | Kept |
@@ -294,7 +294,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 
 - **FR-006**: Lens MUST offer answers only when all rules in the question report hold, and MUST check them again immediately before sending.
 - **FR-007**: When it offers no answer, Lens MUST show what is on screen, the reason in plain words, and a way to that pane.
-- **FR-008**: These prompts are answerable: one question with one answer, and permission for a shell command, a file, a page, a read outside the project, a web search and an MCP tool. The user's own words in the "Type something" row of such a question are an answer too. Multi-select, several questions in one, plans, and prompts that do not fit the pane are not, in this version.
+- **FR-008**: These prompts are answerable: one question with one answer, and permission for a shell command, a file, a page, a read outside the project, a web search and an MCP tool. The user's own words in the "Type something" row of such a question are an answer too. A dialog with two to four questions is answerable too, as [its own spec](../003-several-questions/spec.md) says. A single question that takes several answers, plans, and prompts that do not fit the pane are not, in this version.
 - **FR-009**: The request MUST be readable in full before it can be answered, including the parts that only the screen shows.
 - **FR-010**: Every answer to a permission prompt other than yes and no counts as a lasting permission. Its button MUST show the whole rule and name what "this tool" means.
 - **FR-011**: After sending, Lens MUST check what happened and say it: answered, still open, or changed in between. It MUST NOT send again by itself.

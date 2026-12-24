@@ -98,6 +98,9 @@ type Terminal interface {
 	Events(context.Context, func(Event)) error
 }
 
+// Device is the app of the terminal that shows a pane, such as the one on a phone.
+type Device struct{ Platform, Version string }
+
 // LinesRead is how many lines of each pane Read gives at most.
 const LinesRead = 120
 
@@ -293,6 +296,18 @@ func Place(sessions []Session, panes []Pane, can Abilities) []Session {
 // NoPane is why nothing may be typed into a session that runs somewhere else.
 const NoPane = "it is not in a pane here"
 
+// Counts gives the record of a pane that says what the program with this number does, from those that the program has. It
+// is not certain if that cannot be told.
+func (p Pane) Counts(pid int) (own []Record, r Record, certain bool) {
+	for _, r := range p.Records {
+		if r.PID == pid {
+			own = append(own, r)
+		}
+	}
+	r, certain = open(own)
+	return own, r, certain
+}
+
 func place(s *Session, panes []Pane, can Abilities) {
 	s.placed, s.Pane, s.NoTyping = true, "", ""
 	var at []Pane
@@ -317,14 +332,8 @@ func place(s *Session, panes []Pane, can Abilities) {
 		s.NoTyping = "its state could not be read"
 		return
 	}
-	var own []Record
-	for _, r := range at[0].Records {
-		if r.PID == s.PID {
-			own = append(own, r)
-		}
-	}
 	state := Unknown
-	if r, ok := open(own); ok {
+	if _, r, ok := at[0].Counts(s.PID); ok {
 		state = r.State
 	}
 	switch {

@@ -69,7 +69,7 @@ func request(args []string) (r core.Request, err error) {
 		}
 		r.Reload = true
 	default:
-		return r, usage("lens, " + howToShow + ", " + howToAsk + ", lens reload or lens version")
+		return r, usage("lens, lens --debug, " + howToShow + ", " + howToAsk + ", lens reload or lens version")
 	}
 	if err := r.Wrong(); err != nil {
 		return r, usage(err.Error())

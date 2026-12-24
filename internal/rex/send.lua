@@ -52,6 +52,7 @@ local function write(text)
 	if a.dry then return end
 	if ask("write", { data = text }).bytes_written ~= #text then error("write: not all of it was taken", 0) end
 end
+local by -- which check stopped it, for the log
 local function type_it()
 	if a.text ~= "" then write(a.text) end
 	if not a.enter then return end
@@ -64,17 +65,22 @@ local function type_it()
 				rex.sleep(0.1)
 				ok = holds()
 			end
-			if not ok then error("typed, but not sent: the box has more in it", 0) end
+			if not ok then by = "box" error("typed, but not sent: the box has more in it", 0) end
 		end
-		if not same() then error("typed, but not sent: something else was asked", 0) end
+		if not same() then by = "record" error("typed, but not sent: something else was asked", 0) end
 	end
 	write("\r")
 end
 
 -- The record comes last: reading a long scrollback takes time, and between the record and the key there is nothing.
-local ok, open = pcall(function() attach() return shown() and same() end)
-if not ok then return { outcome = "failed", why = tostring(open) } end
-if not open then return { outcome = "changed" } end
+local ok, open = pcall(function()
+	attach()
+	if not shown() then by = "screen" return false end
+	if not same() then by = "record" return false end
+	return true
+end)
+if not ok then return { outcome = "failed", why = tostring(open), by = "terminal" } end
+if not open then return { outcome = "changed", by = by } end
 local done, why = pcall(type_it)
-if not done then return { outcome = "unclear", why = tostring(why) } end
+if not done then return { outcome = "unclear", why = tostring(why), by = by or "terminal" } end
 return { outcome = "sent" }

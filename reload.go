@@ -11,10 +11,27 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/breferrari/lens/internal/record"
+	"github.com/breferrari/lens/internal/rex"
 )
 
 // lockVar hands the lock of the control socket to the version that takes over. It is not a setting.
 const lockVar = "LENS_LOCK"
+
+// built says which version this program is, and what it runs in, for the log.
+func built(b *debug.BuildInfo, ok bool) []record.Fact {
+	version, commit := "unknown", "unknown"
+	if ok {
+		version = b.Main.Version
+		for _, s := range b.Settings {
+			if s.Key == "vcs.revision" {
+				commit = s.Value
+			}
+		}
+	}
+	return append([]record.Fact{record.Version("lens", version), record.Version("commit", commit)}, rex.About()...)
+}
 
 // version says which Lens this is. A new one is asked for it before it takes over, to see whether it starts at all.
 func version(more []string) error {

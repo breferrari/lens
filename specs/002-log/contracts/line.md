@@ -2,7 +2,7 @@
 
 One line for each thing that happened. First the time, to the millisecond, then the word for what happened, then facts as `name=value`. An empty value, or one with a space, a quote, `=`, a backslash or a sign that cannot be printed, is in quotes, as Go writes them. The same facts always come in the same order. One that has nothing to say is left out where the table has it in brackets.
 
-These lines are from a run in the invented world, made by `go test -run TestTheLogSaysWhatHappened -v .`. The program of that test is built without a version, so `lens` and `commit` say little here. Somebody opens a session that asks something, taps "Go to pane", which the app refuses, goes back, and chooses the second answer. The sign of its text is the same in both taps and in `typed`, so what was tapped is what was sent.
+These lines are from a run in the invented world, made by `go test -run TestTheLogSaysWhatHappened -v .`, which does a little more by now. The program of that test is built without a version, so `lens` and `commit` say little here. Somebody opens a session that asks something, taps "Go to pane", which the app refuses, goes back, and chooses the second answer. The sign of its text is the same in both taps and in `typed`, so what was tapped is what was sent.
 
 ```text
 22:08:16.702 start date=2026-12-24 lens=(devel) commit=unknown terminal=Rex terminal-version=unknown goes-on=no cols=50 rows=40 colours="16 million" pictures=no app="not known" app-version=unknown

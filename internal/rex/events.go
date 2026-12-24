@@ -15,12 +15,14 @@ import (
 	"time"
 
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/record"
 )
 
 // Events tells when a program in any session is in another state or asks something new, when the layout of a session
 // changes, and what is copied, selected or clicked in any pane. One command hears all sessions,
 // also those that start later. It has no time limit, because it is meant to run as long as Lens does.
 func (t Terminal) Events(ctx context.Context, to func(core.Event)) error {
+	began := time.Now()
 	c := exec.CommandContext(ctx, cmp.Or(t.Command, "rex"), "events", "--all", "--json")
 	var said bytes.Buffer
 	c.Env, c.Stderr = t.Env, &said
@@ -44,7 +46,9 @@ func (t Terminal) Events(ctx context.Context, to func(core.Event)) error {
 		return ctx.Err()
 	}
 	first, _, _ := strings.Cut(strings.TrimPrefix(strings.TrimSpace(core.Readable(said.String())), "Error: "), "\n")
-	return fmt.Errorf("%s: %w", cmp.Or(first, "rex stopped"), cmp.Or(err, io.EOF)) // the reason first: there is little room
+	first = cmp.Or(first, "rex stopped")
+	t.called(record.Is("command", "events"), time.Since(began), "failed", first)
+	return fmt.Errorf("%s: %w", first, cmp.Or(err, io.EOF)) // the reason first: there is little room
 }
 
 // tell reads the lines of rex and passes on those that are news.

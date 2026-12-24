@@ -218,6 +218,9 @@ func TestRealRexGoesToAPaneInAnotherTab(t *testing.T) {
 		}
 		return v.Active
 	}
+	if d, err := c.Terminal.(rex.Terminal).Device(t.Context(), from); err != nil || d != (core.Device{}) {
+		t.Errorf("nobody shows the pane, and it gave %+v, %v", d, err)
+	}
 	if err := c.Terminal.Focus(t.Context(), from, to); err == nil || err.Error() != "no Rex app shows Lens" || active() != made.Window {
 		t.Errorf("it gave %v, and %s is in front, not %s", err, active(), made.Window)
 	}
@@ -248,6 +251,10 @@ rex.sleep(30)`, "session="+at, "block="+block)
 		if time.Now().After(end) {
 			t.Fatal("the pane got no owner")
 		}
+	}
+	d, err := c.Terminal.(rex.Terminal).Device(t.Context(), from)
+	if err != nil || d.Platform != "macos" || d.Version == "" {
+		t.Errorf("a program on this computer shows the pane, and it gave %+v, %v", d, err)
 	}
 	out("focus", "-s", at, block)
 	if err := c.Terminal.Focus(t.Context(), from, to); err == nil || err.Error() != "the Rex app did not answer" || active() != made.Window {

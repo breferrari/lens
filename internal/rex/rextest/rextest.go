@@ -432,6 +432,8 @@ func (s Store) answer(args []string) error {
 			}
 			return say(map[string]string{"why": st.Unseen})
 		})
+	case call == "do" && strings.HasPrefix(at["-e"], "-- device:"):
+		return say(map[string]string{"platform": "macos", "version": "1.0.2"})
 	case call == "events" && at["--all"] != "":
 		return s.events(say)
 	case call == "events":
@@ -543,6 +545,7 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 	type result struct {
 		Outcome string `json:"outcome"`
 		Why     string `json:"why,omitempty"`
+		By      string `json:"by,omitempty"`
 	}
 	same := func(p *Pane) bool {
 		r, ok := p.open(in.Asking)
@@ -551,7 +554,7 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 		}
 		return ok && r.At == in.ID
 	}
-	ok := false
+	ok, by := false, "screen"
 	if err := pane(false, func(_ *state, p *Pane) error {
 		n, at := 0, 0
 		lines, above := p.visible(in.Above)
@@ -561,13 +564,15 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 			}
 		}
 		c := p.cursor()
-		ok = n == 1 && same(p) && (in.Shows == "" || c.Row+above-at == in.Cursor.Row && c.Col == in.Cursor.Col)
+		if ok = n == 1 && (in.Shows == "" || c.Row+above-at == in.Cursor.Row && c.Col == in.Cursor.Col); ok && !same(p) {
+			ok, by = false, "record"
+		}
 		return nil
 	}); err != nil {
-		return say(result{"failed", err.Error()})
+		return say(result{"failed", err.Error(), "terminal"})
 	}
 	if !ok {
-		return say(result{Outcome: "changed"})
+		return say(result{Outcome: "changed", By: by})
 	}
 	write := func(text string) error {
 		if in.Dry {
@@ -577,7 +582,7 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 	}
 	if in.Text != "" {
 		if err := write(in.Text); err != nil {
-			return say(result{"unclear", err.Error()})
+			return say(result{"unclear", err.Error(), "terminal"})
 		}
 	}
 	if in.Enter {
@@ -594,20 +599,20 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 						full = in.holds(rows)
 						return nil
 					}); err != nil {
-						return say(result{"unclear", err.Error()})
+						return say(result{"unclear", err.Error(), "terminal"})
 					}
 				}
 				if !full {
-					return say(result{"unclear", "typed, but not sent: the box has more in it"})
+					return say(result{"unclear", "typed, but not sent: the box has more in it", "box"})
 				}
 			}
 			ok = false
 			if err := pane(false, func(_ *state, p *Pane) error { ok = same(p); return nil }); err != nil || !ok {
-				return say(result{"unclear", "typed, but not sent: something else was asked"})
+				return say(result{"unclear", "typed, but not sent: something else was asked", "record"})
 			}
 		}
 		if err := write("\r"); err != nil {
-			return say(result{"unclear", err.Error()})
+			return say(result{"unclear", err.Error(), "terminal"})
 		}
 	}
 	return say(result{Outcome: "sent"})

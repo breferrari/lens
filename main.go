@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime/debug"
 	"syscall"
 
 	tea "charm.land/bubbletea/v2"
@@ -20,6 +21,7 @@ import (
 	"github.com/breferrari/lens/internal/github"
 	"github.com/breferrari/lens/internal/notes"
 	"github.com/breferrari/lens/internal/reader"
+	"github.com/breferrari/lens/internal/record"
 	"github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/tty"
 )
@@ -42,7 +44,8 @@ func run(args []string) (err error) {
 			return fmt.Errorf("find a place for the control socket: %w", err)
 		}
 	}
-	if len(args) > 0 {
+	debug := len(args) == 1 && args[0] == "--debug"
+	if len(args) > 0 && !debug {
 		return tell(at, args)
 	}
 	self, err := os.Executable() // before anything is installed over it
@@ -53,6 +56,7 @@ func run(args []string) (err error) {
 	if err != nil {
 		return err
 	}
+	a.Record = debug
 	kept, note := os.Getenv(lockVar), ""
 	if err := os.Unsetenv(lockVar); err != nil { // it is for this start only
 		return err
@@ -66,6 +70,7 @@ func run(args []string) (err error) {
 		if err := show(a); !errors.Is(err, app.ErrReload) {
 			return errors.Join(err, socket.Close())
 		}
+		a.Log.Stop("lens reload") // the next one is started with --debug too
 		if kept, err = socket.Keep(); err != nil {
 			return err
 		}
@@ -100,10 +105,15 @@ func lens(self string) (a app.App, err error) {
 			return a, fmt.Errorf("find the folder of notes: %w", err)
 		}
 	}
+	log := &record.Log{Dir: record.Dir(home)}
+	terminal := rex.Terminal{Dry: os.Getenv("LENS_DRY"), Log: log}
 	return app.App{
 		Home:     home,
 		Markdown: reader.Markdown,
-		Terminal: rex.Terminal{Dry: os.Getenv("LENS_DRY")},
+		Terminal: terminal,
+		Log:      log,
+		About:    built(debug.ReadBuildInfo()),
+		Device:   terminal.Device,
 		Agent:    claude.New(filepath.Join(home, ".claude")),
 		Openers: map[core.RefKind]core.Opener{
 			core.RefFile:     files,

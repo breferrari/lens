@@ -117,6 +117,29 @@ On 2026-12-23 and 24 a test looked at the maintainer's own sessions for some hou
 
 To look again, after asking whoever uses the sessions: `go test -tags realsessions -run TestRealSessions -watch 1h -timeout 2h -v .`
 
+## 175 fresh prompts
+
+Measured on 2026-12-24 with Claude Code 2.1.358 for LENS-31. Lens itself ran, with taps and keys, beside throwaway sessions with one small model. The panes had 142×85, 104×50 and 50×45 characters. The first is what the maintainer uses on the computer. The other two are guesses for the phone, unfolded and folded, because nobody has measured those.
+
+**Wrong answers sent: 0 of 157.** For 156, what Claude Code recorded is what was chosen. For one web search the session was closed before it recorded anything. The answers were picked at random, among them "No" and the user's own words, and never a lasting permission.
+
+**Refused in the first round: 16 of 115.** Most of it was the fault of the reader:
+
+| Prompt | Refused | Why |
+|---|---|---|
+| Question | 0 of 47 | |
+| Shell command | 4 of 32 | A note such as "A variable in this command can't be checked before it runs" was not known. With it the answer for the folder can be missing |
+| New file | 8 of 12 | An empty line in the file was taken for a missing one. At 50×45 two of the files are also too long |
+| Change to a file, read, page | 0 of 19 | |
+| Web search, MCP tool | 4 of 5 | At 142 columns the lasting answer names the tool and the folder, and the line "This tool" is not there |
+
+**After the fix: 2 of 60,** both a new file that is too long for 50×45. This round had only questions and the kinds that were refused before.
+
+- **Three times Lens said "that question has changed" and sent nothing,** although nobody had touched the prompt. Why is not known. It did not happen again in 36 more prompts, and in 642 looks at three open prompts nothing on them changed.
+- **"Sent, but it has another question open now"** came up in about one of ten answers, when the next prompt opened at once. The answer was right each time.
+- An answer such as "don't ask again for: python3 *" is not offered. It stays visible, as a rule that Lens does not know.
+- These sessions ran without the user's own settings, hooks and plugins.
+
 ## Not tried
 
 - Permission prompts for notebooks, skills and other tools. Lens refuses what it does not know.

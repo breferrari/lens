@@ -225,7 +225,10 @@ func TestInvariant4LastingAnswersNameTheirWholeRule(t *testing.T) {
 		"small-50x40": bash, "edit": edits, "edit-50": edits, "write": edits, "write-50": edits, "overwrite": edits, "overwrite-50": edits,
 		"fetch": site, "fetch-50": site, "read-outside": outside, "read-outside-50": outside,
 		"mcp": tool, "mcp-50": tool, "long-mcp": tool, "search": search, "search-50": search,
-		"question": nil, "question-barred": nil, "question-planning": nil,
+		"empty-line": edits, "note-variable": bash[1:], "note-folder": bash[1:],
+		"search-wide": {"don't ask again for Web Search commands in /invented/a-made-up-folder/shop"},
+		"mcp-wide":    {"don't ask again for shop — Set Price commands in /invented/a-made-up-folder/shop"},
+		"question":    nil, "question-barred": nil, "question-planning": nil,
 	}
 	for name, c := range load(t) {
 		if c.refuse != "" {
@@ -247,6 +250,37 @@ func TestInvariant4LastingAnswersNameTheirWholeRule(t *testing.T) {
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("%s: got %q, want %q", name, got, want)
+		}
+	}
+}
+
+// Each of these would be offered if Lens looked less closely at what it learned from the 100 prompts.
+func TestInvariant2DamagedNewFormsAreNotOffered(t *testing.T) {
+	t.Parallel()
+	all := load(t)
+	for _, c := range []struct{ name, capture, from, to, want string }{
+		{"a line of the file is gone", "empty-line", "  2 \n", "", hidden},
+		{"another note", "note-variable", "be checked before it runs", "be undone", unreadable},
+		{"no note, and a row less", "note-variable", " A variable in this command can't be checked before it runs\n", "\n", unreadable},
+		{"another answer in between", "note-variable", "Yes, and switch to auto mode · auto mode handles these prompts for you", "Yes, and always allow access to /invented from this project", unreadable},
+	} {
+		text := texts(all[c.capture].seen.Lines)
+		if strings.Count(text, c.from) != 1 {
+			t.Fatalf("%s: the capture has changed", c.name)
+		}
+		if p := all[c.capture].with(strings.Replace(text, c.from, c.to, 1)).read(); p.Refusal != c.want || len(p.Answers) > 0 {
+			t.Errorf("%s: got %q, %q", c.name, p.Refusal, offered(p))
+		}
+	}
+	for _, c := range []struct{ capture, from, to string }{
+		{"search-wide", "commands in /invented/a-made-up-folder/shop", "commands in /invented/a-made-up-folder"},
+		{"search-wide", "for Web Search commands", "for Web Fetch commands"},
+		{"mcp-wide", "again for shop — Set Price", "again for shop — Set Prices"},
+	} {
+		text := texts(all[c.capture].seen.Lines)
+		p := all[c.capture].with(strings.Replace(text, c.from, c.to, 1)).read()
+		if len(p.Answers) != 2 || len(p.ByHand) != 1 {
+			t.Errorf("%s with %q: a rule that is not known is offered: %q, %q", c.capture, c.to, p.Refusal, offered(p))
 		}
 	}
 }
@@ -568,6 +602,9 @@ func TestInvariant5NoControlCodeGetsThrough(t *testing.T) {
 // meaning is an answer without its folder: only the screen says which, so a damaged one cannot be noticed.
 func meaning(text string) string {
 	before, _, _ := strings.Cut(squash(text), "/")
+	for _, tool := range []string{"WebSearch", "shop—SetPrice"} { // a wide pane says the same in other words
+		before = strings.Replace(before, "for"+tool+"commandsin", "forthistoolinthisproject", 1)
+	}
 	return before
 }
 
@@ -604,6 +641,9 @@ func TestDamageNeverChangesWhatAKeyMeans(t *testing.T) {
 				got := d.read().Answers
 				if len(got) == 3 && len(means) == 4 && got[1].Lasting && got[2].Text == "No" {
 					return // three whole rows of a shell prompt: nothing on it tells that a fourth was there
+				}
+				if name == "note-variable" && len(got) > 0 && got[len(got)-1].Key == "4" {
+					return // the same the other way round: the whole end of a prompt with four rows. Its 3 is a "No" here
 				}
 				for _, a := range got {
 					if means[a.Key] != meaning(a.Text) {

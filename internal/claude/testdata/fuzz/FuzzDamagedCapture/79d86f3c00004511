@@ -1,0 +1,4 @@
+go test fuzz v1
+byte('u')
+byte('î')
+[]byte("b0*000")

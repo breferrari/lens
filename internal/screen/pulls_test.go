@@ -37,20 +37,20 @@ func TestPullRequestsComeInTheOrderOfWhatCanBeDone(t *testing.T) {
 		}
 		last = i
 	}
-	has(t, Draw(View{Picture: p}, 50, 100), "nothing waiting · 2 ready to merge")
+	has(t, Draw(View{Picture: p}, 60, 100), "nothing waiting", "2 ready to merge")
 }
 
 func TestWhoStillWorksOnWhatCanBeMerged(t *testing.T) {
 	t.Parallel()
 	in := func(s core.Session) core.Session { s.Folder = "/shop"; return s }
 	for want, list := range map[string][]core.Session{
-		"  shop\n": {in(rests), works},
-		"  shop · its session is still working\n":      {in(works)},
-		"  shop · 1 of its 2 sessions still working\n": {in(works), in(rests)},
+		"":                                  {in(rests), works},
+		"its session is still working":      {in(works)},
+		"1 of its 2 sessions still working": {in(works), in(rests)},
 	} {
 		p := picture(list...)
 		p.Repos = []core.Repo{repo("shop", pull(1, core.Ready, "can be merged"))}
-		if text := home(p); !strings.Contains(text, want) {
+		if text := home(p); !strings.Contains(text, want) || want == "" && strings.Contains(text, "still") {
 			t.Errorf("%q is not there:\n%s", want, text)
 		}
 	}
@@ -75,17 +75,17 @@ func TestInvariant8HomeSaysWhatGitHubDidNotSay(t *testing.T) {
 		git      error
 		has, not []string
 	}{
-		"nobody asked yet": {nil, nil, []string{"nothing waiting\n"}, []string{"PULL", "ready"}},
-		"on its way":       {[]core.Repo{late("shop", "")}, nil, []string{"nothing waiting\n", "PULL REQUESTS · asking GitHub…"}, []string{"ready"}},
-		"there are none":   {[]core.Repo{repo("shop")}, nil, []string{"0 ready to merge"}, []string{"PULL"}},
-		"never answered":   {[]core.Repo{late("shop", "no network")}, nil, []string{"nothing waiting\n", "PULL REQUESTS · GitHub did not answer\n", "  shop: no network"}, []string{"ready", "as of"}},
-		"late":             {[]core.Repo{late("shop", "no network", one), repo("docs")}, nil, []string{"1 ready", "PULL REQUESTS · GitHub did not answer\n", "  shop since 09:50: no network", "#1 can be merged"}, nil},
+		"nobody asked yet": {nil, nil, []string{"nothing waiting"}, []string{"PULL", "ready"}},
+		"on its way":       {[]core.Repo{late("shop", "")}, nil, []string{"nothing waiting", "PULL REQUESTS", " asking GitHub…\n"}, []string{"ready"}},
+		"there are none":   {[]core.Repo{repo("shop")}, nil, []string{"nothing waiting"}, []string{"PULL", "ready"}},
+		"never answered":   {[]core.Repo{late("shop", "no network")}, nil, []string{"nothing waiting", "PULL REQUESTS", " GitHub did not answer\n", "✗ shop: no network"}, []string{"ready", "as of"}},
+		"late":             {[]core.Repo{late("shop", "no network", one), repo("docs")}, nil, []string{"1 ready", "PULL REQUESTS", "─ GitHub did not answer", "✗ shop since 09:50: no network", "#1 can be merged"}, nil},
 		"many are late":    {[]core.Repo{late("a", "no network", one), late("b", "no network"), late("c", "no network"), late("d", "slow")}, nil, []string{"3 repositories since 09:50: no network", "d: slow"}, nil},
-		"git failed":       {[]core.Repo{repo("shop", one)}, errors.New("odd"), []string{"PULL REQUESTS · as of 10:00", "Some repositories may be missing: odd"}, nil},
+		"git failed":       {[]core.Repo{repo("shop", one)}, errors.New("odd"), []string{"─ as of 10:00\n", "Some repositories may be missing: odd"}, nil},
 	} {
 		p := picture()
 		p.Repos, p.NoRepos = c.repos, c.git
-		f := Draw(View{Picture: p}, 50, 60)
+		f := Draw(View{Picture: p}, 60, 60)
 		has(t, f, c.has...)
 		for _, w := range c.not {
 			if strings.Contains(f.String(), w) {
@@ -98,11 +98,11 @@ func TestInvariant8HomeSaysWhatGitHubDidNotSay(t *testing.T) {
 	second.ID = "e"
 	short := picture(asks, second, rests)
 	short.Repos, short.NoRepos = []core.Repo{late("shop", "no network", one)}, errors.New("odd")
-	has(t, Draw(View{Picture: short}, 50, 12), "Some repositories may be missing: odd", "shop since 09:50: no network", "● shop: has", "● #1 can be merged: Title b", "● site")
+	has(t, Draw(View{Picture: short}, 50, 12), "Some repositories may be missing: odd", "shop since 09:50: no network", "● shop: has", "✓ #1 can be merged: Title b", "● site")
 	// With room for it, the heading has the time as well.
 	p := picture()
 	p.Repos = []core.Repo{late("shop", "no network", one)}
-	has(t, Draw(View{Picture: p}, 104, 44), "PULL REQUESTS · GitHub did not answer, as of 09:50")
+	has(t, Draw(View{Picture: p}, 104, 44), "─ GitHub did not answer, as of 09:50\n")
 }
 
 func TestHomeHoldsBackSomePullRequests(t *testing.T) {
@@ -113,7 +113,7 @@ func TestHomeHoldsBackSomePullRequests(t *testing.T) {
 		list = append(list, pull(i+1, core.Ready, "can be merged"))
 	}
 	p.Repos = []core.Repo{repo("shop", list...)}
-	for _, size := range [][2]int{{50, 100}, {104, 60}} {
+	for _, size := range [][2]int{{60, 100}, {104, 60}} {
 		f := Draw(View{Picture: p}, size[0], size[1])
 		has(t, f, "11 ready to merge", "#8 can", "3 more pull requests")
 		if strings.Contains(f.String(), "#9 can") {

@@ -63,7 +63,7 @@ func withTry(t *testing.T, kind world.Kind, try func(context.Context) error, tes
 						}
 					}
 				},
-				Options: p.options(), Home: w.Home,
+				Options: p.options(), Still: true, Home: w.Home,
 			}.Run(ctx)
 		}()
 		time.Sleep(3 * time.Second)
@@ -305,7 +305,7 @@ func TestQuestionsLookLikeThePrototype(t *testing.T) {
 			if len(c.r.Options[0].Picture) == 0 {
 				s = make([]screen.Shown, 3)
 			}
-			f := screen.Draw(screen.View{Ask: &screen.Ask{Request: c.r, Pictures: s, Answered: c.answered}, Chosen: c.chosen, Can: able{}.Abilities(), CellW: cellW, CellH: cellH}, w, h)
+			f := drawn(screen.View{Ask: &screen.Ask{Request: c.r, Pictures: s, Answered: c.answered}, Chosen: c.chosen, Can: able{}.Abilities(), CellW: cellW, CellH: cellH}, w, h)
 			leave := []reference.Area{{Row: 2, Col: 1, Rows: 1, Cols: w}, {Row: below(h, w).Row - 1, Col: 1, Rows: 1, Cols: w}} // who asks, and the words
 			if w == 50 && len(c.r.Options[0].Picture) == 0 {
 				leave = append(leave, reference.Area{Row: 17, Col: 1, Rows: 3, Cols: w}) // the long answer is there whole

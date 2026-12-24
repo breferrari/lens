@@ -4,10 +4,10 @@ title: Give Lens the look and the motion of the new prototype
 status: In Progress
 assignee: []
 created_date: '2026-12-24T15:31:39Z'
-updated_date: '2026-12-24T16:26:58Z'
+updated_date: '2026-12-24T16:58:31Z'
 field_updated_at:
   status: '2026-12-24T16:00:39.531Z'
-  content: '2026-12-24T16:26:58.250Z'
+  content: '2026-12-24T16:58:31.739Z'
 labels: []
 dependencies: []
 references:
@@ -23,6 +23,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-24T16:26:58Z'
     checked: {ac: [1]}
+  - at: '2026-12-24T16:58:31Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -34,7 +36,7 @@ The maintainer chose the look of the prototype on the branch prototype/look, wit
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Bubble Tea runs the program, with every screen as it was before
-- [ ] #2 Home, the bar, the dialog before quitting and the toast are as in the prototype, with their motion, at 50, 66 and 95 columns
+- [x] #2 Home, the bar, the dialog before quitting and the toast are as in the prototype, with their motion, at 50, 66 and 95 columns
 - [ ] #3 Every other page has the same look and motion, after the maintainer or the coordinator saw pictures
 - [ ] #4 Nothing that Lens could do before is missing
 <!-- AC:END -->
@@ -45,4 +47,6 @@ The maintainer chose the look of the prototype on the branch prototype/look, wit
 Trial on the branch try-lip-gloss, behind LENS_LOOK=try. Lip Gloss v2.1.1 works without the Bubble Tea runtime, as its README says under Standalone: it returns styled text, which Lens turns into cells. go.mod gets 1 direct and 15 indirect modules. The program grows from 7.3 to 8.5 MB. Tests of today's look pass unchanged. The rule against dependencies fails there, as it should.
 
 Bubble Tea has the terminal and the loop. A tap is matched in Update with the frame that was drawn last, because the order of what View.OnMouse sends is not certain. Old and new were compared in Rex, in the invented world: no cell differs on Home, after scrolling and on a question.
+
+Home is compared with frames of the prototype, cell by cell. What the prototype does not show is listed in the plan of 001-first-version. Behaviour tests run with App.Still, so that they see each page at rest; motion_test.go runs with the motion on.
 <!-- SECTION:NOTES:END -->

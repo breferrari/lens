@@ -293,7 +293,7 @@ func TestHomeOpensAgainWhatWasOpenedEarlier(t *testing.T) {
 		if len(earlier) != 3 { // b.md, a.md and the session
 			t.Fatalf("%d are offered, want 3:\n%s", len(earlier), p.now())
 		}
-		p.shows("b.md\n  opened earlier\n\n  a.md\n  opened earlier\n\n  a\n  opened earlier")
+		p.shows("│ b.md  opened earlier", "│ a.md  opened earlier", "│ a  opened earlier")
 		p.tap(earlier[1])
 		if got := p.now().String(); got != place {
 			t.Errorf("it opens at another place:\n%s\nwant\n%s", got, place)

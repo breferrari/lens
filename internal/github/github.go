@@ -395,6 +395,8 @@ func (c Client) Pulls(parent context.Context, r core.Repo) ([]core.Pull, error) 
 func (t thing) pull(repo string) core.Pull {
 	q := core.Pull{Ref: ref(repo, t.Number), Number: t.Number, Title: line(t.Title)}
 	q.Stage, q.State = t.stands()
+	n := count(t.Checks)
+	q.Checks, q.Done = n.all, n.all-n.running
 	if !t.Fork || t.Head != t.Base { // the main branch of a fork is not the one here
 		q.Branch = core.Readable(t.Head)
 	}

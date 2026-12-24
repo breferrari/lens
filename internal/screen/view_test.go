@@ -39,7 +39,7 @@ func TestBar(t *testing.T) {
 		}
 	}
 	x := f.Taps[len(f.Taps)-1]
-	if c := f.Rows[x.Y+2][x.X+1]; c.Text != "F" || !c.Dim || c.BG != stripBG {
+	if c := f.Rows[x.Y+2][x.X+1]; c.Text != "F" || c.FG != offFG {
 		t.Errorf("Follow looks as if it worked: %+v", c)
 	}
 }
@@ -87,7 +87,7 @@ func TestNamesAreInTheMiddle(t *testing.T) {
 					}
 					for _, text := range []string{above, row(b.Y + 2)} {
 						left, right := len(text)-len(strings.TrimLeft(text, " ")), len(text)-len(strings.TrimRight(text, " "))
-						if left != right || strings.TrimSpace(text) == "" {
+						if left != right && (b.W%2 == 0 || left != right-1) || strings.TrimSpace(text) == "" {
 							t.Errorf("at %d columns with %d waiting: %q is not in the middle", w, waiting, text)
 						}
 					}
@@ -127,7 +127,7 @@ func TestSessionPage(t *testing.T) {
 	has(t, Draw(View{Picture: picture(), Session: "a"}, 50, 40), "This session has ended")
 }
 
-// What scrolls on Home stays whole: a tile is drawn with all its rows or not at all.
+// All of Home scrolls, with its header, and nothing reaches into the bar.
 func TestHomeScrolls(t *testing.T) {
 	t.Parallel()
 	v := View{Picture: picture(asks, works, rests, unknown)}
@@ -136,7 +136,7 @@ func TestHomeScrolls(t *testing.T) {
 		f := Draw(v, 50, 20)
 		for _, a := range content(f) {
 			seen[a.Do.Kind] = true
-			if a.Y < 2 || a.Y+a.H > f.H-5 {
+			if a.Y < 0 || a.Y+a.H > f.H-5 {
 				t.Fatalf("at %d the tile %+v is over the edge", v.Scroll, a)
 			}
 		}

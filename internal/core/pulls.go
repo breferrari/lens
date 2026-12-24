@@ -22,6 +22,8 @@ type Pull struct {
 	Title  string
 	Stage  Stage
 	State  string // in words
+	Checks int    // how many there are
+	Done   int    // and how many of them have ended
 	Branch string // or "" if its name says nothing about the branches here
 }
 

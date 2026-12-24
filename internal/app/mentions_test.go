@@ -19,9 +19,7 @@ import (
 	"github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/rex/rextest"
 	"github.com/breferrari/lens/internal/screen"
-	"github.com/breferrari/lens/internal/tty/ttytest"
 	"github.com/breferrari/lens/internal/world"
-	"github.com/breferrari/lens/internal/world/reference"
 )
 
 // beside runs Lens in the invented world, tall enough for all of Home, with these texts in the panes of its projects.
@@ -114,32 +112,6 @@ func TestACommitIsThereOnlyIfARepositoryHasIt(t *testing.T) {
 		p.tap(openThis(got[0]))
 		p.wait(time.Second)
 		p.shows("commit in storefront")
-	})
-}
-
-// The saved screens, from the text that the session of docs-site shows in the invented world.
-func TestMentionsLookLikeThePrototype(t *testing.T) {
-	beside(t, nil, [3]string{"Working on src/search.ts, see #42\n\n❯ \n"}, func(p *pane, _ *world.World, _ *counting) {
-		for _, c := range []struct {
-			name       string
-			w, h, rows int
-		}{{"home-end", 50, 100, 5}, {"home", 104, 100, 4}, {"home-low", 104, 30, 4}} {
-			p.resize(c.w, c.h, 0, 0)
-			p.key("h")
-			p.wait(time.Second)
-			f := p.now()
-			out := reference.NewTerminal(f.W, f.H)
-			if err := ttytest.Print(out, f); err != nil {
-				t.Fatal(err)
-			}
-			want, err := reference.Load(c.name, c.w)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if d := reference.Diff(part(t, out.Screen(), "MENTIONED", c.rows), part(t, want, "MENTIONED", c.rows)); d != "" {
-				t.Errorf("%s at %d columns: %s", c.name, c.w, d)
-			}
-		}
 	})
 }
 

@@ -151,10 +151,13 @@ func (l *loop) confirm(a screen.Action) {
 	}
 	l.sending, l.view.Note = true, "sending…"
 	l.start(func(ctx context.Context) func() {
-		note, answered := l.send(ctx, s.Pane, p, c.key, text)
+		note, answered := l.send(ctx, s.Pane, p, c.key)
 		return func() {
 			l.calmly(func() {
 				l.sending, l.chosen, l.view.Note, l.news = false, nil, note, true
+				if answered {
+					l.sent(s, text)
+				}
 				if answered && !l.home && l.pages[l.at].session == c.session {
 					l.leave()
 					l.home, l.homeTop = true, 0
@@ -173,10 +176,13 @@ func (l *loop) say(s core.Session, words string, enter bool, done func()) {
 		note, there := l.typed(ctx, s, words, enter)
 		return func() {
 			l.calmly(func() {
+				l.sending, l.chosen, l.which, l.view.Note, l.news = false, nil, nil, note, true
 				if there {
 					done()
 				}
-				l.sending, l.chosen, l.which, l.view.Note, l.news = false, nil, nil, note, true
+				if there && enter {
+					l.sent(s, words)
+				}
 				l.catchUp()
 			})
 		}
@@ -211,7 +217,7 @@ func (l *loop) typed(ctx context.Context, s core.Session, words string, enter bo
 	case o == core.Changed:
 		return "it changed just then: nothing was typed", false
 	case o == core.Sent && enter:
-		return "sent", true
+		return "", true
 	case o == core.Sent:
 		return "put in its box, not sent", true
 	case err != nil:
@@ -221,7 +227,7 @@ func (l *loop) typed(ctx context.Context, s core.Session, words string, enter bo
 }
 
 // send types the answer and says what became of it. It runs beside the loop.
-func (l *loop) send(ctx context.Context, at core.PaneID, p core.Prompt, key, text string) (note string, answered bool) {
+func (l *loop) send(ctx context.Context, at core.PaneID, p core.Prompt, key string) (note string, answered bool) {
 	switch o, err := l.Terminal.SendIf(ctx, at, p.Seen, p.Part, core.Input{Text: key}); {
 	case o == core.Changed:
 		return questionChanged, false
@@ -231,11 +237,11 @@ func (l *loop) send(ctx context.Context, at core.PaneID, p core.Prompt, key, tex
 	default:
 		return "not sure whether it arrived, look in its pane", false
 	}
-	return l.became(ctx, at, p, "chosen: "+text)
+	return l.became(ctx, at, p)
 }
 
-// became looks until the question is gone, and then says done.
-func (l *loop) became(ctx context.Context, at core.PaneID, p core.Prompt, done string) (note string, answered bool) {
+// became looks until the question is gone.
+func (l *loop) became(ctx context.Context, at core.PaneID, p core.Prompt) (note string, answered bool) {
 	note = "sent, but Lens could not see what became of it"
 	for range glances {
 		select {
@@ -252,7 +258,7 @@ func (l *loop) became(ctx context.Context, at core.PaneID, p core.Prompt, done s
 		case r.State == core.Asking:
 			return "sent, but it has another question open now", false // it may have got the key
 		default:
-			return done, true
+			return "", true
 		}
 	}
 	return note, false

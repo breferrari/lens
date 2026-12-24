@@ -8,7 +8,7 @@
 rex split --env LENS_DRY="$HOME/lens-dry.txt" -- "$PWD/lens"
 ```
 
-It shows your real sessions, and you can tap everything. What it would type goes into `lens-dry.txt` instead of a session, and Lens says that typing is off. Press `q` to quit. Only one Lens runs at a time, so quit this one before you start it for real.
+It shows your real sessions, and you can tap everything. What it would type goes into `lens-dry.txt` instead of a session, and Lens says that typing is off. Press `q` twice to quit. Only one Lens runs at a time, so quit this one before you start it for real.
 
 ## Update it
 
@@ -49,7 +49,7 @@ Give them to `rex split`, each with `--env`, for example `--env LENS_NOTES="$HOM
 
 ## Keys
 
-Every action has a button. These are quicker with a keyboard: `1` to `9` choose and Enter confirms, `w` writes, `h` goes Home, ← and → go back and forward, ↑ and ↓ or Space scroll, `p` turns Follow on and off, `q` quits.
+Every action has a button. These are quicker with a keyboard: `1` to `9` choose and Enter confirms, `w` writes, `h` goes Home, ← and → go back and forward, ↑ and ↓ or Space scroll, `p` turns Follow on and off, `q` asks whether to quit, and `q` or Enter then does. Ctrl-C quits at once.
 
 ## Programs it runs
 
@@ -65,7 +65,7 @@ Every action has a button. These are quicker with a keyboard: `1` to `9` choose 
 ## How it works
 
 1. **It looks.** Claude Code keeps a small status file for each session. Git knows the worktrees, `gh` knows the pull requests, and Rex can read the text in the other panes.
-2. **It draws.** Coloured blocks of text, with what needs you first. When something changes, only the rows that changed are redrawn.
+2. **It draws.** Cards, with what needs you first. What moves is drawn 30 times a second, and only what changed is sent to the terminal.
 3. **It listens.** A tap or a click reaches it as a position on the screen, and it knows which button it drew there.
 4. **It checks, then types.** Just before your answer goes into that session's pane, it looks again whether the same question is still open. If anything changed, it types nothing and says so.
 

@@ -83,7 +83,7 @@ func merging(t *testing.T, kind world.Kind, in []string, test func(p *pane, w *w
 				Agent:        claude.New(filepath.Join(w.Home, ".claude")),
 				Openers:      map[core.RefKind]core.Opener{core.RefIssue: o},
 				Repositories: o.repositories, Pulls: o.pulls,
-				Options: p.options(), Home: w.Home,
+				Options: p.options(), Still: true, Home: w.Home,
 			}.Run(ctx)
 		}()
 		time.Sleep(3 * time.Second)

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/breferrari/lens/internal/core"
 )
@@ -19,20 +20,80 @@ func openTrees(r core.Repo) Action {
 	return Action{Kind: OpenRef, Ref: core.Ref{Kind: core.RefTrees, Name: r.Dir}}
 }
 
-// treeRows has a tile for each project.
-func treeRows(p core.Picture, w int) []row {
-	var c []card
-	for _, r := range byName(p) {
-		l := []line{{r.Name, Style{Bold: true}}, {counts(r), dim}}
+// trees has a card for each project in a wide pane, and one list of them in a narrow one.
+func (s *sheet) trees() {
+	list := byName(s.v.Picture)
+	if len(list) == 0 {
+		return
+	}
+	s.heading("WORKTREES", 0, "")
+	for _, r := range list {
 		if err := r.Trees.Err; err != nil {
-			l = append(l, line{"not read" + since(r.Trees.At) + ": " + err.Error(), Style{FG: bad}})
+			s.warnings([]string{r.Name + " not read" + since(r.Trees.At) + ": " + err.Error()})
 		}
-		c = append(c, card{tileBG, l, openTrees(r)})
 	}
-	if len(c) == 0 {
-		return nil
+	var cards []panel
+	names := 12
+	for _, r := range list {
+		names = max(names, Width(oneLine(r.Name))+2)
 	}
-	return append([]row{heading("WORKTREES")}, tiles(c, w, 2)...)
+	names = min(names, max(12, s.W-6-13-17))
+	all := panel{edge: rules}
+	for _, r := range list {
+		many, state := treeCount(r), treeState(r)
+		if s.W >= 90 {
+			cards = append(cards, panel{edge: rules, lines: []ends{left(bit{r.Name, strong}, bit{"  " + many, soft}), left(state)}, do: openTrees(r)})
+			continue
+		}
+		name := clip(r.Name, names-1)
+		name += strings.Repeat(" ", names-Width(name))
+		state.text = clip(state.text, max(16, s.W-6-names-13))
+		state.text += strings.Repeat(" ", max(0, 16-Width(state.text)))
+		all.lines = append(all.lines, ends{[]bit{{name, strong}, {many, soft}}, []bit{state}, 0, false})
+		all.each = append(all.each, openTrees(r))
+	}
+	if s.W >= 90 {
+		s.panels(cards, 3)
+	} else {
+		s.panels([]panel{all}, 1)
+	}
+	s.gap()
+}
+
+func treeCount(r core.Repo) string {
+	switch n := len(r.Trees.Value); {
+	case !r.Trees.Known():
+		return ""
+	case n == 1:
+		return "1 worktree"
+	default:
+		return fmt.Sprintf("%d worktrees", n)
+	}
+}
+
+func treeState(r core.Repo) bit {
+	changed, unread := 0, 0
+	for _, t := range r.Trees.Value {
+		if t.Changed > 0 {
+			changed++
+		}
+		if t.Err != nil {
+			unread++
+		}
+	}
+	switch {
+	case r.Trees.Err != nil:
+		return bit{"✗ not read", Style{FG: bad}}
+	case !r.Trees.Known():
+		return bit{"looking…", soft}
+	case unread > 0 && changed > 0:
+		return bit{fmt.Sprintf("± %d, %d not read", changed, unread), Style{FG: bad}}
+	case unread > 0:
+		return bit{fmt.Sprintf("✗ %d not read", unread), Style{FG: bad}}
+	case changed > 0:
+		return bit{fmt.Sprintf("± %d with changes", changed), Style{FG: warn}}
+	}
+	return bit{"✓ clean", normal}
 }
 
 // counts says how many worktrees there are and how many of them have changes.

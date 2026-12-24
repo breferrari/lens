@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,22 +17,14 @@ var (
 	tileBG   = rgb(42, 43, 60)
 	hotBG    = rgb(49, 86, 140)
 	offBG    = rgb(30, 31, 44)
-	stripBG  = rgb(36, 37, 54)
 	keyBG    = rgb(58, 60, 84)
-	cursorBG = rgb(137, 180, 250)
+	cursorBG = blue
 	calm     = rgb(137, 220, 235)
 	bad      = rgb(243, 139, 168)
 	warm     = rgb(250, 179, 135)
 	faint    = rgb(88, 91, 112)
-	green    = Color{Kind: Palette, R: 2}
 	dim      = Style{Dim: true}
 )
-
-// fade runs from one colour of the name to the other.
-func fade(t float64) Color {
-	mix := func(a, b float64) uint8 { return uint8(a + (b-a)*t + 0.5) }
-	return rgb(mix(137, 203), mix(220, 166), mix(235, 247))
-}
 
 type line struct {
 	text string
@@ -81,168 +74,176 @@ func (f *Frame) fill(x, y, w int, bg Color, l line, middle bool) {
 	f.put(x+in, y, text, l.Style)
 }
 
-// row is a part of Home that is drawn whole or not at all.
-type row struct {
-	h       int
-	heading bool // never shown without what it heads
-	draw    func(f *Frame, y int)
-}
-
 // home shows who needs the user first, and then what the others do.
 func (f *Frame) home(v View) {
-	p, w := v.Picture, f.W
 	var waiting, others []core.Session
-	for _, s := range p.Sessions.Value {
-		if s.Waiting() {
+	working := 0
+	for _, s := range v.Picture.Sessions.Value {
+		switch {
+		case s.Waiting():
 			waiting = append(waiting, s)
-		} else {
-			others = append(others, s)
+			continue
+		case s.State == core.Working:
+			working++
 		}
+		others = append(others, s)
 	}
-	rows, first := waitingRows(p, waiting, w)
-	rest := slices.Concat(pullRows(v, w), sessionRows(others, p, w), mentionRows(v, w, f.H), treeRows(p, w), moreRows(v, w))
-	rows = append(rows, rest...)
-	sum, end := summary(p, len(waiting)), f.H-barHeight(w, f.H)-1
-	top := f.headerHeight()
-	if f.H < 18 { // so short that the details of one session would hide another one that waits
-		first = 0
-		for _, r := range rows[:len(rows)-len(rest)] {
-			first += r.h
-		}
-	}
-	small := first > end-top
-	for i := range rows {
-		small = small || needs(rows, i) > end-top
-	}
-	if small { // who waits, or a tile, would not fit: one row for each, and nothing between them
-		rows, top = smallRows(v, waiting, others, w), 1
-	}
-	f.header(sum)
-	all := 0
-	for _, r := range rows {
-		all += r.h
-	}
-	y := top - f.scrolled(v.Scroll, all, end-top, min(max(4, f.H-14), end-top))
-	for i, r := range rows {
-		if y >= top && y+needs(rows, i) <= end {
-			r.draw(f, y)
-		}
-		y += r.h
-	}
-}
-
-// needs is how many rows have to be free to draw one: a heading takes the first row below it along.
-func needs(rows []row, i int) int {
-	if rows[i].heading && i+1 < len(rows) {
-		return rows[i].h + rows[i+1].h
-	}
-	return rows[i].h
-}
-
-// smallRows is Home without what can be left out: headings, what was said last, since when, and why there are no
-// answers. All of that is one tap away.
-func smallRows(v View, waiting, others []core.Session, w int) (rows []row) {
-	p := v.Picture
-	for _, text := range slices.Concat(failures(p), pullFailures(p), mentionFailures(p)) {
-		rows = append(rows, row{1, false, func(f *Frame, y int) { f.put(1, y, clip(text, w-2), Style{FG: bad}) }})
-	}
-	if nothing(p, waiting) {
-		rows = append(rows, row{1, false, func(f *Frame, y int) { f.put(f.put(1, y, "✓", Style{FG: green}), y, " Nothing.", Style{}) }})
-	}
-	button := func(bg Color, l line, do Action) {
-		rows = append(rows, row{1, false, func(f *Frame, y int) { f.tile(1, y, w-2, 1, bg, []line{l}, do) }})
-	}
-	for _, s := range waiting {
-		button(hotBG, line{title(s), Style{Bold: true}}, Action{Kind: OpenSession, Session: s.ID})
-	}
-	list, more := pulls(v)
-	for _, q := range list {
-		button(tileBG, line{pullTitle(q) + ": " + q.Title, tone(q.Stage)}, Action{Kind: OpenRef, Ref: q.Ref})
-	}
-	if more > 0 {
-		button(tileBG, line{morePulls(more), Style{Bold: true}}, Action{Kind: AllPulls})
-	}
-	for _, s := range others {
-		button(tileBG, line{title(s), look(s)}, Action{Kind: OpenSession, Session: s.ID})
-	}
-	for _, c := range smallMentions(v) {
-		button(tileBG, line{c.text, Style{Bold: true, FG: Color{Kind: Palette, R: 6}}}, c.do)
-	}
-	for _, r := range byName(p) {
-		button(tileBG, line{r.Name + ": " + counts(r), Style{Bold: true}}, openTrees(r))
-	}
-	for _, e := range v.Earlier {
-		button(tileBG, line{e.Title, Style{Bold: true}}, Action{Kind: OpenEarlier, Page: e.Page})
-	}
-	button(tileBG, line{"Quit Lens", Style{Bold: true}}, Action{Kind: Quit})
-	return rows
-}
-
-func summary(p core.Picture, waiting int) string {
-	said := fmt.Sprintf("%d waiting on you", waiting)
-	switch {
-	case !p.Sessions.Known():
-		said = "could not look yet"
-	case waiting == 0:
-		said = "nothing waiting"
-	}
-	if n, known := ready(p); known {
-		said += fmt.Sprintf(" · %d ready to merge", n)
-	}
-	return said
-}
-
-func (f *Frame) largeName() bool { return f.W >= 84 && f.H >= 40 }
-
-// headerHeight is the rows above the first one that scrolls.
-func (f *Frame) headerHeight() int {
-	if f.largeName() {
-		return 5
-	}
-	return 2
-}
-
-// header draws the name and the summary. Without room for both, the summary stays.
-func (f *Frame) header(sum string) {
-	if !f.largeName() {
-		x := 1
-		if Width(sum) <= f.W-8 {
-			x = f.put(1, 0, "LENS", Style{FG: fade(0), Bold: true}) + 2
-		}
-		f.put(x, 0, clip(sum, f.W-x-1), Style{})
+	end := max(0, f.H-barHeight(f.H)-1)
+	s := &sheet{Frame: *blank(f.W, 0), v: v, low: f.H < 18}
+	s.header(len(waiting), working)
+	if s.low { // so short that a card would hide who else waits, and the header stays where it is
+		f.show(s, 0, min(1, end))
+		s = &sheet{Frame: *blank(f.W, 0), v: v}
+		s.short(waiting, others)
+		s.quit()
+		f.show(s, min(1, end), end)
 		return
 	}
-	for i, l := range []string{"█   █▀▀ █▄ █ █▀▀", "█   █▀▀ █ ▀█ ▀▀█", "▀▀▀ ▀▀▀ ▀  ▀ ▀▀▀"} {
-		letters := []rune(l)
-		for k, c := range letters {
-			f.put(2+k, 1+i, string(c), Style{FG: fade(float64(k) / float64(len(letters)))})
+	s.gap()
+	s.waiting(waiting)
+	s.pulls()
+	s.sessions(others)
+	s.trees()
+	s.mentions()
+	s.more()
+	s.quit()
+	f.show(s, 0, end)
+}
+
+// short is Home without what can be left out: headings, what was said last, since when, and why there are no answers.
+// All of that is one tap away. Each has one row.
+func (s *sheet) short(waiting, others []core.Session) {
+	p := s.v.Picture
+	for _, text := range slices.Concat(failures(p), pullFailures(p), mentionFailures(p)) {
+		s.line(1, left(bit{text, Style{FG: bad}}))
+	}
+	if nothing(p, waiting) {
+		s.line(1, left(bit{"✓", Style{FG: good}}, bit{" Nothing.", normal}))
+	}
+	button := func(l line, do Action) {
+		s.grow(1)
+		s.tile(1, s.y, s.W-2, 1, chipBG, []line{l}, do)
+		s.y++
+	}
+	for _, x := range waiting {
+		button(line{title(x), Style{Bold: true, FG: warm}}, Action{Kind: OpenSession, Session: x.ID})
+	}
+	list, more := pulls(s.v)
+	for _, q := range list {
+		button(line{fmt.Sprintf("%s #%d %s: %s", mark(q.Stage), q.Number, q.State, q.Title), tone(q.Stage)}, Action{Kind: OpenRef, Ref: q.Ref})
+	}
+	if more > 0 {
+		button(line{morePulls(more), strong}, Action{Kind: AllPulls})
+	}
+	for _, x := range others {
+		button(line{title(x), look(x)}, Action{Kind: OpenSession, Session: x.ID})
+	}
+	for _, c := range smallMentions(s.v) {
+		button(line{c.text, Style{Bold: true, FG: s.colour(c)}}, c.do)
+	}
+	for _, r := range byName(p) {
+		button(line{r.Name + ": " + counts(r), strong}, openTrees(r))
+	}
+	for _, e := range s.v.Earlier {
+		button(line{e.Title, strong}, Action{Kind: OpenEarlier, Page: e.Page})
+	}
+}
+
+const noChip = 26 // columns. In a pane with fewer the chip would hide the sum, so the button is at the end
+
+func (s *sheet) quit() {
+	if s.W < noChip {
+		s.grow(1)
+		s.tile(1, s.y, s.W-2, 1, chipBG, []line{{"Quit Lens", strong}}, Action{Kind: Quit})
+		s.y++
+	}
+}
+
+// header has the name, the sum of it all, and the chip that quits.
+func (s *sheet) header(waiting, working int) {
+	p := s.v.Picture
+	first := bit{strconv.Itoa(waiting) + " waiting on you", Style{FG: warm, Bold: true}}
+	switch {
+	case !p.Sessions.Known():
+		first = bit{"could not look yet", soft}
+	case waiting == 0:
+		first = bit{"nothing waiting", Style{FG: good, Bold: true}}
+	}
+	quit := bit{" quit ", Style{FG: softer, BG: chipBG}}
+	chip := s.W - 2 - Width(quit.text)
+	if s.W < noChip {
+		quit.text, chip = "", s.W
+	}
+	if s.W < 60 || s.low {
+		first.Style = soft
+		s.grow(1)
+		x := 1
+		if s.W >= 34 { // without room for both, the sum stays
+			x = 2
+			for i, c := range "LENS" {
+				x = s.put(x, 0, string(c), Style{FG: shade(i*4, 16, s.v.Beat), Bold: true})
+			}
+			x += 2
+		}
+		s.ends(x, 0, chip-1-x, left(first))
+		if s.W >= noChip {
+			s.put(chip, 0, quit.text, quit.Style)
+			s.Taps = append(s.Taps, Tap{X: chip - 1, Y: 0, W: s.W - chip + 1, H: 2, Do: Action{Kind: Quit}})
+		}
+		s.y = 1
+		return
+	}
+	s.grow(3)
+	for y, l := range []string{"█   █▀▀ █▄ █ █▀▀", "█   █▀▀ █ ▀█ ▀▀█", "▀▀▀ ▀▀▀ ▀  ▀ ▀▀▀"} {
+		x := 2
+		for i, c := range []rune(l) {
+			x = s.put(x, y, string(c), Style{FG: shade(i, 16, s.v.Beat)})
 		}
 	}
-	f.put(22, 1, "Now", Style{Bold: true})
-	f.put(22, 2, clip(sum, f.W-24), dim)
-}
-
-func heading(text string) row {
-	return row{1, true, func(f *Frame, y int) { f.put(1, y, clip(text, f.W-3), dim) }}
-}
-
-// note is a line that says what is wrong, in two rows if it needs them.
-func note(text string, w int, c Color) row {
-	lines := inTwo(text, w-4)
-	return row{len(lines) + 1, false, func(f *Frame, y int) {
-		for i, l := range lines {
-			f.put(2, y+i, l, Style{FG: c})
+	var rest []bit
+	if n, _ := ready(p); n > 0 {
+		rest = append(rest, bit{fmt.Sprintf("%d ready to merge", n), Style{FG: good}})
+	}
+	if working > 0 {
+		text := fmt.Sprintf("%d sessions working", working)
+		if working == 1 {
+			text = "1 session working"
 		}
-	}}
+		if len(rest) > 0 {
+			text = " · " + text
+		}
+		rest = append(rest, bit{text, soft})
+	}
+	const beside = 22
+	s.ends(beside, 0, s.W-beside-2, left(first))
+	s.ends(beside, 1, s.W-beside-2, left(rest...))
+	at := 1 // the terminal's own button to close is right above the first row
+	for _, y := range []int{1, 0, 2} {
+		if used := beside + map[int]int{0: length([]bit{first}), 1: length(rest), 2: -4}[y]; used+3 <= chip {
+			at = y
+			break
+		}
+	}
+	s.put(chip, at, quit.text, quit.Style)
+	s.Taps = append(s.Taps, Tap{X: chip - 1, Y: 0, W: s.W - chip + 1, H: 3, Do: Action{Kind: Quit}})
+	s.y = 3
 }
+
+// give shortens a long name, so that what is known about it stays.
+func give(name string, w int, rest string) string { return clip(name, max(12, w-Width(rest))) }
 
 // inTwo breaks a text into at most two rows.
-func inTwo(text string, w int) []string {
+func inTwo(text string, w int) []string { return inRows(text, w, 2) }
+
+func inRows(text string, w, n int) []string {
 	lines := wrap(oneLine(text), w)
-	if len(lines) < 2 {
-		return []string{clip(text, w)}
+	if len(lines) == 0 {
+		return []string{""}
 	}
-	return []string{lines[0], clip(strings.Join(lines[1:], " "), w)}
+	if len(lines) > n {
+		lines = append(lines[:n-1], clip(strings.Join(lines[n-1:], " "), w))
+	}
+	return lines
 }
 
 // since is the age of what is late, or nothing if it never came.
@@ -251,43 +252,6 @@ func since(at time.Time) string {
 		return ""
 	}
 	return " since " + at.Format("15:04")
-}
-
-type card struct {
-	bg    Color
-	lines []line
-	do    Action
-}
-
-func cards(list []card, w int) []row { return tiles(list, w, 3) }
-
-func tiles(list []card, w, least int) (rows []row) {
-	n := 1
-	if w >= 84 {
-		n = 2
-	}
-	room := w - 2 - (n - 1)
-	for i := 0; i < len(list); i += n {
-		tall := least
-		for _, c := range list[i:min(i+n, len(list))] {
-			tall = max(tall, len(c.lines))
-		}
-		rows = append(rows, row{tall + 1, false, func(f *Frame, y int) {
-			x := 1
-			for k := range n {
-				cw := room / n
-				if k < room%n {
-					cw++
-				}
-				if i+k < len(list) {
-					c := list[i+k]
-					f.tile(x, y, cw, tall, c.bg, c.lines, c.do)
-				}
-				x += cw + 1
-			}
-		}})
-	}
-	return rows
 }
 
 // failures says what could not be read.
@@ -309,35 +273,45 @@ func nothing(p core.Picture, waiting []core.Session) bool {
 	return len(waiting) == 0 && p.Sessions.Known() && p.Sessions.Err == nil
 }
 
-// waitingRows also gives the height up to the end of the first session.
-func waitingRows(p core.Picture, list []core.Session, w int) (rows []row, first int) {
-	rows = []row{heading("WAITING ON YOU")}
-	for _, text := range failures(p) {
-		rows = append(rows, note(text, w, bad))
-	}
+func (s *sheet) waiting(list []core.Session) {
+	p := s.v.Picture
+	s.heading("WAITING ON YOU", len(list), "")
+	s.warnings(failures(p))
 	if nothing(p, list) {
-		rows = append(rows, row{2, false, func(f *Frame, y int) {
-			x := f.put(2, y, "✓", Style{FG: green})
-			x = f.put(x, y, " Nothing. ", Style{})
-			f.put(x, y, clip("Questions and prompts show up here.", f.W-2-x), dim)
-		}})
+		s.line(2, left(bit{"✓", Style{FG: good}}, bit{" Nothing. ", normal}, bit{"Questions and prompts show up here.", soft}))
 	}
-	for _, r := range rows {
-		first += r.h
+	edge, n := mix(darker(warm, 0.35), warm, pulse(s.v.Beat)), 1
+	if s.W >= 90 {
+		n = 2
 	}
-	var c []card
-	for _, s := range list {
-		l := []line{{title(s), Style{Bold: true}}, {asked(p, s), Style{}}, {agoText(p.Now, s.Since), Style{}}}
-		if s.NoTyping != "" {
-			l = append(l, line{"No answers: " + s.NoTyping, Style{}})
+	room := s.inside(n)
+	card := func(x core.Session, rows int) panel {
+		lines := []ends{left(bit{"●", Style{FG: edge}}, bit{" " + give(x.Name, room-4, does(x)), strong}, bit{"  " + does(x), Style{FG: blue}})}
+		for _, l := range inRows(asked(p, x), room, rows) {
+			lines = append(lines, left(bit{l, normal}))
 		}
-		c = append(c, card{hotBG, l, Action{Kind: OpenSession, Session: s.ID}})
+		act := pill("answer ›", ink, warm)
+		if x.NoTyping != "" {
+			for _, l := range wrap(oneLine("No answers: "+x.NoTyping), room) {
+				lines = append(lines, left(bit{l, soft}))
+			}
+			act = tinted("open ›", warm)
+		}
+		lines = append(lines, ends{left: []bit{{"waiting " + strings.TrimSuffix(agoText(p.Now, x.Since), " ago"), soft}}, right: []bit{act}})
+		return panel{edge: edge, lines: lines, do: Action{Kind: OpenSession, Session: x.ID}}
 	}
-	each := cards(c, w)
-	if len(each) > 0 {
-		first += each[0].h
+	var cards []panel
+	for some := range slices.Chunk(list, n) {
+		tall := 0
+		for _, x := range some {
+			tall = max(tall, len(card(x, 2).lines))
+		}
+		for _, x := range some { // the lower one of two shows more of its text
+			cards = append(cards, card(x, 2+tall-len(card(x, 2).lines)))
+		}
 	}
-	return append(rows, each...), first
+	s.panels(cards, n)
+	s.gap()
 }
 
 func title(s core.Session) string { return "● " + s.Name + ": " + does(s) }
@@ -373,45 +347,69 @@ func lastWords(s core.Session) string {
 	return ""
 }
 
-func sessionRows(list []core.Session, p core.Picture, w int) []row {
+func (s *sheet) sessions(list []core.Session) {
 	if len(list) == 0 {
-		return nil
+		return
 	}
-	var c []card
-	for _, s := range list {
-		since := agoText(p.Now, s.Since)
-		if s.State == core.Working {
-			since = "last prompt " + since
+	s.heading("SESSIONS", 0, "")
+	n := 1
+	if s.W >= 90 && len(list) > 1 {
+		n = 2
+	}
+	var cards []panel
+	for _, x := range list {
+		mark, name, when := "○ ", strong, does(x)+" · "+agoText(s.v.Picture.Now, x.Since)
+		if x.State == core.Working {
+			mark, name = spin(s.v.Beat)+" ", Style{FG: calm, Bold: true}
+			if all := does(x) + " · last prompt " + agoText(s.v.Picture.Now, x.Since); Width(x.Name)+Width(all)+4 <= s.inside(n) {
+				when = all
+			}
 		}
-		c = append(c, card{tileBG, []line{{title(s), look(s)}, {lastWords(s), dim}, {since, Style{}}}, Action{Kind: OpenSession, Session: s.ID}})
+		cards = append(cards, panel{edge: rules, lines: []ends{
+			left(bit{mark + give(x.Name, s.inside(n)-4, when), name}, bit{"  " + when, soft}),
+			left(bit{lastWords(x), normal}),
+		}, do: Action{Kind: OpenSession, Session: x.ID}})
 	}
-	return append([]row{heading("SESSIONS")}, cards(c, w)...)
+	s.panels(cards, n)
+	s.gap()
 }
 
-// moreRows ends Home with the pictures, what was opened before, and the button that quits. That one is not in the bar,
-// so nobody hits it by accident.
-func moreRows(v View, w int) []row {
-	rows := []row{heading("MORE")}
-	if err := v.Picture.Pictures.Err; err != nil {
-		rows = append(rows, note("Pictures not read"+since(v.Picture.Pictures.At)+": "+err.Error(), w, bad))
+// more ends Home with the pictures and what was opened before.
+func (s *sheet) more() {
+	var cards []panel
+	n := 1
+	if s.W >= 90 {
+		n = 2
 	}
-	var c []card
-	if n := v.Picture.Pictures.Value; n > 0 {
+	add := func(name, says string, edge Color, act bit, do Action) {
+		name = give(name, s.inside(n)-3, says+act.text)
+		cards = append(cards, panel{edge: edge, lines: []ends{{left: []bit{{name, strong}, {"  " + says, soft}}, right: []bit{act}}}, do: do})
+	}
+	open := pill("open ›", softer, chipBG)
+	if n := s.v.Picture.Pictures.Value; n > 0 {
 		name := fmt.Sprintf("%d pictures", n)
 		if n == 1 {
 			name = "1 picture"
 		}
-		c = append(c, card{tileBG, []line{{name, Style{Bold: true}}, {"open the gallery", dim}}, Action{Kind: OpenRef, Ref: core.Ref{Kind: core.RefPictures}}})
+		add(name, "", rules, open, Action{Kind: OpenRef, Ref: core.Ref{Kind: core.RefPictures}})
 	}
-	for _, e := range v.Earlier {
-		says := line{"opened earlier", dim}
+	for _, e := range s.v.Earlier {
 		if e.New {
-			says = line{"waits for you", noteLook}
+			add(e.Title, "waits for you", warm, pill("answer ›", ink, warm), Action{Kind: OpenEarlier, Page: e.Page})
+			continue
 		}
-		c = append(c, card{tileBG, []line{{e.Title, Style{Bold: true}}, says}, Action{Kind: OpenEarlier, Page: e.Page}})
+		add(e.Title, "opened earlier", rules, open, Action{Kind: OpenEarlier, Page: e.Page})
 	}
-	rows = append(rows, tiles(c, w, 2)...)
-	return append(rows, cards([]card{{tileBG, []line{{"Quit Lens", Style{Bold: true}}, {"or press q", dim}}, Action{Kind: Quit}}}, w)...)
+	err := s.v.Picture.Pictures.Err
+	if err == nil && len(cards) == 0 {
+		return
+	}
+	s.heading("MORE", 0, "")
+	if err != nil {
+		s.warnings([]string{"Pictures not read" + since(s.v.Picture.Pictures.At) + ": " + err.Error()})
+	}
+	s.panels(cards, n)
+	s.gap()
 }
 
 func agoText(now, then time.Time) string {
@@ -421,8 +419,10 @@ func agoText(now, then time.Time) string {
 		return "just now"
 	case m < 60:
 		return fmt.Sprintf("%d min ago", m)
-	case m < 1440:
+	case m < 600:
 		return fmt.Sprintf("%d h %d min ago", m/60, m%60)
+	case m < 1440:
+		return fmt.Sprintf("%d h ago", m/60)
 	}
 	return fmt.Sprintf("%d d ago", m/1440)
 }

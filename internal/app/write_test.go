@@ -45,7 +45,8 @@ func TestWritingToASession(t *testing.T) {
 			t.Errorf("typed %q", got)
 		}
 		p.shows("sent", "working")
-		p.hides("1 quick fix")
+		p.shows("sent to")
+		p.hides("Enter sends it")
 	})
 }
 
@@ -135,7 +136,7 @@ func TestInvariant1OwnWordsAnswerAQuestion(t *testing.T) {
 		if got := typed(w); got != "42 of them, please\r" { // the key of the row, then the words
 			t.Errorf("typed %q", got)
 		}
-		p.shows("answered: 2 of them, please")
+		p.shows(": 2 of them, please")
 	})
 }
 

@@ -2,6 +2,9 @@ package screen
 
 import (
 	"fmt"
+	"path"
+	"slices"
+	"strings"
 
 	"github.com/breferrari/lens/internal/core"
 )
@@ -17,7 +20,7 @@ type chip struct {
 	do   Action
 }
 
-func (c chip) width(w int) int { return min(w-3, max(12, Width(oneLine(c.text))+4)) }
+func (c chip) width(w int) int { return min(w-4, Width(oneLine(c.text))+2) }
 
 func moreMentions(n int) chip { return chip{fmt.Sprintf("%d more", n), Action{Kind: AllMentions}} }
 
@@ -30,7 +33,7 @@ func chipLines(v View, w, most int) (lines [][]chip) {
 	for _, m := range list {
 		c := opens(m)
 		if x+c.width(w) >= w {
-			lines, x = append(lines, nil), 1
+			lines, x = append(lines, nil), 2
 		}
 		lines[len(lines)-1] = append(lines[len(lines)-1], c)
 		x += c.width(w) + 1
@@ -46,7 +49,7 @@ func chipLines(v View, w, most int) (lines [][]chip) {
 	last := lines[most-1]
 	for {
 		more := moreMentions(len(list) - shown)
-		x = 1
+		x = 2
 		for _, c := range last {
 			x += c.width(w) + 1
 		}
@@ -65,45 +68,59 @@ func mentionFailures(p core.Picture) []string {
 	return []string{"Not all read" + since(p.Mentions.At) + ": " + p.Mentions.Err.Error()}
 }
 
-// mentionRows lists what the other panes mention. As in the prototype the place for it has one height, so what is below
-// does not move with every new name.
-func mentionRows(v View, w, h int) []row {
-	p := v.Picture
-	rows := []row{heading("MENTIONED IN YOUR OTHER PANES")}
-	for _, text := range mentionFailures(p) {
-		rows = append(rows, note(text, w, bad))
-	}
-	most := 1
-	if h >= 36 && w < 120 {
-		most = 2
-	}
-	lines := chipLines(v, w, most)
-	draw := func(f *Frame, y int, chips []chip) {
-		x := 1
-		for _, c := range chips {
-			f.block(x, y, c.width(w), 3, tileBG, []line{{c.text, Style{Bold: true, FG: Color{Kind: Palette, R: 6}}}}, true)
-			f.Taps = append(f.Taps, Tap{X: x, Y: y, W: c.width(w), H: 3, Do: c.do})
-			x += c.width(w) + 1
+const mentionLines = 2 // before the last chip counts the rest
+
+// mentions lists what the other panes mention, as chips coloured by what they are. The place for them has one height, so
+// what is below does not move with every new name.
+func (s *sheet) mentions() {
+	p := s.v.Picture
+	s.heading("MENTIONED IN YOUR OTHER PANES", 0, "")
+	s.warnings(mentionFailures(p))
+	s.gap()
+	lines := chipLines(s.v, s.W, mentionLines)
+	s.grow(2 * max(mentionLines, len(lines)))
+	for i, l := range lines {
+		x, y := 2, s.y+2*i
+		for _, c := range l {
+			w := c.width(s.W)
+			s.fill(x, y, w, chipBG, line{c.text, Style{FG: s.colour(c)}}, false)
+			s.Taps = append(s.Taps, Tap{X: x, Y: y - 1, W: w + 1, H: 2, Do: c.do}) // with the air above it, for a finger
+			x += w + 1
 		}
 	}
-	if len(lines) > most { // all of them, and each line can be scrolled to
-		for _, l := range lines {
-			rows = append(rows, row{4, false, func(f *Frame, y int) { draw(f, y, l) }})
-		}
-		return rows
+	switch {
+	case len(lines) > 0 || p.Mentions.Err != nil:
+	case p.Mentions.Known():
+		s.ends(2, s.y, s.W-4, left(bit{"Nothing recognisable in the other panes yet.", soft}))
+	default:
+		s.ends(2, s.y, s.W-4, left(bit{"Not looked yet.", soft}))
 	}
-	return append(rows, row{most * 4, false, func(f *Frame, y int) {
-		for i, l := range lines {
-			draw(f, y+i*4, l)
+	s.y += 2 * max(mentionLines, len(lines))
+}
+
+// colour is that of a pull request on Home if it is one of those, cyan for code, and plain for a text to read.
+func (s *sheet) colour(c chip) Color {
+	r := c.do.Ref
+	if c.do.Kind != OpenRef {
+		return softer
+	}
+	switch r.Kind {
+	case core.RefIssue:
+		for _, q := range s.v.Picture.Pulls() {
+			if q.Ref == r || strings.HasSuffix(q.Ref.Name, r.Name) && (r.In == "" || slices.Contains(strings.Fields(r.In), q.Ref.In)) {
+				return tone(q.Stage).FG
+			}
 		}
-		switch {
-		case len(lines) > 0 || p.Mentions.Err != nil:
-		case p.Mentions.Known():
-			f.put(2, y+1, clip("Nothing recognisable in the other panes yet.", w-4), dim)
-		default:
-			f.put(2, y+1, clip("Not looked yet.", w-4), dim)
+		return blue
+	case core.RefFile:
+		if r.Line == 0 && slices.Contains([]string{".md", ".txt", ".markdown"}, path.Ext(r.Name)) {
+			return textFG
 		}
-	}})
+		return calm
+	case core.RefCommit:
+		return lilac
+	}
+	return textFG
 }
 
 // smallMentions is the same with one row for each.

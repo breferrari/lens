@@ -31,7 +31,7 @@ func tone(s core.Stage) Style {
 	case core.Failing, core.Conflicts:
 		return Style{Bold: true, FG: bad}
 	}
-	return Style{Bold: true, Dim: true}
+	return Style{Bold: true, FG: quiet}
 }
 
 // ready counts those that can be merged. As long as nobody answered, no number is known.
@@ -56,8 +56,6 @@ func pulls(v View) (list []core.RepoPull, more int) {
 	return list, 0
 }
 
-func pullTitle(q core.RepoPull) string { return fmt.Sprintf("● #%d %s", q.Number, q.State) }
-
 func morePulls(n int) string {
 	if n == 1 {
 		return "1 more pull request"
@@ -65,10 +63,10 @@ func morePulls(n int) string {
 	return fmt.Sprintf("%d more pull requests", n)
 }
 
-// pullRows is the pull requests, or nothing if everybody answered and there are none.
-func pullRows(v View, w int) (rows []row) {
-	p := v.Picture
-	list, more := pulls(v)
+// pulls shows the pull requests, or nothing if everybody answered and there are none.
+func (s *sheet) pulls() {
+	p := s.v.Picture
+	list, more := pulls(s.v)
 	failed := pullFailures(p)
 	asking, stamp := false, time.Time{}
 	for _, r := range p.Repos {
@@ -79,41 +77,84 @@ func pullRows(v View, w int) (rows []row) {
 		}
 	}
 	if len(list) == 0 && len(failed) == 0 && !asking {
-		return nil
+		return
 	}
-
-	name, as := "PULL REQUESTS", "as of "+stamp.Format("15:04")
+	const name = "PULL REQUESTS"
+	right, as := "", "as of "+stamp.Format("15:04")
 	switch {
 	case slices.ContainsFunc(p.Repos, func(r core.Repo) bool { return r.Pulls.Err != nil }):
-		name += " · GitHub did not answer"
-		if full := name + ", " + as; !stamp.IsZero() && Width(full) <= w-3 { // the notes below have the time too
-			name = full
+		right = "GitHub did not answer"
+		if full := right + ", " + as; !stamp.IsZero() && Width(name+full) <= s.W-6 { // the lines below have the time too
+			right = full
 		}
 	case asking:
-		name += " · asking GitHub…"
+		right = "asking GitHub…"
 	case !stamp.IsZero():
-		name += " · " + as
+		right = as
 	}
-	rows = []row{heading(name)}
-	for _, text := range failed {
-		rows = append(rows, note(text, w, bad))
+	s.heading(name, 0, right)
+	s.warnings(failed)
+	n := 1
+	if s.W >= 90 {
+		n = 3
 	}
-	if len(list) == 0 && len(failed) == 0 {
-		rows[0].h = 2
-	}
-	var c []card
+	var cards []panel
 	for _, q := range list {
-		where := q.Repo.Name
-		if q.Stage == core.Ready {
-			where += still(p.In(q.Repo))
-		}
-		c = append(c, card{tileBG, []line{{pullTitle(q), tone(q.Stage)}, {q.Title, dim}, {where, Style{}}}, Action{Kind: OpenRef, Ref: q.Ref}})
+		cards = append(cards, s.pull(q, n))
 	}
-	rows = append(rows, cards(c, w)...)
 	if more > 0 {
-		rows = append(rows, tiles([]card{{tileBG, []line{{morePulls(more), Style{Bold: true}}, {"show all of them", dim}}, Action{Kind: AllPulls}}}, w, 2)...)
+		cards = append(cards, panel{edge: rules, lines: []ends{left(bit{morePulls(more), strong}), {right: []bit{pill("show all ›", softer, chipBG)}}}, do: Action{Kind: AllPulls}})
 	}
-	return rows
+	s.panels(cards, n)
+	s.gap()
+}
+
+// mark says the stage without its colour.
+func mark(s core.Stage) string {
+	switch s {
+	case core.Ready:
+		return "✓"
+	case core.Running:
+		return "◌"
+	case core.Failing, core.Conflicts:
+		return "✗"
+	case core.Behind, core.Blocked:
+		return "!"
+	}
+	return "○"
+}
+
+func (s *sheet) pull(q core.RepoPull, n int) panel {
+	look := tone(q.Stage)
+	edge, act := darker(look.FG, 0.55), tinted("open ›", look.FG)
+	if q.Stage == core.Ready { // quieter than "answer": that one is the first thing to do
+		act = tinted("merge ›", look.FG)
+	}
+	if look.FG == quiet {
+		edge, act = rules, pill("open ›", softer, chipBG)
+	}
+	lines := []ends{left(bit{fmt.Sprintf("%s #%d %s", mark(q.Stage), q.Number, q.State), look})}
+	title := []string{q.Title}
+	if n == 1 {
+		title = inTwo(q.Title, s.W-6)
+	}
+	for _, l := range title {
+		lines = append(lines, left(bit{l, soft}))
+	}
+	if q.Stage == core.Ready {
+		if text := still(s.v.Picture.In(q.Repo)); text != "" {
+			lines = append(lines, left(bit{text, Style{FG: warn}}))
+		}
+	}
+	last := ends{left: []bit{{q.Repo.Name, Style{FG: softer}}}, right: []bit{act}}
+	if q.Stage == core.Running && q.Checks > 0 {
+		full, moving := s.v.Filled[q.Ref]
+		if !moving {
+			full = float64(q.Done) / float64(q.Checks)
+		}
+		last = ends{left: last.left, bar: true, full: full}
+	}
+	return panel{edge: edge, lines: append(lines, last), do: Action{Kind: OpenRef, Ref: q.Ref}}
 }
 
 // still says that one that can be merged may change yet.
@@ -128,9 +169,9 @@ func still(open []core.Session) string {
 	case n == 0:
 		return ""
 	case len(open) == 1:
-		return " · its session is still working"
+		return "its session is still working"
 	}
-	return fmt.Sprintf(" · %d of its %d sessions still working", n, len(open))
+	return fmt.Sprintf("%d of its %d sessions still working", n, len(open))
 }
 
 // pullFailures says which repositories did not answer, since when, and why. Those with the same reason share a line.

@@ -339,8 +339,8 @@ func TestTheOpenPullRequests(t *testing.T) {
 	s := made(t)
 	got, err := s.Pulls(t.Context(), s.repo("storefront"))
 	want := []core.Pull{
-		{Ref: number("acme/storefront#87", "acme/storefront"), Number: 87, Title: "feat: show delivery dates at checkout", Stage: core.Running, State: "2 checks running", Branch: "delivery-dates"},
-		{Ref: number("acme/storefront#81", "acme/storefront"), Number: 81, Title: "chore: update the icon set", Stage: core.Failing, State: "1 check failing", Branch: "icons"},
+		{Ref: number("acme/storefront#87", "acme/storefront"), Number: 87, Title: "feat: show delivery dates at checkout", Stage: core.Running, State: "2 checks running", Checks: 3, Done: 1, Branch: "delivery-dates"},
+		{Ref: number("acme/storefront#81", "acme/storefront"), Number: 81, Title: "chore: update the icon set", Stage: core.Failing, State: "1 check failing", Checks: 2, Done: 2, Branch: "icons"},
 	}
 	if err != nil || !slices.Equal(got, want) {
 		t.Errorf("got %+v, %v", got, err)

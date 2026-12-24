@@ -15,7 +15,7 @@ func TestWhatATileSays(t *testing.T) {
 	long := core.Session{ID: "l", Name: "docs", State: core.AtRest, Last: "\n\n## It is **done**\n\nAll of `it`.", Since: now}
 	new := core.Session{ID: "n", Name: "shop", State: core.Asking, Since: now} // the terminal said so before the agent wrote what it wants
 	f := Draw(View{Picture: picture(asked, long, new)}, 50, 40)
-	has(t, f, "2 waiting on you", "● cart: asked you something", "  Shall I   merge    #42 ?", "  It is done\n", "● shop: waits for you")
+	has(t, f, "2 waiting on you", "● cart  asked you something", "Shall I   merge    #42 ?", "It is done", "● shop  waits for you")
 	for _, no := range []string{"The cart is done", "All of", "##", "**"} {
 		if strings.Contains(f.String(), no) {
 			t.Errorf("%q is on the screen:\n%s", no, f)
@@ -54,7 +54,7 @@ func TestWhoWaitsAndAWayBackAtEverySize(t *testing.T) {
 		"an odd name":    {picture(odd, works), "o", []string{"● 👩🏽\u200d💻 日", "1 waiting"}},
 		"nobody":         {picture(works, rests), "", []string{"nothing waiting", "✓ Nothing."}},
 		"nothing at all": {picture(), "", []string{"nothing waiting", "✓ Nothing."}},
-		"failing":        {failing(picture(silent, works)), "s", []string{"● shop", "Could not read", "The terminal d"}},
+		"failing":        {failing(picture(silent, works)), "s", []string{"● shop", "Could not read", "The terminal"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -82,7 +82,7 @@ func TestWhoWaitsAndAWayBackAtEverySize(t *testing.T) {
 					for {
 						for _, a := range content(f) {
 							delete(left, a.Do)
-							if a.X < 0 || a.X+a.W > w || a.Y < 1 || a.Y+a.H > h-barHeight(w, h)-1 {
+							if a.X < 0 || a.X+a.W > w || a.Y < 0 || a.Y < 1 && h < 18 && a.Do.Kind != Quit || a.Y+a.H > h-barHeight(h)-1 {
 								t.Errorf("the tile %+v is over an edge", a)
 							}
 						}
@@ -120,7 +120,7 @@ func TestWhichButtonsGoFirst(t *testing.T) {
 		before := 0
 		for w := 20; w <= 110; w++ {
 			f := Draw(View{Picture: picture(asks, works), Session: "b"}, w, h)
-			bar := strings.Join(strings.Split(f.String(), "\n")[h-barHeight(w, h):], "\n")
+			bar := strings.Join(strings.Split(f.String(), "\n")[h-barHeight(h):], "\n")
 			n := 0
 			for n < len(all) && (strings.Contains(bar, all[n]) || all[n] == "Home" && strings.Contains(bar, "⌂ 1")) {
 				n++

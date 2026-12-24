@@ -47,13 +47,13 @@ func TestHome(t *testing.T) {
 	t.Parallel()
 	for _, size := range [][2]int{{50, 40}, {104, 44}} {
 		f := Draw(View{Picture: picture(asks, works, rests, unknown)}, size[0], size[1])
-		has(t, f, "1 waiting on you", "● shop: has a question", "Working on it.", "2 min ago",
-			"● docs: working", "last prompt 1 h 4 min ago", "● site: finished", "just now", "● odd: not known", "2 d ago")
+		has(t, f, "1 waiting on you", "● shop  has a question", "Working on it.", "waiting 2 min", "answer ›",
+			"◐ docs  working", "last prompt 1 h", "○ site  finished", "just now", "○ odd  not known", "2 d ago")
 		text := f.String()
 		if strings.Index(text, "shop") > strings.Index(text, "docs") {
 			t.Errorf("who waits is not first:\n%s", text)
 		}
-		if len(content(f)) != 5 || content(f)[4].Do.Kind != Quit || f.Taps[0].Do != (Action{Kind: OpenSession, Session: "a"}) {
+		if len(content(f)) != 5 || content(f)[0].Do.Kind != Quit || f.Taps[1].Do != (Action{Kind: OpenSession, Session: "a"}) {
 			t.Errorf("got taps %+v", f.Taps)
 		}
 		for _, a := range f.Taps {
@@ -68,7 +68,7 @@ func TestHomeSaysWhyNothingCanBeAnswered(t *testing.T) {
 	t.Parallel()
 	s := asks
 	s.NoTyping = "cannot tell which question is open"
-	has(t, Draw(View{Picture: picture(s)}, 50, 40), "No answers: cannot tell which question is open", "2 min ago")
+	has(t, Draw(View{Picture: picture(s)}, 50, 40), "No answers: cannot tell which question is", "waiting 2 min")
 }
 
 // Invariant 8: a source that failed is never shown as an empty list.

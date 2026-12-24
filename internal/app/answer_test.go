@@ -52,7 +52,7 @@ func inWorld(t *testing.T, kind world.Kind, test func(p *pane, w *world.World)) 
 			ended <- app.App{
 				Terminal: silent{rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()}},
 				Agent:    claude.New(filepath.Join(w.Home, ".claude")),
-				Options:  p.options(), Home: w.Home,
+				Options:  p.options(), Still: true, Home: w.Home,
 			}.Run(ctx)
 		}()
 		time.Sleep(time.Second)
@@ -101,7 +101,7 @@ func TestAQuestionIsAnsweredWithTwoTaps(t *testing.T) {
 		if got := typed(w); got != "2" {
 			t.Errorf("typed %q, want 2", got)
 		}
-		p.shows("chosen: Their last order", "SESSIONS")
+		p.shows(": Their last order", "SESSIONS")
 	})
 }
 
@@ -234,7 +234,7 @@ func (*colours) Prompt(_ core.Session, s core.Seen) core.Prompt {
 // Whatever comes of an answer, Lens says it, and sends nothing again by itself.
 func TestLensSaysWhatBecameOfAnAnswer(t *testing.T) {
 	for want, send := range map[string]func(*asking) (core.Outcome, error){
-		"chosen: Blue": func(a *asking) (core.Outcome, error) {
+		": Blue": func(a *asking) (core.Outcome, error) {
 			a.id, a.state = "2", core.Working
 			return core.Sent, nil
 		},
@@ -258,7 +258,7 @@ func TestLensSaysWhatBecameOfAnAnswer(t *testing.T) {
 			a.say(session("a", core.Asking))
 			ctx, stop := context.WithCancel(t.Context())
 			ended := make(chan error, 1)
-			go func() { ended <- app.App{Terminal: term, Agent: a, Options: p.options()}.Run(ctx) }()
+			go func() { ended <- app.App{Terminal: term, Agent: a, Options: p.options(), Still: true}.Run(ctx) }()
 			time.Sleep(time.Second)
 			p.tap(openA)
 			time.Sleep(time.Second)
@@ -289,7 +289,7 @@ func TestATerminalWithoutStatusGetsNoAnswers(t *testing.T) {
 		a.say(session("a", core.Asking), session("bb", core.Working))
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
-		go func() { ended <- app.App{Terminal: term, Agent: a, Options: p.options()}.Run(ctx) }()
+		go func() { ended <- app.App{Terminal: term, Agent: a, Options: p.options(), Still: true}.Run(ctx) }()
 		time.Sleep(time.Second)
 		if home := p.now().String(); strings.Index(home, "a: has a question") > strings.Index(home, "SESSIONS") {
 			t.Errorf("who asks is not first:\n%s", home)
@@ -470,7 +470,7 @@ func TestGoToPaneSaysWhyNothingIsSeen(t *testing.T) {
 		a.say(session("a", core.Asking))
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
-		go func() { ended <- app.App{Terminal: term, Agent: a, Options: p.options()}.Run(ctx) }()
+		go func() { ended <- app.App{Terminal: term, Agent: a, Options: p.options(), Still: true}.Run(ctx) }()
 		time.Sleep(time.Second)
 		p.tap(openA)
 		time.Sleep(time.Second)

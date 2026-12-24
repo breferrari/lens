@@ -129,7 +129,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		t.Fatal(err)
 	}
 	hash := lastCommit(t, w, "shop-api")
-	w.Program("docs-site").Draw("See #11, #12, #13, #14, #15, src/search.ts and " + hash.Name)
+	w.Program("docs-site").Draw("See #11, #12, #13, #14, #15, #16, #17, #18, #19, #20, #21, #22, #23, #24, #25, src/search.ts and " + hash.Name)
 	// One session names a folder with one file in it, and scripts stand in for bat and magick.
 	said, err := filepath.Glob(filepath.Join(w.Home, ".claude/projects/*docs-site/*.jsonl"))
 	if err != nil || len(said) != 1 {
@@ -192,8 +192,8 @@ func TestNothingIsLeftRunning(t *testing.T) {
 					return slices.Repeat(list, 5), err
 				},
 				Known:   app.Known{File: files.Find, Commits: repos.Commits, Project: hub.Project, Notes: vault.Names},
-				Options: p.options(),
-				PID:     os.Getpid(),
+				Options: p.options(), Still: true,
+				PID: os.Getpid(),
 			}.Run(ctx)
 		}()
 
@@ -262,7 +262,8 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			tap(screen.PageUp)
 		}
 		tap(screen.AllMentions)
-		for !strings.Contains(p.now().String(), "with uncommitted changes") {
+		p.key("h")
+		for !slices.ContainsFunc(p.now().Taps, func(b screen.Tap) bool { return b.Do.Ref.Kind == core.RefTrees }) {
 			tap(screen.PageDown)
 		}
 		open(core.RefTrees)
@@ -270,7 +271,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		open(core.RefChanges)
 		p.shows("## ")
 		tap(screen.GoBack, screen.GoHome)
-		for !strings.Contains(p.now().String(), "open the gallery") {
+		for !slices.ContainsFunc(p.now().Taps, func(b screen.Tap) bool { return b.Do.Ref.Kind == core.RefPictures }) {
 			tap(screen.PageDown)
 		}
 		open(core.RefPictures)
@@ -280,13 +281,13 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			t.Error("the picture is not there")
 		}
 		tap(screen.GoBack, screen.GoHome)
-		for !strings.Contains(p.now().String(), "storefront: has a question") {
+		for !strings.Contains(p.now().String(), "storefront  has a question") {
 			tap(screen.PageUp)
 		}
 		first("open a question", func(a screen.Action) bool { return a.Session == "storefront-0000" })
 		tap(screen.PageDown, screen.GoToPane, screen.PageUp, screen.Choose, screen.Confirm)
 		time.Sleep(3 * time.Second) // until Lens saw what became of it
-		p.shows("chosen: Products they might like")
+		p.shows("Products they might like")
 		if err := w.Show("storefront", world.RealRest); err != nil {
 			t.Fatal(err)
 		}
@@ -312,13 +313,13 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			tap(screen.PageDown)
 		}
 		tap(screen.AllPulls)
-		for !strings.Contains(p.now().String(), "Quit Lens") { // how long Home is changes with what is on it
-			tap(screen.PageDown)
+		for !strings.Contains(p.now().String(), "LENS") { // the button is beside the name
+			tap(screen.PageUp)
 		}
 		if !term.runs.Load() {
 			t.Error("nobody listens to Rex, so this test would not see it left behind")
 		}
-		tap(screen.Quit)
+		tap(screen.Quit, screen.Stay, screen.Quit, screen.Quit)
 		for _, k := range kinds(t) {
 			if !done[k] {
 				t.Errorf("this test never does %q", k)

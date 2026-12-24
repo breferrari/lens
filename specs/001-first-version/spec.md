@@ -66,7 +66,7 @@
 | `h` home, `p` Follow, ← or Backspace back, → forward | Kept |
 | ↑ ↓ `k` `j` scroll, Page Up, Page Down and Space for a page | Kept |
 | `1` to `9` choose, Enter confirms | Kept |
-| `q` or Ctrl-C quits | Kept. **Added:** a Quit button, because every action needs one |
+| `q` or Ctrl-C quits | **Changed:** `q` asks first, and `q` or Enter then quits. Ctrl-C quits at once. **Added:** a Quit button, because every action needs one. It asks too |
 
 **Settings**
 

@@ -63,9 +63,9 @@ func TestWorktreesLookLikeThePrototype(t *testing.T) {
 					p.tap(openChanges(dev(c.tree)))
 					p.wait(time.Second)
 				}
-				p.resize(size[0], size[1], cellW, cellH)
+				p.resize(size[0], taller(size[0], size[1]), cellW, cellH)
 				p.wait(3 * time.Second)
-				check(t, c.name, p.now())
+				check(t, c.name, cut(p.now(), size[1]))
 				p.tap(home)
 			}
 		}
@@ -131,7 +131,7 @@ func TestThePageOfAProjectUpdatesByItself(t *testing.T) {
 		s.Folder = "/shop"
 		a.say(s)
 		p.wait(65 * time.Second)
-		p.shows("WORKTREES", "2 worktrees · 0 with uncommitted changes")
+		p.shows("WORKTREES", "2 worktrees ", "✓ clean")
 		p.tap(openTrees("/shop/.git"))
 		p.shows("shop worktrees", "Browse the files", "clean · shop\n", "clean · #7 draft · shop.icons")
 

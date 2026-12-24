@@ -65,14 +65,14 @@ func TestANameThatIsNoNoteListsTheNotesAsInThePrototype(t *testing.T) {
 	f := notesIn(t, home, files)
 	said(t, with(f, map[core.RefKind]core.Opener{core.RefFile: files}), "And [[how long carts are kept]] says why.", func(p *pane) {
 		for _, w := range [][2]int{{50, 40}, {104, 44}} {
-			p.resize(w[0], w[1], 0, 0)
+			p.resize(w[0], taller(w[0], w[1]), 0, 0)
 			p.key("h")
 			p.wait(time.Second)
 			p.tap(openA)
 			p.wait(time.Second)
 			p.tap(openThis(note("how long carts are kept")))
 			p.wait(time.Second)
-			check(t, "notes-found", p.now())
+			check(t, "notes-found", cut(p.now(), w[1]))
 		}
 		p.tap(openRef(filepath.Join(home, "notes/Guest carts.md")))
 		p.wait(time.Second)

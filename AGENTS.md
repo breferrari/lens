@@ -42,7 +42,7 @@ tools/check                            # everything CI checks: format, linters, 
 go test ./internal/world -run Name     # one test
 go run ./internal/world/invent prototype/lens   # run a command in the invented world
 go run ./internal/world/reference/save -check   # does the prototype still draw its saved screens? without -check, save them again
-tools/test-rex                         # after a change to a .lua file: test it on the real Rex and record that it passed
+tools/test-rex                         # after a change to a .lua file: test it on the real Rex
 tools/backlog task list --ready --plain      # what can be taken now
 ```
 

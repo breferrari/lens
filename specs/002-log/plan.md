@@ -87,7 +87,6 @@ The dot is drawn only while the file is open, so it goes when a line cannot be w
 | `TestTheLogSaysWhichLensThisIs` | The version and commit of the build are in the first line, or `unknown` |
 | `TestAReasonLeavesOutWhatIsFromOutside` | A name after "could not open" is only a sign |
 | `internal/record` | The form of a line, signs that are the same within a recording and different in the next, no file without a start, the modes of a folder and file that were open before, no writing through a link, a full file that becomes the older one, and an end that is told once when a line cannot be written |
-| `TestInvariant1TheScriptsAreThoseThatPassed` | `send.lua` and `device.lua` are the ones that passed on the real Rex |
 
 `TestTheLogSaysWhatHappened` goes over Home, a session, an answer, a message that a check stops, "Go to pane", a copy, a file and a pull request. It does not open a question of an agent. SC-002 asks for every kind of page and every action, so for that one only the type `Word` and the test of conversions stand.
 

@@ -372,9 +372,11 @@ func (l *loop) draw() error {
 			v.NotYet = l.unready(v.Ask, l.chosen.session)
 		}
 	}
-	v.Writing = nil
+	v.Writing, v.Answers = nil, nil
 	if w := l.writing; w != nil {
-		v.Writing, v.NotYet = &w.text, l.view.Picture.NoMessageTo(w.session)
+		if v.Writing, v.NotYet = &w.text, l.unwritten(w); w.prompt != nil {
+			v.Answers = w.prompt
+		}
 	}
 	f := screen.Draw(*v, w, h)
 	l.shown(f.Scroll)
@@ -494,7 +496,7 @@ func (l *loop) key(name string) {
 					n--
 					return n == 0
 				}
-				return a.Kind == screen.Choose && a.Answer == name
+				return (a.Kind == screen.Choose || a.Kind == screen.Write) && a.Answer == name
 			}) {
 				l.entry(int(name[0] - '1'))
 			}
@@ -511,7 +513,7 @@ func (l *loop) do(a screen.Action) {
 	case screen.Choose:
 		l.choose(a)
 	case screen.Write:
-		l.write(a.Session)
+		l.write(a)
 	case screen.Confirm, screen.TypeOnly:
 		if l.writing != nil {
 			l.sendWritten(a)

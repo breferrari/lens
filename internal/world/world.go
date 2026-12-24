@@ -270,12 +270,37 @@ func (w *World) Show(name string, kind Kind) error {
 			p.Next[k] = after
 		}
 	}
+	if kind == RealQuestion {
+		after, err := w.look(name, Busy)
+		if err != nil {
+			return err
+		}
+		p.Next["4"] = ownRow(look, after)
+	}
 	if kind == RealRest {
 		if p.Next, err = w.box(name, look); err != nil {
 			return err
 		}
 	}
 	return w.store.Put(p)
+}
+
+// ownRow is the real question with the cursor on the row for own words, drawn as the captures in own-words show it.
+// Text appears in it, and Enter sends it.
+func ownRow(open, after rextest.Look) rextest.Look {
+	r := strings.NewReplacer("  ❯ 1. ", "    1. ", "    4. Type something else", "  ❯ 4. "+faint+"Type something else"+plain, "enter to select", "enter to submit")
+	row := open
+	row.Screen = strings.TrimRight(r.Replace(open.Screen), "\n ") // an empty line at the end would move all of it up
+	line := 1 + strings.Count(row.Screen[:strings.Index(row.Screen, "  ❯ 4. ")], "\n")
+	row.Screen += fmt.Sprintf("\x1b[%d;8H", line)
+	row.Next = map[string]rextest.Look{}
+	for _, text := range []string{"2 of them, please", "a \"thank you\" page"} {
+		full := row
+		full.Screen = strings.Replace(row.Screen, faint+"Type something else"+plain, text, 1)
+		full.Next = map[string]rextest.Look{"\r": after}
+		row.Next[text] = full
+	}
+	return row
 }
 
 // box is what the message box of the capture leads to: the text appears in it, and Enter sends it.

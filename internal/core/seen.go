@@ -67,7 +67,7 @@ type Input struct {
 	Text  string
 	Enter bool // press Enter after it
 
-	// Shows is for a message box, "" for a prompt. Then the cursor must still be where it was, and before Enter exactly
+	// Shows is for a message box and a Blank, "" for a key. Then the cursor must still be where it was, and before Enter exactly
 	// this must stand between the first and the last line of the Part, leaving out white space.
 	Shows string
 }
@@ -103,6 +103,7 @@ type Prompt struct {
 	Answers []Answer
 	ByHand  []string // rows that are no answers here, only a way to the pane: free text, or a permission whose rule is not known
 	Refusal string
+	Blank   Blank // the row for the user's own words. A refused prompt has it too if the cursor is there already
 }
 
 // ID changes each time something is asked. It is empty if it is not certain what was open.
@@ -114,6 +115,19 @@ func (p Prompt) ID() string {
 // Same says whether a later look found the same question with the same answers.
 func (p Prompt) Same(q Prompt) bool {
 	return p.ID() != "" && p.ID() == q.ID() && p.Request == q.Request && p.Refusal == q.Refusal && slices.Equal(p.Answers, q.Answers)
+}
+
+// Blank is the empty row of a question in which the user can write an answer of their own. Without a Name there is none.
+type Blank struct {
+	Name, Key     string // how it is called, and the key that moves the cursor there
+	Ready         bool   // the cursor is there, so what is typed becomes the answer
+	Part          Part   // the whole question
+	Before, After string // what stands around the words between the first and the last line of the Part, without white space
+}
+
+// Same says whether it belongs to the same question, wherever the cursor is.
+func (b Blank) Same(c Blank) bool {
+	return b.Name != "" && b.Name == c.Name && b.Key == c.Key && b.Before == c.Before
 }
 
 // Answer is one choice.

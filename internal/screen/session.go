@@ -45,6 +45,9 @@ func (f *Frame) session(v View) {
 		scroll = 1 << 30 // it asks at the end
 	}
 	var list []option
+	if v.Answers != nil {
+		text = plain(whole(*v.Answers))
+	}
 	if v.Writing != nil { // the field and its two buttons are all that counts
 		f.choices(text, scroll, nil, "")
 		return
@@ -67,6 +70,27 @@ func short(folder, home string) string {
 
 func said(s core.Session) string { return cmp.Or(s.Last, "It has not said anything yet.") }
 
+// whole is a question with its answers, to read while the user writes another one.
+func whole(p core.Prompt) string {
+	var text strings.Builder
+	text.WriteString(flush(p.Request))
+	for _, a := range p.Answers {
+		text.WriteString("\n- " + a.Text)
+		if a.More != "" {
+			text.WriteString(": " + a.More)
+		}
+	}
+	return text.String()
+}
+
+// own gives the row for the user's own words, if Lens can type into it.
+func own(v View, s core.Session, p core.Prompt) []option {
+	if p.Blank.Name == "" || s.Pane == "" || !s.MayType() || v.Can.Why(core.Send) != "" {
+		return nil
+	}
+	return []option{{title: p.Blank.Name, more: "write it here", do: Action{Kind: Write, Session: s.ID, Prompt: p.ID(), Answer: p.Blank.Key}}}
+}
+
 // only gives the button if the terminal can do it.
 func (f *Frame) only(v View, s core.Session, goTo option) []option {
 	if s.Pane == "" || v.Can.Why(core.Focus) != "" {
@@ -78,7 +102,7 @@ func (f *Frame) only(v View, s core.Session, goTo option) []option {
 // question shows what is asked with its answers, or with the reason why there are none.
 func (f *Frame) question(v View, s core.Session, goTo option) {
 	p, why := v.Picture.Asked(s)
-	way := f.only(v, s, goTo)
+	way, write := f.only(v, s, goTo), own(v, s, p)
 	var list []option
 	if why == "" {
 		for _, a := range p.Answers {
@@ -91,6 +115,10 @@ func (f *Frame) question(v View, s core.Session, goTo option) {
 		var text strings.Builder
 		text.WriteString(flush(p.Request))
 		for i, r := range p.ByHand {
+			if r == p.Blank.Name && write != nil {
+				list = append(list, write...)
+				continue
+			}
 			if len(way) > 0 {
 				list = append(list, option{title: r, more: "goes to that pane", do: goTo.do})
 				continue
@@ -99,6 +127,9 @@ func (f *Frame) question(v View, s core.Session, goTo option) {
 				text.WriteString("\n\nOnly in its own pane:")
 			}
 			text.WriteString("\n- " + r)
+		}
+		if write != nil && !slices.ContainsFunc(list, func(o option) bool { return o.do == goTo.do }) && f.fits(append(slices.Clone(list), way...)) {
+			list = append(list, way...)
 		}
 		if f.fits(list) {
 			f.choices(plain(text.String()), v.Scroll, list, v.Chosen)
@@ -123,7 +154,7 @@ func (f *Frame) question(v View, s core.Session, goTo option) {
 	if v.Fresh {
 		scroll = 1 << 30 // the question and the reason are at the end
 	}
-	f.choices(plain(text+"No answers: "+why), scroll, way, "")
+	f.choices(plain(text+"No answers: "+why), scroll, append(write, way...), "")
 }
 
 // flush moves a text to the left edge without changing how its lines stand to each other.

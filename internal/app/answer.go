@@ -231,6 +231,11 @@ func (l *loop) send(ctx context.Context, at core.PaneID, p core.Prompt, key, tex
 	default:
 		return "not sure whether it arrived, look in its pane", false
 	}
+	return l.became(ctx, at, p, "chosen: "+text)
+}
+
+// became looks until the question is gone, and then says done.
+func (l *loop) became(ctx context.Context, at core.PaneID, p core.Prompt, done string) (note string, answered bool) {
 	note = "sent, but Lens could not see what became of it"
 	for range glances {
 		select {
@@ -247,7 +252,7 @@ func (l *loop) send(ctx context.Context, at core.PaneID, p core.Prompt, key, tex
 		case r.State == core.Asking:
 			return "sent, but it has another question open now", false // it may have got the key
 		default:
-			return "chosen: " + text, true
+			return done, true
 		}
 	}
 	return note, false

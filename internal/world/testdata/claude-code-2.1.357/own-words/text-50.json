@@ -1,0 +1,187 @@
+{
+ "Pane": "p",
+ "Before": [
+  {
+   "ID": "2026-12-24T14:09:04.759989+01:00",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: What should the sign say? (Open · Welcome)",
+   "PID": 42209
+  }
+ ],
+ "After": [
+  {
+   "ID": "2026-12-24T14:09:04.759989+01:00",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: What should the sign say? (Open · Welcome)",
+   "PID": 42209
+  }
+ ],
+ "Lines": [
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "──────────────────────────────────────────────────",
+   "Raw": "──────────────────────────────────────────────────"
+  },
+  {
+   "Text": "  Ask · Sign",
+   "Raw": "  \u001b[0m\u001b[1mAsk\u001b[0m\u001b[38;2;168;168;168m · \u001b[0mSign"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  What should the sign say?",
+   "Raw": "\u001b[2CWhat\u001b[1Cshould\u001b[1Cthe\u001b[1Csign\u001b[1Csay?"
+  },
+  {
+   "Text": "    1. Open",
+   "Raw": "\u001b[2C  \u001b[0m\u001b[38;2;168;168;168m1.\u001b[1C\u001b[0mOpen"
+  },
+  {
+   "Text": "       Show that the shop is open",
+   "Raw": "\u001b[4C  \u001b[1C\u001b[0m\u001b[38;2;168;168;168mShow that the shop is open\u001b[0m"
+  },
+  {
+   "Text": "    2. Welcome",
+   "Raw": "\u001b[4C\u001b[0m\u001b[38;2;168;168;168m2.\u001b[1C\u001b[0mWelcome"
+  },
+  {
+   "Text": "       Greet visitors",
+   "Raw": "\u001b[2C \u001b[1C  \u001b[1C\u001b[0m\u001b[38;2;168;168;168mGreet visitors\u001b[0m"
+  },
+  {
+   "Text": "  ❯ 3. 2 of them, please, but not on the same",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;177;185;249m❯\u001b[1C\u001b[0m\u001b[38;2;168;168;168m3. \u001b[0m2 of them, please,\u001b[1Cbut\u001b[1Cnot\u001b[1Con\u001b[1Cthe\u001b[1Csame"
+  },
+  {
+   "Text": "       wall",
+   "Raw": "\u001b[2C \u001b[1C   wall"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  enter to submit · ctrl+g to edit in Zed · esc ",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;168;168;168menter to submit · ctrl+g to edit in Zed · esc \u001b[0m"
+  },
+  {
+   "Text": "  to cancel",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;168;168;168mto cancel\u001b[0m"
+  }
+ ],
+ "Cursor": {
+  "Row": 37,
+  "Col": 12
+ }
+}

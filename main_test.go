@@ -165,6 +165,9 @@ func (l *started) opens(text string, row func() int) {
 			if on(text) {
 				return
 			}
+			if l.odd != nil {
+				l.t.Fatal(l.odd)
+			}
 			select {
 			case s := <-l.got:
 				l.take(s)

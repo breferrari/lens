@@ -117,6 +117,9 @@ func (t *Terminal) put(r rune) error {
 		t.col = max(1, t.col-1)
 		return nil
 	}
+	if r == '\u00a0' { // a blank like any other
+		r = ' '
+	}
 	if t.before == part && unicode.Is(unicode.M, r) { // says which part of the picture it is
 		return nil
 	}

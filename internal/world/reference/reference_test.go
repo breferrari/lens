@@ -157,6 +157,15 @@ func TestTerminalTakesPrintedRows(t *testing.T) {
 	}
 }
 
+// Claude Code puts one into what it says about an answered question, and Lens shows that as it is.
+func TestTerminalDrawsASpaceThatDoesNotBreak(t *testing.T) {
+	t.Parallel()
+	term := NewTerminal(5, 1)
+	if _, err := term.Write([]byte("a\u00a0b")); err != nil || !strings.HasPrefix(term.Screen().Lines()[0], "a b") {
+		t.Errorf("got %q, %v", term.Screen().Lines(), err)
+	}
+}
+
 // What the terminal does not know must not be dropped in silence, or a saved screen would be wrong.
 func TestTerminalRefusesWhatItDoesNotKnow(t *testing.T) {
 	t.Parallel()

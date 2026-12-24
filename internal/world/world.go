@@ -40,11 +40,13 @@ const (
 	RealQuestion   Kind = "real question"
 	RealPermission Kind = "real permission"
 	RealRest       Kind = "real rest"
-	RealWork       Kind = "real work" // the box of RealRest in a session that works, and spoke long ago
+	RealSeveral    Kind = "several questions" // one answer each. They behave as captured, too
+	RealTicks      Kind = "several answers"   // the first question takes more than one
+	RealWork       Kind = "real work"         // the box of RealRest in a session that works, and spoke long ago
 )
 
 // Kinds are all of them.
-var Kinds = []Kind{Question, Permission, MultiSelect, FreeText, Draft, Finished, Busy, RealQuestion, RealPermission, RealRest, RealWork}
+var Kinds = []Kind{Question, Permission, MultiSelect, FreeText, Draft, Finished, Busy, RealQuestion, RealPermission, RealRest, RealWork, RealSeveral, RealTicks}
 
 // Key is something typed into a session.
 type Key = rextest.Key
@@ -236,6 +238,13 @@ func (p Program) Ask(screen string) {
 	p.draw(screen, &rextest.Record{State: "blocked", Kind: "question", App: "test", Msg: "hi"})
 }
 
+// Press presses keys in its pane, as somebody does who sits at it. Typed does not have them.
+func (p Program) Press(keys ...string) {
+	if err := p.store.Press(p.id, keys...); err != nil {
+		panic(err)
+	}
+}
+
 // Works reports anew that the program works, as Claude Code does with each step.
 func (p Program) Works() { p.draw("", &rextest.Record{State: "working", App: "test"}) }
 
@@ -288,7 +297,14 @@ func (w *World) Show(name string, kind Kind) error {
 		return err
 	}
 	p := rextest.Pane{ID: w.Block(name), Name: name, CWD: filepath.Join(w.Home, "dev", name), PID: w.pids[name], Rows: 40, Now: look}
-	if s := scenes[kind]; s.waiting != "" && kind != MultiSelect {
+	if asks := scenes[kind].asks; asks != nil {
+		after, err := w.look(name, Busy)
+		if err != nil {
+			return err
+		}
+		p.Dialog = &rextest.Dialog{Asks: asks, After: after}
+	}
+	if s := scenes[kind]; s.waiting != "" && kind != MultiSelect && s.asks == nil {
 		after, err := w.look(name, Busy)
 		if err != nil {
 			return err

@@ -54,6 +54,7 @@ type Pane struct {
 	Now           Look
 	Beside        map[string]Record // what the program reports under a name of its own, as for a subagent
 	Next          map[string]Look   // what one typed text leads to
+	Dialog        *Dialog           // draws the screen and takes the keys, until it is over
 }
 
 // Key is something that was typed.
@@ -168,6 +169,9 @@ func (l Look) write() error {
 // Put adds a pane, or replaces the one with the same id.
 func (s Store) Put(p Pane) error {
 	return s.with(true, func(st *state) error {
+		if p.Dialog != nil {
+			p.Now.Screen, p.Now.Record.Msg = p.Dialog.screen(), p.Dialog.msg()
+		}
 		st.stamp(&p.Now)
 		if err := p.Now.write(); err != nil {
 			return err
@@ -362,6 +366,9 @@ func (s Store) answer(args []string) error {
 	typed := func(text string) error {
 		return pane(true, func(st *state, p *Pane) error {
 			st.Keys = append(st.Keys, Key{p.Name, text})
+			if p.Dialog != nil {
+				return p.press(st, text)
+			}
 			if next, ok := p.Next[text]; ok {
 				if was := p.Now.Record; was != nil && next.Record != nil && next.Record.State == was.State && next.Next != nil {
 					next.Record = was // text that only appears in a message box is nothing to report

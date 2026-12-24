@@ -116,7 +116,7 @@ So a new terminal is one package and one line in `main.go`, and a new agent is t
 4. *Send if:* one script compares the record, and the prompt on screen, with what was read in step 1. It types only if both are the same.
 5. *Look again,* and say what happened. Never send twice.
 
-A message to a session at rest takes the same path, with the message box in place of the prompt. The state must be "at rest" and the box empty. Just before Enter, the box must hold exactly the text that Lens typed, because somebody may have typed in the pane meanwhile. If not, Enter is not pressed, and Lens says so. [What was measured](../../docs/typing-at-rest.md) says how an empty box looks. It needs a terminal with `Status` too, in this version.
+A message to a session at rest takes the same path, with the message box in place of the prompt. It is for what the session had said when the user chose it: if the session has said anything since, even the same words again, the choice is dropped and nothing is sent. A message about a pull request needs that to be as it was instead. The state must be "at rest" and the box empty. Just before Enter, the box must hold exactly the text that Lens typed, because somebody may have typed in the pane meanwhile. If not, Enter is not pressed, and Lens says so. [What was measured](../../docs/typing-at-rest.md) says how an empty box looks. It needs a terminal with `Status` too, in this version.
 
 **What "the same" covers.** The agent part marks the lines that matter, and only those are compared, with their colours:
 

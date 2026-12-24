@@ -2,7 +2,9 @@ package app_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -332,6 +334,85 @@ func TestAMessageIsSentWithTwoTaps(t *testing.T) {
 		}
 		p.shows("typed into the prompt, not sent")
 	})
+}
+
+// asksAgain lets a session at rest end another turn, which Lens did not see begin.
+func asksAgain(t *testing.T, w *world.World, says string) {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join(w.Home, ".claude/sessions/*.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range files {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var s map[string]any
+		if err := json.Unmarshal(b, &s); err != nil {
+			t.Fatal(err)
+		}
+		if s["sessionId"] != "storefront-0000" {
+			continue
+		}
+		s["statusUpdatedAt"] = s["statusUpdatedAt"].(float64) + 60_000
+		if b, err = json.Marshal(s); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if says == "" {
+		return
+	}
+	logs, err := filepath.Glob(filepath.Join(w.Home, ".claude/projects/*/storefront-0000.jsonl"))
+	if err != nil || len(logs) != 1 {
+		t.Fatal(logs, err)
+	}
+	b, err := os.ReadFile(logs[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := `{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"` + says + `"}]}}` + "\n"
+	if err := os.WriteFile(logs[0], append(b, line...), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Invariant 1: "Yes" is for the question that the user read. The same words asked once more are another question.
+func TestInvariant1AMessageIsForWhatWasSaid(t *testing.T) {
+	for name, c := range map[string]struct {
+		says  string
+		sleep time.Duration // between that and the second tap
+	}{
+		"another question, seen in time": {"Should I delete the database?", 5 * time.Second},
+		"another question, just then":    {"Should I delete the database?", 0},
+		"the same again, seen in time":   {"", 5 * time.Second},
+		"the same again, just then":      {"", 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			inWorld(t, world.RealRest, func(p *pane, w *world.World) {
+				p.tap(p.button(screen.Choose, "yes"))
+				time.Sleep(time.Second)
+				do := p.button(screen.Confirm, "yes")
+				asksAgain(t, w, c.says)
+				if time.Sleep(c.sleep); c.sleep > 0 {
+					p.shows("it has said something new: nothing was sent")
+					p.key("enter")
+				} else {
+					p.tap(do)
+				}
+				time.Sleep(5 * time.Second)
+				if got := typed(w); got != "" || p.has(screen.Confirm) {
+					t.Errorf("%q was typed, and it is still chosen: %v", got, p.has(screen.Confirm))
+				}
+				if c.says != "" {
+					p.shows("delete the database?")
+				}
+			})
+		})
+	}
 }
 
 func TestInvariant2NoMessageOverADraft(t *testing.T) {

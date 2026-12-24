@@ -7,11 +7,11 @@ A touch-first terminal pane for Rex. It shows what your coding agents need from 
 | | |
 |---|---|
 | `prototype/` | The first version, in Node. The reference for how Lens looks. Where its behaviour breaks the constitution, the constitution wins. Fix it only if asked |
-| `main.go`, `internal/` | The Go version, which replaces it |
+| `main.go`, `internal/` | Lens, in Go |
 | `specs/NNN-name/` | What a feature does (`spec.md`) and how it is built (`plan.md`) |
 | `backlog/` | Tasks, their order, state and questions, and decisions |
 
-The rebuild lives on the `lets-go` branch. Pull requests target `lets-go`, not `main`. `main` keeps the prototype until the Go version replaces it.
+Pull requests target `main`.
 
 ## Who decides
 

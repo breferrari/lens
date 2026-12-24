@@ -19,7 +19,7 @@ It reports and stops. Files and tasks stay as they are, also when the fix is obv
 4. **Tasks to invariants.** For each invariant, find the tasks whose work could break it. Each names it by number in its criteria, because the test of an earlier task covers only what existed then, and one in a later task comes too late. The exception is a test that by its own words covers all code to come, such as one that reads every import.
 5. **Contradictions.** Two places that cannot both be true: in the spec, the plan, the constitution or the tasks. A task that promises something which needs work from a task it does not wait for is one too.
 6. **Vague wording.** Only where two people could follow every word and build things so different that the maintainer would send one back, and nothing in the spec, the plan, the tasks or what they point to settles it.
-7. **Try to refute each finding.** Read both places again and search for the answer elsewhere. Look in `gh pr list --base lets-go` for an open pull request that settles it, and name it. Drop what does not hold.
+7. **Try to refute each finding.** Read both places again and search for the answer elsewhere. Look in `gh pr list --base main` for an open pull request that settles it, and name it. Drop what does not hold.
 
 ## The report
 

@@ -370,7 +370,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - **SC-005**: Where nothing was changed on purpose, each screen is the same as the prototype's saved screen, cell for cell. Each difference is listed with its reason.
 - **SC-007**: With each source made to fail in turn, Lens says which one failed, and never shows an empty list for it.
 - **SC-008**: The second, invented terminal is added without changing a file of the screens, the safety rules or the agents.
-- **SC-009**: The maintainer uses it in place of the prototype for three working days, on the computer and the phone, without going back. Then it is ready to replace the prototype on `main`.
+- **SC-009**: The maintainer uses it in place of the prototype for three working days, on the computer and the phone, without going back. Then it is ready to replace the prototype on `main`. The maintainer decided on 2026-12-24 to switch before the three days were over.
 - **SC-010**: Before the first release, it is measured how often Lens refuses a prompt in the maintainer's real layouts: on the computer, and on the phone folded and unfolded. The maintainer sees the number, with the reasons for refusing, and decides whether it is good enough.
 
 ## Assumptions

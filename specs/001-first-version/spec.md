@@ -382,5 +382,5 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - A key can still arrive just after the question changed, as the question report explains. The maintainer accepted this for prompts only, when the gap was about 33 ms. [One Rex script](./research.md) makes it about 0.3 ms. Typing into a session at rest has the same kind of gap, because a session can wake by itself. [It was measured](../../docs/typing-at-rest.md), and the maintainer accepted it, with one more look at the message box just before Enter.
 - The real width of the folded phone has not been measured. 50 columns is used until it is.
 - The 100 fresh prompts of SC-001 and the captures of FR-015 use the maintainer's quota, so each needs their yes first.
-- Reading the hidden lines of a long prompt from the scrollback is not in this version. SC-010 shows whether it is needed.
+- A file or a change that is longer than its pane is read with the lines of the scrollback, because the maintainer asked for it after SC-010 was measured. A command so long that the terminal does not name it, and a question longer than its pane, are answered in their own pane.
 - Ideas beyond the prototype, such as answering multi-select, are not in this version.

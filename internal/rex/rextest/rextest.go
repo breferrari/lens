@@ -247,13 +247,18 @@ func (p *Pane) cursor() (c cell) {
 	return c
 }
 
-// visible is the screen without its scrollback.
-func (p *Pane) visible() []string {
-	l := p.rows()
+// visible is the screen with so many lines of its scrollback, or as many as there are, and how many that is.
+func (p *Pane) visible(above int) ([]string, int) {
+	l, hidden := p.rows(), []string{}
+	if all := p.lines(); p.Rows > 0 && len(all) > p.Rows {
+		hidden = all[:len(all)-p.Rows]
+	}
+	above = min(above, len(hidden))
+	l = append(slices.Clone(hidden[len(hidden)-above:]), l...)
 	for i := range l {
 		l[i] = moves.ReplaceAllString(l[i], "")
 	}
-	return l
+	return l, above
 }
 
 func (p *Pane) rows() []string {
@@ -432,7 +437,12 @@ func (s Store) answer(args []string) error {
 			return err
 		}
 		return pane(false, func(_ *state, p *Pane) error {
-			return say(map[string]any{"before": p.records(), "lines": p.visible(), "after": p.records(), "cursor": p.cursor()})
+			lines, above := p.visible(in.Above)
+			c := p.cursor()
+			if c != (cell{}) {
+				c.Row += above
+			}
+			return say(map[string]any{"before": p.records(), "lines": lines, "after": p.records(), "cursor": c, "above": above})
 		})
 	case call == "do" && strings.HasPrefix(at["-e"], "-- send:"):
 		if err := given(); err != nil {
@@ -460,6 +470,7 @@ type input struct {
 	Session, Block, ID, Text, Asking string
 	Part                             []string
 	Enter, Dry                       bool
+	Above                            int
 	Shows                            string
 	Cursor                           cell
 }
@@ -486,14 +497,15 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 	same := func(p *Pane) bool { r, ok := p.open(in.Asking); return ok && r.At == in.ID }
 	ok := false
 	if err := pane(false, func(_ *state, p *Pane) error {
-		n, at, lines := 0, 0, p.visible()
+		n, at := 0, 0
+		lines, above := p.visible(in.Above)
 		for i := range lines {
 			if i+len(in.Part) <= len(lines) && slices.Equal(lines[i:i+len(in.Part)], in.Part) {
 				n, at = n+1, i
 			}
 		}
 		c := p.cursor()
-		ok = n == 1 && same(p) && (in.Shows == "" || c.Row-at == in.Cursor.Row && c.Col == in.Cursor.Col)
+		ok = n == 1 && same(p) && (in.Shows == "" || c.Row+above-at == in.Cursor.Row && c.Col == in.Cursor.Col)
 		return nil
 	}); err != nil {
 		return say(result{"failed", err.Error()})
@@ -521,7 +533,11 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 					if try > 0 {
 						time.Sleep(100 * time.Millisecond)
 					}
-					if err := pane(false, func(_ *state, p *Pane) error { full = in.holds(p.visible()); return nil }); err != nil {
+					if err := pane(false, func(_ *state, p *Pane) error {
+						rows, _ := p.visible(0)
+						full = in.holds(rows)
+						return nil
+					}); err != nil {
 						return say(result{"unclear", err.Error()})
 					}
 				}

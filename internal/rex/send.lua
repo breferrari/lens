@@ -8,7 +8,7 @@ local function same() -- the rule of core.Seen: one that asks counts whatever is
 	return #all == 1 and all[1].updated_at == a.id
 end
 local function shown()
-	local rows, cursor = screen()
+	local rows, cursor = screen(a.above)
 	local n, at = 0, 0
 	for i = 0, #rows - #a.part do
 		local all = true
@@ -21,7 +21,7 @@ local function shown()
 	return cursor ~= nil and cursor.row - at == a.cursor.row and cursor.col == a.cursor.col
 end
 local function holds() -- whether the box has exactly the text that was typed. White space is where the pane broke it
-	local rows, from, to = screen()
+	local rows, from, to = (screen())
 	for i = #rows, 1, -1 do
 		if not to then
 			if rows[i] == a.part[#a.part] then to = i end

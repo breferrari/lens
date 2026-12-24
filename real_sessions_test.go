@@ -118,7 +118,7 @@ func TestRealSessions(t *testing.T) {
 			if s.State != core.Asking && !resting {
 				continue
 			}
-			look, err := term.Look(t.Context(), s.Pane)
+			look, err := term.Look(t.Context(), s.Pane, 0)
 			if err != nil {
 				count["looks at one pane that failed"]++
 				continue
@@ -126,7 +126,7 @@ func TestRealSessions(t *testing.T) {
 			if s.State == core.AtRest {
 				rested[s.ID] = time.Now()
 				time.Sleep(2 * time.Second)
-				again, err := term.Look(t.Context(), s.Pane)
+				again, err := term.Look(t.Context(), s.Pane, 0)
 				if err != nil {
 					continue
 				}

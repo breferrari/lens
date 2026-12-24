@@ -127,7 +127,7 @@ func find(id core.PaneID) (target, error) {
 }
 
 // Look reads what is visible in a pane now, and its records before and after that.
-func (t Terminal) Look(ctx context.Context, id core.PaneID) (core.Seen, error) {
+func (t Terminal) Look(ctx context.Context, id core.PaneID, above int) (core.Seen, error) {
 	at, err := find(id)
 	if err != nil {
 		return core.Seen{}, err
@@ -136,14 +136,19 @@ func (t Terminal) Look(ctx context.Context, id core.PaneID) (core.Seen, error) {
 		Before, After []record
 		Lines         []string
 		Cursor        core.Cell
+		Above         int
 	}
-	if err := t.script(ctx, lookScript, at, &got); err != nil {
+	args := struct {
+		target
+		Above int `json:"above"`
+	}{at, above}
+	if err := t.script(ctx, lookScript, args, &got); err != nil {
 		return core.Seen{}, fmt.Errorf("look at a pane: %w", err)
 	}
 	if len(got.Lines) == 0 {
 		return core.Seen{}, errors.New("look at a pane: rex gave no lines")
 	}
-	s := core.Seen{Pane: id, Before: records(got.Before), After: records(got.After), Cursor: got.Cursor}
+	s := core.Seen{Pane: id, Before: records(got.Before), After: records(got.After), Cursor: got.Cursor, Above: got.Above}
 	for _, l := range got.Lines {
 		s.Lines = append(s.Lines, core.Line{Text: text(l), Raw: l})
 	}
@@ -223,7 +228,8 @@ func (t Terminal) SendIf(ctx context.Context, id core.PaneID, seen core.Seen, pa
 		Dry    bool     `json:"dry"`
 		Shows  string   `json:"shows,omitempty"`
 		Cursor cell     `json:"cursor"` // its row in the part
-	}{Asking: asking, Text: in.Text, Enter: in.Enter, Dry: t.Dry != ""}
+		Above  int      `json:"above"`
+	}{Asking: asking, Above: seen.Above, Text: in.Text, Enter: in.Enter, Dry: t.Dry != ""}
 
 	r, held := seen.Record()
 	lines, whole := part.Of(seen)

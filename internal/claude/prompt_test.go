@@ -16,14 +16,16 @@ const captures = "../world/testdata/claude-code-2.1.357"
 
 // why gives the reason for each refusal in index.json. The words there come from a throwaway script.
 var why = map[string]string{
-	"Rex does not say it is blocked":          notAsking,
-	"the cursor is on the free text row":      onFreeText,
-	"text has been typed into the prompt":     typed,
-	"takes several answers":                   pickMany,
-	"several questions in one":                manyQuestions,
-	"a permission of a kind it does not know": plan,
-	"the top of the prompt is not on screen":  notWhole,
-	"part of the prompt is hidden":            hidden,
+	"Rex does not say it is blocked":                notAsking,
+	"the cursor is on the free text row":            onFreeText,
+	"text has been typed into the prompt":           typed,
+	"takes several answers":                         pickMany,
+	"several questions in one":                      manyQuestions,
+	"a permission of a kind it does not know":       plan,
+	"the top of the prompt is not on screen":        notWhole,
+	"part of the prompt is hidden":                  hidden,
+	"the lines above do not fit":                    doesNotFit,
+	"the terminal does not say which command it is": unknownKind,
 }
 
 // folder is where the sessions ran whose captures do not record it. It stands on their first screens.
@@ -46,6 +48,7 @@ func load(t testing.TB) map[string]capture {
 	var index map[string]struct {
 		SessionPID int
 		CWD        string
+		Above      int
 		Records    []struct {
 			State, Kind, Msg string
 			UpdatedAt        string `json:"updated_at"`
@@ -72,7 +75,7 @@ func load(t testing.TB) map[string]capture {
 		}
 		out[name] = capture{
 			session: core.Session{PID: c.SessionPID, Folder: cmp.Or(c.CWD, folder)},
-			seen:    core.Seen{Pane: "p", Before: r, After: slices.Clone(r), Lines: screen(string(text))},
+			seen:    core.Seen{Pane: "p", Before: r, After: slices.Clone(r), Lines: screen(string(text)), Above: c.Above},
 			offer:   c.Want.Offer, refuse: c.Want.Refuse,
 		}
 	}
@@ -225,7 +228,7 @@ func TestInvariant4LastingAnswersNameTheirWholeRule(t *testing.T) {
 		"small-50x40": bash, "edit": edits, "edit-50": edits, "write": edits, "write-50": edits, "overwrite": edits, "overwrite-50": edits,
 		"fetch": site, "fetch-50": site, "read-outside": outside, "read-outside-50": outside,
 		"mcp": tool, "mcp-50": tool, "long-mcp": tool, "search": search, "search-50": search,
-		"empty-line": edits, "note-variable": bash[1:], "note-folder": bash[1:],
+		"empty-line": edits, "long-file": edits, "long-change": edits, "note-variable": bash[1:], "note-folder": bash[1:],
 		"search-wide": {"don't ask again for Web Search commands in /invented/a-made-up-folder/shop"},
 		"mcp-wide":    {"don't ask again for shop — Set Price commands in /invented/a-made-up-folder/shop"},
 		"question":    nil, "question-barred": nil, "question-planning": nil,
@@ -383,7 +386,7 @@ func TestPartLeavesOutWhatIsAround(t *testing.T) {
 	const above = "~/shop  main  42%\n"
 	const below = "\n  ~/shop  main ✚2  ctx 42%\n  1. of 3 · 日本 · 12:03\n"
 	for name, c := range load(t) {
-		if c.refuse != "" {
+		if c.refuse != "" || c.seen.Above > 0 { // nothing visible is above a long one
 			continue
 		}
 		p := c.read()

@@ -52,7 +52,7 @@ func TestRace(t *testing.T) {
 	var sent []string // the question that was seen, for each answer that was sent
 	count, took := map[core.Outcome]int{}, time.Duration(0)
 	for end := time.Now().Add(*raceFor); time.Now().Before(end); {
-		s, err := term.Look(t.Context(), id)
+		s, err := term.Look(t.Context(), id, 0)
 		if err != nil {
 			t.Fatal(err)
 		}

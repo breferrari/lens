@@ -527,7 +527,7 @@
       }
     ],
     "want": {
-      "refuse": "the top of the prompt is not on screen"
+      "refuse": "part of the prompt is hidden"
     }
   },
   "small-30x8": {
@@ -550,7 +550,7 @@
       }
     ],
     "want": {
-      "refuse": "the top of the prompt is not on screen"
+      "refuse": "part of the prompt is hidden"
     }
   },
   "small-40x12": {
@@ -573,7 +573,7 @@
       }
     ],
     "want": {
-      "refuse": "the top of the prompt is not on screen"
+      "refuse": "part of the prompt is hidden"
     }
   },
   "small-50x20": {
@@ -596,7 +596,7 @@
       }
     ],
     "want": {
-      "refuse": "the top of the prompt is not on screen"
+      "refuse": "part of the prompt is hidden"
     }
   },
   "small-50x40": {
@@ -1375,6 +1375,114 @@
         "3 Yes, and switch to auto mode · auto mode handles these prompts for you",
         "4 No"
       ]
+    }
+  },
+  "long-file": {
+    "what": "a new file longer than the pane, with the lines above it from the scrollback",
+    "cwd": "/invented/a-made-up-folder/that-is-as-long/as-the-real/shop",
+    "sessionPid": 38535,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "above": 87,
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Write: /invented/a-made-up-folder/that-is-as-long/as-the-real/shop/plants.md",
+        "updated_at": "2026-12-24T14:59:30.492765+01:00",
+        "owner": {
+          "pid": 38535,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)",
+        "3 No"
+      ]
+    }
+  },
+  "long-change": {
+    "what": "a change longer than the pane, with the lines above it",
+    "cwd": "/invented/a-made-up-folder/that-is-as-long/as-the-real/shop",
+    "sessionPid": 38535,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "above": 50,
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Update: /invented/a-made-up-folder/that-is-as-long/as-the-real/shop/old.txt",
+        "updated_at": "2026-12-24T14:59:49.876253+01:00",
+        "owner": {
+          "pid": 38535,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)",
+        "3 No"
+      ]
+    }
+  },
+  "long-command": {
+    "what": "a command longer than the pane, with the lines above it",
+    "cwd": "/invented/a-made-up-folder/that-is-as-long/as-the-real/shop",
+    "sessionPid": 38535,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "above": 47,
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "permission prompt",
+        "updated_at": "2026-12-24T15:00:07.121206+01:00",
+        "owner": {
+          "pid": 38535,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "refuse": "the terminal does not say which command it is"
+    }
+  },
+  "long-file-resized": {
+    "what": "the same file after the pane changed its size: the scrollback no longer fits",
+    "cwd": "/invented/a-made-up-folder/that-is-as-long/as-the-real/shop",
+    "sessionPid": 38535,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "above": 27,
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Write: /invented/a-made-up-folder/that-is-as-long/as-the-real/shop/plants.md",
+        "updated_at": "2026-12-24T14:59:30.492765+01:00",
+        "owner": {
+          "pid": 38535,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "refuse": "the lines above do not fit"
     }
   }
 }

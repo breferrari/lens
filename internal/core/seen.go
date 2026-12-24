@@ -15,7 +15,8 @@ type Seen struct {
 	Pane          PaneID
 	Before, After []Record
 	Lines         []Line
-	Cursor        Cell // zero if the terminal did not tell
+	Above         int  // how many of the Lines, the first ones, are in the scrollback and not visible
+	Cursor        Cell // its row counts from the first of the Lines. Zero if the terminal did not tell
 }
 
 // Cell is a place on the screen, counted from 1.
@@ -103,6 +104,7 @@ type Prompt struct {
 	Answers []Answer
 	ByHand  []string // rows that are no answers here, only a way to the pane: free text, or a permission whose rule is not known
 	Refusal string
+	Above   int   // so many lines above the visible ones belong to it too. Look again with them
 	Blank   Blank // the row for the user's own words. A refused prompt has it too if the cursor is there already
 }
 

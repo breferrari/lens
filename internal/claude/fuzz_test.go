@@ -134,6 +134,9 @@ func FuzzDamagedCapture(f *testing.F) {
 		name := good[int(which)%len(good)]
 		c := all[name]
 		base := lowest(c.seen.Lines)
+		if c.seen.Above > 0 {
+			base = strings.Split(texts(c.seen.Lines), "\n") // where it begins counts too
+		}
 		lines := base
 		for i := 0; i+2 < len(changes); i += 3 {
 			lines = change(lines, lowest(all[names[int(other)%len(names)]].seen.Lines), changes[i], int(changes[i+1]), int(changes[i+2]))
@@ -279,6 +282,20 @@ var marks = regexp.MustCompile(`[\p{M}\p{Cf}]| +$`)
 // atLeast is the width of a line without counting that some signs are two columns wide.
 func atLeast(l string) int { return utf8.RuneCountInString(marks.ReplaceAllString(l, "")) }
 
+// joined is a screen with so many lines above, as if all were visible. It stays as it is if they are not exactly from the
+// first line of the prompt on, and then it says that lines are hidden.
+func joined(lines []string, above int) []string {
+	i := len(lines) - 1
+	for ; i > 0 && !strings.HasPrefix(lines[i], " ↑ "); i-- {
+	}
+	if above == 0 || len(lines) < 2 || !topLine.MatchString(lines[0]) || !strings.HasPrefix(lines[i], fmt.Sprintf(" ↑ %d more line", above)) {
+		return lines
+	}
+	lines = slices.Clone(lines)
+	lines[i] = ""
+	return lines
+}
+
 // look takes the lowest prompt apart, or says why it is none.
 func look(lines []string) (from, to int, s onScreen, wrong string) {
 	from, to = -1, -1
@@ -412,7 +429,7 @@ func wrong(s core.Session, seen core.Seen, p core.Prompt) string {
 	for _, l := range seen.Lines {
 		lines = append(lines, l.Text)
 	}
-	from, to, on, bad := look(lines)
+	from, to, on, bad := look(joined(lines, seen.Above))
 	if bad != "" {
 		return "it offers, but " + bad
 	}
@@ -671,8 +688,8 @@ func differs(c capture, base []string, p core.Prompt) string {
 	if p.Refusal != "" {
 		return ""
 	}
-	_, _, want, _ := look(base)
-	_, _, got, _ := look(strings.Split(texts(p.Seen.Lines), "\n"))
+	_, _, want, _ := look(joined(base, c.seen.Above))
+	_, _, got, _ := look(joined(strings.Split(texts(p.Seen.Lines), "\n"), p.Seen.Above))
 	want, got = unplanned(want), unplanned(got)
 	title := func(s onScreen) string {
 		t, _, _ := strings.Cut(squeeze(s.title), "ctrl+x")

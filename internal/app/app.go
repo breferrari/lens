@@ -59,15 +59,34 @@ func prompts(ctx context.Context, term core.Terminal, agent core.Agent, now Foun
 		}
 		p, known := last[s.ID]
 		if !known || p.Refusal != "" {
-			if seen, err := term.Look(ctx, s.Pane); err != nil {
-				p = core.Prompt{Refusal: "its pane could not be read: " + err.Error()}
-			} else {
-				p = agent.Prompt(s, seen)
-			}
+			p = prompt(ctx, term, agent, s)
 		}
 		out[s.ID] = p
 	}
 	return out
+}
+
+// prompt looks at a pane, and once more with the lines above it if the question begins there. If those do not fit, the
+// first look is what is shown, with the reason of the second.
+func prompt(ctx context.Context, term core.Terminal, agent core.Agent, s core.Session) core.Prompt {
+	seen, err := term.Look(ctx, s.Pane, 0)
+	if err != nil {
+		return core.Prompt{Refusal: "its pane could not be read: " + err.Error()}
+	}
+	p := agent.Prompt(s, seen)
+	if p.Above == 0 {
+		return p
+	}
+	if seen, err = term.Look(ctx, s.Pane, p.Above); err != nil {
+		p.Refusal = "what is above in its pane could not be read: " + err.Error()
+		return p
+	}
+	whole := agent.Prompt(s, seen)
+	if whole.Refusal == "" {
+		return whole
+	}
+	p.Refusal = whole.Refusal
+	return p
 }
 
 // places is the panes to look for things in, and which of them is Lens. If the terminal does not answer, they are those

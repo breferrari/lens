@@ -54,7 +54,7 @@ func (f *Frame) session(v View) {
 		}
 		list = append(list, option{title: "Write", do: Action{Kind: Write, Session: s.ID}, short: true, off: v.Can.Why(core.Send) != ""})
 	}
-	f.choices(text, scroll, append(list, f.only(v, s, goTo)...), v.Chosen)
+	f.choices(text, scroll, slices.Concat(list, f.only(v, s, goTo), aims(v, s)), v.Chosen)
 }
 
 // where is where a session works and what it does.
@@ -113,7 +113,13 @@ func (f *Frame) only(v View, s core.Session, goTo option) []option {
 // question shows what is asked with its answers, or with the reason why there are none.
 func (f *Frame) question(v View, s core.Session, goTo option) {
 	p, why := v.Picture.Asked(s)
-	way, write := f.only(v, s, goTo), own(v, s, p)
+	way, write, aim := f.only(v, s, goTo), own(v, s, p), aims(v, s)
+	if v.Writing != nil {
+		aim = nil
+	}
+	if p.At > 0 && len(way) > 0 { // there it is one of the small buttons in the last row
+		way, aim = append(way, aim...), nil
+	}
 	f.top += f.stages(p, f.top, true)
 	if p.Review != nil && s.MayType() {
 		var list []option
@@ -126,6 +132,7 @@ func (f *Frame) question(v View, s core.Session, goTo option) {
 	if why == "" {
 		text, list := f.offer(p, s, way, write, goTo, v.Chosen)
 		if f.fits(list) {
+			list = f.join(list, aim)
 			f.choices(loud(plain(text)), v.Scroll, list, v.Chosen)
 			return
 		}
@@ -156,7 +163,7 @@ func (f *Frame) question(v View, s core.Session, goTo option) {
 	if p.At > 0 && s.MayType() {
 		way = besides(p, s, way)
 	}
-	f.choices(ps, scroll, append(write, way...), v.Chosen)
+	f.choices(ps, scroll, f.join(append(write, way...), aim), v.Chosen)
 }
 
 // offer is the text of a question and a card for each answer.
@@ -227,6 +234,18 @@ func (f *Frame) inside(v View) bool {
 	return top+f.stages(p, top, false)+len(f.lay(plain(text)))+1+all+button <= f.floor()
 }
 
+// join puts a button beside the small one that stands below the answers, so that it takes no room from them. Without
+// that one it stands there itself.
+func (f *Frame) join(list, aim []option) []option {
+	n := len(list) - 1
+	if len(aim) == 0 || n < 0 || list[n].row != nil || barHeight(f.H) == 1 || !apart(list, list[n]) || Width(list[n].title)+6+1+Width(aim[0].title)+6 > f.W-2 {
+		return append(list, aim...)
+	}
+	list = slices.Clone(list)
+	list[n].next = &aim[0]
+	return list
+}
+
 // flush moves a text to the left edge without changing how its lines stand to each other.
 func flush(s string) string {
 	lines, least := strings.Split(s, "\n"), -1
@@ -254,6 +273,7 @@ type option struct {
 	given       string   // a line of its own: that the question has this answer already
 	after       bool     // it stands below the whole text and scrolls with it, so that nobody can tap it before that was there
 	row         []option // small buttons that share the place of this one
+	next        *option  // stands beside it, in place of a row of its own
 }
 
 func (o option) on(chosen string) bool {
@@ -397,7 +417,11 @@ func (f *Frame) choices(ps []core.Paragraph, scroll int, list []option, chosen s
 		if o.row != nil {
 			f.several(at, each[i], o.row, chosen)
 		} else if gap == 0 && apart(list, o) {
-			f.small(span{1, min(f.W-2, Width(o.title)+6)}, at, each[i], o, chosen)
+			place := span{1, min(f.W-2, Width(o.title)+6)}
+			f.small(place, at, each[i], o, chosen)
+			if o.next != nil {
+				f.small(span{place.x + place.w + 1, Width(o.next.title) + 6}, at, each[i], *o.next, chosen)
+			}
 		} else {
 			f.option(at, each[i], o, chosen)
 		}
@@ -410,10 +434,10 @@ func apart(list []option, o option) bool {
 }
 
 // beside says whether small buttons fit next to each other with their whole names.
-func (f *Frame) beside(list []option) bool { return len(list) > 0 && f.room() >= 8 && f.whole(list) }
+func (f *Frame) beside(list []option) bool { return len(list) > 0 && f.room() >= 8 && f.abreast(list) }
 
-// whole says whether one row has room for the names of all of them.
-func (f *Frame) whole(list []option) bool {
+// abreast says whether one row has room for the names of all of them.
+func (f *Frame) abreast(list []option) bool {
 	room := 0 // for the outline
 	mark := "○ "
 	if barHeight(f.H) > 1 {

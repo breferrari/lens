@@ -260,3 +260,63 @@ func TestTheTasksChangeNothingElseOnHome(t *testing.T) {
 		}
 	}
 }
+
+// FR-016. The button is on the page of a session in every state, and takes no room from the answers to a question.
+func TestASessionLeadsToItsTask(t *testing.T) {
+	t.Parallel()
+	one, several := web, board("web", "x", web.Tasks...)
+	for i, w := range several.Trees { // as if only this worktree had begun them
+		if w.Works != nil {
+			several.Trees[i].Newest = []string{"WEB-12", "WEB-15"}
+		}
+	}
+	none := board("web", "x", web.Tasks[:2]...)
+	for name, c := range map[string]struct {
+		b    core.Board
+		text string
+		does Action
+	}{
+		"one":     {one, "WEB-12", openTask(one, one.Tasks[2])},
+		"several": {several, "2 tasks", openBoard(several)},
+		"none":    {none, "", Action{}},
+	} {
+		for _, state := range []core.State{core.Working, core.AtRest, core.Asking} {
+			for _, size := range [][2]int{{46, 40}, {40, 40}, {95, 40}, {46, 12}} {
+				v := asking()
+				if state != core.Asking {
+					v.Picture.Prompts = nil
+				}
+				v.Picture.Sessions.Value = slices.Clone(v.Picture.Sessions.Value)
+				at := slices.IndexFunc(v.Picture.Sessions.Value, func(s core.Session) bool { return s.ID == v.Session })
+				v.Picture.Sessions.Value[at].Folder, v.Picture.Sessions.Value[at].State = "/work", state
+				plain := v
+				v.Picture = withBoards(v.Picture, c.b)
+				var got []Action
+				answers := func(v View) (n int) {
+					for v.Scroll = 0; ; v.Scroll++ {
+						f := Draw(v, size[0], size[1])
+						for _, a := range f.Taps {
+							if a.Do.Kind == OpenTask || a.Do.Kind == OpenBoard {
+								got = append(got, a.Do)
+								has(t, f, c.text)
+							}
+							if a.Do.Kind == Choose && v.Scroll == 0 {
+								n++
+							}
+						}
+						if !f.Down {
+							return n
+						}
+					}
+				}
+				if was, now := answers(plain), answers(v); was != now {
+					t.Errorf("%s, %s at %v: %d answers were there at once, and now %d", name, state, size, was, now)
+				}
+				got = slices.Compact(got)
+				if c.text == "" && len(got) > 0 || c.text != "" && !slices.Equal(got, []Action{c.does}) {
+					t.Errorf("%s, %s at %v: got %+v, want %+v", name, state, size, got, c.does)
+				}
+			}
+		}
+	}
+}

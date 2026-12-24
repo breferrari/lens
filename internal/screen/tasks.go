@@ -162,7 +162,7 @@ const OpenColumn ActionKind = "open a column"
 func (f *Frame) tabs(d *core.Document) (rows [][]option) {
 	for i, c := range d.Board.Columns() {
 		o := option{title: fmt.Sprintf("%s %d", clip(oneLine(c.Name), f.W-10), len(c.Tasks)), short: true, marked: i == d.Column, do: Action{Kind: OpenColumn, Page: i}}
-		if n := len(rows) - 1; n >= 0 && f.whole(append(slices.Clone(rows[n]), o)) {
+		if n := len(rows) - 1; n >= 0 && f.abreast(append(slices.Clone(rows[n]), o)) {
 			rows[n] = append(rows[n], o)
 			continue
 		}
@@ -281,6 +281,18 @@ func (s *sheet) task(b core.Board, t core.Task, n int) panel {
 	}
 	c.lines = append(c.lines, ends{left: []bit{{done, soft}}, right: []bit{open}})
 	return c
+}
+
+// aims is the button from a session to what it works on: its task, or the board if there are several.
+func aims(v View, s core.Session) []option {
+	b, list := v.Picture.TasksOf(s)
+	switch len(list) {
+	case 0:
+		return nil
+	case 1:
+		return []option{{title: list[0].ID, do: openTask(b, list[0]), short: true}}
+	}
+	return []option{{title: fmt.Sprintf("%d tasks", len(list)), do: openBoard(b), short: true}}
 }
 
 // ways are the buttons below a task: its board, and each session in its worktrees.

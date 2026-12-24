@@ -83,7 +83,8 @@ The end of Home shows where the file is. A tap copies that place, so I can paste
   - a script that types: what it checked and which check stopped it;
   - a refusal of Lens, with its reason;
   - what Lens saw of a session, each time that changed: how many records there were, their kinds and states, whether each has an id, and which one counted;
-  - the size of the pane, the app that shows it with its version, the version of Lens, the depth of colour, and whether pictures are drawn, at the start and when one of them changes.
+  - in the first line of a recording: the version and commit of Lens, the terminal and its version, the size of the pane, the app that shows it with its version, the depth of colour, and whether pictures are drawn;
+  - each change of the pane's size or of the app that shows it, because one recording can go from the phone to the computer.
 - **FR-004**: It MUST have room for every step of a dialog with several questions: how many there are and how each was recognised, which is open, which answer was tapped for which question, each key or text sent with the check before it, what the dialog showed after it, and how the submit ended. From these lines alone it MUST be possible to show that what was tapped is what was sent.
 - **FR-005**: A line MUST be written where the thing happens, after its result is known. A line MUST NOT say that something was done when it was not, or when Lens cannot tell.
 - **FR-006**: The log MUST NOT hold the text of a session, a prompt, an answer, a message, a copy, a file, a note or a pull request, nor the name of a session, a file or a project. For these it has the kind, the length, and a short sign. The sign is the same for the same text within one recording, and says nothing about the text to somebody who has only the file.

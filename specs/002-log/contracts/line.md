@@ -9,14 +9,14 @@ One line for each thing that happened. First the time, then the word for what ha
 21:31:09.040 mark by=user page=session session=3f9a1c20
 ```
 
-The first line of each file has the date, so the others need only the time.
+The first line of each file has the date, so the others need only the time. It also says what ran where: Lens with its version and commit, the terminal with its version, and the pane.
 
 ## The words
 
 | Word | When | Facts |
 |---|---|---|
-| `start` | recording begins, or goes on in a new file | `date`, `lens`, `goes-on` |
-| `pane` | at the start, and when one of them changes | `cols`, `rows`, `colours`, `pictures`, `app`, `app-version`, `platform` |
+| `start` | recording begins, or goes on in a new file | `date`, `lens`, `commit`, `terminal`, `terminal-version`, `goes-on`, then all of `pane` |
+| `pane` | one of these changed, such as when the user goes from the phone to the computer | `cols`, `rows`, `colours`, `pictures`, `app`, `app-version`, `platform` |
 | `tap` | a finger was lifted | `what`, `page`, then what it is about, `x`, `y`. `what=nothing` beside every button |
 | `key` | a key did something | `what`, `page`. While the user writes, only `what=writing`, never which key |
 | `page` | another page is open | `kind`, then what it is about |

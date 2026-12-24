@@ -138,10 +138,10 @@ One question of the dialog takes my own words, or more than one answer.
 - **SC-001**: No wrong answer: 0 in every capture, and 0 in at least 30 fresh dialogs of the real program, each compared with what Claude Code recorded.
 - **SC-002**: From its page, a dialog with three questions takes eight taps: two for each question and two to submit.
 - **SC-003**: Every step can be used at 46 columns, with no title, answer or button cut off.
-- **SC-004**: In a stress test where the page is turned while Lens types, no key lands on another question more often than for a single question today. **Not met:** in the stand-in for Rex it happened about ten times as often. [The plan](./plan.md#the-gap-before-the-key) has the numbers and the reason.
+- **SC-004**: In a stress test where the page is turned while Lens types, no key lands on another question more often than for a single question today. In the stand-in for Rex it was 0.6 % against 0.5 %, a difference that chance explains. [The plan](./plan.md#the-gap-before-the-key) has the numbers.
 
 ## Assumptions
 
 - The dialog is as the captures show it: [the question report](../../docs/reading-a-question.md#several-questions-in-one-dialog). The 30 fresh dialogs of SC-001 use the maintainer's quota, so they need their yes.
 - Leaving a dialog is not a button in Lens. Escape declines all questions at once, and the pane has it.
-- The maintainer accepted a gap of about 0.3 ms between the last check and the key for a single question. For a page of a dialog it is longer, so that is a new decision: [the plan](./plan.md#the-gap-before-the-key).
+- The maintainer accepted a gap of about 0.3 ms between the last check and the key for a single question. For a page of a dialog it is the same, because the screen is read once more last: [the plan](./plan.md#the-gap-before-the-key).

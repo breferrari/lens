@@ -245,6 +245,13 @@ func (p Program) Press(keys ...string) {
 	}
 }
 
+// Late draws a screen right after the script that types has read the records, one for each time that it does. "" draws nothing.
+func (p Program) Late(screens ...string) {
+	if err := p.store.Late(p.id, screens...); err != nil {
+		panic(err)
+	}
+}
+
 // Works reports anew that the program works, as Claude Code does with each step.
 func (p Program) Works() { p.draw("", &rextest.Record{State: "working", App: "test"}) }
 

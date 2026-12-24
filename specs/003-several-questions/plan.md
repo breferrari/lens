@@ -71,24 +71,21 @@ Waiting is at most 2 seconds, in looks of 0.2. The way for own words is the one 
 
 ## The gap before the key
 
-**A key can land on another question of the dialog**, if somebody turns the page in the pane between the look of the script and its key. This is more likely than for a single question.
+All pages of a dialog have one record, so only the screen shows that a page was turned. For a page the script therefore reads the screen once more, as the last thing before each key: before an answer, a tick, left, right, own words, their Enter, and the submit. If anything differs from its read before, also the cursor or a line outside the dialog, it types nothing. Between that read and the key there is nothing, as between the record and the key of a single question. For single questions and messages the record stays last, because the same text can be asked twice.
 
-The script reads the screen first and the record last. A new single question changes the record, so between that check and the key there is nothing. A turned page changes only the screen. After the screen was read, the script still asks for the size of the pane and for the record, and only then types.
+**What is left:** a key can still land wrongly if the page is turned within one call of Rex, about 0.3 ms, as for a single question. On the last page a wrong `1` submits, and that cannot be taken back. A new dialog that looks the same down to the cursor would have to come between the read of the record and the key, and a program needs longer than these two calls to end one dialog and draw the next.
 
-`TestRaceInTheStandIn` changes the question about every 80 ms, at random moments, while Lens looks and types. Two runs of a minute for each, on 2026-12-24 and 25:
+`TestRaceInTheStandIn` changes the question about every 80 ms, at random moments, while Lens looks and types. Two runs of a minute for each case, on 2026-12-25:
 
 | What changes | Sent | On the wrong question | Refused |
 |---|---|---|---|
-| A new question, with a record of its own | 2563 | 6 (0.2 %) | 349 |
-| Another page of one dialog | 5406 | 133 (2.5 %) | 543 |
+| A new question, with a record of its own | 2542 | 13 (0.5 %) | 311 |
+| Another page of one dialog | 5260 | 32 (0.6 %) | 666 |
+| Another page, before there was the last read | 5406 | 133 (2.5 %) | 543 |
 
-These are no real error rates: nobody turns pages that fast, and a call of the stand-in takes longer than one of Rex. They compare the two.
+The first two differ by less than chance can explain. These are no real error rates: nobody turns pages that fast, and a call of the stand-in takes longer than one of Rex. On the real Rex, `TestRace` with `-pages` measures it.
 
-**On the real Rex it is not measured yet.** A call takes about 0.3 ms there. With two more calls the gap would be about 1 ms, and longer with much scrollback, because a long text is read in further calls. `TestRace` with `-pages` measures it.
-
-**What a wrong key does:** it chooses an answer in another question, or turns one page further. On the last page `1` submits, also with questions open, and that cannot be taken back. In all other cases the last step shows the wrong answer before the submit, with "not chosen here" or "you chose Green here".
-
-**What could make it smaller:** for a page of a dialog the script could read the record first and the screen last. Then a new dialog that looks the same could slip in more easily. It is not built.
+**What the last read costs:** one call. If the text with its scrollback is longer than 64 KB, Rex gives it in pieces, and it is two: the second one gets the same end that was read before. The gap is then two calls long. Rex also writes out the whole scrollback once more, which took 2 ms with 1,000 lines and 37 with 100,000.
 
 ## What Lens says afterwards
 

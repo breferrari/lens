@@ -259,12 +259,13 @@ func (t Terminal) sendIf(ctx context.Context, id core.PaneID, seen core.Seen, pa
 		Press  string   `json:"press,omitempty"`
 		Enter  bool     `json:"enter"`
 		Dry    bool     `json:"dry"`
+		Page   bool     `json:"page"` // of a dialog: the record is the same for all of them, so the screen has the last word
 		Shows  string   `json:"shows,omitempty"`
 		Cursor cell     `json:"cursor"` // its row in the part
 		Above  int      `json:"above"`
 		Calm   []string `json:"calm,omitempty"` // the states in which a message may go to a session that works
 		PID    int      `json:"pid"`
-	}{Asking: asking, Above: seen.Above, Text: in.Text, Press: string(in.Press), Enter: in.Enter, Dry: t.Dry != ""}
+	}{Asking: asking, Above: seen.Above, Text: in.Text, Press: string(in.Press), Enter: in.Enter, Dry: t.Dry != "", Page: in.At > 0}
 
 	r, held := seen.Record()
 	if in.Working {

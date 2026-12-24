@@ -91,7 +91,11 @@ func TestRaceInTheStandIn(t *testing.T) {
 			if p.Refusal != "" || p.Last() {
 				continue // it changed while looking, or there is nothing to choose
 			}
-			o, err := term.SendIf(t.Context(), id, p.Seen, p.Part, core.Input{Text: "1"})
+			in := core.Input{Text: "1"}
+			if turned { // the other one stands for a single question
+				in.At = p.At
+			}
+			o, err := term.SendIf(t.Context(), id, p.Seen, p.Part, in)
 			if err != nil {
 				t.Fatal(err)
 			}

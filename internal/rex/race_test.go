@@ -51,6 +51,10 @@ func TestRace(t *testing.T) {
 	term := rex.Terminal{}
 	id := paneOf(t, terminaltest.Case{Terminal: term, PID: pid})
 
+	in := core.Input{Text: "1"}
+	if *pages {
+		in.At = 1
+	}
 	var sent []string // the question that was seen, for each answer that was sent
 	count, took := map[core.Outcome]int{}, time.Duration(0)
 	for end := time.Now().Add(*raceFor); time.Now().Before(end); {
@@ -62,7 +66,7 @@ func TestRace(t *testing.T) {
 			continue // it changed while looking
 		}
 		start := time.Now()
-		o, err := term.SendIf(t.Context(), id, s, core.Part{To: 4}, core.Input{Text: "1"})
+		o, err := term.SendIf(t.Context(), id, s, core.Part{To: 4}, in)
 		if err != nil {
 			t.Fatal(err)
 		}

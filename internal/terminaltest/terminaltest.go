@@ -25,6 +25,10 @@ type Case struct {
 	Broken   core.Terminal // the same terminal, when it cannot be reached
 	Hangs    core.Terminal // the same terminal, when it never answers; it must give up within 5 seconds
 	Program  Program       // the program, if the terminal has Status and Send
+
+	// Late has the program draw a screen right after SendIf has read the records, one for each time that it does. "" draws
+	// nothing. nil if the terminal cannot be stopped there.
+	Late func(screens ...string)
 }
 
 // Program is what runs in the pane, steered by the test.

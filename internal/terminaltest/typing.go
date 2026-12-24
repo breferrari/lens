@@ -398,6 +398,67 @@ func types(t *testing.T, whole Case) {
 		}
 	})
 
+	// Rule 17. The record is the same for all pages of a dialog, so the screen has the last word.
+	t.Run("a page of a dialog is looked at once more, right before each key", func(t *testing.T) {
+		turned := above + strings.Replace(marked, "colour", "shape", 1) + below
+		for _, x := range []struct {
+			in    core.Input
+			typed string
+		}{{core.Input{Text: "1", At: 2}, "1"}, {core.Input{Press: core.Left, At: 2}, "\x1b[D"}} {
+			s, n := c.ask(t, screen), len(c.Program.Typed())
+			if o, err := c.Terminal.SendIf(t.Context(), c.id, s, part(t, s), x.in); o != core.Sent || err != nil {
+				t.Errorf("%+v: got %v, %v", x.in, o, err)
+			}
+			if got := c.arrived(t, n); got != x.typed {
+				t.Errorf("%+v: %q was typed", x.in, got)
+			}
+			if c.Late == nil {
+				continue
+			}
+			for _, late := range []string{turned, screen + "\x1b[2;3H"} { // another page, or only another place for the cursor
+				s, n = c.ask(t, screen), len(c.Program.Typed())
+				c.Late(late)
+				if o, err := c.Terminal.SendIf(t.Context(), c.id, s, part(t, s), x.in); o != core.Changed || err != nil {
+					t.Errorf("%+v: got %v, %v after the page was turned", x.in, o, err)
+				}
+				if got := c.arrived(t, n); got != "" {
+					t.Errorf("%+v: %q was typed on another page", x.in, got)
+				}
+			}
+		}
+		const top, bottom = "== box\n", "== end of box\n"
+		box := func(text string) string {
+			return above + top + "> " + text + "\n" + bottom + below + fmt.Sprintf("\x1b[3;%dH", 3+len(text))
+		}
+		for _, x := range []struct {
+			late  []string
+			want  core.Outcome
+			typed string
+		}{{nil, core.Sent, "yes sir\r"}, {[]string{turned}, core.Changed, ""}, {[]string{"", turned}, core.Unclear, "yes sir"}} {
+			if x.late != nil && c.Late == nil {
+				continue
+			}
+			c.ask(t, box(""))
+			var s core.Seen
+			until(t, "the cursor is there", func() bool { s = c.look(t); return s.Cursor == core.Cell{Row: 3, Col: 3} })
+			n, wait := len(c.Program.Typed()), func() {}
+			if x.typed != "" {
+				wait = c.after(n, func() { c.Program.Draw(box("yes sir")) })
+			}
+			if x.late != nil {
+				c.Late(x.late...)
+			}
+			o, err := c.Terminal.SendIf(t.Context(), c.id, s, core.Part{From: 1, To: 4}, core.Input{Text: "yes sir", Enter: true, Shows: "> yes sir", At: 2})
+			wait()
+			if o != x.want || (err != nil) != (x.want == core.Unclear) {
+				t.Errorf("own words, turned %d: got %v, %v, want %v", len(x.late), o, err, x.want)
+			}
+			if got := c.arrived(t, n); got != x.typed {
+				t.Errorf("own words, turned %d: %q was typed, want %q", len(x.late), got, x.typed)
+			}
+		}
+	})
+
 	// Rules 3 and 4. The wait before Enter gives the time to read the list of running programs. On a busy computer the
 	// list can come too late. Then it proves nothing, so the test sends again until one was read in time.
 	t.Run("types the text once, then Enter, and shows it to no other program", func(t *testing.T) {

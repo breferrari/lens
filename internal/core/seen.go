@@ -109,8 +109,8 @@ type Input struct {
 	Enter bool  // press Enter after it
 	Press Press // in place of both
 
-	At  int    // for the log only: the place of the question in a dialog that asks several
-	Ask string // and what it asks
+	At  int    // the place of the question in a dialog that asks several. All have one record, so the screen is read again last
+	Ask string // for the log only: what it asks
 
 	// Shows is for a message box and a Blank, "" for a key. Then the cursor must still be where it was, and before Enter exactly
 	// this must stand between the first and the last line of the Part, leaving out white space.

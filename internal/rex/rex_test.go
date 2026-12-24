@@ -61,7 +61,7 @@ func invented(t *testing.T) terminaltest.Case {
 	return terminaltest.Case{
 		Terminal: rex.Terminal{Command: filepath.Join(w.Bin, "rex"), Env: w.Env()}, PID: pid, State: core.Asking, Asks: "blocked", Works: "working",
 		Broken: command(t, "echo no server >&2; exit 1"), Hangs: hangs(t),
-		Program: w.Program("storefront"),
+		Program: w.Program("storefront"), Late: w.Program("storefront").Late,
 	}
 }
 

@@ -64,6 +64,7 @@ type stepped struct {
 	is   record.Word
 	now  *core.Prompt // what is open now, if that is known
 	took string       // the answer that the question has now, or ""
+	none bool         // it has none any more
 	over bool         // the dialog was submitted
 }
 
@@ -147,6 +148,7 @@ func (l *loop) step(ctx context.Context, s core.Session, p core.Prompt, key stri
 // types types for a page. It says why if that is not sure to have arrived.
 func (l *loop) types(ctx context.Context, s core.Session, p core.Prompt, in core.Input) (why string, is record.Word) {
 	in.At, in.Ask = p.At, p.Request
+	l.chose(p, in)
 	switch o, err := l.Terminal.SendIf(ctx, s.Pane, p.Seen, p.Part, in); {
 	case o == core.Changed:
 		return questionChanged, "not typed"
@@ -160,10 +162,11 @@ func (l *loop) types(ctx context.Context, s core.Session, p core.Prompt, in core
 	return "not sure whether it arrived, look in its pane", "unclear"
 }
 
-// watch looks at the dialog until judge knows what became of the key. Without that, it is the last thing that judge said.
+// watch looks at the dialog until judge knows what became of the key. Without that, it is what judge said of the last
+// look, if that could be read: an older one says nothing about now.
 func (l *loop) watch(ctx context.Context, s core.Session, p core.Prompt, judge func(core.Prompt) (stepped, bool)) stepped {
-	last := stepped{note: "sent, but Lens could not see what became of it", is: "unclear"}
-	like := core.Prompt{}
+	unseen := stepped{note: "sent, but Lens could not see what became of it", is: "unclear"}
+	last, like := unseen, core.Prompt{}
 	for range glances {
 		select {
 		case <-time.After(glance):
@@ -173,6 +176,7 @@ func (l *loop) watch(ctx context.Context, s core.Session, p core.Prompt, judge f
 		seen, err := l.Terminal.Look(ctx, s.Pane, 0)
 		r, sure := seen.Record()
 		if err != nil || !sure {
+			last = unseen
 			continue
 		}
 		if r.ID != p.ID() {
@@ -184,6 +188,7 @@ func (l *loop) watch(ctx context.Context, s core.Session, p core.Prompt, judge f
 			q = steady(ctx, l.Terminal, l.Agent, s, prompt(ctx, l.Terminal, l.Agent, s), like)
 		}
 		if q.At == 0 || q.ID() != p.ID() {
+			last = unseen
 			continue
 		}
 		like = q
@@ -257,6 +262,7 @@ func (l *loop) ticks(ctx context.Context, s core.Session, p core.Prompt, keys []
 			if n == 0 {
 				break
 			}
+			r.keep(now)
 			if is == "not typed" {
 				r.note = "something else changed there, so not all of it was done"
 			}
@@ -269,7 +275,11 @@ func (l *loop) ticks(ctx context.Context, s core.Session, p core.Prompt, keys []
 		r = l.watch(ctx, s, p, func(q core.Prompt) (stepped, bool) {
 			switch {
 			case q.Same(want):
-				return stepped{is: "taken", took: ticked(q, "\n")}, true
+				r := stepped{is: "taken"}
+				if r.keep(q); r.none {
+					r.note = "nothing is ticked there now"
+				}
+				return r, true
 			case q.Same(was):
 				return stepped{note: "it did not take the answer. Ticked there now: " + ticked(q, ", "), is: "not taken"}, false
 			}
@@ -277,11 +287,21 @@ func (l *loop) ticks(ctx context.Context, s core.Session, p core.Prompt, keys []
 		})
 		l.showed(p, r)
 		if r.is != "taken" {
+			if n > 0 {
+				r.keep(now)
+			}
 			break
 		}
 		now = *r.now
 	}
 	return r
+}
+
+// keep takes what is ticked on a page as the answer that was given here.
+func (r *stepped) keep(p core.Prompt) {
+	if r.none = len(picks(p)) == 0; !r.none {
+		r.took = ticked(p, "\n")
+	}
 }
 
 func ticked(p core.Prompt, by string) string {
@@ -306,7 +326,9 @@ func (l *loop) submit(ctx context.Context, s core.Session, p core.Prompt, key st
 	if why, is := l.types(ctx, s, p, core.Input{Text: key}); why != "" {
 		return stepped{note: why, is: is}
 	}
-	r = stepped{note: "not sure whether it was submitted, look in its pane", is: "unclear"}
+	unsure := stepped{note: "not sure whether it was submitted, look in its pane", is: "unclear"}
+	like := core.Prompt{}
+	r = unsure
 	for range glances {
 		select {
 		case <-time.After(glance):
@@ -316,6 +338,7 @@ func (l *loop) submit(ctx context.Context, s core.Session, p core.Prompt, key st
 		seen, err := l.Terminal.Look(ctx, s.Pane, 0)
 		rec, sure := seen.Record()
 		if err != nil || !sure {
+			r = unsure
 			continue
 		}
 		q := l.Agent.Prompt(s, seen)
@@ -324,9 +347,10 @@ func (l *loop) submit(ctx context.Context, s core.Session, p core.Prompt, key st
 		switch {
 		case rec.ID == p.ID() && asks:
 			r = stepped{note: "it was not submitted", is: "still open"}
-			if q.At > 0 {
+			if q.At > 0 && q.Same(like) { // one look may be at a page that is half drawn
 				r.now = &q
 			}
+			like = q
 		case said && more && !q.Ends[len(q.Ends)-1]:
 			return stepped{note: "it was closed without answers", is: "declined"}
 		case said && more && asks:
@@ -334,7 +358,7 @@ func (l *loop) submit(ctx context.Context, s core.Session, p core.Prompt, key st
 		case said && more:
 			return stepped{is: "submitted", over: true}
 		case asks || said && !q.Ends[len(q.Ends)-1]: // an older one may be what the screen speaks of
-			r = stepped{note: "not sure whether it was submitted, look in its pane", is: "unclear"}
+			r = unsure
 		default: // the words may still come
 			r = stepped{is: "submitted", over: true}
 		}
@@ -347,7 +371,12 @@ func (l *loop) arrived(s core.Session, p core.Prompt, r stepped) {
 	l.sending, l.stepping, l.chosen, l.view.Note, l.news = false, "", nil, r.note, true
 	if r.took != "" {
 		l.remember(s, p, r.took)
-		l.sent(s, strings.ReplaceAll(r.took, "\n", ", "))
+		if r.note == "" {
+			l.sent(s, strings.ReplaceAll(r.took, "\n", ", "))
+		}
+	}
+	if r.none && l.gave[s.ID].id == p.ID() {
+		delete(l.gave[s.ID].of, p.At)
 	}
 	if r.over {
 		l.toast("submitted to " + s.Name)
@@ -435,10 +464,10 @@ func (l *loop) showed(p core.Prompt, r stepped) {
 	l.Log.Add("shows", append(facts, record.Is("outcome", r.is))...)
 }
 
-// chose writes what was confirmed, with the same signs that the lines of the terminal have.
-func (l *loop) chose(p core.Prompt, key string) {
-	about := []record.Fact{record.ID("id", p.ID()), record.Count("at", p.At), record.ID("sign", p.Request)}
-	switch core.Press(key) {
+// chose writes what a key is for, just before it is typed, with the same signs that the lines of the terminal have.
+func (l *loop) chose(p core.Prompt, in core.Input) {
+	about := []record.Fact{record.ID("id", p.ID()), record.Count("at", p.At), record.ID("sign", in.Ask)}
+	switch in.Press {
 	case core.Left:
 		l.Log.Add("chose", append(about, record.Is("press", "left"))...)
 		return
@@ -446,13 +475,23 @@ func (l *loop) chose(p core.Prompt, key string) {
 		l.Log.Add("chose", append(about, record.Is("press", "right"))...)
 		return
 	}
-	for k := range strings.FieldsSeq(key) {
-		for i, a := range p.Answers {
-			if n, err := strconv.Atoi(k); a.Key == k && err == nil {
-				l.Log.Add("chose", append(slices.Clone(about), record.Count("answer", i+1), record.Count("key", n), record.Text("text", a.Text))...)
-			}
+	for i, a := range p.Answers {
+		if a.Key == in.Text {
+			l.Log.Add("chose", append(about, record.Count("answer", i+1), record.Counts("key", digits(in.Text)), record.Text("text", a.Text))...)
 		}
 	}
+}
+
+// digits is the keys of answers as numbers, or nothing if it is something else.
+func digits(keys string) (out []int) {
+	for k := range strings.FieldsSeq(keys) {
+		n, err := strconv.Atoi(k)
+		if err != nil || len(k) != 1 {
+			return nil
+		}
+		out = append(out, n)
+	}
+	return out
 }
 
 // sawDialog writes which page is open and what it has, when that is not as before.

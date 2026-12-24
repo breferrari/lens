@@ -48,7 +48,9 @@ Drawn at 46 and 95 columns. From the top:
 3. **`‹ Pages`, `Name ›` and "Go to pane"** in one row, or in two if the names need it. They lead to the neighbours only, so one tap is one key. They have the names of the questions, because the bar has "Back" and "Next" already, which mean pages of Lens.
 4. **The button that confirms:** "Choose it", "Open Pages again", "Open Name", "Open the last step", "Tick Search and Cart".
 
-The last step has each question with its answer below it, the card "Submit answers", which are the words of the dialog, and the button "Submit 3 answers". `Cancel` is not offered, because it declines everything. Below 18 rows the bar has the button, as today. Where the name is too long for it, it says "Do it" with the whole name above.
+**A new page begins at its top,** also if it was turned in the pane. Otherwise somebody who had scrolled down to an answer could answer the next question without having seen it.
+
+The last step has each question with its answer below it, the card "Submit answers", which are the words of the dialog, and the button "Submit 3 answers". In a pane too low for all of it the card stands below the last answer and scrolls with the text, so it cannot be tapped before the answers were there. `Cancel` is not offered, because it declines everything. Below 18 rows the bar has the button, as today. Where the name is too long for it, it says "Do it" with the whole name above.
 
 ## Which key, and what is checked before it
 
@@ -90,6 +92,8 @@ These are no real error rates: nobody turns pages that fast, and a call of the s
 
 ## What Lens says afterwards
 
+What a look said counts only until the next one. If that fails or cannot be read, Lens is not sure any more. A page that a step has led to is taken only after two looks that are the same.
+
 | What it sees | What it says and does |
 |---|---|
 | The mark is there | Shows the page that is open now, with nothing marked. A tap in the next 350 ms does nothing |
@@ -104,7 +108,7 @@ These are no real error rates: nobody turns pages that fast, and a call of the s
 | After submit the dialog is still open | "it was not submitted", and the last step as it is |
 | The screen says "Declined to answer" | "it was closed without answers" |
 
-Lens remembers, until the record changes, which answer it typed for which place. It uses that for one thing only: on the last step it says "not from here" or "you chose Green here" where the dialog shows something else. It never makes a mark or an answer appear.
+Lens remembers, until the record changes, which answer it typed for which place. Of several answers it remembers what was ticked when its own last key had arrived, and nothing if the last tick was taken away. It uses that for one thing only: on the last step it says "not from here" or "you chose Green here" where the dialog shows something else. It never makes a mark or an answer appear.
 
 ## Constitution Check
 

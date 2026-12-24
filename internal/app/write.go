@@ -159,7 +159,6 @@ func (l *loop) reply(s core.Session, p core.Prompt, words string) {
 	l.sending, l.view.Note = true, "sending…"
 	if p.At > 0 {
 		l.stepping = s.ID
-		l.Log.Add("chose", record.ID("id", p.ID()), record.Count("at", p.At), record.ID("sign", p.Request), record.Is("answer", "own"), record.Text("text", words))
 		l.start(func(ctx context.Context) func() {
 			note, sent, _ := l.replied(ctx, s, p, words)
 			r := stepped{note: note}
@@ -208,7 +207,7 @@ func (l *loop) replied(ctx context.Context, s core.Session, p core.Prompt, words
 		return why, false, false
 	}
 	if !now.Blank.Ready {
-		if why := l.typeFor(ctx, s.Pane, now, core.Input{Text: now.Blank.Key}); why != "" {
+		if why := l.typeFor(ctx, s.Pane, p.Request, now, core.Input{Text: now.Blank.Key}); why != "" {
 			return why, false, false
 		}
 		for try := 0; !now.Blank.Ready; try++ {
@@ -225,7 +224,7 @@ func (l *loop) replied(ctx context.Context, s core.Session, p core.Prompt, words
 			}
 		}
 	}
-	if why := l.typeFor(ctx, s.Pane, now, core.Input{Text: words, Enter: true, Shows: now.Blank.Before + words + now.Blank.After}); why != "" {
+	if why := l.typeFor(ctx, s.Pane, p.Request, now, core.Input{Text: words, Enter: true, Shows: now.Blank.Before + words + now.Blank.After}); why != "" {
 		return why, false, false
 	}
 	if p.At > 0 { // what became of it is seen in another way
@@ -251,9 +250,16 @@ func (l *loop) blank(ctx context.Context, s core.Session, p core.Prompt) (now co
 	return now, ""
 }
 
-// typeFor types for a question, and says why if that is not sure to have arrived.
-func (l *loop) typeFor(ctx context.Context, at core.PaneID, p core.Prompt, in core.Input) (why string) {
-	in.At, in.Ask = p.At, p.Request
+// typeFor types own words for a question, or the key of their row, and says why if that is not sure to have arrived. The
+// question comes from the first look: once the cursor is in the row, the page is one that Lens offers no answers for.
+func (l *loop) typeFor(ctx context.Context, at core.PaneID, question string, p core.Prompt, in core.Input) (why string) {
+	if in.At, in.Ask = p.At, question; p.At > 0 {
+		what := record.Text("text", in.Text)
+		if !in.Enter {
+			what = record.Counts("key", digits(in.Text))
+		}
+		l.Log.Add("chose", record.ID("id", p.ID()), record.Count("at", p.At), record.ID("sign", question), record.Is("answer", "own"), what)
+	}
 	switch o, err := l.Terminal.SendIf(ctx, at, p.Seen, p.Blank.Part, in); {
 	case o == core.Changed:
 		return questionChanged

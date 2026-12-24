@@ -81,7 +81,17 @@ func (l *loop) did(a screen.Action, where record.Fact) []record.Fact {
 			out = append(out, record.Count("at", at))
 		}
 	}
-	if a.Answer != "" {
+	_, at := core.PageOf(a.Prompt)
+	keys, writes := digits(a.Answer), l.writing != nil && a.Kind == screen.Confirm // then it is the words of the user
+	switch {
+	case a.Answer == "":
+	case at > 0 && core.Press(a.Answer) == core.Left && !writes:
+		out = append(out, record.Is("press", "left"))
+	case at > 0 && core.Press(a.Answer) == core.Right && !writes:
+		out = append(out, record.Is("press", "right"))
+	case at > 0 && keys != nil && !writes: // in a dialog each key has its lines, and is no text from outside
+		out = append(out, record.Counts("keys", keys))
+	default:
 		out = append(out, record.Text("text", a.Answer))
 	}
 	return out
@@ -327,6 +337,7 @@ var sentences = []record.Word{
 	"the page was turned: that question has no answer yet",
 	"not sure whether it arrived, the last step shows what counts",
 	"the page did not turn",
+	"nothing is ticked there now",
 	"somebody else turned the page too",
 	"something else changed there. Look at the page again",
 	"something else changed there, so not all of it was done",

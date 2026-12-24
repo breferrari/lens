@@ -3,7 +3,10 @@ package app_test
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -23,6 +26,7 @@ const (
 type steered struct {
 	silent
 	before func(core.Input)
+	seen   func(core.Seen) (core.Seen, error) // what a look gives instead
 	result func(core.Input) (o core.Outcome, err error, instead bool)
 }
 
@@ -36,6 +40,14 @@ func (s *steered) SendIf(ctx context.Context, id core.PaneID, seen core.Seen, pa
 		}
 	}
 	return s.silent.SendIf(ctx, id, seen, part, in)
+}
+
+func (s *steered) Look(ctx context.Context, id core.PaneID, above int) (core.Seen, error) {
+	seen, err := s.silent.Look(ctx, id, above)
+	if err == nil && s.seen != nil {
+		return s.seen(seen)
+	}
+	return seen, err
 }
 
 func inDialog(t *testing.T, kind world.Kind, test func(p *pane, w *world.World, s *steered)) {
@@ -294,6 +306,132 @@ func TestNoPageComesBeforeItsStepIsOver(t *testing.T) {
 	}
 }
 
+// Whoever has scrolled down to an answer sees the next question from its beginning, or would answer what was never drawn.
+func TestEachPageBeginsAtItsTop(t *testing.T) {
+	down := slices.Repeat([]string{"down"}, 30)
+	for _, h := range []int{16, 20, 30} {
+		inDialog(t, world.RealSeveral, func(p *pane, w *world.World, _ *steered) {
+			p.resize(46, h, 0, 0)
+			time.Sleep(time.Second)
+			for range 30 { // until the last answer is there
+				if slices.ContainsFunc(p.now().Taps, func(b screen.Tap) bool { return b.Do.Kind == screen.Choose && b.Do.Answer == "3" }) {
+					break
+				}
+				p.key("down")
+				time.Sleep(time.Second)
+			}
+			p.key("3")
+			time.Sleep(time.Second)
+			p.key("enter")
+			time.Sleep(4 * time.Second)
+			want(t, w, "3")
+			p.says("Which colour?")
+			p.key(down...)
+			time.Sleep(time.Second)
+			w.Program("storefront").Press(toR)
+			time.Sleep(4 * time.Second)
+			p.says("What should the shop be called?")
+			p.key(down...)
+			time.Sleep(time.Second)
+			w.Program("storefront").Press("1")
+			time.Sleep(4 * time.Second)
+			p.says("These answers go to storefront:")
+		})
+	}
+}
+
+// What one look said does not hold any more when a later one fails, or cannot be read.
+func TestAnOlderLookDecidesNothing(t *testing.T) {
+	fails := func(core.Seen) (core.Seen, error) { return core.Seen{}, errors.New("rex did not answer in time") }
+	noTop := func(s core.Seen) (core.Seen, error) {
+		if i := slices.IndexFunc(s.Lines, func(l core.Line) bool { return strings.Contains(l.Text, "Ask  ") }); i >= 0 {
+			s.Lines = s.Lines[i+1:]
+		}
+		return s, nil
+	}
+	for _, x := range []struct {
+		name   string
+		kind   world.Kind
+		first  []string
+		choose string
+		there  string // what really comes of it, a moment later
+		seen   func(core.Seen) (core.Seen, error)
+		never  string
+		says   string
+	}{
+		{"submitted", world.RealSeveral, []string{"1", "1", "1"}, "1", "1", fails, "it was not submitted", "not sure whether it was submitted"},
+		{"answered", world.RealSeveral, nil, "1", "1", fails, "it did not take the answer", "Lens could not see what became of it"},
+		{"answered, and the next page cannot be read", world.RealSeveral, nil, "1", "1", noTop, "it did not take the answer", "Lens could not see what became of it"},
+		{"turned", world.RealSeveral, nil, toRight, toR, fails, "the page did not turn", "Lens could not see what became of it"},
+		{"ticked", world.RealTicks, nil, "1", "1", fails, "it did not take the answer", "Lens could not see what became of it"},
+	} {
+		inDialog(t, x.kind, func(p *pane, w *world.World, s *steered) {
+			for _, a := range x.first {
+				p.step(a)
+			}
+			p.tap(p.button(screen.Choose, x.choose))
+			time.Sleep(time.Second)
+			s.result = func(core.Input) (core.Outcome, error, bool) {
+				begin := time.Now()
+				s.seen = func(seen core.Seen) (core.Seen, error) {
+					if time.Since(begin) < 700*time.Millisecond { // it did nothing yet
+						return seen, nil
+					}
+					return x.seen(seen)
+				}
+				return core.Sent, nil, true
+			}
+			p.tap(p.confirm())
+			time.Sleep(700 * time.Millisecond)
+			w.Program("storefront").Press(x.there)
+			said := ""
+			for range 100 {
+				time.Sleep(50 * time.Millisecond)
+				p.hides(x.never)
+				if now := strings.Join(strings.Fields(p.now().String()), " "); strings.Contains(now, x.says) {
+					said = now
+				}
+			}
+			if said == "" {
+				t.Errorf("%s: it does not say %q:\n%s", x.name, x.says, p.now())
+			}
+		})
+	}
+}
+
+// One look may be at a page that is half drawn, also after a submit that did nothing.
+func TestAPageAfterASubmitNeedsTwoLooksToo(t *testing.T) {
+	inDialog(t, world.RealSeveral, func(p *pane, _ *world.World, s *steered) {
+		p.step("1")
+		p.step("1")
+		p.step("1")
+		p.tap(p.button(screen.Choose, "1"))
+		time.Sleep(time.Second)
+		var n atomic.Int64
+		s.result = func(core.Input) (core.Outcome, error, bool) {
+			s.seen = func(seen core.Seen) (core.Seen, error) {
+				other := fmt.Sprintf("Draft%d", n.Add(1))
+				seen.Lines = slices.Clone(seen.Lines)
+				for i, l := range seen.Lines {
+					seen.Lines[i] = core.Line{Text: strings.Replace(l.Text, "Search", other, 1), Raw: strings.Replace(l.Raw, "Search", other, 1)}
+				}
+				return seen, nil
+			}
+			return core.Sent, nil, true
+		}
+		p.tap(p.confirm())
+		for range 100 {
+			time.Sleep(50 * time.Millisecond)
+			if now := p.now().String(); strings.Contains(now, "Draft") && !strings.Contains(now, "it keeps changing") {
+				t.Fatalf("it takes a page that only one look has seen:\n%s", now)
+			}
+		}
+		if n.Load() < 10 {
+			t.Errorf("it looked only %d times", n.Load())
+		}
+	})
+}
+
 func TestOwnWordsAnswerOneQuestion(t *testing.T) {
 	inDialog(t, world.RealSeveral, func(p *pane, w *world.World, _ *steered) {
 		p.step("1")
@@ -312,6 +450,11 @@ func TestOwnWordsAnswerOneQuestion(t *testing.T) {
 		p.step("2") // an answer in its place
 		p.says("Little shop", "● Submit")
 		p.hides("chosen here")
+		// The words still stand in their row there. The way to the other questions stays open.
+		p.step(toLeft)
+		p.says("something has already been typed into the question")
+		p.step(toRight)
+		p.says("Little shop", "Submit answers")
 	})
 	// The page is turned while the user writes.
 	inDialog(t, world.RealSeveral, func(p *pane, w *world.World, _ *steered) {
@@ -376,5 +519,31 @@ func TestSeveralAnswersToOneQuestion(t *testing.T) {
 		time.Sleep(4 * time.Second)
 		want(t, w, "1")
 		p.says("something else changed there, so not all of it was done. Ticked there now: Search, Cart")
+		// Only Search was ticked here.
+		p.step(toRight)
+		p.step("1")
+		p.says("Search, Cart", "you chose Search here")
+		p.step(toLeft)
+		p.step(toLeft)
+		p.step("2")
+		p.step(toRight)
+		p.step(toRight)
+		p.hides("chosen here")
+		p.hides("you chose")
+	})
+	// The last tick is taken away again.
+	inDialog(t, world.RealTicks, func(p *pane, w *world.World, _ *steered) {
+		p.step("1")
+		p.tap(p.button(screen.Choose, "1"))
+		time.Sleep(time.Second)
+		p.tap(p.confirm())
+		for range 60 {
+			time.Sleep(50 * time.Millisecond)
+			p.hides(": nothing")
+		}
+		p.says("nothing is ticked there now", "● Pages")
+		w.Program("storefront").Press("2", toR, toR)
+		time.Sleep(3 * time.Second)
+		p.says("Cart", "not chosen here")
 	})
 }

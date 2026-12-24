@@ -155,7 +155,6 @@ func (l *loop) confirm(a screen.Action) {
 	}
 	if p.At > 0 {
 		l.sending, l.stepping, l.view.Note = true, s.ID, "sending…"
-		l.chose(p, c.key)
 		l.start(func(ctx context.Context) func() {
 			r := l.step(ctx, s, p, c.key)
 			return func() { l.calmly(func() { l.arrived(s, p, r) }) }

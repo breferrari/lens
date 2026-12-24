@@ -70,7 +70,8 @@ type Frame struct {
 	Pictures []Placed
 
 	Scroll   int  // where it really is, inside what there is
-	Page     int  // rows that a page moves
+	Page     int  // rows that a page down moves
+	Back     int  // and a page up
 	Step     int  // rows that a key moves
 	Up, Down bool // whether there is more
 

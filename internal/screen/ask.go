@@ -83,16 +83,20 @@ func (f *Frame) ask(v View) {
 	if across > 1 {
 		all = room + 1
 	}
-	from := f.scrolled(v.Scroll, all-1, room, room-2)
-	x, y := 1, f.top-from
+	p := layout{rows: all - 1}
+	for y, i := 0, 0; i < len(tall) && across == 1; i++ {
+		p.blocks = append(p.blocks, block{from: y, to: y + tall[i]})
+		y += tall[i] + 1
+	}
+	p.empty = func(y int) bool {
+		return across == 1 && !slices.ContainsFunc(p.blocks, func(b block) bool { return b.from <= y && y < b.to })
+	}
+	from, to := f.window(p, v.Scroll, room, room-2)
 	for i := range r.Options {
-		if f.whole(y, tall[i], room) { // one that is not there whole is not there at all
-			f.choice(v, i, x, y, w, tall[i])
-		}
 		if across > 1 {
-			x += w + 1
-		} else {
-			y += tall[i] + 1
+			f.choice(v, i, 1+i*(w+1), f.top, w, tall[i])
+		} else if b := p.blocks[i]; b.from >= from && b.to <= to { // one that is not there whole is not there at all
+			f.choice(v, i, 1, f.top+b.from-from, w, tall[i])
 		}
 	}
 }

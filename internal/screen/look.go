@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"image/color"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -141,6 +142,7 @@ type ends struct {
 	left, right []bit
 	full        float64 // with a bar between them, how full it is
 	bar         bool
+	beat        int // of its motion, or 0 if it stands still
 }
 
 func left(p ...bit) ends { return ends{left: p} }
@@ -169,6 +171,24 @@ func (f *Frame) ends(x, y, w int, l ends) {
 			progress.WithFillCharacters('▄', '▄'), progress.WithoutPercentage(), progress.WithWidth(n))
 		p.EmptyColor = lip(rgb(52, 54, 76))
 		f.stamp(x+2, y, p.ViewAs(l.full))
+		if l.beat > 0 {
+			f.flowing(x+2, y, n, int(math.Round(l.full*float64(n))), l.beat)
+		}
+	}
+}
+
+// flowing lets the colours of the name travel through what is full of a bar, as dim as it is at rest. While nothing is, a
+// short piece goes along it at the same pace, to say that something runs.
+func (f *Frame) flowing(x, y, n, full, beat int) {
+	color := func(i int) { f.Rows[y][x+i].FG = darker(shade(i, 16, beat), 0.35) }
+	if full > 0 {
+		for i := range min(full, n) {
+			color(i)
+		}
+		return
+	}
+	for i := range max(3, n/5) {
+		color((beat*4/15 + i) % n) // shade moves 0.4 colours in a beat, and 24 of them are 16 columns
 	}
 }
 
@@ -242,38 +262,6 @@ type sheet struct {
 	headings map[int]bool // the rows with one
 }
 
-// block is some rows of a sheet that belong together. A list can be cut between two of its entries.
-type block struct {
-	from, to int
-	list     bool
-}
-
-const least = 3 // rows of a block that can be cut: its edge and two entries
-
-// window gives the rows to show of those from by on. A block that is not there whole is not there at all, unless it is
-// longer than the page, and neither is a heading with nothing below it. The first card is there in any case when Home
-// opens: failures above it must not hide that somebody waits.
-func (s *sheet) window(by, room int) (first, last int) {
-	first, last = by, min(by+room, s.H)
-	cards := 0
-	for _, b := range s.blocks {
-		if b.from > 0 { // not the header
-			cards++
-		}
-		can := b.list || b.to-b.from > room || by == 0 && cards == 1
-		if b.from < by && by < b.to && !(can && b.to-by >= least) {
-			first = b.to
-		}
-		if end := by + room; b.from <= end && end < b.to && !(can && end-b.from >= least) {
-			last = b.from
-			if s.headings[last-1] {
-				last--
-			}
-		}
-	}
-	return first, max(first, last)
-}
-
 // grow makes room for some more rows from y on.
 func (s *sheet) grow(rows int) {
 	if n := s.y + rows - s.H; n > 0 {
@@ -330,16 +318,16 @@ func (s *sheet) warnings(list []string) {
 // show puts the part of a sheet that can be seen on the frame, from a row on.
 func (f *Frame) show(s *sheet, from, end int) {
 	room := max(0, end-from)
-	by := f.scrolled(s.v.Scroll, s.H, room, max(4, room-4))
 	f.top = from
-	first, last := s.window(by, room)
-	f.page(first-by, last-by, room)
+	first, last := f.window(layout{rows: s.H, blocks: s.blocks, heading: s.headings, empty: func(y int) bool {
+		return !slices.ContainsFunc(s.Rows[y], func(c Cell) bool { return strings.TrimSpace(c.Text) != "" || c.BG != Color{} })
+	}}, s.v.Scroll, room, room-4)
 	for y := first; y < last; y++ {
-		copy(f.Rows[from+y-by], s.Rows[y])
+		copy(f.Rows[from+y-first], s.Rows[y])
 	}
 	for _, t := range s.Taps {
 		top, end := max(first, t.Y), min(last, t.Y+t.H)
-		if t.Y, t.H = from+top-by, end-top; t.H > 0 {
+		if t.Y, t.H = from+top-first, end-top; t.H > 0 {
 			f.Taps = append(f.Taps, t)
 		}
 	}

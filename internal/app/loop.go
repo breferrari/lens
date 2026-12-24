@@ -134,7 +134,7 @@ func (a App) Run(ctx context.Context) error {
 	defer stop()
 
 	l := &loop{App: a, can: a.Terminal.Abilities(), home: true}
-	l.view.Note, l.view.Beat = a.Note, 1
+	l.view.Note, l.view.Beat, l.view.Moves = a.Note, 1, !a.Still
 	if l.Now == nil {
 		l.Now = time.Now
 	}
@@ -589,7 +589,7 @@ func (l *loop) do(a screen.Action) {
 		}
 		l.refresh()
 	case screen.PageUp:
-		*l.scroll() -= l.frame.Page
+		*l.scroll() -= l.frame.Back
 	case screen.PageDown:
 		*l.scroll() += l.frame.Page
 	case screen.FillWindow:

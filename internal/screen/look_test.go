@@ -355,6 +355,50 @@ func TestTheBarOfRunningChecks(t *testing.T) {
 	}
 }
 
+// The colours of the bar travel with those of the name. With motion off, it stands still.
+func TestTheBarOfRunningChecksMoves(t *testing.T) {
+	t.Parallel()
+	bar := func(full float64, beat int, moves bool) (out []Color) {
+		v := likeThePrototype()
+		v.Filled = map[core.Ref]float64{{Kind: core.RefIssue, Name: "acme/storefront#87"}: full}
+		v.Beat, v.Moves = beat, moves
+		for _, r := range Draw(v, 50, 66).Rows {
+			for _, c := range r {
+				if c.Text == "▄" {
+					out = append(out, c.FG)
+				}
+			}
+		}
+		return out
+	}
+	lit := func(row []Color) (n int) {
+		for _, c := range row {
+			if c != rgb(52, 54, 76) {
+				n++
+			}
+		}
+		return n
+	}
+	for _, full := range []float64{0, 0.5} {
+		if a, b := bar(full, 10, false), bar(full, 40, false); !slices.Equal(a, b) {
+			t.Errorf("%v full: it moves with motion off", full)
+		}
+		if a, b := bar(full, 10, true), bar(full, 40, true); slices.Equal(a, b) || lit(a) != lit(b) {
+			t.Errorf("%v full: it stands still, or %d are lit and then %d", full, lit(a), lit(b))
+		}
+	}
+	if n, still := lit(bar(0, 10, true)), lit(bar(0, 10, false)); n < 3 || still != 0 {
+		t.Errorf("nothing is full: %d are lit while it moves, and %d while it stands", n, still)
+	}
+	if a, b := lit(bar(0.5, 10, true)), lit(bar(0.5, 10, false)); a != b {
+		t.Errorf("half full: %d are lit while it moves, and %d while it stands", a, b)
+	}
+	name := func(beat int) Color { return darker(shade(0, 16, beat), 0.35) }
+	if got := bar(0.5, 25, true)[0]; got != name(25) {
+		t.Errorf("it begins with %+v, and the name with %+v", got, name(25))
+	}
+}
+
 func TestTheHeaderLeavesOutWhatIsZero(t *testing.T) {
 	t.Parallel()
 	v := likeThePrototype()

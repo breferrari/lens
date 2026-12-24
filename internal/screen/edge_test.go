@@ -135,6 +135,23 @@ func TestAPageDoesNotEndInsideACard(t *testing.T) {
 	})
 }
 
+// A page that is scrolled begins with something whole: not with an empty row, nor with what is left of a card.
+func TestAScrolledPageBeginsWithSomething(t *testing.T) {
+	t.Parallel()
+	everywhere(t, func(t *testing.T, v View, w, h int) {
+		for v.Scroll = 0; ; v.Scroll++ {
+			f := Draw(v, w, h)
+			first := strings.TrimRight(strings.Split(f.String(), "\n")[f.top], " ↑")
+			if f.Up && first == "" {
+				t.Fatalf("%d rows, scrolled by %d: the first row is empty\n%s", h, v.Scroll, f)
+			}
+			if !f.Down {
+				return
+			}
+		}
+	})
+}
+
 // What one page leaves out because it is cut must be whole on another, going down and going up.
 func TestPagingPassesNothingOver(t *testing.T) {
 	t.Parallel()
@@ -151,7 +168,7 @@ func TestPagingPassesNothingOver(t *testing.T) {
 			f = Draw(v, w, h)
 		}
 		for see(f, up); f.Up; see(f, up) {
-			v.Scroll = f.Scroll - f.Page
+			v.Scroll = f.Scroll - f.Back
 			f = Draw(v, w, h)
 		}
 		for see(f, down); f.Down; see(f, down) {

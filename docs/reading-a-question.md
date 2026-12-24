@@ -94,6 +94,7 @@ On 2026-12-23 and 24 a test looked at the maintainer's own sessions for some hou
 - **The setup did not disturb a prompt.** In three of the five, lines outside the prompt changed by themselves while it was open. The prompt itself never did. No full line stood below one, and never more than four lines.
 - **Four offered a lasting answer,** with its whole rule. One had an answer that only its own pane can take.
 - **Why the one question was refused is not known,** because no text was kept. The reader has since learned one more form, a question asked in plan mode. Whether it was that is a guess.
+- **Missed by this look:** Lens could type into no session that has a name, because the name stands in the line above the message box. The throwaway sessions had none, and the look counted lines but never asked whether the box could be read. The maintainer found it on their first try. Fixed since.
 - **A session at rest** has one or three lines below its message box. In 19 of 147 looks, something moved within two seconds.
 - **"Its state is not known yet"** came up at more than 6,000 looks. A session with several agents has a record for each, and none of them asks. On Home it shows as working, and nothing can be typed into it then anyway.
 

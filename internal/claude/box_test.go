@@ -92,6 +92,28 @@ func TestInvariant2TheBoxOfASessionThatIsNotAtRestIsUnclear(t *testing.T) {
 	}
 }
 
+// withName draws the name of a session into the line above its box, as Claude Code does once it has one.
+func withName(s core.Seen, name string) core.Seen {
+	s.Lines = slices.Clone(s.Lines)
+	l := &s.Lines[s.Cursor.Row-2]
+	w := len([]rune(strings.TrimRight(l.Text, " ")))
+	text := strings.Repeat("─", max(3, w-len([]rune(name))-3)) + " " + name + " ─"
+	l.Raw, l.Text = strings.Replace(l.Raw, strings.TrimRight(l.Text, " "), text, 1), text
+	return s
+}
+
+func TestTheBoxOfASessionWithAName(t *testing.T) {
+	all, want := loadBoxes(t)
+	for _, box := range []string{"empty", "rested", "narrow", "stashed", "draft", "one-space", "pasted"} {
+		for _, name := range []string{"shop", "fix the cart-page 2", strings.Repeat("long name ", 4) + "…"} {
+			s := withName(all[box], name)
+			if got := (Agent{}).Box(resting(s), s); got.State != want[box] {
+				t.Errorf("%s, named %q: got %v, want %v", box, name, got.State, want[box])
+			}
+		}
+	}
+}
+
 // FuzzMessageBox puts something into the row of an empty box. Unless it is faint or cannot be seen, that is a draft.
 func FuzzMessageBox(f *testing.F) {
 	seen, _ := loadBoxes(f)

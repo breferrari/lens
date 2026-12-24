@@ -43,14 +43,68 @@ func sources(t *testing.T, check func(path string, text []byte)) {
 	}
 }
 
-// Invariant 9: no dependencies outside Go's own library.
-func TestInvariant9NoDependencies(t *testing.T) {
+// libraries are the modules that the maintainer allowed, in decision-3. Code imports only these.
+var libraries = []string{
+	"charm.land/bubbles/v2",
+	"charm.land/bubbletea/v2",
+	"charm.land/lipgloss/v2",
+	"github.com/charmbracelet/harmonica",
+}
+
+// needed is what the libraries need themselves. A new version of one may need another: look at it before it goes here.
+var needed = []string{
+	"github.com/atotto/clipboard",
+	"github.com/bits-and-blooms/bitset",
+	"github.com/charmbracelet/colorprofile",
+	"github.com/charmbracelet/ultraviolet",
+	"github.com/charmbracelet/x/ansi",
+	"github.com/charmbracelet/x/term",
+	"github.com/charmbracelet/x/termios",
+	"github.com/charmbracelet/x/windows",
+	"github.com/clipperhouse/displaywidth",
+	"github.com/clipperhouse/uax29/v2",
+	"github.com/lucasb-eyer/go-colorful",
+	"github.com/mattn/go-runewidth",
+	"github.com/muesli/cancelreader",
+	"github.com/rivo/uniseg",
+	"github.com/xo/terminfo",
+	"golang.org/x/sync",
+	"golang.org/x/sys",
+}
+
+// module finds the required modules in a go.mod, one on a line, alone or in a block.
+var module = regexp.MustCompile(`(?m)^(?:require)?\s*([^\s/]+\.[^\s/]+/\S+) v\S+`)
+
+// strangers gives the modules of a go.mod that nobody allowed, and every replacement of one.
+func strangers(mod string) (out []string) {
+	for _, m := range module.FindAllStringSubmatch(mod, -1) {
+		if !slices.Contains(libraries, m[1]) && !slices.Contains(needed, m[1]) {
+			out = append(out, m[1])
+		}
+	}
+	return append(out, regexp.MustCompile(`(?m)^\s*(?:replace\b.*|.*=>.*)`).FindAllString(mod, -1)...)
+}
+
+// Invariant 9: outside Go's own library only the modules that were allowed.
+func TestInvariant9OnlyAllowedModules(t *testing.T) {
+	for mod, want := range map[string]int{
+		"module x\n\ngo 1.27\n":                   0,
+		"require charm.land/lipgloss/v2 v2.1.1\n": 0,
+		"require example.com/a v1.0.0\n":          1,
+		"require (\n\tcharm.land/lipgloss/v2 v2.1.1\n\texample.com/a v1.0.0 // indirect\n)": 1,
+		"require charm.land/lipgloss v1.0.0\n":                                              1,
+		"replace charm.land/lipgloss/v2 => ../lipgloss\n":                                   1,
+	} {
+		if got := strangers(mod); len(got) != want {
+			t.Errorf("%q: found %q", mod, got)
+		}
+	}
 	b, err := os.ReadFile("go.mod")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if regexp.MustCompile(`(?m)^\s*require\b`).Match(b) {
-		t.Error("go.mod requires a module")
+	for _, m := range strangers(string(b)) {
+		t.Errorf("go.mod has %s, which no decision allows", m)
 	}
 	sources(t, func(p string, text []byte) {
 		f, err := parser.ParseFile(token.NewFileSet(), p, text, parser.ImportsOnly)
@@ -60,8 +114,8 @@ func TestInvariant9NoDependencies(t *testing.T) {
 		for _, i := range f.Imports {
 			name := strings.Trim(i.Path.Value, `"`)
 			first, _, _ := strings.Cut(name, "/")
-			own := name == "github.com/breferrari/lens" || strings.HasPrefix(name, "github.com/breferrari/lens/")
-			if strings.Contains(first, ".") && !own || name == "C" {
+			from := func(m string) bool { return name == m || strings.HasPrefix(name, m+"/") }
+			if strings.Contains(first, ".") && !from("github.com/breferrari/lens") && !slices.ContainsFunc(libraries, from) || name == "C" {
 				t.Errorf("%s imports %s", p, name)
 			}
 		}

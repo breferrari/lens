@@ -14,7 +14,7 @@ The most important finding of the research: **Lens can check and send inside one
 
 **Language/Version**: Go 1.27
 
-**Primary Dependencies**: none outside Go's own library (invariant 9)
+**Primary Dependencies**: Bubble Tea, Lip Gloss, Bubbles and harmonica, for the screens (invariant 9, decision-3). The first version was built without them
 
 **Storage**: none. Lens keeps its state in memory. A control socket lives in the user's cache folder. Pictures are never written to a file
 
@@ -46,7 +46,7 @@ Checked before the research and again after the design. No violation.
 | 6 copied text | A type of its own that prints only its length. Searching the notes for it works as in the prototype |
 | 7 control socket | A private folder, and a lock held while Lens runs |
 | 8 failed sources | Every source is a value with an age and an error. A screen cannot draw the list without them |
-| 9 no modules | A test reads `go.mod` |
+| 9 allowed modules | A test compares `go.mod` and every import with a list |
 | 10 only `internal/rex` talks to Rex | The test exists and grows into the import test below |
 | 12 a tap after a move | The loop keeps the time of the last move and drops such taps |
 | 13 two taps | Only the loop can confirm, and only what was chosen before |

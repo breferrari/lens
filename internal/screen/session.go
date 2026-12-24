@@ -19,18 +19,11 @@ func (f *Frame) session(v View) {
 		f.head("This session has ended", "", failed)
 		return
 	}
-	sub := does(s)
-	if folder := short(s.Folder, v.Home); folder != "" {
-		sub = folder + " · " + sub
-	}
 	elsewhere := s.NoTyping == core.NoPane && s.State != core.Asking
-	if elsewhere {
-		sub += " · not in a pane here"
-	}
-	f.head(s.Name, sub, failed)
+	f.head(s.Name, where(v, s), failed)
 
 	goTo := option{title: "Go to pane", do: Action{Kind: GoToPane, Session: s.ID}, short: true}
-	if s.State == core.Asking && v.Writing == nil {
+	if s.State == core.Asking && (v.Writing == nil || f.inside(v)) {
 		f.question(v, s, goTo)
 		return
 	}
@@ -61,6 +54,18 @@ func (f *Frame) session(v View) {
 	f.choices(text, scroll, append(list, f.only(v, s, goTo)...), v.Chosen)
 }
 
+// where is where a session works and what it does.
+func where(v View, s core.Session) string {
+	sub := does(s)
+	if folder := short(s.Folder, v.Home); folder != "" {
+		sub = folder + " · " + sub
+	}
+	if s.NoTyping == core.NoPane && s.State != core.Asking {
+		sub += " · not in a pane here"
+	}
+	return sub
+}
+
 func short(folder, home string) string {
 	if rest, ok := strings.CutPrefix(folder, home); ok && home != "" && (rest == "" || rest[0] == '/') {
 		return "~" + rest
@@ -88,6 +93,9 @@ func own(v View, s core.Session, p core.Prompt) []option {
 	if p.Blank.Name == "" || s.Pane == "" || !s.MayType() || v.Can.Why(core.Send) != "" {
 		return nil
 	}
+	if v.Writing != nil {
+		return []option{{title: p.Blank.Name, field: v.Writing, marked: true}}
+	}
 	return []option{{title: p.Blank.Name, more: "write it here", do: Action{Kind: Write, Session: s.ID, Prompt: p.ID(), Answer: p.Blank.Key}}}
 }
 
@@ -103,36 +111,10 @@ func (f *Frame) only(v View, s core.Session, goTo option) []option {
 func (f *Frame) question(v View, s core.Session, goTo option) {
 	p, why := v.Picture.Asked(s)
 	way, write := f.only(v, s, goTo), own(v, s, p)
-	var list []option
 	if why == "" {
-		for _, a := range p.Answers {
-			o := option{title: a.Text, more: a.More, do: Action{Kind: Choose, Session: s.ID, Prompt: p.ID(), Answer: a.Key}}
-			if a.Lasting {
-				o.title = "Yes, " + a.Rule
-			}
-			list = append(list, o)
-		}
-		var text strings.Builder
-		text.WriteString(flush(p.Request))
-		for i, r := range p.ByHand {
-			if r == p.Blank.Name && write != nil {
-				list = append(list, write...)
-				continue
-			}
-			if len(way) > 0 {
-				list = append(list, option{title: r, more: "goes to that pane", do: goTo.do})
-				continue
-			}
-			if i == 0 {
-				text.WriteString("\n\nOnly in its own pane:")
-			}
-			text.WriteString("\n- " + r)
-		}
-		if write != nil && !slices.ContainsFunc(list, func(o option) bool { return o.do == goTo.do }) && f.fits(append(slices.Clone(list), way...)) {
-			list = append(list, way...)
-		}
+		text, list := f.offer(p, s, way, write, goTo)
 		if f.fits(list) {
-			f.choices(plain(text.String()), v.Scroll, list, v.Chosen)
+			f.choices(loud(plain(text)), v.Scroll, list, v.Chosen)
 			return
 		}
 		why = "this pane is too small to show each answer whole"
@@ -157,6 +139,57 @@ func (f *Frame) question(v View, s core.Session, goTo option) {
 	f.choices(plain(text+"No answers: "+why), scroll, append(write, way...), "")
 }
 
+// offer is the text of a question and a card for each answer.
+func (f *Frame) offer(p core.Prompt, s core.Session, way, write []option, goTo option) (string, []option) {
+	var list []option
+	for _, a := range p.Answers {
+		o := option{title: a.Text, more: a.More, do: Action{Kind: Choose, Session: s.ID, Prompt: p.ID(), Answer: a.Key}}
+		if a.Lasting {
+			o.title = "Yes, " + a.Rule
+		}
+		list = append(list, o)
+	}
+	var text strings.Builder
+	text.WriteString(flush(p.Request))
+	for i, r := range p.ByHand {
+		if r == p.Blank.Name && write != nil {
+			list = append(list, write...)
+			continue
+		}
+		if len(way) > 0 {
+			list = append(list, option{title: r, more: "goes to that pane", do: goTo.do})
+			continue
+		}
+		if i == 0 {
+			text.WriteString("\n\nOnly in its own pane:")
+		}
+		text.WriteString("\n- " + r)
+	}
+	if write != nil && !slices.ContainsFunc(list, func(o option) bool { return o.do == goTo.do }) && f.fits(append(slices.Clone(list), way...)) {
+		list = append(list, way...)
+	}
+	return text.String(), list
+}
+
+// inside says whether the user writes in the card of the question itself, because all of it can be seen at once.
+// Otherwise the field is below the text.
+func (f *Frame) inside(v View) bool {
+	s, there := v.Picture.Session(v.Session)
+	if barHeight(f.H) == 1 || v.Writing == nil || v.Answers == nil || !there || s.State != core.Asking {
+		return false
+	}
+	p, why := v.Picture.Asked(s)
+	write := own(v, s, p)
+	if why != "" || p.ID() != v.Answers.ID() || write == nil {
+		return false
+	}
+	goTo := option{title: "Go to pane", do: Action{Kind: GoToPane, Session: s.ID}, short: true}
+	text, list := f.offer(p, s, f.only(v, s, goTo), write, goTo)
+	_, all := f.tall(list)
+	button := foot{name: []string{""}}.rows(f.H)
+	return under(f.titled(s.Name, where(v, s)))+len(f.lay(plain(text)))+1+all+button+barHeight(f.H)+1 <= f.H
+}
+
 // flush moves a text to the left edge without changing how its lines stand to each other.
 func flush(s string) string {
 	lines, least := strings.Split(s, "\n"), -1
@@ -177,9 +210,10 @@ func flush(s string) string {
 type option struct {
 	title, more string
 	do          Action
-	short       bool // its name says it all, so it may be small, in the middle
-	off         bool // a tap only says why
-	marked      bool // it is the one that was chosen
+	short       bool   // its name says it all, so it may be small, in the middle
+	off         bool   // a tap only says why
+	marked      bool   // it is the one that was chosen
+	field       *Field // the user writes in it
 }
 
 func (o option) on(chosen string) bool {
@@ -196,11 +230,17 @@ func (o option) lines(w int, chosen string) (out []line) {
 	if o.short { // it stands alone in the middle
 		wide = w - 2
 	}
-	for i, l := range wrap(oneLine(o.title), wide) {
+	for i, l := range wrap(oneLine(o.title), max(1, wide)) {
 		if i > 0 {
 			mark = "  "
 		}
 		out = append(out, line{mark + l, Style{Bold: true}})
+	}
+	if o.field != nil {
+		rows, _, _ := o.field.lay(w - 4)
+		for _, r := range rows {
+			out = append(out, line{r, Style{}})
+		}
 	}
 	if o.more != "" {
 		for _, l := range wrap(oneLine(o.more), w-2) {
@@ -215,6 +255,16 @@ func (f *Frame) tall(list []option) (each []int, all int) {
 	n := len(list)
 	if n == 0 {
 		return nil, 0
+	}
+	if barHeight(f.H) > 1 {
+		for i, o := range list {
+			each = append(each, len(o.lines(f.W-4, ""))+2)
+			all += each[len(each)-1]
+			if i > 0 && apart(list, o) {
+				all++
+			}
+		}
+		return each, all
 	}
 	h := min(3, max(1, min(n*4, f.room()-5)/n-1))
 	for _, o := range list {
@@ -248,20 +298,40 @@ func (f *Frame) choices(ps []core.Paragraph, scroll int, list []option, chosen s
 	if len(list) > 0 {
 		stay -= all + 1
 	}
-	y := bodyTop + stay + 1
-	if stay >= min(len(rows), 5) {
+	y, gap := f.top+stay+1, 1
+	if barHeight(f.H) > 1 {
+		gap = 0
+	}
+	if gap == 0 && len(list) > 0 && len(rows)+1+all <= room { // all of it is there, one below the other
+		f.paint(ps, rows, 0, f.scrolled(0, len(rows), room, room), room)
+		y = f.top + len(rows) + 1
+		f.end = y + all
+	} else if stay >= min(len(rows), 5) {
 		f.paint(ps, rows, 0, f.scrolled(scroll, len(rows), stay, stay-2), stay)
 	} else {
 		from := f.scrolled(scroll, len(rows)+1+all, room, room-2)
 		f.paint(ps, rows, 0, from, room)
-		y = bodyTop + len(rows) + 1 - from
+		y = f.top + len(rows) + 1 - from
 	}
 	for i, o := range list {
-		if y >= bodyTop && y+each[i] <= bodyTop+room {
-			f.option(y, each[i], o, chosen)
+		aside := gap == 0 && apart(list, o)
+		if aside && i > 0 {
+			y++
 		}
-		y += each[i] + 1
+		if y >= f.top && y+each[i] <= f.top+room {
+			if aside {
+				f.small(span{1, min(f.W-2, Width(o.title)+6)}, y, each[i], o, chosen)
+			} else {
+				f.option(y, each[i], o, chosen)
+			}
+		}
+		y += each[i] + gap
 	}
+}
+
+// apart says whether a button is no answer although it stands below some, so that it must not look like one.
+func apart(list []option, o option) bool {
+	return o.short && slices.ContainsFunc(list, func(o option) bool { return !o.short })
 }
 
 // beside says whether small buttons fit next to each other with their whole names.
@@ -269,8 +339,13 @@ func (f *Frame) beside(list []option) bool {
 	if len(list) == 0 || f.room() < 8 {
 		return false
 	}
+	room := 0 // for the outline
+	mark := "○ "
+	if barHeight(f.H) > 1 {
+		room, mark = 2, ""
+	}
 	for i, at := range f.columns(list) {
-		if !list[i].short || Width("○ "+list[i].title) > at.w {
+		if !list[i].short || Width(mark+list[i].title)+room > at.w {
 			return false
 		}
 	}
@@ -282,7 +357,23 @@ func (f *Frame) columns(list []option) []span {
 	for _, o := range list {
 		lengths = append(lengths, len(o.title))
 	}
-	return spread(len(list), f.W, lengths)
+	if barHeight(f.H) == 1 {
+		return spread(len(list), f.W, lengths)
+	}
+	spare, x := f.W-1-len(list), 1 // each is as wide as its name needs, and what is left is shared
+	for _, n := range lengths {
+		spare -= n + 2
+	}
+	out := make([]span, len(list))
+	for i, n := range lengths {
+		more := max(0, spare) / len(list)
+		if i < max(0, spare)%len(list) {
+			more++
+		}
+		out[i] = span{x, n + 2 + more}
+		x += out[i].w + 1
+	}
+	return out
 }
 
 func (f *Frame) row(ps []core.Paragraph, scroll int, list []option, chosen string) {
@@ -290,11 +381,25 @@ func (f *Frame) row(ps []core.Paragraph, scroll int, list []option, chosen strin
 	rows, room := f.lay(ps), f.room()-h-1
 	f.paint(ps, rows, 0, f.scrolled(scroll, len(rows), room, room-2), room)
 	for i, at := range f.columns(list) {
-		f.small(at, bodyTop+room+1, h, list[i], chosen)
+		f.small(at, f.top+room+1, h, list[i], chosen)
 	}
 }
 
 func (f *Frame) small(at span, y, h int, o option, chosen string) {
+	if barHeight(f.H) > 1 {
+		edge, look := rules, strong
+		if o.on(chosen) {
+			edge, look = calm, Style{FG: calm, Bold: true}
+		}
+		if o.off {
+			look = Style{FG: offFG}
+		}
+		f.outline(at.x, y, at.w, h, edge)
+		name := clip(o.title, at.w-2)
+		f.put(at.x+(at.w-Width(name))/2, y+h/2, name, look)
+		f.Taps = append(f.Taps, Tap{X: at.x, Y: y, W: at.w, H: h, Do: o.do})
+		return
+	}
 	bg, look := tileBG, Style{Bold: true}
 	if o.on(chosen) {
 		bg = hotBG
@@ -310,6 +415,17 @@ func (f *Frame) small(at span, y, h int, o option, chosen string) {
 	f.Taps = append(f.Taps, Tap{X: at.x, Y: y, W: at.w, H: h, Do: o.do})
 }
 
+// loud makes the last line of a question stand out: that is what the answers are for.
+func loud(ps []core.Paragraph) []core.Paragraph {
+	for i, p := range slices.Backward(ps) {
+		if t := p.Spans[0].Text; strings.HasSuffix(strings.TrimSpace(t), "?") || i == 0 {
+			p.Spans[0].Style.Bold = true
+			break
+		}
+	}
+	return ps
+}
+
 func plain(text string) (ps []core.Paragraph) {
 	for l := range strings.SplitSeq(core.Readable(text), "\n") {
 		ps = append(ps, core.Paragraph{Spans: []core.Span{{Text: l}}})
@@ -318,6 +434,42 @@ func plain(text string) (ps []core.Paragraph) {
 }
 
 func (f *Frame) option(y, h int, o option, chosen string) {
+	if barHeight(f.H) > 1 && !o.short {
+		edge, more := rules, soft
+		if o.on(chosen) {
+			edge, more = calm, Style{FG: blue}
+		}
+		f.outline(1, y, f.W-2, h, edge)
+		n := len(wrap(oneLine(o.title), f.W-8))
+		for i, l := range o.lines(f.W-4, chosen) {
+			look, x := strong, 3
+			if i >= n {
+				look, x = more, 5
+				if o.field != nil {
+					look = normal
+				}
+			}
+			if o.off {
+				look = Style{FG: offFG}
+			}
+			f.put(x, y+1+i, l.text, look)
+			if i == 0 && !o.off {
+				f.put(x, y+1, string([]rune(l.text)[:1]), Style{FG: edge})
+			}
+		}
+		if o.field != nil {
+			if o.field.Before+o.field.After == "" {
+				f.put(6, y+1+n, "write it here", soft)
+			}
+			_, cy, cx := o.field.lay(f.W - 8)
+			if x := 5 + cx; x < f.W {
+				f.Rows[y+1+n+cy][x].Style = Style{FG: ink, BG: calm}
+			}
+			return
+		}
+		f.Taps = append(f.Taps, Tap{X: 1, Y: y, W: f.W - 2, H: h, Do: o.do})
+		return
+	}
 	bg := tileBG
 	if o.on(chosen) {
 		bg = hotBG

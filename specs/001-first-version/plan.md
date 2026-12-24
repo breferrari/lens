@@ -172,7 +172,7 @@ When the user goes anywhere else, what is being opened is given up. So a late re
 
 ## Where it differs from the prototype's screens
 
-**Home, the bar, the question before quitting and the toast** follow a newer prototype, on the branch `prototype/look`, with its motion. `internal/screen/testdata/look` holds its frames at 50, 66 and 95 columns, and a test compares every cell. The other pages follow the first prototype until they get the same look (LENS-35).
+**Every page has the look of a newer prototype,** on the branch `prototype/look`, with its motion. It shows Home, the bar, a question, the dialog before quitting and the toast. `internal/screen/testdata/look` holds its frames at 50, 66 and 95 columns, and a test compares every cell. The pages that it does not show are drawn in the same language, and a test checks that they still say every word of the first prototype.
 
 What Lens shows on Home and the newer prototype does not:
 
@@ -184,6 +184,16 @@ What Lens shows on Home and the newer prototype does not:
 - **Below 18 rows** there are no cards. Each session and pull request has one row, and the bar has one too.
 - **Below 26 columns** the button that quits is at the end of Home, not beside the name.
 
+What the other pages have and the newer prototype does not:
+
+- **"Go to pane"** on a question is a small button apart from the answers, so that it does not look like one. The number beside Home stays there too.
+- **The words of a message** are above the button that sends them, after "types:". The button of a merge names the number and the session.
+- **An answer in the user's own words** is written in the card, as in the prototype. If the question, its cards and the words do not fit on the page together, the field is above the button. A tap on another answer puts the words away, and they stay for later.
+- **A title** has its place beside it if both fit on one row. If not, both take the rows they need, up to a quarter of the page.
+- **A list** is one card with a row for each entry. If what is said about an entry needs more room, it is below the name, whole.
+- **In a gallery** the pictures get a row smaller if one more row of them fits then.
+- **Below 18 rows** a page keeps the filled tiles and the bar of one row, because outlines would take the room of the answers.
+
 For the other pages, LENS-5 saves the first prototype's screens. Every other difference is a mistake.
 
 - **Next, a seventh button in the bar,** beside Back. The prototype goes forward only by key. At 50 columns there are then seven buttons instead of six.
@@ -191,7 +201,7 @@ For the other pages, LENS-5 saves the first prototype's screens. Every other dif
 - **Why code has no colours,** in the line above the bar, when `bat` is missing or fails. The prototype says nothing, but the spec asks for the reason when a helper is missing.
 - **The checks of a pull request:** "1 check running", where the prototype says "1 checks". A check that waits for somebody to act counts as failing, as in the prototype's own list of pull requests; its page said "checks green". The page counts what runs beside what fails, as the list does.
 - **A cancelled check is not green.** It says "1 check cancelled" and stands with the failing ones, because it did not pass and somebody has to start it again. The prototype's page said "checks green", and its list "blocked by the repository rules". If GitHub says that it can be merged all the same, it says both.
-- **The second line of a pull request** says where it stands, which sessions are open for it, and its repository, in that order, because the end is cut at 50 columns. The prototype leaves out the repository if a session is open, and the state if none is.
+- **The second line of a pull request** says where it stands, which sessions are open for it, and its repository, in that order. It takes a second row if it needs one. The prototype leaves out the repository if a session is open, and the state if none is.
 - **Which repository GitHub did not answer for,** since when and why, in a row below the heading of the pull requests. The prototype says only that one did not. At 50 columns the heading then has no time, because the prototype's is cut in the middle.
 - **Pull requests that never came** have a heading that says so, and the summary gives no number before the first answer, or when it is zero. The prototype shows nothing and says "0 ready to merge".
 - **What git and GitHub could not say about a project.** Its tile and its page say what was not read, since when and why. If both did not answer, the page says that, and Home says why. On the page the prototype says "folder is missing" for every failure, and on Home it leaves a new project out.

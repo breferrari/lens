@@ -49,7 +49,7 @@ func (f Field) lay(w int) (rows []string, y, x int) {
 	w = max(2, w-1)
 	text, row, wide := f.Before+f.After, "", 0
 	for p, n := range parts(text) {
-		if wide+n > w {
+		if wide+n > w && (p != " " || wide > w) { // a space may take the column of the cursor, so that no row begins with it
 			keep := row
 			if i := strings.LastIndexByte(row, ' '); i >= 0 && p != " " {
 				keep = row[:i+1]
@@ -70,8 +70,12 @@ func (f Field) lay(w int) (rows []string, y, x int) {
 
 // written says which rows of the field can be seen, and whether that is all of them.
 func (f *Frame) written(v View) (rows []string, y, x int, all bool) {
-	rows, y, x = v.Writing.lay(f.W - 4)
-	most := max(1, f.H-bodyTop-barHeight(f.H)-5) // three rows stay for what the session said
+	w, other := f.W-4, 5    // three rows stay for what the session said
+	if barHeight(f.H) > 1 { // an outline, and the button that sends
+		w, other = f.W-6, 13
+	}
+	rows, y, x = v.Writing.lay(w)
+	most := max(1, f.H-bodyTop-barHeight(f.H)-other)
 	if len(rows) <= most {
 		return rows, y, x, true
 	}

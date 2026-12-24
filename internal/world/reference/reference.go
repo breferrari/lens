@@ -3,7 +3,7 @@
 //
 //	term := reference.NewTerminal(50, 40)
 //	err := tty.Print(term, frame)
-//	reference.Check(t, "home", term.Screen())
+//	reference.Says(t, "issue", term.Screen())
 //
 // The width of got decides which reference is used: every screen in Screens is saved at 50 and at 104 columns.
 // To see or make the screens again, run internal/world/reference/save.
@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode"
 )
 
 // Style is how a cell looks. A colour is "" for the terminal's own, a name such as "cyan" or "bright-red", a
@@ -66,9 +67,9 @@ func Load(name string, cols int) (Screen, error) {
 	return s, nil
 }
 
-// Check fails the test if got is not the saved screen of that name, and names the first cell that differs.
-// Leave out only what the plan says is different.
-func Check(t testing.TB, name string, got Screen, leaveOut ...Area) {
+// Says reports each word of a saved screen that is not on got. The pages have a look of their own now, but nothing that
+// the first prototype says may be lost. How high got is does not matter, so that a page can be drawn whole.
+func Says(t testing.TB, name string, got Screen, leaveOut ...Area) {
 	t.Helper()
 	if len(got.Cells) == 0 {
 		t.Errorf("%s: got a screen without rows", name)
@@ -80,9 +81,38 @@ func Check(t testing.TB, name string, got Screen, leaveOut ...Area) {
 		t.Errorf("%v", err)
 		return
 	}
-	if d := Diff(got, want, leaveOut...); d != "" {
-		t.Errorf("%s at %d columns: %s", name, cols, d)
+	if lost := Lost(got, want, leaveOut...); len(lost) > 0 {
+		t.Errorf("%s at %d columns: %q is not said any more:\n%s", name, cols, lost, strings.Join(got.Lines(), "\n"))
 	}
+}
+
+// Lost is the words of want that got does not have. Of a word that was cut, only the start counts.
+func Lost(got, want Screen, leaveOut ...Area) (lost []string) {
+	var all strings.Builder
+	for _, row := range got.Cells {
+		all.WriteString(" " + text(row))
+	}
+	for y, row := range want.Cells {
+		word := ""
+		for x := range len(row) + 1 {
+			c, end := " ", x == len(row)
+			if !end && !slices.ContainsFunc(leaveOut, func(a Area) bool { return a.holds(y+1, x+1) }) {
+				c = cmp.Or(row[x].Text, " ")
+			}
+			if c != " " && c != "…" {
+				word += c
+				continue
+			}
+			if (end || row[x].Text == "…") && len(word) > 3 { // it may have been cut a little later
+				word = word[:len(word)-3]
+			}
+			if strings.ContainsFunc(word, unicode.IsLetter) && !strings.Contains(all.String(), word) {
+				lost = append(lost, word)
+			}
+			word = ""
+		}
+	}
+	return lost
 }
 
 // Diff says where two screens first differ, or "" if they look the same.

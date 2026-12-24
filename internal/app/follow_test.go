@@ -110,12 +110,12 @@ func TestWhatIsCopiedElsewhereOpens(t *testing.T) {
 			{core.TextSelected, "docs", "It is in acme/shop-api#42, I think.", []string{"#42 fix: keep the cart"}},
 			{core.LinkClicked, "docs", "https://github.com/acme/shop-api/pull/42#issuecomment-1", []string{"#42 fix: keep the cart"}},
 			{core.TextCopied, "docs", "github.com/acme/shop-api/pull/42", []string{"#42 fix: keep the cart"}},
-			{core.TextSelected, "store", "src/search.ts:1:7", []string{"search.ts:1\n", "storefront/src"}}, // of the pane it came from
+			{core.TextSelected, "store", "src/search.ts:1:7", []string{"search.ts:1  ~/dev/storefront/src/search.ts\n", "storefront/src"}}, // of the pane it came from
 			{core.TextSelected, "docs", "`src/search.ts`", []string{"search.ts\n", "docs-site/src"}},
-			{core.TextSelected, "docs", "~/dev/shop-api", []string{"shop-api/\n"}},
+			{core.TextSelected, "docs", "~/dev/shop-api", []string{"shop-api/  ~/dev/shop-api\n"}},
 			{core.TextSelected, "store", commit, []string{"commit in storefront"}},
 			{core.TextSelected, "docs", "[[guest carts|the guests]]", []string{"They live in the browser."}},
-			{core.TextSelected, "docs", "Carts expire after\n   thirty days", []string{"Carts expire after thirty days\n ~/notes"}},
+			{core.TextSelected, "docs", "Carts expire after\n   thirty days", []string{"Carts expire after thirty days\n  ~/notes"}},
 			{core.TextSelected, "docs", "how long carts are kept", []string{`"how long carts are kept"`, "in your notes", "Guest carts"}},
 			{core.LinkClicked, "docs", "https://example.com/carts", []string{"in your notes"}},
 		} {
@@ -142,7 +142,7 @@ func TestOnlyPanesOfTheSameSessionAreFollowed(t *testing.T) {
 		p.hides("last heard")
 		o.hears(core.TextSelected, "opened just now", "~/dev/shop-api") // Lens has not seen that pane yet
 		p.wait(2 * time.Second)
-		p.shows("shop-api/\n")
+		p.shows("shop-api/  ~/dev/shop-api\n")
 	})
 	follows(t, func(a *app.App) { a.Watch = "play" }, func(p *pane, o *other, _ *agent, _ *world.World) {
 		o.hears(core.TextSelected, "docs", "~/dev/shop-api")
@@ -150,7 +150,7 @@ func TestOnlyPanesOfTheSameSessionAreFollowed(t *testing.T) {
 		p.shows("SESSIONS")
 		o.news <- core.Event{Kind: core.TextSelected, Pane: "elsewhere", Group: "s2", Text: core.NewCopied("~/dev/shop-api")}
 		p.wait(2 * time.Second)
-		p.shows("shop-api/\n")
+		p.shows("shop-api/  ~/dev/shop-api\n")
 	})
 }
 
@@ -180,7 +180,7 @@ func TestFollowCanBeTurnedOff(t *testing.T) {
 		p.shows("Follow is on: what you copy elsewhere opens here")
 		o.hears(core.TextCopied, "docs", "~/dev/shop-api ")
 		p.wait(2 * time.Second)
-		p.shows("shop-api/\n")
+		p.shows("shop-api/  ~/dev/shop-api\n")
 	})
 }
 
@@ -432,7 +432,11 @@ func TestWhatWasHeardLooksLikeThePrototype(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if d := reference.Diff(part(t, out.Screen(), from, 1), part(t, want, from, 1)); d != "" {
+			got, was := part(t, out.Screen(), from, 1), part(t, want, from, 1)
+			if row := got.Cells[0]; strings.TrimSpace(row[1].Text) == "" { // it may have the margin of the page
+				got.Cells[0] = append(slices.Clone(row[1:]), row[0])
+			}
+			if d := reference.Diff(got, was); d != "" {
 				t.Errorf("%s at %d columns: %s", name, f.W, d)
 			}
 		}

@@ -91,7 +91,7 @@ func TestWhatTheOtherPanesNameIsOnHomeTheNewestFirst(t *testing.T) {
 		}
 		p.tap(openThis(files[3]))
 		p.wait(time.Second)
-		p.shows("search.ts:1\n")
+		p.shows("search.ts:1  ~/dev/docs-site/src/search.ts\n")
 		p.key("h")
 		p.wait(time.Second)
 		p.tap(openThis(core.Ref{Kind: core.RefIssue, Name: "acme/shop-api#42"}))

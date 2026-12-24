@@ -35,6 +35,7 @@ func (l *loop) choose(a screen.Action) {
 	if l.sending {
 		return
 	}
+	l.putAway() // another answer was tapped while the user wrote one
 	s, _ := l.view.Picture.Session(a.Session)
 	if a.Prompt == "" {
 		if q := l.question(); q != nil {

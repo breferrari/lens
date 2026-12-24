@@ -135,7 +135,7 @@ func TestAPictureGoesWhenThePageDoes(t *testing.T) {
 		is("back in the gallery", 2)
 		p.resize(104, 44, 0, 0)
 		p.wait(3 * time.Second)
-		if q := p.now().Pictures; len(q) != 2 || q[1].X != 35 {
+		if q := p.now().Pictures; len(q) != 2 || q[1].X != 39 {
 			t.Errorf("in a wider pane: %+v", q)
 		}
 		p.key("h")
@@ -148,7 +148,7 @@ func TestTheShapeOfACellReachesTheScreen(t *testing.T) {
 		p.resize(50, 40, 10, 10)
 		p.tap(openPictures)
 		p.wait(time.Second)
-		if q := p.now().Pictures; len(q) < 2 || q[0].W != 18 || q[0].H != 12 || !q[len(q)-1].Stays {
+		if q := p.now().Pictures; len(q) < 2 || q[0].W != 16 || q[0].H != 11 || !q[len(q)-1].Stays {
 			t.Errorf("got %+v", q)
 		}
 	})

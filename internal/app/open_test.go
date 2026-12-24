@@ -178,6 +178,7 @@ func TestAListOpensByKeyAndByTap(t *testing.T) {
 	read(t, func(p *pane, _ *library, _ *agent) {
 		p.key("1") // no list, so nothing
 		p.open("list.d")
+		p.resize(50, 19, 0, 0) // room for eight of them
 		p.shows("entry1.md", "entry8.md")
 		p.key("down")
 		p.shows("entry9.md") // one entry for one key
@@ -340,7 +341,7 @@ func TestAPageFarBackIsReadAgain(t *testing.T) {
 		p.shows("n0.md", "looking…")
 		p.hides("line 5;")
 		p.wait(2 * time.Second)
-		p.shows("─\n  line 4;")
+		p.shows("─\n\n  line 4;")
 	})
 }
 

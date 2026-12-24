@@ -285,9 +285,16 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			tap(screen.PageUp)
 		}
 		first("open a question", func(a screen.Action) bool { return a.Session == "storefront-0000" })
-		tap(screen.PageDown, screen.GoToPane, screen.PageUp, screen.Choose, screen.Confirm)
+		for !p.has(screen.GoToPane) { // the long folder of this test leaves little room
+			tap(screen.PageDown)
+		}
+		tap(screen.GoToPane)
+		for !p.has(screen.Choose) {
+			tap(screen.PageUp)
+		}
+		tap(screen.Choose, screen.Confirm)
 		time.Sleep(3 * time.Second) // until Lens saw what became of it
-		p.shows("Products they might like")
+		p.shows("sent to storefront")
 		if err := w.Show("storefront", world.RealRest); err != nil {
 			t.Fatal(err)
 		}

@@ -68,7 +68,7 @@ func TestNamesAreInTheMiddle(t *testing.T) {
 				f := Draw(v, w, 40)
 				var bar []Tap
 				for _, b := range f.Taps {
-					if !b.Bar {
+					if !b.Bar || b.Y < 36 { // the button that sends is not in the bar
 						continue
 					}
 					bar = append(bar, Tap{X: b.X, W: b.W})

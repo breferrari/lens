@@ -133,13 +133,13 @@ func TestThePageOfAProjectUpdatesByItself(t *testing.T) {
 		p.wait(65 * time.Second)
 		p.shows("WORKTREES", "2 worktrees ", "✓ clean")
 		p.tap(openTrees("/shop/.git"))
-		p.shows("shop worktrees", "Browse the files", "clean · shop\n", "clean · #7 draft · shop.icons")
+		p.shows("shop worktrees", "Browse the files", "clean · shop ", "clean · #7 draft · shop.icons")
 
 		icons.Changed = 2
 		wood.set(nil, trunk, icons)
 		p.wait(35 * time.Second)
 		p.shows("2 changed · #7 draft · shop.icons")
-		if text := p.now().String(); strings.Index(text, "  icons") > strings.Index(text, "  main") {
+		if text := p.now().String(); !strings.Contains(text, "│ icons ") || strings.Index(text, "│ icons ") > strings.Index(text, "│ main ") {
 			t.Errorf("the changed one is not first:\n%s", text)
 		}
 

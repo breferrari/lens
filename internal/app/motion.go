@@ -24,7 +24,7 @@ var spring = harmonica.NewSpring(harmonica.FPS(screen.Beats), 9, 0.8)
 // moves says whether anything on the screen does: on Home the name always does.
 func (l *loop) moves() bool {
 	v := &l.view
-	return l.home || l.motion.off != 0 || v.Toast != "" || v.Quitting && v.Beat-v.QuitAt < screen.Beats/2
+	return l.home || l.chosen != nil || l.writing != nil || l.motion.off != 0 || v.Toast != "" || v.Quitting && v.Beat-v.QuitAt < screen.Beats/2
 }
 
 // keepMoving lets the next step come, if there is one to take.

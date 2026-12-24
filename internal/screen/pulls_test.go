@@ -172,5 +172,5 @@ func TestThePageOfAPullRequestSaysWhoWorksThere(t *testing.T) {
 	}
 	has(t, Draw(View{Doc: &d}, 104, 44), "can be merged · acme/shop pull request") // not from the list
 	d.Pull = nil
-	has(t, Draw(View{Doc: &d}, 104, 44), "\n acme/shop pull request")
+	has(t, Draw(View{Doc: &d}, 104, 44), "  #1  acme/shop pull request")
 }

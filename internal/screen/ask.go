@@ -24,10 +24,25 @@ type Shown struct {
 // ask is the page of such a question. A tap marks an option, and the bar sends it.
 func (f *Frame) ask(v View) {
 	r := v.Ask.Request
-	f.head(r.Ask, oneLine(cmp.Or(v.Ask.Who, "an agent"))+" asks · tap one, then send it", "")
+	who := oneLine(cmp.Or(v.Ask.Who, "an agent"))
+	pictures := slices.ContainsFunc(r.Options, func(o core.Option) bool { return o.Picture != "" })
+	switch {
+	case barHeight(f.H) == 1:
+		f.head(r.Ask, who+" asks · tap one, then send it", "")
+	case pictures:
+		f.head(r.Ask, who+" asks", "")
+	default:
+		f.head(who, "has a question", "")
+		var list []option
+		for i := range r.Options {
+			words := r.Answer(i)
+			list = append(list, option{title: r.Options[i].Name(), do: Action{Kind: Choose, Answer: words}, marked: words == v.Ask.Answered})
+		}
+		f.choices(loud(plain(r.Ask)), v.Scroll, list, v.Chosen)
+		return
+	}
 
 	n, room := len(r.Options), f.room()
-	pictures := slices.ContainsFunc(r.Options, func(o core.Option) bool { return o.Picture != "" })
 	across := 1
 	if pictures && f.W >= n*24 {
 		across = n
@@ -43,6 +58,21 @@ func (f *Frame) ask(v View) {
 	if w < 5 || room < 1 {
 		return
 	}
+	if barHeight(f.H) > 1 { // no taller than its picture
+		most := 0
+		cw, ch := v.cell()
+		for i := range r.Options {
+			if m := v.Ask.Pictures[i].Image; m != nil && m.W > 0 {
+				most = max(most, len(names(r, i, w))+2+((w-4)*cw*m.H+m.W*ch-1)/(m.W*ch))
+			} else {
+				most = h
+			}
+		}
+		h = min(h, max(5, most))
+		if across > 1 {
+			f.end = f.top + h
+		}
+	}
 	var tall []int
 	all := 0
 	for i := range r.Options {
@@ -54,9 +84,9 @@ func (f *Frame) ask(v View) {
 		all = room + 1
 	}
 	from := f.scrolled(v.Scroll, all-1, room, room-2)
-	x, y := 1, bodyTop-from
+	x, y := 1, f.top-from
 	for i := range r.Options {
-		if y >= bodyTop && y+tall[i] <= bodyTop+room { // one that is not there whole is not there at all
+		if y >= f.top && y+tall[i] <= f.top+room { // one that is not there whole is not there at all
 			f.choice(v, i, x, y, w, tall[i])
 		}
 		if across > 1 {
@@ -84,6 +114,25 @@ func (f *Frame) choice(v View, i, x, y, w, h int) {
 	}
 	if r.Options[i].Picture == "" {
 		f.tile(x, y, w, h, bg, lines, Action{Kind: Choose, Answer: words})
+		return
+	}
+	if barHeight(f.H) > 1 {
+		edge := rules
+		if bg == hotBG {
+			edge = calm
+		}
+		f.outline(x, y, w, h, edge)
+		for k, l := range lines {
+			f.put(x+2, y+1+k, clip(l.text, w-4), strong)
+		}
+		f.put(x+2, y+1, string([]rune(lines[0].text)[:1]), Style{FG: edge})
+		for k, l := range wrap(core.Readable(shown.Why), w-4) {
+			if n := len(lines) + 2 + k; n < h-1 {
+				f.put(x+2, y+n, l, soft)
+			}
+		}
+		f.place(v, shown.Image, x+2, y+1+len(lines), w-4, h-2-len(lines))
+		f.Taps = append(f.Taps, Tap{X: x, Y: y, W: w, H: h, Do: Action{Kind: Choose, Answer: words}})
 		return
 	}
 	f.block(x, y, w, h, bg, nil, false)

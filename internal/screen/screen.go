@@ -74,7 +74,9 @@ type Frame struct {
 	Step     int  // rows that a key moves
 	Up, Down bool // whether there is more
 
-	taken int // rows of the page that the field needs
+	taken int // rows of the page that the foot needs
+	top   int // the first row below the title and its rule
+	end   int // the row after the last one of a page that shows all it has, or 0
 }
 
 // At is what a tap there would do, or nil.
@@ -88,7 +90,7 @@ func (f *Frame) At(x, y int) *Tap {
 }
 
 func blank(w, h int) *Frame {
-	f := &Frame{W: w, H: h, Step: 1, Rows: make([][]Cell, h)}
+	f := &Frame{W: w, H: h, Step: 1, top: bodyTop, Rows: make([][]Cell, h)}
 	for y := range f.Rows {
 		f.Rows[y] = make([]Cell, w)
 		for x := range f.Rows[y] {

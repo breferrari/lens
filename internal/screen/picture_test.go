@@ -32,7 +32,7 @@ func TestAPictureKeepsItsShape(t *testing.T) {
 	} {
 		m := &core.Image{W: c.w, H: c.h}
 		f := Draw(View{Doc: &core.Document{Title: "a", Image: m}, CellW: c.cellW, CellH: c.cellH}, 50, 40)
-		if want := (Placed{X: 1, Y: 3, W: c.cols, H: c.rows, Image: m}); len(f.Pictures) < 1 || f.Pictures[0] != want {
+		if want := (Placed{X: 1 + (48-c.cols)/2, Y: 3, W: c.cols, H: c.rows, Image: m}); len(f.Pictures) < 1 || f.Pictures[0] != want {
 			t.Errorf("%s: got %+v, want %+v", name, f.Pictures, want)
 		}
 	}
@@ -43,7 +43,7 @@ func TestAGalleryScrollsByRowsOfPictures(t *testing.T) {
 	d := gallery(21)
 	f := Draw(View{Doc: &d}, 50, 40)
 	has(t, f, "picture1.", "picture8.")
-	if l := content(f); len(l) != 8 || l[3].Do != openFile(file("4")) || len(f.Pictures) != 8 || f.Step != 8 || f.Up || !f.Down {
+	if l := content(f); len(l) != 8 || l[3].Do != openFile(file("4")) || len(f.Pictures) != 8 || f.Step != 7 || f.Up || !f.Down {
 		t.Errorf("step %d, up %v, down %v, %d entries, %d pictures", f.Step, f.Up, f.Down, len(l), len(f.Pictures))
 	}
 	seen := map[Action]bool{}

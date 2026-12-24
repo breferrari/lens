@@ -67,7 +67,11 @@ const (
 // Draw draws what is open, with the bar below it.
 func Draw(v View, w, h int) *Frame {
 	f := blank(w, h)
-	if v.Writing != nil {
+	below, there := f.footOf(v)
+	switch {
+	case there:
+		f.taken = below.rows(h) - 1
+	case v.Writing != nil:
 		rows, _, _, _ := f.written(v)
 		f.taken = len(rows)
 	}
@@ -80,6 +84,9 @@ func Draw(v View, w, h int) *Frame {
 		f.session(v)
 	default:
 		f.home(v)
+	}
+	if there {
+		below.draw(f, v)
 	}
 	f.slide(v.Slide, h-barHeight(h)-1)
 	f.bar(v)
@@ -135,7 +142,7 @@ func (f *Frame) bar(v View) {
 	}
 	who := cmp.Or(v.Session, v.For)
 	s, _ := v.Picture.Session(who)
-	message := v.Writing == nil && v.Chosen != "" && (v.Ask != nil || v.Doc != nil || s.State != core.Asking)
+	message := h == 1 && v.Writing == nil && v.Chosen != "" && (v.Ask != nil || v.Doc != nil || s.State != core.Asking)
 	send := button{"➤", "Send it", Action{Kind: Confirm, Session: who, Answer: v.Chosen}, !v.Sending, true, signSend}
 	typeIt := button{"✎", "Put in box", Action{Kind: TypeOnly, Session: who, Answer: v.Chosen}, !v.Sending, false, signType}
 	var two bool  // the button that sends needs two lines
@@ -186,22 +193,32 @@ func (f *Frame) bar(v View) {
 		}
 		note = cmp.Or(note, v.NotYet, "Enter sends it. Back keeps it for later")
 	}
+	if h == 4 && v.Chosen != "" {
+		note = cmp.Or(note, v.NotYet)
+	}
 	if note == "" && v.Which != nil {
 		note = "choose the session"
 	}
 	if note == "" && v.Follow && v.Deaf != "" {
 		note = "Follow: not listening, " + oneLine(v.Deaf)
 	}
+	above := func(text string, look Style) {
+		x := 1
+		if h > 1 && Width(text) <= f.W-4 { // the margin of the page, but not at the cost of a word
+			x = 2
+		}
+		f.put(x, y-1, clip(text, f.W-2), look)
+	}
 	switch faded := float64(v.Beat-v.Toasted) / ToastBeats; {
 	case note != "":
-		f.put(1, y-1, clip(note, f.W-2), noteLook)
+		above(note, noteLook)
 	case v.Toast != "" && faded < 1:
 		text := clip("✓ "+v.Toast, f.W-2)
 		f.put((f.W-Width(text))/2, y-1, text, Style{FG: mix(good, ink, faded*faded)})
 	case v.Session != "" && s.State == core.Working && v.Can.Why(core.Send) == "":
-		f.put(1, y-1, clip(s.NoMessage(), f.W-2), dim)
+		above(s.NoMessage(), dim)
 	case v.Heard != "":
-		f.put(1, y-1, clip("last heard: "+v.Heard, f.W-2), dim)
+		above("last heard: "+v.Heard, dim)
 	}
 
 	if v.Writing != nil {
@@ -209,7 +226,7 @@ func (f *Frame) bar(v View) {
 		if v.Answers != nil {
 			send.do.Prompt = v.Answers.ID()
 		}
-		send.on = f.field(v) && v.NotYet == "" && !v.Sending && send.do.Answer != ""
+		send.on = h == 1 && f.field(v) && v.NotYet == "" && !v.Sending && send.do.Answer != ""
 	}
 
 	home := button{"⌂", "Home", Action{Kind: GoHome}, v.Session != "" || v.Doc != nil || v.Ask != nil, false, signHome}
@@ -243,9 +260,9 @@ func (f *Frame) bar(v View) {
 	if v.Follow {
 		list[6].icon, list[6].sign = "●", signFollow
 	}
-	if v.Writing != nil {
+	if v.Writing != nil && h == 1 {
 		list = []button{list[0], send}
-	} else if v.Chosen != "" && (who != "" || v.Ask != nil) { // only what matters now, as large as it can be
+	} else if h == 1 && v.Chosen != "" && (who != "" || v.Ask != nil) { // only what matters now, as large as it can be
 		switch {
 		case wide:
 			list = []button{list[0], send}

@@ -67,7 +67,13 @@ func run() int {
 	signal.Ignore(os.Interrupt, syscall.SIGTERM) // the command decides; the world outlives it
 	c := exec.Command(flag.Arg(0), flag.Args()[1:]...)
 	c.Env, c.Stdin, c.Stdout, c.Stderr = append(w.Env(), terminal()...), os.Stdin, os.Stdout, os.Stderr
-	err = c.Run()
+	if err := c.Start(); err != nil {
+		return fail(err)
+	}
+	if err := w.LensIs(c.Process.Pid); err != nil {
+		fmt.Fprintln(os.Stderr, "invent: Lens will not know its own pane:", err)
+	}
+	err = c.Wait()
 	for _, k := range w.Typed() {
 		fmt.Printf("typed into %s: %s\n", k.Session, k.Text)
 	}

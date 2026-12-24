@@ -40,16 +40,6 @@ func question() core.Prompt {
 	}
 }
 
-// above draws a page as high as the first prototype does. Its bar was a row lower in a wide pane.
-func above(v screen.View, w, h int) *screen.Frame {
-	if w < 70 {
-		return screen.Draw(v, w, h)
-	}
-	f := screen.Draw(v, w, h+1)
-	f.H, f.Rows = h, f.Rows[:h]
-	return f
-}
-
 func TestQuestionsLookLikeThePrototype(t *testing.T) {
 	permission := core.Prompt{
 		Request: " Bash command\n Apply the new orders table\n npm run migrate\n Do you want to proceed?",
@@ -70,13 +60,13 @@ func TestQuestionsLookLikeThePrototype(t *testing.T) {
 					h = l.Rows(w)
 				}
 			}
-			out := reference.NewTerminal(w, h)
-			if err := ttytest.Print(out, above(v, w, h)); err != nil {
+			out := reference.NewTerminal(w, h+16)
+			if err := ttytest.Print(out, screen.Draw(v, w, h+16)); err != nil {
 				t.Fatal(err)
 			}
 			var bar []reference.Area
 			bar = append(bar, reference.Area{Row: h - 3, Col: 1, Rows: 4, Cols: w}) // the bar has the new look
-			reference.Check(t, name, out.Screen(), bar...)
+			reference.Says(t, name, out.Screen(), bar...)
 		}
 	}
 }
@@ -116,7 +106,7 @@ func TestInvariant4ALastingAnswerShowsItsWholeRule(t *testing.T) {
 	p := core.Prompt{Request: strings.Repeat("a line of the request\n", 12) + "Do you want to proceed?", Answers: []core.Answer{
 		{Key: "1", Text: "Yes"}, {Key: "2", Text: "Yes, and don't ask again for this tool in this project", Lasting: true, Rule: rule}, {Key: "3", Text: "No"},
 	}}
-	squash := func(s string) string { return strings.Join(strings.Fields(s), "") }
+	squash := func(s string) string { return strings.Join(strings.Fields(strings.ReplaceAll(s, "│", "")), "") }
 	for _, w := range []int{20, 35, 50, 104} {
 		for h := 6; h < 45; h++ {
 			found := map[string]bool{}
@@ -181,8 +171,8 @@ func TestSessionsAtRestLookLikeThePrototype(t *testing.T) {
 			}
 			v := screen.View{Can: all, Session: "s", Home: "/h", Fresh: true, Said: reader.Markdown(s.Last)}
 			v.Picture.Sessions.Value = core.Place([]core.Session{s}, []core.Pane{{ID: "p", PIDs: []int{1}, Records: []core.Record{{ID: "1", State: s.State, PID: 1}}}}, all)
-			out := reference.NewTerminal(w, h)
-			if err := ttytest.Print(out, above(v, w, h)); err != nil {
+			out := reference.NewTerminal(w, h+16)
+			if err := ttytest.Print(out, screen.Draw(v, w, h+16)); err != nil {
 				t.Fatal(err)
 			}
 			leave := []reference.Area{{Row: h - 3, Col: 1, Rows: 4, Cols: w}} // Next is in the bar
@@ -195,7 +185,7 @@ func TestSessionsAtRestLookLikeThePrototype(t *testing.T) {
 			if name == "session-no-pane" {
 				leave = append(leave, reference.Area{Row: 2, Col: 32, Rows: 1, Cols: w - 31}) // it does not name Rex
 			}
-			reference.Check(t, name, out.Screen(), leave...)
+			reference.Says(t, name, out.Screen(), leave...)
 		}
 	}
 }

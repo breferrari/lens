@@ -115,9 +115,9 @@ func (p *pane) action(kind screen.ActionKind, answer, session string) screen.Act
 // Invariant 4: the button that sends names the pull request by its number, and the session. Invariant 3: two taps.
 func TestInvariant4MergeNamesNumberAndSession(t *testing.T) {
 	merging(t, world.RealRest, []string{"storefront"}, func(p *pane, w *world.World, _ *one) {
-		p.shows("○ Merge #42", "○ What's left?", "○ Go to pane")
+		p.shows("Merge #42", "What's left?", "Go to pane")
 		p.tap(p.button(screen.Choose, "Merge #42."))
-		p.shows("● Merge #42", "types: Merge #42.", "Merge #42 in storefront")
+		p.shows("Merge #42", "types: Merge #42.", "Merge #42 in storefront")
 		time.Sleep(3 * time.Second)
 		if got := all(w); got != "" {
 			t.Errorf("one tap typed %q", got)
@@ -132,7 +132,7 @@ func TestInvariant4MergeNamesNumberAndSession(t *testing.T) {
 	merging(t, world.RealRest, []string{"storefront"}, func(p *pane, w *world.World, _ *one) {
 		p.key("2")
 		time.Sleep(time.Second)
-		p.shows("types: What is left before #42 can merge? Short", "answer.", "Send it to storefront") // whole, at phone width
+		p.shows("types: What is left before #42 can merge?\n  Short answer.", "Send it to storefront") // whole, at phone width
 		p.key("enter")
 		time.Sleep(3 * time.Second)
 		if got := typed(w); got != whatIsLeft+"\r" {
@@ -153,7 +153,7 @@ func TestWithTwoSessionsTheUserChooses(t *testing.T) {
 			t.Error("it can be sent without a session")
 		}
 		p.tap(screen.Action{Kind: screen.GoBack}) // out of the list, not out of the page
-		p.shows("It keeps the cart.", "○ What's left?")
+		p.shows("It keeps the cart.", "What's left?")
 		time.Sleep(time.Second)
 
 		p.tap(p.button(screen.Which, "Merge #42."))
@@ -164,7 +164,7 @@ func TestWithTwoSessionsTheUserChooses(t *testing.T) {
 		p.tap(p.button(screen.Which, whatIsLeft))
 		time.Sleep(time.Second)
 		p.tap(p.action(screen.Choose, whatIsLeft, "shop-api-0000"))
-		p.shows("types: What is left before #42 can merge? Short\n answer.") // nothing of the tile above is in it
+		p.shows("types: What is left before #42 can merge?\n  Short answer.") // nothing of the tile above is in it
 		p.tap(screen.Action{Kind: screen.GoBack})
 		time.Sleep(time.Second)
 		p.tap(p.button(screen.Which, "Merge #42."))
@@ -180,7 +180,7 @@ func TestWithTwoSessionsTheUserChooses(t *testing.T) {
 		if got := typed(w); got != "Merge #42.\r" || all(w) != got {
 			t.Errorf("typed %q there, and %q in all", got, all(w))
 		}
-		p.shows("sent", "○ What's left?")
+		p.shows("sent", "What's left?")
 	})
 }
 
@@ -202,14 +202,14 @@ func TestOnlyWhatCanBeMergedOffersIt(t *testing.T) {
 		do := p.action(screen.Confirm, "Merge #42.", asker)
 		o.set(core.Conflicts, "has conflicts") // the page finds out by itself
 		time.Sleep(65 * time.Second)
-		p.shows("#42: has conflicts", "○ What's left?")
+		p.shows("#42: has conflicts", "What's left?")
 		p.hides("Merge #42")
 		if p.has(screen.Confirm) {
 			t.Errorf("%v is still there", do)
 		}
 		o.set(core.Ready, "can be merged")
 		time.Sleep(65 * time.Second)
-		p.shows("○ Merge #42")
+		p.shows("Merge #42")
 		if got := all(w); got != "" {
 			t.Errorf("typed %q", got)
 		}
@@ -252,7 +252,8 @@ func TestInvariant4ALongNameIsNotCut(t *testing.T) {
 		for _, size := range [][2]int{{30, 30}, {50, 40}, {50, 16}, {104, 44}} {
 			f := screen.Draw(screen.View{Picture: p, Can: able{}.Abilities(), Doc: &core.Document{Ref: q.Ref, Pull: &q}, Chosen: "Merge #12345.", For: "a"}, size[0], size[1])
 			can := slices.ContainsFunc(f.Taps, func(b screen.Tap) bool { return b.Do.Kind == screen.Confirm })
-			whole := strings.Contains(f.String(), "Merge #12345 in "+s.Name) || strings.Contains(f.String(), "in "+s.Name) && strings.Contains(f.String(), "➤ Merge #12345")
+			text := strings.Join(strings.Fields(f.String()), " ") // the button has more than one row if it has to
+			whole := strings.Contains(strings.ReplaceAll(text, " ", ""), "Merge#12345in"+s.Name) || strings.Contains(f.String(), "in "+s.Name) && strings.Contains(f.String(), "➤ Merge #12345")
 			if can != whole {
 				t.Fatalf("a name of %d letters at %v: it can be sent: %v, it is whole: %v\n%s", n, size, can, whole, f)
 			}

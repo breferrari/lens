@@ -576,7 +576,7 @@ func TestSettings(t *testing.T) {
 	l.rowOf("types: yes")
 	time.Sleep(400 * time.Millisecond)
 	l.send("\r")
-	l.rowOf(" sent ")
+	l.rowOf("nothing was typed: typing is off (LENS_DRY)")
 	if b, err := os.ReadFile(dry); err != nil || string(b) != "send yes\nsend-key enter\n" {
 		t.Errorf("LENS_DRY got %q, %v", b, err)
 	}

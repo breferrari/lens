@@ -110,7 +110,7 @@ func dry(t *testing.T, c terminaltest.Case) {
 		return term.SendIf(t.Context(), id, seen, all, in)
 	}
 	for _, in := range []core.Input{{Text: "1"}, {Text: "yes, go on", Enter: true}, {Enter: true}} {
-		if o, err := send(term, in); o != core.Sent || err != nil {
+		if o, err := send(term, in); o != core.Failed || err == nil || err.Error() != "nothing was typed: typing is off (LENS_DRY)" {
 			t.Errorf("%+v: got %v, %v", in, o, err)
 		}
 	}

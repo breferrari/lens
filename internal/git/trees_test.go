@@ -175,7 +175,7 @@ func TestLongChangesAreCut(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := text(d); len(got) > most+200 || !strings.HasSuffix(got, "é in it\n") || !strings.HasSuffix(d.Sub, " · only the beginning") {
+	if got := text(d); len(got) > most+200 || !strings.HasSuffix(got, "é in it\n") || !strings.HasPrefix(d.Sub, "only the beginning · ") {
 		t.Errorf("%d bytes, %q", len(got), d.Sub)
 	}
 }

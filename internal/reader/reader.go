@@ -50,14 +50,15 @@ func (f Files) open(ctx context.Context, r core.Ref, folders []string, album boo
 	switch n := len(got.pictures); {
 	case n > 0 && (album || 2*n >= len(got.names)):
 		d.Title = strings.TrimSuffix(d.Title, "/") + "/"
-		if n > fewest {
-			d.Sub += fmt.Sprintf(" · the first %d of %d", fewest, n)
-			got.pictures = got.pictures[:fewest]
-		}
+		// What is left out comes before the path, whose end is cut in a narrow pane.
 		if more := len(got.names) - n; more == 1 {
-			d.Sub += " · 1 more that is no picture"
+			d.Sub = "1 more that is no picture · " + d.Sub
 		} else if more > 1 {
-			d.Sub += fmt.Sprintf(" · %d more that are no pictures", more)
+			d.Sub = fmt.Sprintf("%d more that are no pictures · ", more) + d.Sub
+		}
+		if n > fewest {
+			d.Sub = fmt.Sprintf("the first %d of %d · ", fewest, n) + d.Sub
+			got.pictures = got.pictures[:fewest]
 		}
 		d.Gallery, d.Items = true, f.gallery(ctx, got.path, got.pictures)
 	case got.picture:
@@ -71,7 +72,7 @@ func (f Files) open(ctx context.Context, r core.Ref, folders []string, album boo
 	case got.folder:
 		d.Title = strings.TrimSuffix(d.Title, "/") + "/"
 		if len(got.names) > most {
-			d.Sub += fmt.Sprintf(" · the first %d of %d", most, len(got.names))
+			d.Sub = fmt.Sprintf("the first %d of %d · ", most, len(got.names)) + d.Sub
 			got.names = got.names[:most]
 		}
 		for _, n := range got.names {

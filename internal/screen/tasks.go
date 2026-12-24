@@ -38,13 +38,19 @@ func boardFailures(b core.Board) (out []string) {
 	return out
 }
 
-// taskFailures is that of all of them, with the name of each, and of those that did not answer.
-func taskFailures(p core.Picture) (out []string) {
+// groundFailures says which projects did not answer.
+func groundFailures(p core.Picture) (out []string) {
 	for _, g := range p.Grounds {
 		if g.Boards.Err != nil {
 			out = append(out, "Tasks of "+g.Name+" not read"+since(g.Boards.At)+": "+g.Boards.Err.Error())
 		}
 	}
+	return out
+}
+
+// taskFailures is all that could not be read, with the name of its project.
+func taskFailures(p core.Picture) []string {
+	out := groundFailures(p)
 	for _, b := range p.Boards() {
 		for _, f := range boardFailures(b) {
 			out = append(out, b.Name+": "+f)
@@ -147,12 +153,26 @@ func (s *sheet) project(b core.Board, n int) panel {
 	return c
 }
 
-// shortTasks is the same with one row for each project.
-func shortTasks(b core.Board) (string, Style) {
-	if b.Err != nil {
-		return cmp.Or(b.Name, "tasks") + ": tasks not read", Style{Bold: true, FG: bad}
+// missing says how much of a board was not read, in a few words, or "". The board itself says what and why.
+func missing(b core.Board) string {
+	n := 0
+	for _, u := range b.Unread {
+		if u.File != "" {
+			n++
+		}
 	}
-	return b.Name + ": " + stages(b).text, strong
+	name := cmp.Or(b.Name, "tasks")
+	switch {
+	case b.Err != nil:
+		return name + ": tasks not read"
+	case n < len(b.Unread):
+		return name + ": some tasks not read"
+	case n == 1:
+		return name + ": 1 file not read"
+	case n > 1:
+		return fmt.Sprintf("%s: %d files not read", name, n)
+	}
+	return ""
 }
 
 // OpenColumn shows another status of the open board. Page is its number, from 0.
@@ -261,9 +281,12 @@ func (s *sheet) task(b core.Board, t core.Task, n int) panel {
 	for _, l := range wrap(oneLine(t.Title), w) {
 		c.lines = append(c.lines, left(bit{l, normal}))
 	}
-	if list := b.Waits(t); len(list) > 0 && b.Phase(t.Status) != core.Done {
+	if list := b.Waits(t); len(list) > 0 {
 		var names []string
 		for _, x := range list {
+			if x.Missing {
+				x.ID += " (not read)"
+			}
 			names = append(names, x.ID)
 		}
 		for _, l := range wrap("waits for "+strings.Join(slices.Compact(names), ", "), w) {

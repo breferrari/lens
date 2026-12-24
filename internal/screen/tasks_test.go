@@ -93,16 +93,18 @@ func TestHomeSaysNothingAboutTasksWithoutBacklog(t *testing.T) {
 	}
 }
 
-// Invariant 8: what of the tasks could not be read is on Home, with the reason, at every size.
+// Invariant 8: what of the tasks could not be read is on Home, with the reason. A pane of a few rows has the way to it.
 func TestInvariant8HomeSaysWhichTasksAreMissing(t *testing.T) {
 	t.Parallel()
 	b := web
-	b.Unread = []core.Unread{{Name: "web-3 - x.md", Err: errors.New("it has a merge conflict")}}
+	b.Unread = []core.Unread{{Name: "web-3 - x.md", File: "web-3 - x.md", Err: errors.New("it has a merge conflict")}}
 	p := withBoards(picture(), b, core.Board{Dir: "/odd", Name: "odd", Err: errors.New("backlog/config.yml: odd")})
 	p.Grounds = append(p.Grounds, core.Ground{Name: "far", Boards: core.Source[[]core.Board]{Err: errors.New("it took too long"), At: now}})
-	for _, h := range []int{17, 60} {
+	for h, want := range map[int][]string{
+		17: {"web: 1 file not read", "odd: tasks not read"}, 60: {"web: web-3 - x.md: it has a merge conflict", "odd: backlog/config.yml: odd", "not read"},
+	} {
 		f := Draw(View{Picture: p}, 80, h)
-		has(t, f, "web: web-3 - x.md: it has a merge conflict", "odd: backlog/config.yml: odd", "Tasks of far not read since 10:00: it took too long", "not read")
+		has(t, f, append(want, "Tasks of far not read since 10:00: it took too long")...)
 		if strings.Contains(f.String(), "0 to do") {
 			t.Errorf("a board that could not be read has numbers:\n%s", f)
 		}
@@ -141,12 +143,12 @@ func TestABoardShowsOneColumn(t *testing.T) {
 	b := board("web", "web-12-basket", web.Tasks...)
 	for i, k := range b.Tasks {
 		if k.ID == "WEB-15" {
-			b.Tasks[i].Needs, b.Tasks[i].Priority = []string{"WEB-12", "WEB-2", "WEB-1"}, "high"
+			b.Tasks[i].Needs, b.Tasks[i].Priority = []string{"WEB-12", "WEB-2", "WEB-1", "WEB-9"}, "high"
 		}
 	}
 	for _, w := range []int{40, 46, 50, 95, 104} {
 		f := Draw(onBoard(b, 1), w, 40)
-		has(t, f, "To Do 1", "In Progress 2", "Done 1", "◐ WEB-12", "Keep the basket", "session docs", "2 of 3 checked", "○ WEB-15", "high", "waits for WEB-1, WEB-12", "open ›")
+		has(t, f, "To Do 1", "In Progress 2", "Done 1", "◐ WEB-12", "Keep the basket", "session docs", "2 of 3 checked", "○ WEB-15", "high", "waits for WEB-1, WEB-12, WEB-9", "(not", "open ›")
 		if text := f.String(); strings.Contains(text, "Weigh") || strings.Contains(text, "Print") || strings.Contains(text, "…") {
 			t.Errorf("at %d columns there is more than one column, or something is cut:\n%s", w, text)
 		}
@@ -236,6 +238,44 @@ func TestThePageOfATask(t *testing.T) {
 	if !strings.Contains(text, "Session "+name) {
 		t.Errorf("the name is cut:\n%s", Draw(v, 46, 40))
 	}
+}
+
+// In a pane of a few rows, broken files must not hide who waits. The board says which ones they are, and why.
+func TestALowPaneNamesBrokenFilesAfterWhoWaits(t *testing.T) {
+	t.Parallel()
+	broken, one, none, other := board("web", "x", web.Tasks...), board("api", "x"), board("gone", "x"), board("far", "x")
+	bad := errors.New("it has a merge conflict")
+	for i := range 12 {
+		name := fmt.Sprintf("web-%d - x.md", i)
+		broken.Unread = append(broken.Unread, core.Unread{Name: name, File: name, Err: bad})
+	}
+	one.Unread, none.Err = broken.Unread[:1], bad
+	other.Unread = []core.Unread{{Name: "the worktree x", Whole: true, Err: bad}}
+	v := asking()
+	v = View{Picture: withBoards(v.Picture, broken, one, none, other)}
+	v.Picture.Grounds = append(v.Picture.Grounds, core.Ground{Name: "odd"})
+	v.Picture.Grounds[1].Boards.Err = bad
+	waits := title(v.Picture.Sessions.Value[slices.IndexFunc(v.Picture.Sessions.Value, core.Session.Waiting)])
+	f := Draw(v, 46, 120)
+	v.Scroll = 0
+	low := Draw(v, 46, 12)
+	has(t, low, waits)
+	var all []string
+	for v.Scroll = 0; v.Scroll < 30; v.Scroll++ {
+		all = append(all, Draw(v, 46, 12).String())
+	}
+	text := strings.Join(all, "\n")
+	at := strings.Index(text, waits)
+	for _, want := range []string{"web: 12 files not read", "api: 1 file not read", "gone: tasks not read", "far: some tasks not read", "Tasks of odd not read: it has a merge", "web: 1 to do"} {
+		if i := strings.Index(text, want); i < at {
+			t.Errorf("%q is at %d, and who waits at %d:\n%s", want, i, at, all[0])
+		}
+	}
+	v.Scroll = 3
+	if got := does1(t, Draw(v, 46, 12), "web: 12 files"); got != openBoard(broken) {
+		t.Errorf("it does %+v", got)
+	}
+	has(t, f, "web-11 - x.md") // where there is room each is named
 }
 
 // All that Home had before is still there, cell by cell, above and below the new section.

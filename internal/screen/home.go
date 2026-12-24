@@ -115,7 +115,7 @@ func (f *Frame) home(v View) {
 // All of that is one tap away. Each has one row.
 func (s *sheet) short(waiting, others []core.Session) {
 	p := s.v.Picture
-	for _, text := range slices.Concat(failures(p), pullFailures(p), mentionFailures(p), taskFailures(p)) {
+	for _, text := range slices.Concat(failures(p), pullFailures(p), mentionFailures(p)) {
 		s.line(1, left(bit{text, Style{FG: bad}}))
 	}
 	if nothing(p, waiting) {
@@ -129,6 +129,14 @@ func (s *sheet) short(waiting, others []core.Session) {
 	for _, x := range waiting {
 		button(line{title(x), Style{Bold: true, FG: warm}}, Action{Kind: OpenSession, Session: x.ID})
 	}
+	for _, text := range groundFailures(p) {
+		s.line(1, left(bit{text, Style{FG: bad}}))
+	}
+	for _, b := range p.Boards() {
+		if text := missing(b); text != "" {
+			button(line{text, Style{Bold: true, FG: bad}}, openBoard(b))
+		}
+	}
 	list, more := pulls(s.v)
 	for _, q := range list {
 		button(line{fmt.Sprintf("%s #%d %s: %s", mark(q.Stage), q.Number, q.State, q.Title), tone(q.Stage)}, Action{Kind: OpenRef, Ref: q.Ref})
@@ -140,8 +148,9 @@ func (s *sheet) short(waiting, others []core.Session) {
 		button(line{title(x), look(x)}, Action{Kind: OpenSession, Session: x.ID})
 	}
 	for _, b := range p.Boards() {
-		text, look := shortTasks(b)
-		button(line{text, look}, openBoard(b))
+		if b.Err == nil {
+			button(line{b.Name + ": " + stages(b).text, strong}, openBoard(b))
+		}
 	}
 	for _, c := range smallMentions(s.v) {
 		button(line{c.text, Style{Bold: true, FG: s.colour(c)}}, c.do)

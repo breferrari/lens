@@ -1,19 +1,28 @@
 ---
 id: LENS-36
 title: Publish signed builds as releases
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-24T15:31:49Z'
+updated_date: '2026-12-24T19:51:47Z'
+field_updated_at:
+  status: '2026-12-24T19:38:30.146Z'
+  content: '2026-12-24T19:51:47.012Z'
 labels: []
 dependencies: []
 references:
-  - specs/001-first-version/spec.md
+  - docs/releasing.md
 priority: medium
 type: task
 ordinal: 34000
 workflow_history:
   - at: '2026-12-24T15:31:52Z'
     status: To Do
+  - at: '2026-12-24T19:38:30Z'
+    from: To Do
+    status: In Progress
+  - at: '2026-12-24T19:51:47Z'
+    checked: {ac: [2, 4]}
 ---
 
 ## Description
@@ -25,7 +34,13 @@ So that nobody needs Go to run Lens. Lens reads the keyboard and taps through ma
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 A tag makes a GitHub release with a build for each kind of Mac and a file with their checksums
-- [ ] #2 Each release has a signature that Lens can check with a public key built into it, with Go's own library only
+- [x] #2 Each release has a signature that Lens can check with a public key built into it, with Go's own library only
 - [ ] #3 A person can install Lens with the steps in the README on a Mac without Go
-- [ ] #4 lens says which version it is
+- [x] #4 lens says which version it is
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Tried in a scratch clone with a throwaway key: both builds, the checksums, the signature, and the refusals. Two builds of one commit are the same. Open: an administrator runs internal/release/setup and commits keys.txt. After the first release, the README gets the steps to install (1 and 3).
+<!-- SECTION:NOTES:END -->

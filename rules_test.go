@@ -144,6 +144,11 @@ var allowed = map[string]string{
 	"internal/world":        "internal/rex/rextest",
 	"internal/world/invent": "internal/world",
 
+	// for the release workflow and the administrator
+	"internal/release":       "",
+	"internal/release/sign":  "internal/release",
+	"internal/release/setup": "internal/release",
+
 	"internal/world/reference":      "",
 	"internal/world/reference/save": "internal/rex/rextest internal/world internal/world/reference",
 }

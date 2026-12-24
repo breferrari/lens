@@ -158,7 +158,7 @@ func TestARuleIsCutAndNotBroken(t *testing.T) {
 	count := func(l, of string, w int) (n int) {
 		v := asks("has a question", core.Prompt{Refusal: "made up", Seen: core.Seen{Lines: []core.Line{{Text: "before"}, {Text: l}, {Text: "Which pages?"}}}})
 		page, _, _ := strings.Cut(screen.Draw(v, w, 40).String(), "Which pages?")
-		for _, r := range strings.Split(page, "\n") {
+		for r := range strings.SplitSeq(page, "\n") {
 			if x := strings.TrimSpace(r); x != "" && strings.HasPrefix(of, x) {
 				n++
 			}

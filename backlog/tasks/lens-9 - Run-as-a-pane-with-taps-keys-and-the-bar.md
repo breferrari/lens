@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-23T17:04:27Z'
-updated_date: '2026-12-23T17:37:44Z'
+updated_date: '2026-12-24T00:16:29Z'
 field_updated_at:
   status: '2026-12-23T17:18:45.805Z'
   assignee: '2026-12-23T17:18:45.805Z'
-  content: '2026-12-23T17:37:44.762Z'
+  content: '2026-12-24T00:16:29.070Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -55,4 +55,6 @@ A tap within 350 ms after anything above the bar moved is refused, also when the
 A finger that is silent for 10 seconds counts as lifted. Otherwise a lift that nobody saw would stop the screen for good.
 The terminal is asked only when a session file changed, or every 20 seconds. Events of Rex come with LENS-12.
 Text that is pasted into the pane of Lens presses no buttons.
+
+To judge on the phone: in a pane of less than 50 columns the bar has no Follow, Next, Full or Up.
 <!-- SECTION:NOTES:END -->

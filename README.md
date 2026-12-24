@@ -12,7 +12,7 @@ Every action has a button, so it works from a phone in the Rex app as well as wi
 
 > **This is a prototype.** It is one file, it has no automated tests, and I use it on one Mac. Expect it to change or break.
 >
-> On this branch I am rebuilding it in Go. Until that is ready, everything below describes the prototype in `prototype/`.
+> On this branch I have rebuilt it in Go. It has tests, but it has hardly been used for real work yet. [Try the Go version](#try-the-go-version) says how to start it. Everything else below describes the prototype in `prototype/`.
 
 ## Answering a question
 
@@ -51,7 +51,39 @@ The projects in these pictures are invented.
 
 There is no model in it, so it uses no tokens.
 
+## Try the Go version
+
+It runs beside the prototype: each has its own program and its own control socket. You need Go 1.27 or later, and the same tools as [the prototype](#run-it), except Node.
+
+**1. Build it** in a folder of its own, so that the prototype's folder stays as it is:
+
+```sh
+git clone -b lets-go https://github.com/breferrari/lens lens-go
+cd lens-go
+go build -o lens .
+```
+
+**2. Start it with typing switched off.** From a Rex pane, in that folder:
+
+```sh
+rex split --env LENS_DRY="$HOME/lens-dry.txt" -- "$PWD/lens"
+```
+
+It shows your real sessions, and you can tap everything. What it would type goes into `lens-dry.txt` instead of a session, so after an answer Lens says "sent, but the question is still open there". Tap **Follow** to stop it from opening what you copy in other panes. Press `q` to quit.
+
+**3. Start it for real.** Quit the first one before, because only one Go version runs at a time:
+
+```sh
+rex split -- "$PWD/lens"
+```
+
+Now an answer is typed into the session. If you start the prototype with settings, give the Go version the same ones, each with `--env`, for example `--env LENS_NOTES="$HOME/notes"`. For your pictures, set `LENS_PICTURES`: otherwise it looks for a folder `pictures` beside its own program.
+
+After you build again, `./lens reload` puts the new version into the same pane.
+
 ## Run it
+
+This is the prototype.
 
 You need [Rex](https://www.superlogical.com/rex), Node 22 or later, `git`, and `gh` signed in. `bat` adds colour to files, and `magick` and `rsvg-convert` draw pictures.
 

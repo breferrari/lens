@@ -9,7 +9,7 @@ The result of LENS-25, measured on 2026-12-23 with Claude Code 2.1.357 and Rex 1
 All of this must be true. Otherwise there is a draft, or Lens cannot tell, and it types nothing.
 
 1. Rex's record and the session file both say that it is at rest.
-2. The last two full lines on screen have exactly one row between them.
+2. The last two full lines on screen have exactly one row between them. If the session has a name, it stands in the upper line: `──── shop ─`.
 3. That row begins with `❯`. Nothing follows it, or only faint text, which is a suggestion.
 4. The cursor is in that row, in the third column: behind the sign and a space.
 

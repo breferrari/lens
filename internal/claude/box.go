@@ -21,15 +21,14 @@ func (Agent) Box(s core.Session, seen core.Seen) core.Box {
 	}
 	from, to := -1, -1
 	for i, l := range slices.Backward(seen.Lines) {
-		if !strings.HasPrefix(l.Text, "─── ↑ ") && !rule(strings.TrimRight(l.Text, " "), '─') {
-			continue
-		}
-		if to < 0 {
+		text := strings.TrimRight(l.Text, " ")
+		line := strings.HasPrefix(text, "─── ↑ ") || rule(text, '─')
+		if to < 0 && line {
 			to = i
-			continue
+		} else if to >= 0 && (line || titled.MatchString(text)) {
+			from = i
+			break
 		}
-		from = i
-		break
 	}
 	if from < 0 || to-from < 2 {
 		return core.Box{}
@@ -48,6 +47,9 @@ func (Agent) Box(s core.Session, seen core.Seen) core.Box {
 	}
 	return core.Box{State: core.BoxEmpty, Part: core.Part{From: from, To: to + 1}, Sign: sign}
 }
+
+// titled is the line above the box of a session that has a name: the name stands near its end.
+var titled = regexp.MustCompile(`^─{3,} .*\S ─+$`)
 
 var code = regexp.MustCompile(`\x1b\[([0-9;:]*)([A-Za-z])`)
 

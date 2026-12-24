@@ -65,14 +65,14 @@ type pane struct {
 }
 
 type record struct {
-	State, Kind, Msg string
-	UpdatedAt        string `json:"updated_at"`
-	Owner            process
+	ID, State, Kind, Msg string
+	UpdatedAt            string `json:"updated_at"`
+	Owner                process
 }
 
 func records(from []record) (out []core.Record) {
 	for _, r := range from {
-		out = append(out, core.Record{ID: r.UpdatedAt, State: states[r.State], Kind: r.Kind, Msg: core.Clean(r.Msg), PID: r.Owner.PID})
+		out = append(out, core.Record{ID: r.UpdatedAt, Part: core.Clean(r.ID), State: states[r.State], Kind: r.Kind, Msg: core.Clean(r.Msg), PID: r.Owner.PID})
 	}
 	return out
 }
@@ -81,6 +81,9 @@ const asking = "blocked" // the only word of Rex that a script needs too
 
 // states is what a program can report to Rex, in the words of Lens. Any other word stays unknown.
 var states = map[string]core.State{asking: core.Asking, "working": core.Working, "idle": core.AtRest, "done": core.AtRest}
+
+// calm is every word for a session that asks nothing.
+var calm = []string{"working", "idle", "done"}
 
 type process struct {
 	PID int
@@ -229,9 +232,16 @@ func (t Terminal) SendIf(ctx context.Context, id core.PaneID, seen core.Seen, pa
 		Shows  string   `json:"shows,omitempty"`
 		Cursor cell     `json:"cursor"` // its row in the part
 		Above  int      `json:"above"`
+		Calm   []string `json:"calm,omitempty"` // the states in which a message may go to a session that works
+		PID    int      `json:"pid"`
 	}{Asking: asking, Above: seen.Above, Text: in.Text, Enter: in.Enter, Dry: t.Dry != ""}
 
 	r, held := seen.Record()
+	if in.Working {
+		if r, held = seen.Quiet(); held {
+			args.Calm, args.PID = calm, r.PID
+		}
+	}
 	lines, whole := part.Of(seen)
 	at, err := find(id)
 	switch {

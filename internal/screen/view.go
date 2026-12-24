@@ -235,8 +235,8 @@ func (f *Frame) bar(v View) {
 	case v.Toast != "" && faded < 1:
 		text := clip("✓ "+v.Toast, f.W-2)
 		f.put((f.W-Width(text))/2, y-1, text, Style{FG: mix(good, ink, faded*faded)})
-	case v.Session != "" && s.State == core.Working && v.Can.Why(core.Send) == "":
-		above(s.NoMessage(), dim)
+	case v.Session != "" && s.State == core.Working && s.MayType():
+		above("working: it reads what you write when it can", dim)
 	case v.Heard != "":
 		above("last heard: "+v.Heard, dim)
 	}

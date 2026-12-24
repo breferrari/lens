@@ -8,12 +8,12 @@ All of it lives in `core`, in memory. Names here are the ones in the code.
 | `Session` | id, name, folder, process, state, last message, since when, pane, and whether Lens may type there, with the reason if not | The pane is empty unless it is certain |
 | `State` | asking, working, at rest, unknown | Decides what is shown. It is never enough for typing |
 | `Seen` | one look at a pane: the record before, the screen with its cursor, the record after | Usable only if the record that counts is the same both times |
-| `Record` | state, kind, message, process, id | The id changes each time something is asked. **A pane can have several.** Exactly one that asks counts, whatever is beside it: while a subagent asks, its session also reports that it works. If none asks, there must be only one |
+| `Record` | state, kind, message, process, id | The id changes each time something is asked. **A pane can have several.** Each subagent and each command in the background has one of its own, with a name; the session's own has none. Exactly one that asks counts, whatever is beside it. If none asks, the session's own counts, and there must be exactly one. While a part of it still works, the session does too |
 | `Part` | the lines of a `Seen` that must not change before sending, with their colours | Whole, and there only once |
 | `Outcome` | what became of what was typed: unclear, sent, changed, failed | Only "changed" and "failed" mean that nothing was typed |
 | `Prompt` | the `Seen` it came from, its `Part`, the request, answers, the rows that only lead to the pane, or the reason it cannot be answered | Has answers or a reason, never both |
 | `Answer` | what it says, the key, whether it is lasting, and the whole rule | Lasting without a rule: not offered |
-| `Box` | the message box and its `Part`: empty, a draft, or cannot tell | Only "empty" types |
+| `Box` | the message box of a session that asks nothing, and its `Part`: empty, a draft, or cannot tell | Only "empty" types |
 | `Message` | a name for its button, the exact words, and what cannot be undone by them | Shown before the confirming tap |
 | `Pane` | id, folder, processes, records, what a program inside is told that it is called, and the terminal's session and window it is in | |
 | `Text` | the end of what a pane holds, or why it could not be read | |
@@ -52,6 +52,7 @@ Two sources can speak: the agent's own session file, and the terminal's record. 
 | missing, though this terminal has `Status` | the session file's state | off |
 | the terminal has no `Status` | the session file's state | off, and Lens says that this terminal cannot tell which question is open |
 
-- A record counts only if its process is the session's. Of several, the one that asks counts, as above. Two that ask, or several without one that asks: the state is not known.
+- A record counts only if its process is the session's. Of several, the one that asks counts, as above. Without one that asks, the session's own counts. Two that ask, or two of its own: the state is not known.
+- **A session that works** takes only what the user wrote themselves. The other messages wait until it is at rest.
 - **Waiting,** as Home shows it: asking, or at rest with a last message that ends in a question.
 - So a waiting session is at the top of Home on every terminal, also where Lens cannot answer it.

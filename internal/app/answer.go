@@ -18,6 +18,7 @@ const (
 const (
 	questionChanged = "that question has changed, nothing was sent"
 	saidMore        = "it has said something new: nothing was sent"
+	asksNow         = "it is asking now: answer that first"
 )
 
 // choice is what the first tap marked.
@@ -130,12 +131,12 @@ func (l *loop) confirm(a screen.Action) {
 			l.view.Note = why
 			return
 		}
-		l.say(s, c.key, a.Kind == screen.Confirm, func() { c.ask.Answered = c.key })
+		l.say(s, message{words: c.key, enter: a.Kind == screen.Confirm, about: true}, func() { c.ask.Answered = c.key })
 		return
 	}
 	if a.Prompt == "" {
 		if l.recheck(); l.chosen != nil {
-			l.say(s, c.key, a.Kind == screen.Confirm, func() {})
+			l.say(s, message{words: c.key, enter: a.Kind == screen.Confirm, about: true}, func() {})
 		}
 		return
 	}
@@ -169,20 +170,27 @@ func (l *loop) confirm(a screen.Action) {
 	})
 }
 
-// say types a message into the message box of a session at rest, and sends it if asked to. Once it is
-// there, it calls done.
-func (l *loop) say(s core.Session, words string, enter bool, done func()) {
+// message is what goes into a message box.
+type message struct {
+	words string
+	enter bool // send it too
+	own   bool // the user wrote it, so it may go to a session that works
+	about bool // it is for what the session said last: not once that has changed
+}
+
+// say types a message into the message box of a session, and sends it if asked to. Once it is there, it calls done.
+func (l *loop) say(s core.Session, m message, done func()) {
 	l.sending, l.view.Note = true, "sending…"
 	l.start(func(ctx context.Context) func() {
-		note, there := l.typed(ctx, s, words, enter)
+		note, there := l.typed(ctx, s, m)
 		return func() {
 			l.calmly(func() {
 				l.sending, l.chosen, l.which, l.view.Note, l.news = false, nil, nil, note, true
 				if there {
 					done()
 				}
-				if there && enter {
-					l.sent(s, words)
+				if there && m.enter {
+					l.sent(s, m.words)
 				}
 				l.catchUp()
 			})
@@ -191,7 +199,7 @@ func (l *loop) say(s core.Session, words string, enter bool, done func()) {
 }
 
 // typed looks at everything again before it types: what the session's own file says, the record, and the message box.
-func (l *loop) typed(ctx context.Context, s core.Session, words string, enter bool) (note string, there bool) {
+func (l *loop) typed(ctx context.Context, s core.Session, m message) (note string, there bool) {
 	list, err := l.Agent.Sessions(ctx)
 	i := slices.IndexFunc(list, func(x core.Session) bool { return x.ID == s.ID && x.PID == s.PID })
 	if i < 0 {
@@ -200,12 +208,21 @@ func (l *loop) typed(ctx context.Context, s core.Session, words string, enter bo
 		}
 		return "nothing was typed: this session has ended", false
 	}
-	if !same(list[i], s) {
+	works := m.own && list[i].State == core.Working
+	if m.about && !works && !same(list[i], s) {
 		return saidMore, false
 	}
 	seen, err := l.Terminal.Look(ctx, s.Pane, 0)
 	if err != nil {
 		return "nothing was typed: " + err.Error(), false
+	}
+	if r, sure := seen.Record(); sure && r.State == core.Asking {
+		return asksNow, false
+	} else if sure && r.State == core.Working {
+		works = true // it began just now
+	}
+	if works && !m.own {
+		return "it is working now: nothing was typed", false
 	}
 	box := l.Agent.Box(list[i], seen)
 	switch box.State {
@@ -214,10 +231,15 @@ func (l *loop) typed(ctx context.Context, s core.Session, words string, enter bo
 	case core.BoxUnclear:
 		return "cannot read its message box: nothing typed", false
 	}
-	switch o, err := l.Terminal.SendIf(ctx, s.Pane, seen, box.Part, core.Input{Text: words, Enter: enter, Shows: box.Sign + words}); {
+	switch o, err := l.Terminal.SendIf(ctx, s.Pane, seen, box.Part, core.Input{Text: m.words, Enter: m.enter, Shows: box.Sign + m.words, Working: m.own && (works || !m.about)}); {
 	case o == core.Changed:
+		if now, err := l.Terminal.Look(ctx, s.Pane, 0); err == nil {
+			if r, sure := now.Record(); sure && r.State == core.Asking {
+				return asksNow, false
+			}
+		}
 		return "it changed just then: nothing was typed", false
-	case o == core.Sent && enter:
+	case o == core.Sent && m.enter:
 		return "", true
 	case o == core.Sent:
 		return "put in its box, not sent", true

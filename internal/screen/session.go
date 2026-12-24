@@ -31,8 +31,11 @@ func (f *Frame) session(v View) {
 	if len(text) == 0 {
 		text = plain(said(s))
 	}
+	if p := v.Picture.Prompts[s.ID]; s.State == core.Asking && v.Answers == nil && p.Request != "" { // it asked while the user wrote
+		text = plain(whole(p))
+	}
 	if s.NoTyping != "" && !elsewhere {
-		text = append(slices.Clone(text), plain("\nNo answers: "+s.NoTyping)...)
+		text = append(slices.Clone(text), plain("\nNothing can be sent: "+s.NoTyping)...)
 	}
 	if v.Fresh && s.Question() != "" {
 		scroll = 1 << 30 // it asks at the end

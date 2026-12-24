@@ -40,10 +40,11 @@ const (
 	RealQuestion   Kind = "real question"
 	RealPermission Kind = "real permission"
 	RealRest       Kind = "real rest"
+	RealWork       Kind = "real work" // the box of RealRest in a session that works, and spoke long ago
 )
 
 // Kinds are all of them.
-var Kinds = []Kind{Question, Permission, MultiSelect, FreeText, Draft, Finished, Busy, RealQuestion, RealPermission, RealRest}
+var Kinds = []Kind{Question, Permission, MultiSelect, FreeText, Draft, Finished, Busy, RealQuestion, RealPermission, RealRest, RealWork}
 
 // Key is something typed into a session.
 type Key = rextest.Key
@@ -217,6 +218,9 @@ func (p Program) Ask(screen string) {
 	p.draw(screen, &rextest.Record{State: "blocked", Kind: "question", App: "test", Msg: "hi"})
 }
 
+// Works reports anew that the program works, as Claude Code does with each step.
+func (p Program) Works() { p.draw("", &rextest.Record{State: "working", App: "test"}) }
+
 // Copy tells that a text was copied out of its pane, with the terminal's own name for how.
 func (p Program) Copy(how, text string) {
 	if err := p.store.Copy(p.id, how, text); err != nil {
@@ -283,7 +287,7 @@ func (w *World) Show(name string, kind Kind) error {
 		}
 		p.Next["4"] = ownRow(look, after)
 	}
-	if kind == RealRest {
+	if kind == RealRest || kind == RealWork {
 		if p.Next, err = w.box(name, look); err != nil {
 			return err
 		}
@@ -318,6 +322,7 @@ func (w *World) box(name string, empty rextest.Look) (map[string]rextest.Look, e
 	out := map[string]rextest.Look{}
 	for _, text := range []string{"yes", "no", "Where are we? Short answer.", "Merge #42.", "What is left before #42 can merge? Short answer.", "2. Welcome, come in", "2. 03 Evening", "go on", "1 quick fix, the cart"} {
 		full := empty
+		full.Files = nil
 		full.Screen = strings.Replace(empty.Screen, "\n❯\u00a0\n", "\n❯\u00a0"+text+"\n", 1)
 		full.Next = map[string]rextest.Look{"\r": busy}
 		out[text] = full
@@ -354,7 +359,7 @@ func (w *World) look(name string, kind Kind) (rextest.Look, error) {
 	r.App = "claude-code"
 	return rextest.Look{Screen: s.screen, Record: &r, Files: map[string]string{
 		w.sessionFile(name):                     string(status),
-		filepath.Join(talk, name+"-0000.jsonl"): string(said) + "\n",
+		filepath.Join(talk, name+"-0000.jsonl"): string(said) + "\n" + s.then,
 	}}, nil
 }
 

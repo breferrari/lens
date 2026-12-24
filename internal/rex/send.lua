@@ -1,11 +1,24 @@
--- send: types if the pane shows the lines in rex.args.part once, and the record that counts is still rex.args.id
-local function same() -- the rule of core.Seen: one that asks counts whatever is beside it, else there may be only one
+-- send: types if the pane shows the lines in rex.args.part once, and the record that counts is still rex.args.id.
+-- With rex.args.calm, a list of states, it may be any record of rex.args.pid in one of them, as long as none asks.
+local function same() -- the rule of core.Seen: one that asks counts whatever is beside it, else the only one without an id
 	local all, asking = ask("program_status").records, {}
 	for _, r in ipairs(all) do
 		if r.state == a.asking then asking[#asking + 1] = r end
 	end
-	if #asking > 0 then all = asking end
-	return #all == 1 and all[1].updated_at == a.id
+	if #asking == 0 then
+		for _, r in ipairs(all) do
+			if not r.id or r.id == "" then asking[#asking + 1] = r end
+		end
+	elseif a.calm then
+		return false
+	end
+	if #asking ~= 1 then return false end
+	local r = asking[1]
+	if not a.calm then return r.updated_at == a.id end
+	for _, s in ipairs(a.calm) do
+		if r.state == s then return r.owner ~= nil and r.owner.pid == a.pid end
+	end
+	return false
 end
 local function shown()
 	local rows, cursor = screen(a.above)

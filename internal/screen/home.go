@@ -341,8 +341,8 @@ func lastWords(s core.Session) string {
 		return strings.TrimSpace(strings.NewReplacer("*", " ", "`", " ", "\n", " ").Replace(q))
 	}
 	for l := range strings.Lines(s.Last) {
-		if strings.TrimSpace(l) != "" {
-			return strings.TrimSpace(marks.ReplaceAllString(l, ""))
+		if l = strings.TrimSpace(marks.ReplaceAllString(l, "")); strings.Trim(l, "-_") != "" { // not a line, and not the edge of code
+			return l
 		}
 	}
 	return ""
@@ -360,16 +360,21 @@ func (s *sheet) sessions(list []core.Session) {
 	var cards []panel
 	for _, x := range list {
 		mark, name, when := "○ ", strong, does(x)+" · "+agoText(s.v.Picture.Now, x.Since)
+		if x.State == core.Unknown { // nor what its time would mean
+			when = does(x)
+		}
 		if x.State == core.Working {
 			mark, name = spin(s.v.Beat)+" ", Style{FG: calm, Bold: true}
-			if all := does(x) + " · last prompt " + agoText(s.v.Picture.Now, x.Since); Width(x.Name)+Width(all)+4 <= s.inside(n) {
-				when = all
+			prompt := "last prompt " + agoText(s.v.Picture.Now, x.Since) // the time never stands alone: it is not how long it works
+			if when = does(x) + " · " + prompt; Width(x.Name)+Width(when)+4 > s.inside(n) {
+				when = prompt // its mark turns, and that says that it works
 			}
 		}
-		cards = append(cards, panel{edge: rules, lines: []ends{
-			left(bit{mark + give(x.Name, s.inside(n)-4, when), name}, bit{"  " + when, soft}),
-			left(bit{lastWords(x), normal}),
-		}, do: Action{Kind: OpenSession, Session: x.ID}})
+		lines := []ends{left(bit{mark + give(x.Name, s.inside(n)-4, when), name}, bit{"  " + when, soft})}
+		if last := lastWords(x); last != "" {
+			lines = append(lines, left(bit{last, normal}))
+		}
+		cards = append(cards, panel{edge: rules, lines: lines, do: Action{Kind: OpenSession, Session: x.ID}})
 	}
 	s.panels(cards, n)
 	s.gap()

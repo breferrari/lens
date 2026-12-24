@@ -2,6 +2,8 @@
 
 The result of LENS-25, measured on 2026-12-23 with Claude Code 2.1.357 and Rex 1.0.1, in throwaway sessions in safe mode, with one small model. LENS-26 added the cursor, from a fourth session. FR-015 asks for it.
 
+LENS-41 lets the user's own words go to a session that works too, by the same rules for the box. There the record changes with each step, so Lens checks that nothing asks, not that the record is the same. In a session that worked, the box and the cursor looked the same in 60 looks over 28 seconds. Sending to one was tried only in the invented world and with a made-up program in the real Rex.
+
 **Yes, if the message box is empty beyond doubt, and if Lens looks at it once more just before Enter.** Without the second, words that somebody types in the pane at that moment are sent along with Lens's own.
 
 ## When the box is empty

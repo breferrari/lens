@@ -12,7 +12,7 @@ What `core` asks of a terminal. Rex is the first.
 | `Zoom(pane)` | | `Zoom` |
 | `Events` | status changed; text copied, text selected or link clicked, with the pane, its session and the text | `Status` for the first, `Follow` for the others |
 
-- **`Status`** is the ability to say which question is open and when it changed. Answering a prompt needs `Status` and `Send`. So does a message to a session at rest, in this version.
+- **`Status`** is the ability to say which question is open and when it changed. Answering a prompt needs `Status` and `Send`. So does a message to a session, in this version.
 - An ability that is missing carries a short reason for the user.
 
 ## What every terminal must do
@@ -32,6 +32,7 @@ The tests in `internal/terminaltest` check this for each one:
 11. For a message box, `SendIf` also types nothing when the cursor is not where it was in `seen`. Before Enter, exactly the text must stand in the box, leaving out white space. Otherwise Enter is not pressed and the result is unclear.
 12. `Read` gives the panes in the order they were asked for. One that is gone or cannot be read takes nothing from the others, and it changes nothing in any of them.
 13. With `Follow`, `Events` gives a copied text as it was, with the pane it came from, as `Panes` names it. The text is in no error.
+14. For a message to a session that works, the id of its record may differ from `seen`. Instead `SendIf` types nothing if any record in the pane asks, or if the session's own record is missing, there twice, of another process, or in a state that Lens does not know. It checks this again before Enter. Rule 11 holds too.
 
 ## The invented second terminal
 

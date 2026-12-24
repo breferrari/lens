@@ -116,6 +116,33 @@ func TestInvariant8UnreadableSessionsAreReported(t *testing.T) {
 }
 
 // Lens looks every two seconds, all day, and a conversation can be long.
+// Between two texts of a real session there were up to 8 MB, mostly pictures.
+func TestTheLastWordsAreFoundHoweverLongAgo(t *testing.T) {
+	t.Parallel()
+	picture := `{"type":"user","message":{"content":[{"type":"tool_result","content":[{"type":"image","source":{"data":"` + strings.Repeat("A", tail*3/2) + `"}}]}]}}`
+	call := `{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{}}]}}`
+	dir := t.TempDir()
+	a := New(dir)
+	for _, x := range []struct {
+		name, want string
+		lines      []string
+	}{
+		{"nothing said yet", "", []string{call, picture}},
+		{"long ago", "words", []string{call, picture, says("before"), says("words"), call, picture, call, picture, call}},
+		{"more pictures came", "words", []string{call, picture, says("before"), says("words"), call, picture, call, picture, call, picture}},
+		{"it spoke again", "new", []string{call, picture, says("before"), says("words"), call, picture, call, picture, call, picture, says("new"), call}},
+		{"a line was half there", "new", []string{call, picture, says("before"), says("words"), call, picture, call, picture, call, picture, says("new"), call, says("later")[:30]}},
+		{"now it is whole", "later", []string{call, picture, says("before"), says("words"), call, picture, call, picture, call, picture, says("new"), call, says("later")}},
+	} {
+		put(t, dir, nil, x.lines...)
+		for which, agent := range map[string]Agent{"that remembers": a, "that does not": {Dir: dir}} {
+			if s, err := agent.Sessions(t.Context()); err != nil || len(s) != 1 || s[0].Last != x.want {
+				t.Errorf("%s, an agent %s: got %v, %v, want %q", x.name, which, s, err, x.want)
+			}
+		}
+	}
+}
+
 func TestAConversationIsReadAgainOnlyWhenItChanged(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()

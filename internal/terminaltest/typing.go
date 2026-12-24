@@ -454,6 +454,66 @@ func types(t *testing.T, whole Case) {
 		}
 	})
 
+	// Rule 14. The record of a program that works changes all the time, so only a question stops a message to it.
+	t.Run("a message to one that works, only while nothing is asked", func(t *testing.T) {
+		const top, bottom = "== box\n", "== end of box\n"
+		box := func(text string) string {
+			return above + top + "> " + text + "\n" + bottom + below + fmt.Sprintf("\x1b[3;%dH", 3+len(text))
+		}
+		for _, x := range []struct {
+			name       string
+			then, late func() // after the look, and after the text
+			want       core.Outcome
+			typed      string
+		}{
+			{"nothing changed", nil, nil, core.Sent, "go on\r"},
+			{"it took a step", c.Program.Works, nil, core.Sent, "go on\r"},
+			{"it took a step after the text", nil, c.Program.Works, core.Sent, "go on\r"},
+			{"a part of it works too", func() { c.Program.Beside("other", c.Works) }, nil, core.Sent, "go on\r"},
+			{"it asks", func() { c.Program.Ask(box("")) }, nil, core.Changed, ""},
+			{"a part of it asks", func() { c.Program.Beside("other", c.Asks) }, nil, core.Changed, ""},
+			{"it asks after the text", nil, func() { c.Program.Ask(box("go on")) }, core.Unclear, "go on"},
+			{"there is a draft", func() { c.Program.Draw(box("mine")) }, nil, core.Changed, ""},
+		} {
+			c.ask(t, box(""))
+			c.Program.Works()
+			var s core.Seen
+			until(t, "it works", func() bool {
+				s = c.look(t)
+				r, ok := s.Quiet()
+				return ok && r.State == core.Working && s.Cursor == core.Cell{Row: 3, Col: 3}
+			})
+			if x.then != nil {
+				old := s
+				x.then()
+				until(t, "it changed", func() bool {
+					now := c.look(t)
+					return !slices.Equal(now.After, old.After) || !slices.Equal(now.Lines, old.Lines)
+				})
+			}
+			n := len(c.Program.Typed())
+			wait := func() {}
+			if x.typed != "" {
+				wait = c.after(n, func() {
+					c.Program.Draw(box("go on"))
+					if x.late != nil {
+						x.late()
+					}
+				})
+			}
+			o, err := c.Terminal.SendIf(t.Context(), c.id, s, core.Part{From: 1, To: 4}, core.Input{Text: "go on", Enter: true, Shows: "> go on", Working: true})
+			wait()
+			if o != x.want || (err != nil) != (x.want == core.Unclear) {
+				t.Errorf("%s: got %v, %v, want %v", x.name, o, err, x.want)
+			}
+			c.Program.Beside("other", "")
+			until(t, "the other is gone", func() bool { return len(c.look(t).After) == 1 })
+			if got := c.arrived(t, n); got != x.typed {
+				t.Errorf("%s: %q was typed, want %q", x.name, got, x.typed)
+			}
+		}
+	})
+
 	// Rule 6. The time limit can pass when something has been typed already.
 	t.Run("running out of time never looks like nothing was typed", func(t *testing.T) {
 		s, n := c.ask(t, screen), len(c.Program.Typed())

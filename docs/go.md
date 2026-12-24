@@ -8,7 +8,7 @@ Start from [Effective Go](https://go.dev/doc/effective_go) and [Go Code Review C
 - Everything lives under `internal/` until something outside needs it. Export only what another package uses.
 - Return concrete types. Define an interface where it is used, and only when there are two implementations or a test needs one.
 - No package state that changes while Lens runs. Pass what a function needs.
-- Reach for the standard library first. A new module breaks invariant 9.
+- Reach for the standard library first, and for the screens for Bubble Tea, Lip Gloss and Bubbles: use their pieces instead of writing our own. Any other module breaks invariant 9.
 
 ## Errors
 

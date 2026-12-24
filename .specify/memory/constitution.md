@@ -8,7 +8,7 @@
 4. **Never guesses in your name.** It sends only what you tapped, to the session you saw, about the question you read. You see the words before they go.
 5. **No model inside.** It carries your words and shows theirs. It does not summarise, judge or decide.
 6. **Works at phone width.** Every screen works at 50 columns. A layout that fits only a wide pane is not finished.
-7. **Light and lean.** One binary, and Go's own library. The commands it runs are listed in the README.
+7. **Light and lean.** One binary, and few modules, each allowed by name. The commands it runs are listed in the README.
 
 ## Invariants
 
@@ -22,7 +22,7 @@ Lens types into live sessions, so a mistake acts in the user's name. Each invari
 6. Copied text that leads to nothing is never shown or logged. Lens says only what kind it was and how long it is. Text that is not something to open never leaves this machine.
 7. The control socket is private to the user, and one instance owns it.
 8. A source that fails says so. An empty list means "nothing", never "could not look".
-9. Lens uses no Go module outside Go's own library.
+9. Outside Go's own library, Lens uses only Bubble Tea, Lip Gloss, Bubbles and harmonica, with the modules they need. Any other module needs a decision of the maintainer first.
 10. Only `internal/rex` talks to Rex, so another terminal can be added beside it.
 12. A tap that lands just after the screen moved does nothing, and Lens says so.
 13. Anything that types into a session takes two taps: one to choose, one to confirm.
@@ -31,4 +31,4 @@ Lens types into live sessions, so a mistake acts in the user's name. Each invari
 
 The maintainer approves every change. Removing or weakening an invariant is its own pull request, with the reason. Numbers are never reused.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-23
+**Version**: 3.0.0 | **Ratified**: 2026-12-23 | **Last Amended**: 2026-12-24

@@ -56,7 +56,8 @@ type file struct {
 var (
 	sessionFile = regexp.MustCompile(`^\d+\.json$`)
 	notWord     = regexp.MustCompile(`[^A-Za-z0-9]`)
-	states      = map[string]core.State{"waiting": core.Asking, "busy": core.Working, "idle": core.AtRest}
+	// "shell" is a session that has said its last word, while a command of it still runs in the background.
+	states = map[string]core.State{"waiting": core.Asking, "busy": core.Working, "shell": core.Working, "idle": core.AtRest}
 )
 
 // Sessions is every session that runs now. When some cannot be read, it returns the others and an error.

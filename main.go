@@ -82,6 +82,9 @@ func lens(self string) (a app.App, err error) {
 	if projects == "" {
 		projects = filepath.Join(home, "dev")
 	}
+	if projects, err = filepath.Abs(projects); err != nil {
+		return a, fmt.Errorf("find the folder of projects: %w", err)
+	}
 	files := reader.Files{Home: home, Pictures: &reader.Pictures{}}
 	album, err := pictures(files)
 	if err != nil {

@@ -59,7 +59,7 @@ internal/
 ├── core/            sessions, prompts, sources, abilities, and the safety rules. Imports no other part
 ├── rex/             the terminal: panes, text, status, SendIf, focus, zoom, events
 │   ├── rextest/     the stand-in for the rex command (exists)
-│   └── *.lua        two short scripts: look, and send if nothing changed
+│   └── *.lua        short scripts: list the panes, look, read what they hold, and send if nothing changed
 ├── claude/          the agent: finds sessions, what they last said, reads a prompt and the message box
 ├── git/             worktrees, changes, commits
 ├── github/          pull requests and issues, through gh
@@ -207,8 +207,10 @@ LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 - **What cannot be answered** shows the screen of its pane and the reason in one line, and starts at the end. The prototype shows its own reading of the question.
 - **The tile of a permission on Home** begins with what is asked for, as the terminal's record says it.
 - **The words of a message** stand above the bar once it is chosen, as "types: ...". The prototype sends "Where are we? Short answer." for "Status?" without showing it.
-- **"Status?" is dim while a session works.** A tap says why. The prototype types it then too, and a question could open under it.
+- **"Status?" is dim while a session works.** The line above the bar says why, and that it comes back. The prototype types it then too, and a question could open under it.
 - **What is left out of a folder or of changes** is said before the path, not after it. A long path would hide it.
+- **A session outside this terminal** says "not in a pane here". The prototype names Rex.
+- **A question that opens just after an answer was sent** is named, but Lens does not claim that the answer was taken: the key may have reached the new one.
 - **Wide characters** take the columns that Rex gives them. The prototype counts `✅` as one column and a joined emoji as several.
 
 ## Order of work
@@ -246,4 +248,4 @@ Steps 6 and 7 do not wait for step 5.
 | More than the minimum | Why | Simpler way not taken |
 |---|---|---|
 | An interface for terminals with one real terminal | The spec asks for it (story 9), and the tests use a second one | Calling Rex directly: adding a terminal would then touch everything |
-| Two Lua scripts | The gap before sending shrinks from about 33 ms to 0.3 | Separate `rex` commands: 40 wrong in 150 under stress |
+| Lua scripts | The gap before sending shrinks from about 33 ms to 0.3 | Separate `rex` commands: 40 wrong in 150 under stress |

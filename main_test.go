@@ -79,6 +79,7 @@ func startAt(t *testing.T, w *world.World, self, how string, env ...string) *sta
 	outside, inside := ttytest.New(t)
 	l := &started{t: t, Cmd: exec.CommandContext(t.Context(), self), outside: outside, inside: inside, before: ttytest.Settings(t, inside), said: &strings.Builder{}, got: make(chan string, 1000)}
 	l.Env = append(append(w.Env(), "LENS_TEST_RUN="+how), env...)
+	l.Dir = w.Home
 	l.Stdin, l.Stdout, l.Stderr = inside, inside, l.said
 	if err := l.Start(); err != nil {
 		t.Fatal(err)
@@ -531,6 +532,66 @@ exec %q "$@"
 	}
 	l.rowOf("Read after the restart.")
 	alone()
+	l.send("q")
+	if err := l.Wait(); err != nil {
+		t.Error(err, l.said)
+	}
+}
+
+// Every setting is read and has its effect. Those of folders may be relative.
+func TestSettings(t *testing.T) {
+	w := made(t)
+	put := func(name, text string, mode os.FileMode) {
+		t.Helper()
+		at := filepath.Join(w.Home, name)
+		if err := os.MkdirAll(filepath.Dir(at), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(at, []byte(text), mode); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("code/side/only-here.txt", "Out of the folder of code.\n", 0o600)
+	put("notes/Shop rules.md", "Out of the folder of notes.\n", 0o600)
+	put("qmd", "#!/bin/sh\necho \"$@\" >>'"+filepath.Join(w.Home, "searched")+"'\necho '[]'\n", 0o700)
+	if err := os.Rename(filepath.Join(w.Home, "qmd"), filepath.Join(w.Bin, "qmd")); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Show("storefront", world.RealRest); err != nil {
+		t.Fatal(err)
+	}
+	dry := filepath.Join(w.Home, "dry")
+	// Lens is in no pane of the invented world, so it follows another one only because of LENS_WATCH.
+	l := start(t, w, "yes", "LENS_CODE=code", "LENS_NOTES=notes", "LENS_QMD_INDEX=my-index", "LENS_WATCH=invented", "LENS_DRY="+dry)
+	copies := func(text string) {
+		t.Helper()
+		w.Program("shop-api").Copy("clipboard_written", text)
+	}
+
+	l.rowOf("#42", "#81") // they come later and move the list
+	l.tap(l.rowOf("● storefront"))
+	l.rowOf("○ Yes")
+	time.Sleep(400 * time.Millisecond)
+	l.send("1")
+	l.rowOf("types: yes")
+	time.Sleep(400 * time.Millisecond)
+	l.send("\r")
+	l.rowOf(" sent ")
+	if b, err := os.ReadFile(dry); err != nil || string(b) != "send yes\nsend-key enter\n" {
+		t.Errorf("LENS_DRY got %q, %v", b, err)
+	}
+	if got := w.Typed(); len(got) != 0 {
+		t.Errorf("%v was typed in spite of LENS_DRY", got)
+	}
+	copies("side/only-here.txt")
+	l.rowOf("Out of the folder of code.")
+	copies("Shop rules")
+	l.rowOf("Out of the folder of notes.")
+	copies("made up words")
+	l.rowOf("nothing found for that copy, 13 characters")
+	if b, err := os.ReadFile(filepath.Join(w.Home, "searched")); err != nil || !strings.Contains(string(b), "--index my-index search made up words") {
+		t.Errorf("qmd was asked %q, %v", b, err)
+	}
 	l.send("q")
 	if err := l.Wait(); err != nil {
 		t.Error(err, l.said)

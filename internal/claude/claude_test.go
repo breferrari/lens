@@ -49,6 +49,7 @@ func TestSessions(t *testing.T) {
 	}{
 		"at rest":              {nil, []string{says("first"), says("last"), `{"type":"user"}`}, core.Session{Name: "shop", State: core.AtRest, Last: "last"}},
 		"working":              {map[string]any{"status": "busy"}, nil, core.Session{Name: "shop", State: core.Working}},
+		"a command runs on":    {map[string]any{"status": "shell"}, nil, core.Session{Name: "shop", State: core.Working}},
 		"a question":           {map[string]any{"status": "waiting", "waitingFor": "input needed"}, nil, core.Session{Name: "shop", State: core.Asking, Want: "has a question"}},
 		"a permission":         {map[string]any{"status": "waiting", "waitingFor": "permission prompt"}, nil, core.Session{Name: "shop", State: core.Asking, Want: "wants permission"}},
 		"a state nobody knows": {map[string]any{"status": "dreaming"}, nil, core.Session{Name: "shop"}},

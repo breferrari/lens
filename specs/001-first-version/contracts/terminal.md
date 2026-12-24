@@ -4,8 +4,8 @@ What `core` asks of a terminal. Rex is the first.
 
 | Call | Gives | Ability |
 |---|---|---|
-| `Panes` | every pane with its id, folder and processes, and what a program inside is told that it is called. Without the last, `lens ask` cannot be answered | required |
-| `Look(pane)` | a `Seen`: record, screen with colours, record | required. The records are empty without `Status` |
+| `Panes` | every pane with its id, folder, processes and records, the terminal's session (with its name) and window it is in, and what a program inside is told that it is called. Without the last, `lens ask` cannot be answered | required |
+| `Look(pane)` | a `Seen`: record, screen with colours and cursor, record | required. The records are empty without `Status` |
 | `Read(panes)` | the last 120 lines of each pane, with what has scrolled out of sight, as plain text; or for one pane why not | required |
 | `SendIf(pane, seen, part, input)` | sent; changed: nothing was typed; failed: nothing was typed, with the reason; or unclear: it is not known whether it arrived, with the reason. `part` is the lines that must be the same | `Send` |
 | `Focus(pane)` | | `Focus` |

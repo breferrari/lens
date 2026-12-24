@@ -5,18 +5,23 @@ All of it lives in `core`, in memory. Names here are the ones in the code.
 | Type | Holds | Rules |
 |---|---|---|
 | `Source[T]` | the last value, when it came, and the error of the last try | "Late" and "failed" come from these. A value that never came is not an empty one |
-| `Session` | id, name, folder, repository, state, last message, since when, pane, and whether Lens may type there, with the reason if not | The pane is empty unless it is certain |
+| `Session` | id, name, folder, process, state, last message, since when, pane, and whether Lens may type there, with the reason if not | The pane is empty unless it is certain |
 | `State` | asking, working, at rest, unknown | Decides what is shown. It is never enough for typing |
-| `Seen` | one look at a pane: the record before, the screen, the record after | Usable only if the record that counts is the same both times |
+| `Seen` | one look at a pane: the record before, the screen with its cursor, the record after | Usable only if the record that counts is the same both times |
 | `Record` | state, kind, message, process, id | The id changes each time something is asked. **A pane can have several.** Exactly one that asks counts, whatever is beside it: while a subagent asks, its session also reports that it works. If none asks, there must be only one |
 | `Part` | the lines of a `Seen` that must not change before sending, with their colours | Whole, and there only once |
 | `Outcome` | what became of what was typed: unclear, sent, changed, failed | Only "changed" and "failed" mean that nothing was typed |
 | `Prompt` | the `Seen` it came from, its `Part`, the request, answers, the rows that only lead to the pane, or the reason it cannot be answered | Has answers or a reason, never both |
 | `Answer` | what it says, the key, whether it is lasting, and the whole rule | Lasting without a rule: not offered |
 | `Box` | the message box and its `Part`: empty, a draft, or cannot tell | Only "empty" types |
-| `Message` | the exact words, the session, and what they are about | Shown before the confirming tap |
-| `Pull` | number, title, state in words, order, branch, repository | |
-| `Worktree` | branch, folder, changes, whether the folder is missing | |
+| `Message` | a name for its button, the exact words, and what cannot be undone by them | Shown before the confirming tap |
+| `Pane` | id, folder, processes, records, what a program inside is told that it is called, and the terminal's session and window it is in | |
+| `Text` | the end of what a pane holds, or why it could not be read | |
+| `Repo` | a repository that somebody works in: its folder, its name, the folders of its sessions and panes, its `Pull`s and its `Tree`s | |
+| `Pull` | number, title, state in words, order, branch | |
+| `Tree` | a worktree: branch, folder, number of changes, whether the folder is missing, or why it could not be read | |
+| `Mention` | what another pane names: its words and its `Ref` | |
+| `Request` | what a command wants: to show, to ask or to reload, and the pane it came from | Names no session: Lens finds that itself |
 | `Ref` | the kind of thing, its name, a line, and where to look first | Can be compared. A page passes on where to look to what it names of its own kind. A kind that nothing opens yet leads nowhere, and keeps a tap from opening its neighbour |
 | `Document` | title, where it is, and lines with their looks, a list of `Ref`s, a picture, or a gallery: a list whose entries have pictures | No codes and no widths. Its text is clean before it gets here |
 | `Image` | a picture as a PNG, and its size in pixels | Never changed. An entry of a gallery without one says why |

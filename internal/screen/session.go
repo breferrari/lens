@@ -23,6 +23,10 @@ func (f *Frame) session(v View) {
 	if folder := short(s.Folder, v.Home); folder != "" {
 		sub = folder + " · " + sub
 	}
+	elsewhere := s.NoTyping == core.NoPane && s.State != core.Asking
+	if elsewhere {
+		sub += " · not in a pane here"
+	}
 	f.head(s.Name, sub, failed)
 
 	goTo := option{title: "Go to pane", do: Action{Kind: GoToPane, Session: s.ID}, short: true}
@@ -34,7 +38,7 @@ func (f *Frame) session(v View) {
 	if len(text) == 0 {
 		text = plain(said(s))
 	}
-	if s.NoTyping != "" {
+	if s.NoTyping != "" && !elsewhere {
 		text = append(slices.Clone(text), plain("\nNo answers: "+s.NoTyping)...)
 	}
 	if v.Fresh && s.Question() != "" {

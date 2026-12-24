@@ -230,7 +230,7 @@ func TestInvariant2And13NoMergeOverADraftOrWhileItWorks(t *testing.T) {
 			t.Errorf("typed %q", got)
 		}
 	})
-	for kind, why := range map[world.Kind]string{world.Busy: "it is working, so a question could come up", world.RealQuestion: "it has a question open: answer that first"} {
+	for kind, why := range map[world.Kind]string{world.Busy: "working: this comes back when it is at rest", world.RealQuestion: "it has a question open: answer that first"} {
 		merging(t, kind, []string{"storefront"}, func(p *pane, _ *world.World, _ *one) {
 			p.tap(p.button(screen.Choose, "Merge #42."))
 			p.shows(why)

@@ -245,7 +245,7 @@ func (l *loop) send(ctx context.Context, at core.PaneID, p core.Prompt, key, tex
 		case r.ID == p.ID():
 			note = "sent, but the question is still open there"
 		case r.State == core.Asking:
-			return "chosen, and it has another question", false
+			return "sent, but it has another question open now", false // it may have got the key
 		default:
 			return "chosen: " + text, true
 		}

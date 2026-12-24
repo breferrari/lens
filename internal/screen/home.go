@@ -16,10 +16,13 @@ var (
 	tileBG   = rgb(42, 43, 60)
 	hotBG    = rgb(49, 86, 140)
 	offBG    = rgb(30, 31, 44)
+	stripBG  = rgb(36, 37, 54)
 	keyBG    = rgb(58, 60, 84)
 	cursorBG = rgb(137, 180, 250)
 	calm     = rgb(137, 220, 235)
 	bad      = rgb(243, 139, 168)
+	warm     = rgb(250, 179, 135)
+	faint    = rgb(88, 91, 112)
 	green    = Color{Kind: Palette, R: 2}
 	dim      = Style{Dim: true}
 )

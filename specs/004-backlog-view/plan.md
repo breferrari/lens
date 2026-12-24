@@ -1,0 +1,91 @@
+# Implementation Plan: The tasks of a project
+
+**Branch**: `shape-backlog-view` | **Date**: 2026-12-24 | **Spec**: [spec.md](./spec.md)
+
+**Status**: Approved by the maintainer on 2026-12-24
+
+## Summary
+
+One new part, `internal/backlog`, reads the files of one folder and knows nothing of the rest. The core joins the folders of a project into one board and says which task belongs to which worktree. The screens get one section on Home and two pages, made of the cards and buttons that are there already. No module is added, and no command is run.
+
+## The parts
+
+| Part | What it does |
+|---|---|
+| `internal/backlog` | Settings, tasks and what could not be read, from one folder. Imports `core`, for cleaning text |
+| `internal/core` | `Board` and `Task` as the screens need them, joining the copies of a task (FR-003), and which task belongs to a worktree (FR-015). Pure, so it is tested without files |
+| `internal/app` | When to look, where the user is, and which column is open |
+| `internal/screen` | The section on Home, the board, the page of a task, and one more button on the page of a session |
+| `main.go` | Connects the reader |
+
+`core` imports nothing of Lens, so the types of the screens are there and `internal/backlog` fills them. Its own first types move there when it is connected.
+
+## How it looks again
+
+- The folders come from the worktrees that git already names for each repository. A folder that is in no repository is looked at alone.
+- While a board or a task is open, its project is looked at every 2 seconds. On Home every project is, every 10 seconds. On other pages nothing is looked at.
+- A look asks for the name, size and time of each file and reads those that changed. It runs beside the loop with a time limit, like every source, and keeps its last value when it fails.
+- Each project is a source of its own, so one that hangs holds up nobody.
+
+## Joining the copies
+
+For each id: the status and the people it is given to come from the copy where the status changed last, and everything else from the copy whose text changed last. A copy without a time for its status has the time when it was created, if it has other times of that kind. Otherwise the time of the whole task counts. This is what Backlog.md was seen to do. The main folder wins a tie, and what it has archived is left out.
+
+## Which task belongs to a worktree
+
+1. The branch holds the id as a whole word, in any capitals: `web-12-keep-the-basket` belongs to WEB-12, but not to WEB-1.
+2. Otherwise: the task is in progress, and this worktree alone has its newest status. After a merge every worktree has it, and then this rule says nothing.
+
+A session is in a worktree by its folder, as for pull requests.
+
+## On the screen
+
+The maintainer chose these from pictures at 46 and 95 columns, made with the drawing code of Lens. Home has one section with a card for each project.
+
+- **Home, "TASKS":** a card for each project. Its head is the name with "board ›" and the counts. Below it each task in progress has up to two rows of title and one for what is known about it. All rows of a task can be tapped, so a finger has at least two. In a wide pane there are two cards in a row, and the shorter one is filled up at its end. The mark before the id turns while a session works there, is warm and full when one waits for the user, and is an empty circle otherwise.
+- **The board:** a row of buttons like those below a session, three rows high, with the open one in cyan. Below are cards, two in a row from 90 columns on. A title is never cut there. What does not fit beside "open ›" has a row of its own.
+- **A task:** a text like every other, so names in it can be tapped. Criteria begin with a green ✓ or an empty circle. "Board" and the sessions are buttons below it.
+- **A session:** one more button after "Go to pane", with the id of the task. If the row is too narrow, the buttons go below each other, as they do today.
+
+New in `core.Ref` are a board and a task. Both name the project and the task, not a file, so a page stays the same when the file gets another name. A paragraph can name what it opens, for the tasks that a task waits for.
+
+## Constitution Check
+
+| Rule | How the plan meets it |
+|---|---|
+| Touch first | Every status, task, board and session is a button. Back and Home are there as always |
+| Joined up | The task, its session and its worktree in one place |
+| Calm | A mark turns only while a session works. A change does not scroll the page |
+| Never guesses | Two rules for whose task it is, and none that reads what a session says |
+| Phone width | One column at a time, at 46 columns |
+| 5 outside text | Cleaned where it enters. The reader refuses pipes, devices and files over 2 MB |
+| 8 failed sources | Files, folders and settings that cannot be read are named with the reason |
+| 9 modules | None. The reader has its own small part of YAML |
+| 12 a tap after a move | The same rule as on every page |
+| 13 what types | Nothing here does |
+
+## Tests
+
+- **The reader** on files that Backlog.md wrote, and on every trap in [research.md](./research.md). A fuzz test, because the files come from outside.
+- **Joining** as a table: each case of the research, a tie, an archived task, and a broken copy beside a good one.
+- **Whose task it is** as a table, with ids that begin alike.
+- **The invented world** gets two projects with tasks, one of them with two worktrees, and one project without. On these: each source that fails, a change while a page is open, a tap just after it, and the way from a session to its task and back.
+- **Every page** at 40 to 104 columns and in a short pane: no button is cut or covered.
+- **Home without Backlog.md** is the same as before, cell by cell.
+
+## Order of work
+
+Each step leaves Lens working.
+
+1. The reader, connected to nothing.
+2. The board in `core`, with joining and whose task it is.
+3. The section on Home, with looking again and what failed.
+4. The board and the page of a task.
+5. The buttons between a session and its task.
+6. Workspaces.
+7. The documents: the README, `docs/using-lens.md`, the order of Home in the spec of the first version, and the table of parts in its plan.
+
+## Risks
+
+- **Backlog.md changes its files.** What Lens does not know is shown under its own heading, or named as not read. The test files come from the pinned version, so a new version means writing them again.
+- **The clocks of two computers differ.** The status with the later time wins, also if it is not the later one. Backlog.md has the same limit.

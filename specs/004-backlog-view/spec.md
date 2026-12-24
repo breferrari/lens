@@ -1,0 +1,168 @@
+# Feature Specification: The tasks of a project
+
+**Feature Branch**: `shape-backlog-view`
+
+**Created**: 2026-12-24
+
+**Status**: Approved by the maintainer on 2026-12-24
+
+**Input**: "Show the boards of Backlog.md in Lens: a tile for each project with its counts and what is in progress, a board for a narrow pane, a page for each task, and one list of everything in progress in all projects."
+
+## What is decided here, and why
+
+What was tried for each of these is in [research.md](./research.md).
+
+| Question | Answer | Why |
+|---|---|---|
+| Does Lens read the files or ask the `backlog` command? | It reads the files, and never runs the command | The command is not on every machine. It leaves out a file that it cannot read without a word, and its list has no description. It may also change files when it meets a project of an older version, and Lens only reads |
+| Tasks on other branches | The files of every worktree of the project count, also what is not committed there. A branch without a worktree is not read, and the board says where it looked | An agent works in a worktree, so what is in progress now is there |
+| Milestones | A task names its milestone. There is no page for them | The view answers "what is being done". A milestone answers "how far are we" |
+| Decisions and documents | Not in the first cut | They are Markdown files, and Lens already opens those |
+| A workspace of Backlog.md | Used to find boards, not to group them | Only the workspace knows its projects. A project does not know that it is in one |
+| Where the list over all projects is | On Home, in one section with the tiles | It is seen without a tap, and nothing is there twice |
+| The pinned version of Backlog.md | Stays 2.0.6 | It is the newest one, and Lens does not run it |
+
+## User Scenarios & Testing
+
+### User Story 1 - See what is being done everywhere (Priority: P1)
+
+Agents work in several projects. On Home I see every task that is in progress, project by project, with how far it is and which session is there. I tap one to read it.
+
+**Why this priority**: No pane and no board of one project shows this.
+
+**Independent Test**: In an invented world with two projects that have tasks and one that has none, Home shows the two, with the right counts and every task in progress.
+
+**Acceptance Scenarios**:
+
+1. **Given** two projects with tasks, **When** I open Home, **Then** each has a card with its name, how many tasks are in each stage, and every task in progress. The heading says how many are in progress in all.
+2. **Given** a project without Backlog.md, **When** I open Home, **Then** nothing is said about its tasks.
+3. **Given** a session in the worktree of a task waits for me, **When** I look at the task on Home, **Then** its mark says so.
+4. **Given** no project has Backlog.md, **When** I open Home, **Then** there is no section for tasks.
+
+### User Story 2 - Read a board on a phone (Priority: P1)
+
+I tap a project and see one column of its board. A tap on another status shows that column.
+
+**Why this priority**: A board with columns beside each other cannot be read at phone width.
+
+**Independent Test**: At 46 columns, open the board and tap each status. Each task is there once, with its whole title.
+
+**Acceptance Scenarios**:
+
+1. **Given** a project with something in progress, **When** I open its board, **Then** the first column that is in progress and has a task is open. Without one it is the first column.
+2. **Given** a project with statuses of its own, **When** I open its board, **Then** they are the columns, by their names and in their order.
+3. **Given** a task that waits for another one that is not done, **When** I see it on the board, **Then** it names that one.
+4. **Given** I open a task and go back, **Then** I am in the same column at the same place.
+
+### User Story 3 - Read a task (Priority: P1)
+
+I tap a task and read why it exists, which criteria are met, its plan and its notes.
+
+**Why this priority**: Without this the board only has names.
+
+**Independent Test**: Open a task that has every part. All of it is there, in the order of FR-012.
+
+**Acceptance Scenarios**:
+
+1. **Given** a task with three criteria of which two are met, **When** I open it, **Then** two have a checkmark and one does not, and the heading says "2 of 3".
+2. **Given** a text names a file, an issue or a commit, **When** I tap the name, **Then** it opens, as everywhere in Lens.
+3. **Given** a task waits for another one, **When** I tap that one, **Then** it opens.
+
+### User Story 4 - Go between a session and its task (Priority: P2)
+
+I read what a session says and want to know what it should do. A tap opens its task. From the task a tap opens the session.
+
+**Why this priority**: It joins the two things that I would otherwise look for in two places.
+
+**Independent Test**: In the invented world, one session is in the worktree of one task, one is in a folder with three tasks in progress, and one is in a project without tasks. The first has a button to its task, the second one to the board, and the third none.
+
+**Acceptance Scenarios**:
+
+1. **Given** a session in the worktree of a task, **When** I open the session, **Then** there is a button with the id of the task.
+2. **Given** I opened that task, **Then** there is a button with the name of the session.
+3. **Given** a folder with several tasks in progress, **When** I open a session there, **Then** the button says how many there are and opens the board. Lens does not choose one.
+
+### User Story 5 - Watch it move (Priority: P2)
+
+A board is open while an agent works. When it meets a criterion or finishes the task, I see that without touching anything.
+
+**Independent Test**: Change a file of a task while its board or its page is open. The change is there within a few seconds, and the page stays where it was.
+
+**Acceptance Scenarios**:
+
+1. **Given** the page of a task is open, **When** a criterion is met, **Then** its checkmark appears and the page does not scroll.
+2. **Given** a board is open, **When** a task goes to another status, **Then** it leaves this column, and the numbers change.
+3. **Given** the list has just moved, **When** my tap lands on what was there before, **Then** nothing happens except a line that says so.
+
+### Edge Cases
+
+- **A file of a task cannot be read**, for example because of a merge conflict: the board and Home name it and say why. The other tasks are there. If another worktree has a copy that can be read, the task is shown from that one.
+- **The settings of a project cannot be read:** the card says so, in place of counts.
+- **A task has a status that the settings do not name:** the board has one more column at its end, called "Other". It is in no count of a stage.
+- **More statuses than fit in one row:** the row of buttons becomes two or more. None is cut.
+- **Two different tasks have the same id** in one folder: both are shown.
+- **A worktree is gone or its folder cannot be read:** the board says so, and shows what the others have.
+- **The project is not in git:** its folder is read alone.
+- **An open task is archived or its file is removed:** the page keeps what it showed and says that it is not on the board any more.
+- **A pane of a few rows:** Home has one row for each project, and the board has the columns as one row of names.
+- **A session is in the folder of a workspace:** the boards of its projects are on Home too.
+
+## Requirements
+
+### Functional Requirements
+
+**Finding and reading**
+
+- **FR-001**: Lens MUST find projects from the folders of the sessions and panes that it knows, looking upwards from each one. A folder counts only if the settings of Backlog.md are there. A folder that is just called `backlog` does not.
+- **FR-002**: It MUST work without the `backlog` command, MUST NOT run it, and MUST NOT change a file.
+- **FR-003**: It MUST read the files in every worktree of a project. If a task is in several, the status that changed last counts, and the text that changed last. A tie goes to the main folder. A task that is completed or archived in the main folder is not on the board.
+- **FR-004**: The board MUST say in how many worktrees Lens looked. It MUST NOT look like it knows about branches without one.
+- **FR-005**: If a project is a workspace, the projects that it names MUST have cards of their own, as if a session was there. A named folder outside the workspace is left out, and Lens says so.
+- **FR-006**: A file or folder that could not be read MUST be named with the reason, on the board and on Home. An empty column MUST only appear when everything was read.
+- **FR-007**: Text from the files MUST be cleaned like all text from outside.
+
+**Home**
+
+- **FR-008**: Home MUST have one section, "Tasks", between the sessions and the worktrees. It has a card for each project: its name, how many tasks are to do, in progress and done, and every task in progress with its id, its title, how many criteria are met, and the sessions in its worktree.
+- **FR-009**: The first status of a project means "to do", the last one "done", and every other one "in progress". What was moved off the board is not counted.
+- **FR-010**: A tap on a task MUST open it, and a tap on the head of a card its board. The mark of a task shows whether a session there works or waits for the user.
+
+**Board and task**
+
+- **FR-011**: The board MUST show one column at a time, at every width, with a button for each status that has its name and its count. The buttons stay in place while the column scrolls. The order is that of Backlog.md, but in the last column what was done last comes first.
+- **FR-012**: The page of a task MUST show its title, id, status, priority, project, milestone, the people it is given to, and the tasks it waits for. Then come the description, the criteria, the definition of done, the plan, the notes, the summary, and any other part under its own heading. A part that is empty is left out.
+- **FR-013**: The page of a task MUST have a button to its board, and every page a way back.
+- **FR-014**: While a board or a task is open, a change MUST be there within a few seconds without moving the page. On Home it may take up to about ten seconds.
+
+**Session and task**
+
+- **FR-015**: A task belongs to a worktree if the name of its branch holds the id of the task. It also does if the task is in progress and only the files of this worktree have its newest status. Nothing else counts: Lens does not guess from what a session says.
+- **FR-016**: A session in that worktree MUST have a button to the task, and the task one to each such session. If several tasks in progress belong to the worktree and its branch names none, the button leads to the board.
+- **FR-017**: Nothing in this feature types into a session.
+
+### Key Entities
+
+- **Board**: the tasks of one project, from all its worktrees, with its statuses in order and what could not be read.
+- **Task**: id, title, status, criteria, parts of text, and the tasks it waits for.
+- **Column**: one status, and whether it means to do, in progress or done.
+
+## Success Criteria
+
+- **SC-001**: From Home, one tap leads to any task in progress in any known project.
+- **SC-002**: For this repository, the board of Lens has the same tasks, titles, statuses and criteria as Backlog.md at the pinned version, but for branches without a worktree.
+- **SC-003**: Every file that Backlog.md leaves out silently is named by Lens.
+- **SC-004**: Every page and button can be used at 46 and at 95 columns, and nothing is cut but the title of a task on Home after its second row.
+- **SC-005**: With each source made to fail in turn, Lens says which one failed.
+
+## Assumptions
+
+- Projects are of Backlog.md 2. The files of version 1 are nearly the same and are read as far as they go.
+- Changing a task from Lens is a later feature. It would go through the command, because that keeps the files right.
+- The id of a task in the text of a session is not a button in the first cut. Names like "UTF-8" look the same.
+- The number of done tasks can fall when somebody moves them off the board. That is how Backlog.md counts too.
+
+## Decided by the maintainer on 2026-12-24
+
+1. **Home has one section, "TASKS",** with a card for each project (FR-008). A card has the counts, a button to the board, and the tasks in progress. A list of tasks and a second section with the boards would make Home longer and name each project twice.
+2. **Worktrees only.** A branch without one is not read, and the board says where it looked (FR-003, FR-004). It can be added later without changing a screen.
+3. **A workspace only finds projects** (FR-005). It does not group them, because that would be one more level on a phone.

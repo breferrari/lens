@@ -32,4 +32,4 @@ At a restart the old version gives the new one the lock of the socket, as an ope
 
 ## Settings
 
-`LENS_CODE`, `LENS_NOTES`, `LENS_QMD_INDEX`, `LENS_PICTURES`, `LENS_SOCK`, `LENS_WATCH` and `LENS_DRY`, as in the spec. With `LENS_DRY`, every check still runs, and the file gets what would have been typed.
+`LENS_CODE`, `LENS_NOTES`, `LENS_QMD_INDEX`, `LENS_PICTURES`, `LENS_SOCK`, `LENS_WATCH` and `LENS_DRY`, as in the spec. With `LENS_DRY`, every check still runs, and the file gets what would have been typed. Lens then says that nothing was typed, and why.

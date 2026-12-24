@@ -69,9 +69,9 @@ go build -o lens .
 rex split --env LENS_DRY="$HOME/lens-dry.txt" -- "$PWD/lens"
 ```
 
-It shows your real sessions, and you can tap everything. What it would type goes into `lens-dry.txt` instead of a session, so after an answer Lens says "sent, but the question is still open there". Tap **Follow** to stop it from opening what you copy in other panes. Press `q` to quit.
+It shows your real sessions, and you can tap everything. What it would type goes into `lens-dry.txt` instead of a session, and Lens says "nothing was typed: typing is off (LENS_DRY)". Tap **Follow** to stop it from opening what you copy in other panes. Press `q` to quit.
 
-**3. Start it for real.** Quit the first one before, because only one Go version runs at a time:
+**3. Start it for real.** Quit the first one before, because only one Go version runs at a time. `./lens reload` is not enough: it keeps the settings, so typing stays off.
 
 ```sh
 rex split -- "$PWD/lens"

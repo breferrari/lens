@@ -211,7 +211,7 @@ type cell struct {
 }
 
 // SendIf checks and types inside one script, so that nothing but the key comes after the check.
-// With Dry, everything is the same except that the file gets the input. That counts as sent.
+// With Dry, everything is checked the same way, but the file gets the input, and the outcome is errDry.
 func (t Terminal) SendIf(ctx context.Context, id core.PaneID, seen core.Seen, part core.Part, in core.Input) (core.Outcome, error) {
 	args := struct {
 		target
@@ -265,6 +265,9 @@ func (t Terminal) SendIf(ctx context.Context, id core.PaneID, seen core.Seen, pa
 		if err := t.note(in); err != nil {
 			return core.Failed, fmt.Errorf("nothing was typed: %w", err)
 		}
+		if t.Dry != "" {
+			return core.Failed, errDry
+		}
 		return core.Sent, nil
 	case "changed":
 		return core.Changed, nil
@@ -276,6 +279,9 @@ func (t Terminal) SendIf(ctx context.Context, id core.PaneID, seen core.Seen, pa
 	}
 	return core.Unclear, fmt.Errorf("not sure whether it arrived: %s", core.Clean(got.Why))
 }
+
+// errDry says so each time, because whoever uses Lens may not know how it was started.
+var errDry = errors.New("nothing was typed: typing is off (LENS_DRY)")
 
 // note writes what would have been typed, in the words of the rex command.
 func (t Terminal) note(in core.Input) (err error) {

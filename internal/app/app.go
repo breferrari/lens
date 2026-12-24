@@ -20,13 +20,14 @@ type Found struct {
 	NoPanes    error
 	Before     []core.Pane            // the last list that the terminal gave: where to look for things, never where to type
 	Prompts    map[string]core.Prompt // by the id of the session
+	Open       string                 // the session with a dialog of several questions whose page is open: that is read each time
 	asked      bool
 }
 
 // Look asks again. The agent's files cost nothing to read, but the terminal takes a command. So the terminal is asked
 // only if a session changed since the last time, or if all is set.
 func Look(ctx context.Context, term core.Terminal, agent core.Agent, last Found, all bool) (now Found) {
-	now = Found{Panes: last.Panes, NoPanes: last.NoPanes, Before: last.Before, asked: true}
+	now = Found{Panes: last.Panes, NoPanes: last.NoPanes, Before: last.Before, Open: last.Open, asked: true}
 	defer func() {
 		if now.NoPanes == nil {
 			now.Before = now.Panes
@@ -58,8 +59,8 @@ func prompts(ctx context.Context, term core.Terminal, agent core.Agent, now Foun
 			continue
 		}
 		p, known := last[s.ID]
-		if !known || p.Refusal != "" {
-			p = prompt(ctx, term, agent, s)
+		if !known || p.Refusal != "" || p.At > 0 && s.ID == now.Open {
+			p = steady(ctx, term, agent, s, prompt(ctx, term, agent, s), p)
 		}
 		out[s.ID] = p
 	}

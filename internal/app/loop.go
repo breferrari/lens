@@ -81,48 +81,51 @@ type old struct {
 // loop is all the state there is. Only the goroutine of Run touches it.
 type loop struct {
 	App
-	can     core.Abilities
-	view    screen.View
-	pages   []visit
-	earlier []*page // for Home, the newest first
-	opened  int     // pages so far, for their numbers
-	opening opening
-	at      int // the open page, or the one that Next opens from Home
-	home    bool
-	homeTop int
-	frame   *screen.Frame
-	before  []old
-	down    *finger
-	later   []func() // what came while a finger was down
-	found   Found
-	looking bool
-	full    time.Time // when the terminal was asked last
-	news    bool      // something changed since then
-	soon    bool      // it is going to look at the news, which came too early
-	quit    bool
-	ended   error // what Run gives back
-	w, h    int
-	counted time.Time // when the pictures were counted last
-	counts  bool      // it is being done
-	pulled  time.Time // when the pull requests were asked for last
-	asked   time.Time // and the repositories
-	asking  int       // how much of that still runs
-	chosen  *choice
-	which   *string // set while the user chooses a session: what to say to it, or "" to go there
-	said    said
-	named   mentions
-	heard   heard
-	tries   int  // to listen to the terminal
-	sending bool // an answer is on its way
-	writing *writing
-	drafts  map[string]screen.Field // what was written and not sent, by the id of the session
-	trying  bool                    // the installed version is being tried
-	reload  bool                    // it can start, and does when nothing is being sent
-	start   func(func(context.Context) func())
-	tell    func(tea.Msg) // from beside the loop
-	drawn   tty.Pictures
-	motion  motion
-	logs    logs
+	can      core.Abilities
+	view     screen.View
+	pages    []visit
+	earlier  []*page // for Home, the newest first
+	opened   int     // pages so far, for their numbers
+	opening  opening
+	at       int // the open page, or the one that Next opens from Home
+	home     bool
+	homeTop  int
+	frame    *screen.Frame
+	before   []old
+	down     *finger
+	later    []func() // what came while a finger was down
+	found    Found
+	looking  bool
+	full     time.Time // when the terminal was asked last
+	news     bool      // something changed since then
+	soon     bool      // it is going to look at the news, which came too early
+	quit     bool
+	ended    error // what Run gives back
+	w, h     int
+	counted  time.Time // when the pictures were counted last
+	counts   bool      // it is being done
+	pulled   time.Time // when the pull requests were asked for last
+	asked    time.Time // and the repositories
+	asking   int       // how much of that still runs
+	chosen   *choice
+	which    *string // set while the user chooses a session: what to say to it, or "" to go there
+	said     said
+	named    mentions
+	heard    heard
+	tries    int                // to listen to the terminal
+	sending  bool               // an answer is on its way
+	stepping string             // the session whose dialog a step is going on in
+	steps    int                // that were done in a dialog with several questions
+	gave     map[string]answers // what was chosen in it here, by the id of the session
+	writing  *writing
+	drafts   map[string]screen.Field // what was written and not sent, by the id of the session
+	trying   bool                    // the installed version is being tried
+	reload   bool                    // it can start, and does when nothing is being sent
+	start    func(func(context.Context) func())
+	tell     func(tea.Msg) // from beside the loop
+	drawn    tty.Pictures
+	motion   motion
+	logs     logs
 }
 
 // ErrReload is how Run ends when the installed version is to take its place.
@@ -281,6 +284,8 @@ func (l *loop) look() {
 		return
 	}
 	l.looking = true
+	l.found.Open = l.openDialog()
+	steps := l.steps
 	last, all := l.found, l.news || time.Since(l.full) >= allPane
 	if all {
 		l.full, l.news = time.Now(), false
@@ -288,6 +293,7 @@ func (l *loop) look() {
 	l.start(func(ctx context.Context) func() {
 		found := Look(ctx, l.Terminal, l.Agent, last, all)
 		return func() {
+			found = l.newer(found, steps)
 			l.looking, l.found = false, found
 			l.calmly(func() {
 				Update(&l.view.Picture, found, l.can, l.PID, l.Now())
@@ -414,6 +420,10 @@ func (l *loop) draw() {
 		if v.Ask != nil {
 			v.NotYet = l.unready(v.Ask, l.chosen.session)
 		}
+	}
+	v.Elsewhere = nil
+	if s, there := v.Picture.Session(v.Session); there {
+		v.Elsewhere = l.elsewhere(s, v.Picture.Prompts[s.ID])
 	}
 	v.Writing, v.Answers = nil, nil
 	if w := l.writing; w != nil {

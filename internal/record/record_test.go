@@ -31,12 +31,14 @@ func TestALineSaysWhatHappened(t *testing.T) {
 	l.Pane(Count("cols", 46))
 	l.Pane(Count("cols", 95))
 	l.Add("failed", Said("why", "it said \x1b[31m\"no\"\nand more"))
+	l.Add("shows", Counts("marked", []int{1, 3}), Counts("picked", nil))
 	l.Stop("user")
 	l.Add("tap")
 	const want = `21:31:04.512 start date=2026-12-24 lens=v1.2.0 terminal=unknown goes-on=no cols=46
 21:31:04.512 tap what="go to pane" bar=no each="asking, working"
 21:31:04.512 pane cols=95
 21:31:04.512 failed why="it said \"no\" and more"
+21:31:04.512 shows marked=1,3 picked=none
 21:31:04.512 stop by=user
 `
 	if got := read(t, l.Path()); got != want {
@@ -52,6 +54,7 @@ func TestATextIsOnlyASign(t *testing.T) {
 		if err := l.Start(); err != nil {
 			t.Fatal(err)
 		}
+		l.Add("dialog", IDs("titles", []string{"yes", "no"}))
 		l.Add("chose", Text("text", "yes"))
 		l.Add("typed", Text("text", "yes"))
 		l.Add("typed", Text("text", "no"))

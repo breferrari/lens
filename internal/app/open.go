@@ -78,6 +78,9 @@ func (l *loop) open(p *page) {
 	l.at, l.home = len(l.pages)-1, false
 	l.offer(p)
 	l.forget()
+	if l.openDialog() != "" {
+		l.look() // it may have been turned meanwhile
+	}
 }
 
 // offer puts a page first on the list that Home has. What the user has not seen yet stays on it.
@@ -182,6 +185,9 @@ func (l *loop) meanings(r core.Ref) []core.Ref {
 // refresh reads the open page again, because an agent may have changed it. What it showed stays there until then, and
 // also if it cannot be read any more.
 func (l *loop) refresh() {
+	if l.openDialog() != "" {
+		l.look()
+	}
 	if l.home || l.pages[l.at].session != "" || l.pages[l.at].ask != nil {
 		return
 	}

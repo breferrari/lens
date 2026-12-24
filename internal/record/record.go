@@ -72,6 +72,29 @@ func ID(name Word, id string) Fact {
 	}}
 }
 
+// IDs is ID for a list, in its order.
+func IDs(name Word, ids []string) Fact {
+	return Fact{name, func(key []byte) string {
+		var out []string
+		for _, id := range ids {
+			out = append(out, sign(key, id))
+		}
+		return strings.Join(out, ",")
+	}}
+}
+
+// Counts is a list of numbers, or "none".
+func Counts(name Word, all []int) Fact {
+	var out []string
+	for _, n := range all {
+		out = append(out, strconv.Itoa(n))
+	}
+	if len(out) == 0 {
+		return Is(name, "none")
+	}
+	return plain(name, strings.Join(out, ","))
+}
+
 // Same is a text that is the same for the same facts, to find out whether something changed. It is not for the file.
 func Same(facts []Fact) string {
 	var b strings.Builder

@@ -64,6 +64,10 @@ func TestTheLogKnowsWhatLensSays(t *testing.T) {
 						}
 					}
 				}
+			case *ast.KeyValueExpr:
+				if k, ok := n.Key.(*ast.Ident); ok && k.Name == "note" { // of a stepped
+					add(n.Value)
+				}
 			case *ast.GenDecl:
 				if n.Tok == token.CONST && strings.HasSuffix(p, "prompt.go") && n.Specs[0].(*ast.ValueSpec).Names[0].Name == "notAsking" {
 					for _, s := range n.Specs {

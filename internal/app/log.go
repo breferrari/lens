@@ -18,6 +18,7 @@ type logs struct {
 	page    string
 	saw     map[string]string // by the id of the session
 	prompts map[string]string
+	dialogs [2]map[string]string // the dialogs with several questions, and the pages of them
 	device  core.Device
 	colours record.Word
 	asking  bool
@@ -75,7 +76,10 @@ func (l *loop) did(a screen.Action, where record.Fact) []record.Fact {
 		out = append(out, record.Is("kind", record.Word(a.Ref.Kind)), record.ID("ref", a.Ref.Name))
 	}
 	if a.Prompt != "" {
-		out = append(out, record.ID("prompt", a.Prompt))
+		id, at := core.PageOf(a.Prompt)
+		if out = append(out, record.ID("prompt", id)); at > 0 {
+			out = append(out, record.Count("at", at))
+		}
 	}
 	if a.Answer != "" {
 		out = append(out, record.Text("text", a.Answer))
@@ -154,6 +158,7 @@ func (l *loop) saw() {
 	}
 	if l.logs.saw == nil {
 		l.logs.saw, l.logs.prompts = map[string]string{}, map[string]string{}
+		l.logs.dialogs = [2]map[string]string{{}, {}}
 	}
 	for _, s := range l.view.Picture.Sessions.Value {
 		var all []record.Word
@@ -193,6 +198,7 @@ func (l *loop) saw() {
 			facts = append(facts, reason("no-answers", p.Refusal)...)
 		}
 		l.once(l.logs.prompts, "prompt", s, facts)
+		l.sawDialog(s, p)
 	}
 }
 
@@ -308,6 +314,27 @@ var sentences = []record.Word{
 	"part of the question is hidden, or the pane is too small for it",
 	"part of it is hidden, and what is above does not fit: the pane may have changed its size",
 	"it asks several questions in one",
+	"Lens cannot tell which of its questions is open",
+	"not every question has an answer yet",
+	"an answer does not fit into its line on the last page, so Lens cannot read it",
+	"the cursor is on Next, where Lens does not know what a key does",
+	"it keeps changing",
+	"another question of it is open now, nothing was sent",
+	"another question of it is open now",
+	"sent, but that dialog is not open any more",
+	"it did not take the answer",
+	"Ticked there now",
+	"the page was turned: that question has no answer yet",
+	"not sure whether it arrived, the last step shows what counts",
+	"the page did not turn",
+	"somebody else turned the page too",
+	"something else changed there. Look at the page again",
+	"something else changed there, so not all of it was done",
+	"it was not submitted",
+	"it was closed without answers",
+	"submitted, and it has another question open now",
+	"not sure whether it was submitted, look in its pane",
+	"only left and right can be pressed, and alone",
 	"it takes several answers at once",
 	"the cursor is on a row for typing, where a key would be typed as text",
 	"something has already been typed into the question",

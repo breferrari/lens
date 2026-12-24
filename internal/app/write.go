@@ -2,11 +2,13 @@ package app
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/record"
 	"github.com/breferrari/lens/internal/screen"
 )
 
@@ -32,7 +34,7 @@ func (l *loop) write(a screen.Action) {
 	w := &writing{session: a.Session, text: l.drafts[a.Session], read: s}
 	if a.Prompt != "" {
 		p := l.view.Picture.Prompts[a.Session]
-		if p.ID() != a.Prompt || p.Blank.Name == "" {
+		if p.Page() != a.Prompt || p.Blank.Name == "" {
 			l.view.Note = questionChanged
 			return
 		}
@@ -52,6 +54,8 @@ func (l *loop) unwritten(w *writing) string {
 	s, _ := l.view.Picture.Session(w.session)
 	p := l.view.Picture.Prompts[w.session]
 	switch {
+	case s.State == core.Asking && p.ID() == w.prompt.ID() && p.Page() != w.prompt.Page():
+		return "another question of it is open now"
 	case s.State != core.Asking || p.ID() != w.prompt.ID():
 		return "that question is not open any more"
 	case !s.MayType():
@@ -153,6 +157,27 @@ func (l *loop) sendWritten(a screen.Action) {
 // reply sends the user's own words as the answer to a question. If they could not be sent, they stay in the field.
 func (l *loop) reply(s core.Session, p core.Prompt, words string) {
 	l.sending, l.view.Note = true, "sending…"
+	if p.At > 0 {
+		l.stepping = s.ID
+		l.Log.Add("chose", record.ID("id", p.ID()), record.Count("at", p.At), record.ID("sign", p.Request), record.Is("answer", "own"), record.Text("text", words))
+		l.start(func(ctx context.Context) func() {
+			note, sent, _ := l.replied(ctx, s, p, words)
+			r := stepped{note: note}
+			if sent {
+				r = l.answered(ctx, s, p, words)
+			}
+			return func() {
+				l.calmly(func() {
+					if sent {
+						delete(l.drafts, s.ID)
+						l.writing = nil
+					}
+					l.arrived(s, p, r)
+				})
+			}
+		})
+		return
+	}
 	l.start(func(ctx context.Context) func() {
 		note, sent, answered := l.replied(ctx, s, p, words)
 		return func() {
@@ -203,6 +228,9 @@ func (l *loop) replied(ctx context.Context, s core.Session, p core.Prompt, words
 	if why := l.typeFor(ctx, s.Pane, now, core.Input{Text: words, Enter: true, Shows: now.Blank.Before + words + now.Blank.After}); why != "" {
 		return why, false, false
 	}
+	if p.At > 0 { // what became of it is seen in another way
+		return "", true, false
+	}
 	note, answered = l.became(ctx, s.Pane, p)
 	return note, true, answered
 }
@@ -214,7 +242,10 @@ func (l *loop) blank(ctx context.Context, s core.Session, p core.Prompt) (now co
 		return now, "your words were not sent: " + err.Error()
 	}
 	now = l.Agent.Prompt(s, seen)
-	if now.ID() != p.ID() || !now.Blank.Same(p.Blank) {
+	if now.Page() != p.Page() {
+		return now, other(p, now)
+	}
+	if !slices.Equal(now.Steps, p.Steps) || !now.Blank.Same(p.Blank) {
 		return now, questionChanged
 	}
 	return now, ""
@@ -222,6 +253,7 @@ func (l *loop) blank(ctx context.Context, s core.Session, p core.Prompt) (now co
 
 // typeFor types for a question, and says why if that is not sure to have arrived.
 func (l *loop) typeFor(ctx context.Context, at core.PaneID, p core.Prompt, in core.Input) (why string) {
+	in.At, in.Ask = p.At, p.Request
 	switch o, err := l.Terminal.SendIf(ctx, at, p.Seen, p.Blank.Part, in); {
 	case o == core.Changed:
 		return questionChanged

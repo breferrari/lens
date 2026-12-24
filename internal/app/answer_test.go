@@ -36,6 +36,12 @@ func (silent) Events(ctx context.Context, _ func(core.Event)) error {
 // inWorld runs Lens with its real parts, on the page of a session that shows a capture of the real program.
 func inWorld(t *testing.T, kind world.Kind, test func(p *pane, w *world.World)) {
 	t.Helper()
+	inWorldWith(t, kind, func(term silent) core.Terminal { return term }, test)
+}
+
+// inWorldWith can stand between Lens and the terminal.
+func inWorldWith(t *testing.T, kind world.Kind, with func(silent) core.Terminal, test func(p *pane, w *world.World)) {
+	t.Helper()
 	w, err := world.New(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +56,7 @@ func inWorld(t *testing.T, kind world.Kind, test func(p *pane, w *world.World)) 
 		ended := make(chan error, 1)
 		go func() {
 			ended <- app.App{
-				Terminal: silent{rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()}},
+				Terminal: with(silent{rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()}}),
 				Agent:    claude.New(filepath.Join(w.Home, ".claude")),
 				Options:  p.options(), Still: true, Home: w.Home,
 			}.Run(ctx)

@@ -226,8 +226,21 @@ type cell struct {
 // With Dry, everything is checked the same way, but the file gets the input, and the outcome is errDry.
 func (t Terminal) SendIf(ctx context.Context, id core.PaneID, seen core.Seen, part core.Part, in core.Input) (core.Outcome, error) {
 	out, by, err := t.sendIf(ctx, id, seen, part, in)
-	t.Log.Add("typed", record.Text("text", in.Text), record.Yes("enter", in.Enter), record.Yes("working", in.Working),
-		record.Yes("dry", t.Dry != ""), record.Is("outcome", outcomes[out]), record.Is("stopped-by", cmp.Or(by, "nothing")))
+	what := []record.Fact{record.Text("text", in.Text)}
+	if in.At > 0 {
+		what = append([]record.Fact{record.Count("at", in.At), record.ID("sign", in.Ask)}, what...)
+		if n, err := strconv.Atoi(in.Text); err == nil && len(in.Text) == 1 && !in.Enter {
+			what[2] = record.Count("key", n)
+		}
+	}
+	switch in.Press {
+	case core.Left:
+		what[len(what)-1] = record.Is("press", "left")
+	case core.Right:
+		what[len(what)-1] = record.Is("press", "right")
+	}
+	t.Log.Add("typed", append(what, record.Yes("enter", in.Enter), record.Yes("working", in.Working),
+		record.Yes("dry", t.Dry != ""), record.Is("outcome", outcomes[out]), record.Is("stopped-by", cmp.Or(by, "nothing")))...)
 	return out, err
 }
 

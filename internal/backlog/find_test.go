@@ -237,10 +237,11 @@ func says(b core.Board) (out []string) {
 
 func alone(dir string) core.Ground { return core.Ground{Dir: dir, Folders: []string{dir}} }
 
-// Invariant 8, and FR-006: what is there but cannot be reached is not the same as nothing.
+// Invariant 8, and FR-006: what is there but cannot be reached is not the same as nothing. A link is
+// followed wherever it leads.
 func TestInvariant8WhatCannotBeReachedIsNamed(t *testing.T) {
 	t.Parallel()
-	const out, nothing = "a link leads out of the project", "it is a link to nothing"
+	const nothing = "it is a link to nothing"
 	dir := folder(t, map[string]string{
 		"denied/backlog/config.yml": "", "out/tasks/a-1 - x.md": task("A-1", "To Do", "outside"), "secret.md": task("A-2", "To Do", "outside"),
 		"folder out/backlog.config.yml": "backlog_directory: work\n", "file out/backlog/config.yml": "", "file out/backlog/tasks/a-1 - x.md": task("A-1", "To Do", "inside"),
@@ -258,15 +259,15 @@ func TestInvariant8WhatCannotBeReachedIsNamed(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chmod(filepath.Join(dir, "denied/backlog"), 0o700) }) // or it could not be removed
 	for name, want := range map[string][]string{
 		"denied":               {"no board: backlog/config.yml: permission denied"},
-		"folder out":           {"the tasks: the folder work: " + out},
-		"file out":             {"A-1 inside", "a-2 - x.md: " + out},
+		"folder out":           {"A-1 outside"},
+		"file out":             {"A-1 inside", "A-2 outside"},
 		"file gone":            {"a-3 - x.md: " + nothing},
 		"tasks gone":           {"the tasks: the folder tasks: " + nothing},
-		"tasks out":            {"the tasks: the folder tasks: " + out},
+		"tasks out":            {"A-1 outside"},
 		"named and gone":       {"the tasks: the folder nowhere: it is not there"},
 		"settings gone":        {"no board: backlog.config.yml: " + nothing},
-		"all out":              {"no board: backlog/config.yml: " + out},
-		"away out":             {"the folder completed: " + out},
+		"all out":              {"A-1 inside"},
+		"away out":             nil,
 		"around/unmounted":     {"no board: backlog/config.yml: " + nothing},
 		"around/a file":        nil, // the project around it
 		"within":               {"A-1 inside"},

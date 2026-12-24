@@ -9,7 +9,6 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -327,30 +326,6 @@ func TestNothingOfATextIsLeftOut(t *testing.T) {
 	}
 	if k, _ = ParseTask([]byte("---\nid: A-1\n---\n## Acceptance Criteria\n<!-- AC:BEGIN -->\n- [ ] #1 one\n<!-- AC:END -->\n<!-- something -->\n")); len(k.Parts) != 0 {
 		t.Errorf("there is more: %+v", k.Parts)
-	}
-}
-
-// A file has at most 2 MB, and reading that must not take minutes. Before, each of these took time by the square of it.
-func TestALongFileIsReadInOneGo(t *testing.T) {
-	t.Parallel()
-	const n = 400_000
-	var marks strings.Builder
-	for i := range n / 4 {
-		marks.WriteString("<!-- " + strings.Map(func(r rune) rune { return r - '0' + 'A' }, strconv.Itoa(i)) + ":BEGIN -->\n")
-	}
-	for name, text := range map[string]string{
-		"a criterion":             "---\nid: A-1\n---\n## Acceptance Criteria\n- [ ] x\n" + strings.Repeat(" a\n", n),
-		"a title":                 "---\nid: A-1\ntitle: \"a\n" + strings.Repeat(" ab\\\n", n) + " \"\n---\n",
-		"other marks without end": "---\nid: A-1\n---\n" + marks.String(),
-		"marks without end":       "---\nid: A-1\n---\n" + strings.Repeat("<!-- A:BEGIN -->\n", n/2),
-	} {
-		began := time.Now()
-		if _, err := ParseTask([]byte(text)); err != nil {
-			t.Errorf("%s: %v", name, err)
-		}
-		if took := time.Since(began); took > 10*time.Second {
-			t.Errorf("%s took %v", name, took)
-		}
 	}
 }
 

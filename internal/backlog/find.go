@@ -153,7 +153,7 @@ func above(folder string) string {
 	}
 	for {
 		for _, at := range places {
-			if err := within(folder, filepath.Join(folder, at.file)); !errors.Is(err, fs.ErrNotExist) {
+			if err := there(folder, filepath.Join(folder, at.file)); !errors.Is(err, fs.ErrNotExist) {
 				return folder // if it cannot be read, that is what there is to say
 			}
 		}
@@ -244,7 +244,7 @@ func (r *Reader) copy(dir string) (core.Copy, Config) {
 	}
 	p := core.Copy{Name: c.Name, Statuses: c.Statuses}
 	folder := filepath.Join(dir, c.Folder)
-	if err := within(dir, folder); err != nil && (c.Named || !errors.Is(err, fs.ErrNotExist)) { // git keeps no empty folder
+	if err := there(dir, folder); err != nil && (c.Named || !errors.Is(err, fs.ErrNotExist)) { // git keeps no empty folder
 		if errors.Is(err, fs.ErrNotExist) {
 			err = errors.New("it is not there")
 		}
@@ -286,37 +286,29 @@ func (r *Reader) copy(dir string) (core.Copy, Config) {
 	return p, c
 }
 
-var (
-	errOut  = errors.New("a link leads out of the project")
-	errLink = errors.New("it is a link to nothing")
-)
+var errLink = errors.New("it is a link to nothing")
 
-// within says why a path in a project cannot be read, or nil. Nobody can see where a link leads, so one that leads out of
-// the project is refused, as a folder in the settings with ".." is.
-func within(dir, path string) error {
-	at, err := filepath.EvalSymlinks(path)
+// there says why a path in a project cannot be read, or nil. A link is followed wherever it leads.
+func there(dir, path string) error {
+	_, err := os.Stat(path)
 	if err = bare(err); errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
 		for p := path; p != dir && p != filepath.Dir(p); p = filepath.Dir(p) { // a link on the way to it can lead nowhere too
-			if s, err := os.Lstat(p); err == nil && s.Mode()&fs.ModeSymlink != 0 {
-				return errLink
-			} else if err == nil {
-				break
+			if _, err := os.Lstat(p); err != nil {
+				continue
 			}
+			if _, err := os.Stat(p); err != nil {
+				return errLink
+			}
+			break
 		}
 		return fs.ErrNotExist
 	}
-	if err != nil {
-		return err
-	}
-	if in, err := filepath.Rel(real(dir), at); err != nil || !filepath.IsLocal(in) {
-		return errOut
-	}
-	return nil
+	return err
 }
 
 // list is the names in a folder. A new project has none yet, and that is no failure.
 func list(dir, folder string) (names []string, err error) {
-	switch err := within(dir, folder); {
+	switch err := there(dir, folder); {
 	case errors.Is(err, fs.ErrNotExist):
 		return nil, nil
 	case err != nil:
@@ -336,7 +328,7 @@ func once[T any](r *Reader, dir, path string, parse func([]byte) (T, error)) (go
 		return got, bare(err)
 	}
 	if s.Mode()&fs.ModeSymlink != 0 {
-		if err := within(dir, path); err != nil {
+		if err := there(dir, path); err != nil {
 			return got, err
 		}
 		if s, err = os.Stat(path); err != nil {

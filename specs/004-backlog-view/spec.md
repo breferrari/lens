@@ -105,7 +105,7 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 - **The project is not in git:** its folder is read alone.
 - **An open task is archived or its file is removed:** the page keeps what it showed and says that it is not on the board any more. If its file cannot be read, it says that, with the reason. If a second task gets the same id, the page stays with its own file.
 - **A task waits for one that was not found:** it says "waits for A-2 (not read)". Only a task that is done or was moved off the board is no reason to wait.
-- **A link leads out of the project,** as a file, as a folder or in the settings: it is not followed, and is named, like a folder with ".." in the settings.
+- **A link leads out of the project:** it is followed, like every other link.
 - **The project is not in git, but a repository inside it is:** a session there belongs to the project, and its branch can name a task.
 - **A pane of a few rows:** Home has one row for each project, and one more after the waiting sessions if something of it was not read. That one opens the board, which has the names and reasons. And the board has the columns as one row of names.
 - **A session is in the folder of a workspace:** the boards of its projects are on Home too.

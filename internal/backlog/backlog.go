@@ -34,7 +34,7 @@ var places = []struct{ file, folder string }{{"backlog.config.yml", ""}, {"backl
 func (r *Reader) settings(dir string) (Config, error) {
 	for _, at := range places {
 		file := filepath.Join(dir, at.file)
-		err := within(dir, file)
+		err := there(dir, file)
 		var c Config
 		if err == nil {
 			c, err = once(r, dir, file, ParseConfig)

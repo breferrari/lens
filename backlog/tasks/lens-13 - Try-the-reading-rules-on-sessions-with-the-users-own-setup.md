@@ -1,15 +1,15 @@
 ---
 id: LENS-13
 title: Try the reading rules on sessions with the user's own setup
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-23T17:04:38Z'
-updated_date: '2026-12-23T18:01:24Z'
+updated_date: '2026-12-24T00:14:43Z'
 field_updated_at:
-  content: '2026-12-23T18:01:24.660Z'
-  status: '2026-12-23T18:01:24.660Z'
+  status: '2026-12-24T00:14:43.303Z'
   assignee: '2026-12-23T18:01:24.660Z'
+  content: '2026-12-24T00:14:43.303Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -27,6 +27,10 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1]}
+  - at: '2026-12-24T00:14:43Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [2, 3, 4]}
 ---
 
 ## Description
@@ -38,9 +42,9 @@ All captures come from safe mode, without a status line, hooks or plugins. This 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The maintainer said yes before their real sessions are read
-- [ ] #2 Nothing is sent, and only counts and reasons are kept, never a capture
-- [ ] #3 The report says how often the rules refuse and why, and whether lines outside the prompt change by themselves
-- [ ] #4 If the rules have to change, the report and the plan say how
+- [x] #2 Nothing is sent, and only counts and reasons are kept, never a capture
+- [x] #3 The report says how often the rules refuse and why, and whether lines outside the prompt change by themselves
+- [x] #4 If the rules have to change, the report and the plan say how
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -54,5 +58,5 @@ All captures come from safe mode, without a status line, hooks or plugins. This 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Look for these, which the captures cannot show: a prompt whose middle lines are redrawn or covered (file contents, tool arguments and descriptions stand only on the screen, so a missing line is not noticed), a status line of more than 4 lines or with a full line of its own, MCP tools with a title of their own, a warning above the question of a shell prompt, and paths shown with ~. Count how often each leads to a refusal.
+The report is in docs/reading-a-question.md, under "Real sessions". Five prompts in some hours: four were offered, one was refused every time, and nothing inside a prompt changed by itself. Too few for a rate: that is LENS-31.
 <!-- SECTION:NOTES:END -->

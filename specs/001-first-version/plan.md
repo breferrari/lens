@@ -237,7 +237,7 @@ Steps 6 and 7 do not wait for step 5.
 
 - **Rex changes its scripts or its record.** The scripts are short and use documented calls. A test against the real Rex, in a scratch pane without an agent, runs before each release and after each update of Rex. CI has no Rex.
 - **The stand-in for Rex cannot run Lua.** It copies what the scripts do. The same test runs against both, so a difference shows.
-- **All captures so far come from sessions without the user's own setup.** A status line, hooks or plugins may draw inside or close to a prompt. Step 5 finds out before anything can be sent.
+- **All captures come from sessions without the user's own setup.** In [a look at real sessions](../../docs/reading-a-question.md#real-sessions), what a setup draws changed only outside the prompt. There were only five prompts, so LENS-31 has to show how often Lens refuses.
 - **The message box may change by itself,** for example its grey suggestion. `SendIf` then refuses although nothing is wrong. It did not happen in [the measurement](../../docs/typing-at-rest.md).
 - **Claude Code changes its prompts.** Lens refuses and says so. New captures show what changed.
 

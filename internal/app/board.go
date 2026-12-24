@@ -42,20 +42,40 @@ func (l *loop) planned(ref core.Ref) (core.Document, error) {
 	d := core.Document{Ref: ref, Title: b.Name, Board: &b}
 	if ref.Kind == core.RefBoard {
 		d.Sub = "from its folder · updates by itself"
-		if n := len(b.Trees); n > 1 {
+		if n := b.Looked(); n > 1 {
 			d.Sub = fmt.Sprintf("from %d worktrees · updates by itself", n)
 		}
 		return d, nil
 	}
-	t, there := b.Task(ref.Name)
-	if !there {
-		return core.Document{}, errors.New("it is not on the board any more")
+	t, err := l.stillThere(b, ref)
+	if err != nil {
+		return core.Document{}, err
 	}
+	d.Ref = b.TaskRef(t)
 	d.Task, d.Title = &t, t.Title
 	says := slices.DeleteFunc([]string{t.ID, t.Status, t.Priority, b.Name}, func(s string) bool { return s == "" })
 	d.Sub = strings.Join(says, " · ")
 	d.Text = l.details(b, t)
 	return d, nil
+}
+
+// stillThere finds a task. If its page is open, that is the one that the page shows, whatever else has its id now.
+func (l *loop) stillThere(b core.Board, ref core.Ref) (core.Task, error) {
+	t, there := b.Task(ref.Name)
+	was := t
+	if !there {
+		was.ID, was.File, _ = strings.Cut(ref.Name, " ")
+	}
+	if !l.home && l.pages[l.at].ref == ref && l.pages[l.at].doc != nil && l.pages[l.at].doc.Task != nil {
+		was = *l.pages[l.at].doc.Task
+	}
+	if t, there = b.Again(was); there {
+		return t, nil
+	}
+	if err := b.Lost(was); err != nil {
+		return t, fmt.Errorf("it could not be read: %w", err)
+	}
+	return t, errors.New("it is not on the board any more")
 }
 
 var (
@@ -67,8 +87,11 @@ var (
 // details is all that a task says, and before it what it waits for and whose it is.
 func (l *loop) details(b core.Board, t core.Task) (out []core.Paragraph) {
 	for _, x := range b.Waits(t) {
-		text := "waits for " + x.ID + " " + x.Title
-		out = append(out, core.Paragraph{Spans: []core.Span{{Text: text, Style: waiting}}, Indent: 2, Open: b.TaskRef(x)})
+		p := core.Paragraph{Spans: []core.Span{{Text: "waits for " + x.ID + " " + x.Title, Style: waiting}}, Indent: 2, Open: b.TaskRef(x.Task)}
+		if x.Missing {
+			p.Spans[0].Text, p.Open = "waits for "+x.ID+" (not read)", core.Ref{}
+		}
+		out = append(out, p)
 	}
 	var about []string
 	add := func(name string, what ...string) {
@@ -110,8 +133,9 @@ func (l *loop) written(t core.Task) []core.Paragraph {
 		}
 		out = append(out, l.marked(text)...)
 	}
-	boxes := func(name string, list []core.Check) {
+	boxes := func(name, in string, list []core.Check) {
 		if len(list) == 0 {
+			part(name, t.Passage(in))
 			return
 		}
 		out = append(out, l.marked(fmt.Sprintf("## %s · %d of %d", name, core.Met(list), len(list)))...)
@@ -126,14 +150,18 @@ func (l *loop) written(t core.Task) []core.Paragraph {
 			}
 			out = append(out, p)
 		}
+		part("", t.Passage(in))
 	}
-	known := []struct{ part, name string }{{"Description", ""}, {"Implementation Plan", "Plan"}, {"Implementation Notes", "Notes"}, {"Final Summary", "Summary"}}
+	known := []struct{ part, name string }{{"Description", ""}, {"Acceptance Criteria", ""}, {"Definition of Done", ""}, {"Implementation Plan", "Plan"}, {"Implementation Notes", "Notes"}, {"Final Summary", "Summary"}}
 	part("", t.Passage(""))
 	for i, k := range known {
-		part(k.name, t.Passage(k.part))
-		if i == 0 {
-			boxes("Acceptance criteria", t.Criteria)
-			boxes("Definition of done", t.Finishing)
+		switch i {
+		case 1:
+			boxes("Acceptance criteria", k.part, t.Criteria)
+		case 2:
+			boxes("Definition of done", k.part, t.Finishing)
+		default:
+			part(k.name, t.Passage(k.part))
 		}
 	}
 	for _, p := range t.Parts {

@@ -26,7 +26,7 @@ func (l *loop) renew() {
 	if d.Board != nil && d.Task == nil {
 		d.Column = p.stands(*d.Board)
 	}
-	p.doc, p.failed = &d, ""
+	p.ref, p.doc, p.failed = d.Ref, &d, "" // a second task with its id gives it a longer name
 	if g, there := l.ground(l.board()); there && g.Boards.Err != nil {
 		p.failed = "Not read" + since(g.Boards.At) + ": " + g.Boards.Err.Error()
 	}

@@ -35,7 +35,7 @@ func (l *loop) turns() bool {
 		return false
 	}
 	all := p.doc.Board.Columns()
-	return p.doc.Column < len(all) && slices.ContainsFunc(all[p.doc.Column].Tasks, func(t core.Task) bool {
+	return p.doc.Column < len(all) && all[p.doc.Column].Phase != core.Done && slices.ContainsFunc(all[p.doc.Column].Tasks, func(t core.Task) bool {
 		return slices.ContainsFunc(l.view.Picture.At(*p.doc.Board, t), func(s core.Session) bool { return s.State == core.Working })
 	})
 }

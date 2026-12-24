@@ -25,6 +25,7 @@ type Task struct {
 	Created   time.Time
 	Updated   time.Time // when its text changed last
 	Moved     time.Time // when its status changed last
+	Given     time.Time // when it was given to somebody last
 
 	Criteria  []Check
 	Finishing []Check // the definition of done
@@ -41,14 +42,15 @@ type Check struct {
 // Passage is a piece of the text under its heading. What stands before the first heading has no name.
 type Passage struct{ Name, Text string }
 
-// Passage gives the text of the piece with a name, or "".
+// Passage gives the text of the piece with a name, or "". If several have it, that is all of them.
 func (t Task) Passage(name string) string {
+	var all []string
 	for _, s := range t.Parts {
 		if strings.EqualFold(s.Name, name) {
-			return s.Text
+			all = append(all, s.Text)
 		}
 	}
-	return ""
+	return strings.Join(all, "\n\n")
 }
 
 // Met is how many of its criteria are.
@@ -66,8 +68,16 @@ func Met(list []Check) (n int) {
 
 // Unread is something that is not shown, and why.
 type Unread struct {
-	Name string // safe to show
-	Err  error
+	Name  string // safe to show
+	File  string // if it is a task: the name of its file
+	Whole bool   // no task of a worktree could be read
+	Err   error
+}
+
+// is says whether it can be the file of a task. The file may have got another name since the task was read.
+func (u Unread) is(t Task) bool {
+	rest, ok := strings.CutPrefix(strings.ToUpper(u.File), t.ID)
+	return u.File != "" && (u.File == t.File || ok && ends(rest))
 }
 
 // Phase is what a status means, whatever its name is.
@@ -95,6 +105,7 @@ type Ground struct {
 type Copy struct {
 	Tree     Tree
 	Works    []string // the folders of sessions and panes in it, as those are called
+	Beside   bool     // it has no tasks itself, but the project is around it
 	Name     string
 	Statuses []string
 	Tasks    []Task
@@ -112,15 +123,27 @@ type Board struct {
 	Trees    []Site   // where Lens looked
 	Projects []string // the folders of the projects that it names as a workspace, in full
 	Unread   []Unread
-	Err      error // why there is no board: its settings could not be read
+	Away     []string // the ids of what was completed or archived in any worktree
+	Err      error    // why there is no board: its settings could not be read
 }
 
 // Site is a worktree of a project, and the tasks that belong to it.
 type Site struct {
 	Folder string
 	Works  []string // see Copy
+	Beside bool     // see Copy
 	Named  []string // the keys of the tasks that its branch names
 	Newest []string // of those in progress whose newest status is only here
+}
+
+// Looked is in how many folders Lens looked.
+func (b Board) Looked() (n int) {
+	for _, w := range b.Trees {
+		if !w.Beside {
+			n++
+		}
+	}
+	return n
 }
 
 // Tasks is the keys of all that belong to it.
@@ -151,18 +174,17 @@ func Join(dir, name string, copies []Copy) Board {
 		if i != from {
 			at = " in " + Readable(base(c.Tree.Folder))
 		}
-		add := func(what string, err error) { // the same broken file is in every worktree after a merge
-			if once := what + "\n" + err.Error(); !seen[once] {
+		if c.Err != nil && (i != from || b.Err == nil) {
+			c.Unread = append([]Unread{{Name: "the tasks", Whole: true, Err: c.Err}}, c.Unread...)
+		}
+		for _, u := range c.Unread { // the same broken file is in every worktree after a merge
+			if once := u.Name + "\n" + u.Err.Error(); !seen[once] {
 				seen[once] = true
-				b.Unread = append(b.Unread, Unread{what + at, err})
+				u.Name += at
+				b.Unread = append(b.Unread, u)
 			}
 		}
-		if c.Err != nil && (i != from || b.Err == nil) {
-			add("the tasks", c.Err)
-		}
-		for _, u := range c.Unread {
-			add(u.Name, u.Err)
-		}
+		b.Away = append(b.Away, c.Away...)
 	}
 	if b.Err != nil {
 		b.Unread = nil
@@ -174,81 +196,141 @@ func Join(dir, name string, copies []Copy) Board {
 
 func base(folder string) string { return folder[strings.LastIndexByte(folder, '/')+1:] }
 
-// joined takes for each task the status that changed last and the text that changed last. A tie goes to the first copy.
-func joined(b Board, copies []Copy) (tasks []Task, trees []Site) {
-	twins := map[string]bool{} // ids that several tasks of one folder have
-	for _, c := range copies {
-		ids := map[string]bool{}
-		for _, t := range c.Tasks {
-			twins[t.ID] = twins[t.ID] || ids[t.ID]
-			ids[t.ID] = true
-		}
-	}
-	key := func(t Task) string {
-		if twins[t.ID] {
-			return t.ID + " " + t.File
-		}
-		return t.ID
-	}
-	var away []string
-	if len(copies) > 0 {
-		for _, id := range copies[0].Away {
-			if !slices.ContainsFunc(copies[0].Tasks, func(t Task) bool { return t.ID == id }) {
-				away = append(away, id)
-			}
-		}
-	}
-	at := map[string]int{} // where each task is in tasks
-	var text []time.Time   // of each task so far
-	for _, c := range copies {
-		for _, t := range c.Tasks {
-			t.Key = key(t)
-			i, known := at[t.Key]
-			switch {
-			case slices.Contains(away, t.ID):
-				continue
-			case !known:
-				at[t.Key] = len(tasks)
-				tasks, text = append(tasks, t), append(text, t.Updated)
-				continue
-			}
-			was := tasks[i]
-			now := was
-			if t.Updated.After(text[i]) {
-				now, text[i] = t, t.Updated
-			}
-			now.Status, now.Assignees, now.Moved = was.Status, was.Assignees, was.Moved
-			if t.Moved.After(was.Moved) {
-				now.Status, now.Assignees, now.Moved = t.Status, t.Assignees, t.Moved
-			}
-			tasks[i] = now
-		}
-	}
-	slices.SortStableFunc(tasks, before)
+// same is the copies of one task.
+type same struct {
+	task Task         // what counts of all of them
+	of   map[int]Task // by the number of the copy
+}
 
-	newest := map[string][]int{} // the copies that have the newest status of a task
-	for i, c := range copies {
-		for _, t := range c.Tasks {
-			k := key(t)
-			j := slices.IndexFunc(tasks, func(x Task) bool { return x.Key == k })
-			if j >= 0 && t.Moved.Equal(tasks[j].Moved) && strings.EqualFold(t.Status, tasks[j].Status) {
-				newest[k] = append(newest[k], i)
-			}
+// can says whether a task of a copy may be this one. Two agents can take the same number in two worktrees, so the time
+// when it was created counts too, if both say it.
+func (s same) can(copy int, t Task) bool {
+	if _, taken := s.of[copy]; taken {
+		return false
+	}
+	for _, o := range s.of {
+		if !o.Created.IsZero() && !t.Created.IsZero() && !o.Created.Equal(t.Created) {
+			return false
 		}
 	}
+	return true
+}
+
+func (s same) file(name string) bool {
+	for _, o := range s.of {
+		if o.File == name {
+			return true
+		}
+	}
+	return false
+}
+
+// add takes what changed last in a copy. A tie goes to the first one.
+func (s *same) add(copy int, t Task) {
+	s.of[copy] = t
+	was := s.task
+	if len(s.of) == 1 {
+		s.task = t
+		return
+	}
+	if t.Updated.After(was.Updated) {
+		s.task = t
+	}
+	s.task.Status, s.task.Moved = was.Status, was.Moved
+	if t.Moved.After(was.Moved) {
+		s.task.Status, s.task.Moved = t.Status, t.Moved
+	}
+	s.task.Assignees, s.task.Given = was.Assignees, was.Given
+	if t.Given.After(was.Given) {
+		s.task.Assignees, s.task.Given = t.Assignees, t.Given
+	}
+}
+
+// joined finds the copies of each task, and says whose it is.
+func joined(b Board, copies []Copy) (tasks []Task, trees []Site) {
+	all := map[string][]*same{} // by the id
+	var away []string
 	for i, c := range copies {
-		p := Site{Folder: c.Tree.Folder, Works: c.Works}
+		if i == 0 {
+			for _, id := range c.Away {
+				if !slices.ContainsFunc(c.Tasks, func(t Task) bool { return t.ID == id }) {
+					away = append(away, id)
+				}
+			}
+		}
+		put := func(like func(*same, Task) bool) func(Task) bool {
+			return func(t Task) bool {
+				j := slices.IndexFunc(all[t.ID], func(s *same) bool { return s.can(i, t) && like(s, t) })
+				if j >= 0 {
+					all[t.ID][j].add(i, t)
+				}
+				return j >= 0
+			}
+		}
+		left := slices.DeleteFunc(slices.Clone(c.Tasks), func(t Task) bool { return slices.Contains(away, t.ID) })
+		left = slices.DeleteFunc(left, put(func(s *same, t Task) bool { return s.file(t.File) }))
+		left = slices.DeleteFunc(left, put(func(*same, Task) bool { return true })) // its title changed, and so did the name of the file
+		for _, t := range left {
+			s := &same{of: map[int]Task{}}
+			s.add(i, t)
+			all[t.ID] = append(all[t.ID], s)
+		}
+	}
+	newest := map[string]int{} // the only copy that has the newest status of a task, or -1
+	for id, list := range all {
+		for _, s := range list {
+			t := &s.task
+			if t.Key = id; len(list) > 1 {
+				t.Key += " " + t.File
+			}
+			at := -1
+			for i, o := range s.of {
+				if o.Moved.Equal(t.Moved) && strings.EqualFold(o.Status, t.Status) {
+					if at >= 0 {
+						at = -1
+						break
+					}
+					at = i
+				}
+			}
+			newest[t.Key] = at
+			tasks = append(tasks, *t)
+		}
+	}
+	slices.SortFunc(tasks, func(x, y Task) int { return cmp.Or(before(x, y), cmp.Compare(x.Key, y.Key)) })
+	for i, c := range copies {
+		p := Site{Folder: c.Tree.Folder, Works: c.Works, Beside: c.Beside}
 		for _, t := range tasks {
-			if names(c.Tree.Branch, t.ID) {
+			if names(c.Tree.Branch, t.ID) && meant(all[t.ID], i, t.Key) {
 				p.Named = append(p.Named, t.Key)
 			}
-			if b.Phase(t.Status) == Doing && slices.Equal(newest[t.Key], []int{i}) {
+			if at := newest[t.Key]; at == i && b.Phase(t.Status) == Doing {
 				p.Newest = append(p.Newest, t.Key)
 			}
 		}
 		trees = append(trees, p)
 	}
+	for _, p := range trees { // the branch says more than the folder around it
+		for i := range trees {
+			if o := &trees[i]; p.Beside && len(p.Named) > 0 && !o.Beside {
+				o.Works = slices.DeleteFunc(slices.Clone(o.Works), func(f string) bool { return slices.Contains(p.Works, f) })
+			}
+		}
+	}
 	return tasks, trees
+}
+
+// meant says whether a branch with the id of several tasks is about this one: it is not if its worktree only has another.
+func meant(list []*same, copy int, key string) bool {
+	other := false
+	for _, s := range list {
+		_, here := s.of[copy]
+		if here && s.task.Key == key {
+			return true
+		}
+		other = other || here
+	}
+	return !other
 }
 
 // names says whether a branch holds the id of a task as a whole word: web-12-keep-the-basket is about WEB-12, but not
@@ -265,14 +347,15 @@ func names(branch, id string) bool {
 		}
 		i += from
 		from = i + 1
-		if i > 0 && word(branch[i-1]) {
-			continue
-		}
-		rest := branch[i+len(id):]
-		if rest == "" || !word(rest[0]) && !(rest[0] == '.' && len(rest) > 1 && rest[1] >= '0' && rest[1] <= '9') {
+		if (i == 0 || branch[i-1] == '_' || !word(branch[i-1])) && ends(branch[i+len(id):]) {
 			return true
 		}
 	}
+}
+
+// ends says whether an id ends before this. A point goes on with the number of a part, and "_" stands between words.
+func ends(rest string) bool {
+	return rest == "" || rest[0] == '_' || !word(rest[0]) && (rest[0] != '.' || len(rest) == 1 || rest[1] < '0' || rest[1] > '9')
 }
 
 // before is the order of a board: by the place that somebody gave a task, then by its number.
@@ -366,11 +449,64 @@ func (b Board) Task(key string) (Task, bool) {
 	return b.Tasks[i], true
 }
 
-// Waits gives the tasks that have to be done before this one and are not. What was moved off the board is done.
-func (b Board) Waits(t Task) (out []Task) {
+// Again finds a task that was seen before, also if another one got the same id since then, or its file another name.
+func (b Board) Again(was Task) (Task, bool) {
+	var list []Task
+	for _, t := range b.Tasks {
+		if t.ID == was.ID && (t.Created.IsZero() || was.Created.IsZero() || t.Created.Equal(was.Created)) {
+			list = append(list, t)
+		}
+	}
+	if i := slices.IndexFunc(list, func(t Task) bool { return t.File == was.File }); i >= 0 {
+		return list[i], true
+	}
+	if len(list) == 1 {
+		return list[0], true
+	}
+	return Task{}, false
+}
+
+// Lost says why a task that was seen before may be missing, or nil if it was read that it is not there.
+func (b Board) Lost(was Task) error {
+	if b.Err != nil {
+		return b.Err
+	}
+	for _, u := range b.Unread {
+		if u.is(was) {
+			return u.Err
+		}
+	}
+	for _, u := range b.Unread {
+		if u.Whole {
+			return u.Err
+		}
+	}
+	return nil
+}
+
+// Wait is a task that has to be done first.
+type Wait struct {
+	Task
+	Missing bool // it was not read, so all that is known is the id
+}
+
+// Waits gives the tasks that have to be done before this one and are not. What was moved off the board is done. What
+// cannot be found is not: Lens does not know it.
+func (b Board) Waits(t Task) (out []Wait) {
+	if b.Phase(t.Status) == Done {
+		return nil
+	}
+	known := slices.Clone(b.Away)
 	for _, x := range b.Tasks {
-		if slices.Contains(t.Needs, x.ID) && b.Phase(x.Status) != Done {
-			out = append(out, x)
+		if slices.Contains(t.Needs, x.ID) {
+			if known = append(known, x.ID); b.Phase(x.Status) != Done {
+				out = append(out, Wait{Task: x})
+			}
+		}
+	}
+	for _, id := range t.Needs {
+		if !slices.Contains(known, id) {
+			known, out = append(known, id), append(out, Wait{ID: id, Missing: true})
 		}
 	}
 	return out
@@ -400,6 +536,11 @@ func (p Picture) Boards() (out []Board) {
 				at := &out[i].Trees[k]
 				if j := slices.IndexFunc(b.Trees, func(o Site) bool { return o.Folder == at.Folder }); j >= 0 {
 					at.Works = slices.Concat(at.Works, b.Trees[j].Works)
+				}
+			}
+			for _, w := range b.Trees { // several repositories can be in one project
+				if w.Beside && !slices.ContainsFunc(out[i].Trees, func(o Site) bool { return o.Folder == w.Folder }) {
+					out[i].Trees = append(out[i].Trees, w)
 				}
 			}
 		}

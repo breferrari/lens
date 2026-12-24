@@ -1,10 +1,15 @@
 package backlog
 
 import (
+	"cmp"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -56,10 +61,10 @@ func TestLoadReadsWhatBacklogWrote(t *testing.T) {
 	want := core.Task{
 		File: "shop-1 - Say-in-the-basket-that-a-parcel-is-late-the-carrier-told-us-so-and-soon-is-no-answer-for-people-who-wait-for-it.md",
 		ID:   "SHOP-1", Status: "In Progress", Priority: "high", Assignees: []string{"@ana", "@bo"}, Labels: []string{"basket", "mail"}, Order: &order,
-		Title:     `Say in the basket that a parcel is late: the carrier told us so, and "soon" is no answer for people who wait for it`,
-		Created:   at(t, "2026-12-24T21:56:10Z"),
-		Updated:   at(t, "2026-12-24T21:56:21.112Z"),
-		Moved:     at(t, "2026-12-24T21:56:13.130Z"),
+		Title:   `Say in the basket that a parcel is late: the carrier told us so, and "soon" is no answer for people who wait for it`,
+		Created: at(t, "2026-12-24T21:56:10Z"),
+		Updated: at(t, "2026-12-24T21:56:21.112Z"),
+		Moved:   at(t, "2026-12-24T21:56:13.130Z"), Given: at(t, "2026-12-24T21:56:13.130Z"),
 		Criteria:  []core.Check{{Number: 1, Text: "The basket shows the new day", Checked: true}, {Number: 2, Text: "Without a new day it says that the carrier did not tell us"}},
 		Finishing: []core.Check{{Number: 1, Text: "The help page says it too"}},
 		Parts: []core.Passage{
@@ -195,7 +200,7 @@ func TestATaskWrittenByHand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []core.Passage{{Name: "", Text: "Loose words"}, {Name: "Description", Text: "Why\n```\n## code\n```\n### Small"}, {Name: "Risks", Text: "None"}}; !reflect.DeepEqual(k.Parts, want) {
+	if want := []core.Passage{{Name: "", Text: "Loose words"}, {Name: "Description", Text: "Why\n```\n## code\n```\n### Small"}, {Name: "Acceptance criteria", Text: "- no box"}, {Name: "Risks", Text: "None"}}; !reflect.DeepEqual(k.Parts, want) {
 		t.Errorf("got %q, want %q", k.Parts, want)
 	}
 	if want := []core.Check{{Number: 1, Text: "up", Checked: true}, {Number: 7, Text: "a long one"}}; !reflect.DeepEqual(k.Criteria, want) {
@@ -305,4 +310,92 @@ func FuzzParseTask(f *testing.F) {
 			t.Errorf("a code came through: %q", k.Title)
 		}
 	})
+}
+
+// Nothing that somebody wrote is left out only because it is not where Backlog.md would write it.
+func TestNothingOfATextIsLeftOut(t *testing.T) {
+	t.Parallel()
+	k, err := ParseTask([]byte("---\nid: A-1\n---\n## Implementation Notes\n\nfirst\n\n## Acceptance Criteria\n<!-- AC:BEGIN -->\nMust be fast.\n- [x] #1 one\n  goes on\n- two\n<!-- AC:END -->\n\n## Definition of Done\n\nwhen it works\n\n## Implementation Notes\n\nsecond\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := k.Passage("Implementation Notes"); got != "first\n\nsecond" {
+		t.Errorf("the notes are %q", got)
+	}
+	if !reflect.DeepEqual(k.Criteria, []core.Check{{Number: 1, Text: "one goes on", Checked: true}}) || k.Passage("Acceptance Criteria") != "Must be fast.\n- two" || k.Passage("Definition of Done") != "when it works" {
+		t.Errorf("got %+v and %+v", k.Criteria, k.Parts)
+	}
+	if k, _ = ParseTask([]byte("---\nid: A-1\n---\n## Acceptance Criteria\n<!-- AC:BEGIN -->\n- [ ] #1 one\n<!-- AC:END -->\n<!-- something -->\n")); len(k.Parts) != 0 {
+		t.Errorf("there is more: %+v", k.Parts)
+	}
+}
+
+// A file has at most 2 MB, and reading that must not take minutes. Before, each of these took time by the square of it.
+func TestALongFileIsReadInOneGo(t *testing.T) {
+	t.Parallel()
+	const n = 400_000
+	var marks strings.Builder
+	for i := range n / 4 {
+		marks.WriteString("<!-- " + strings.Map(func(r rune) rune { return r - '0' + 'A' }, strconv.Itoa(i)) + ":BEGIN -->\n")
+	}
+	for name, text := range map[string]string{
+		"a criterion":             "---\nid: A-1\n---\n## Acceptance Criteria\n- [ ] x\n" + strings.Repeat(" a\n", n),
+		"a title":                 "---\nid: A-1\ntitle: \"a\n" + strings.Repeat(" ab\\\n", n) + " \"\n---\n",
+		"other marks without end": "---\nid: A-1\n---\n" + marks.String(),
+		"marks without end":       "---\nid: A-1\n---\n" + strings.Repeat("<!-- A:BEGIN -->\n", n/2),
+	} {
+		began := time.Now()
+		if _, err := ParseTask([]byte(text)); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+		if took := time.Since(began); took > 10*time.Second {
+			t.Errorf("%s took %v", name, took)
+		}
+	}
+}
+
+func TestTheTimeOfWhoDoesIt(t *testing.T) {
+	t.Parallel()
+	at := func(s string) time.Time { v, _ := time.Parse(time.DateOnly, s); return v }
+	for head, want := range map[string]time.Time{
+		"field_updated_at:\n  status: 2026-02-01\n  assignee: 2026-03-01": at("2026-03-01"),
+		"field_updated_at:\n  status: 2026-02-01":                         at("2026-02-01"),
+		"updated_date: 2026-04-01":                                        at("2026-04-01"),
+	} {
+		k, err := ParseTask([]byte("---\nid: A-1\ncreated_date: 2026-01-01\n" + head + "\n---\n"))
+		if err != nil || !k.Given.Equal(want) {
+			t.Errorf("%q gives %v, %v", head, k.Given, err)
+		}
+	}
+}
+
+var listed = regexp.MustCompile(`^  (?:\[([A-Z]+)\] )?([A-Z]+-[\d.]+) - (.*?)(?: \(ac: (\d+)/(\d+)\))?$`)
+
+// SC-002: Lens and Backlog.md say the same about a project. testdata/shop.txt is what "tools/backlog task list --plain"
+// said in testdata/shop, so CI needs no npx. Save it again when the version in tools/backlog changes.
+func TestLensSaysWhatBacklogSays(t *testing.T) {
+	t.Parallel()
+	saved, err := os.ReadFile("testdata/shop.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want, got []string
+	status := ""
+	for l := range strings.Lines(string(saved)) {
+		l = strings.TrimSuffix(l, "\n")
+		if m := listed.FindStringSubmatch(l); m != nil {
+			want = append(want, strings.Join([]string{status, m[2], m[3], strings.ToLower(m[1]), cmp.Or(m[4], "0"), cmp.Or(m[5], "0")}, "|"))
+		} else if l != "" {
+			status = strings.TrimSuffix(l, ":")
+		}
+	}
+	c, _ := load("testdata/shop")
+	for _, col := range core.Join("/shop", "shop", []core.Copy{c}).Columns() {
+		for _, k := range col.Tasks {
+			got = append(got, fmt.Sprintf("%s|%s|%s|%s|%d|%d", col.Name, k.ID, k.Title, k.Priority, k.Met(), len(k.Criteria)))
+		}
+	}
+	if len(want) != 4 || !slices.Equal(got, want) {
+		t.Errorf("Lens says\n%s\nand Backlog.md\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
 }

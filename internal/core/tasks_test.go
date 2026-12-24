@@ -29,7 +29,6 @@ func (b Board) says() (out []string) {
 
 func TestTheCopiesOfATaskAreJoined(t *testing.T) {
 	t.Parallel()
-	given := func(t Task, who string) Task { t.Assignees = []string{who}; return t }
 	for name, c := range map[string]struct {
 		copies []Copy
 		want   []string
@@ -48,11 +47,6 @@ func TestTheCopiesOfATaskAreJoined(t *testing.T) {
 		if got := b.says(); !slices.Equal(got, c.want) || b.Err != nil || len(b.Trees) != len(c.copies) {
 			t.Errorf("%s: got %q in %d, %v; want %q", name, got, len(b.Trees), b.Err, c.want)
 		}
-	}
-	// Who does it belongs to the status, and not to the text.
-	b := Join("/a", "a", []Copy{in("/a", "main", given(job("A-1", "To Do", 1, 9), "@ana")), in("/b", "x", given(job("A-1", "Review", 2, 1), "@bo"))})
-	if got := b.Tasks[0]; got.Assignees[0] != "@bo" || got.Title != "from 09" {
-		t.Errorf("got %+v", got)
 	}
 }
 
@@ -166,9 +160,12 @@ func TestColumns(t *testing.T) {
 func TestATaskWaitsForWhatIsNotDone(t *testing.T) {
 	t.Parallel()
 	k := job("A-1", "To Do", 1, 1)
-	k.Needs = []string{"A-2", "A-3", "A-4"} // the last one was moved off the board
-	b := Join("/a", "a", []Copy{in("/a", "main", k, job("A-2", "Done", 1, 1), job("A-3", "Review", 1, 1))})
-	if got := b.Waits(b.Tasks[0]); len(got) != 1 || got[0].ID != "A-3" {
+	k.Needs = []string{"A-2", "A-3", "A-4", "A-5"}
+	c := in("/a", "main", k, job("A-2", "Done", 1, 1), job("A-3", "Review", 1, 1))
+	c.Away = []string{"A-4"} // it was moved off the board
+	b := Join("/a", "a", []Copy{c})
+	got := b.Waits(b.Tasks[0])
+	if len(got) != 2 || got[0].ID != "A-3" || got[0].Missing || got[1].ID != "A-5" || !got[1].Missing { // of the last one nothing is known
 		t.Errorf("it waits for %+v", got)
 	}
 }
@@ -184,5 +181,66 @@ func TestTheOrderOfTheBoard(t *testing.T) {
 	}
 	if want := []string{"A-4", "A-3", "A-1", "A-2", "A-2.1", "A-10"}; !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func born(n int, t Task) Task { t.Created = hour(n); return t }
+
+func file(name string, t Task) Task { t.File = name; return t }
+
+// Two agents can take the same number in two worktrees. Those are two tasks, and nothing of one belongs to the other.
+func TestTwoTasksWithOneIdInTwoWorktrees(t *testing.T) {
+	t.Parallel()
+	login, table := file("a-7 - login.md", born(1, job("A-7", "In Progress", 5, 1))), file("a-7 - table.md", born(2, job("A-7", "Done", 3, 9)))
+	renamed := file("a-7 - sign in.md", born(1, job("A-7", "Review", 7, 7)))
+	for name, c := range map[string]struct {
+		copies []Copy
+		want   []string
+	}{
+		"each in its own":           {[]Copy{in("/a", "main"), in("/b", "x", login), in("/c", "y", table)}, []string{"A-7 a-7 - login.md In Progress from 01", "A-7 a-7 - table.md Done from 09"}},
+		"a file that got a name":    {[]Copy{in("/a", "main", login), in("/b", "x", renamed)}, []string{"A-7 Review from 07"}},
+		"both after a merge":        {[]Copy{in("/a", "main", table, login), in("/b", "x", renamed)}, []string{"A-7 a-7 - sign in.md Review from 07", "A-7 a-7 - table.md Done from 09"}},
+		"one does not say its time": {[]Copy{in("/a", "main", login), in("/b", "x", file("a-7 - login.md", job("A-7", "Review", 7, 1)))}, []string{"A-7 Review from 01"}},
+	} {
+		if got := Join("/a", "a", c.copies).says(); !slices.Equal(got, c.want) {
+			t.Errorf("%s: got %q, want %q", name, got, c.want)
+		}
+	}
+	b := Join("/a", "a", []Copy{in("/a", "main"), in("/b", "x", login), in("/c", "a-7-table", table)})
+	if got := b.Trees[1].Newest; !slices.Equal(got, []string{"A-7 a-7 - login.md"}) {
+		t.Errorf("the first one belongs to %q", got)
+	}
+	if got := b.Trees[2].Named; !slices.Equal(got, []string{"A-7 a-7 - table.md"}) { // it has only this one
+		t.Errorf("the branch names %q", got)
+	}
+}
+
+// Who does a task changes on its own, and Backlog.md keeps a time for it.
+func TestWhoDoesItHasATimeOfItsOwn(t *testing.T) {
+	t.Parallel()
+	given := func(t Task, who string, at int) Task { t.Assignees, t.Given = []string{who}, hour(at); return t }
+	b := Join("/a", "a", []Copy{in("/a", "main", given(job("A-1", "To Do", 1, 1), "@ana", 9)), in("/b", "x", given(job("A-1", "Review", 5, 5), "@bo", 2))})
+	if got := b.Tasks[0]; got.Status != "Review" || got.Title != "from 05" || !slices.Equal(got.Assignees, []string{"@ana"}) {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestABranchIsNamedInManyWays(t *testing.T) {
+	t.Parallel()
+	for branch, want := range map[string]bool{
+		"web-12-basket": true, "web-12_basket": true, "ana_web-12": true, "feature/WEB-12": true, "web-12.x": true,
+		"web-123": false, "web-12.1": false, "xweb-12": false, "web-12b": false, "web-1.12": false, "": false,
+	} {
+		if got := names(branch, "WEB-12"); got != want {
+			t.Errorf("%q: got %v", branch, got)
+		}
+	}
+}
+
+func TestPartsWithOneNameAreAllThere(t *testing.T) {
+	t.Parallel()
+	k := Task{Parts: []Passage{{"Notes", "one"}, {"Plan", "x"}, {"notes", "two"}}}
+	if got := k.Passage("Notes"); got != "one\n\ntwo" {
+		t.Errorf("got %q", got)
 	}
 }

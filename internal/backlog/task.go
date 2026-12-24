@@ -14,6 +14,7 @@ import (
 var (
 	id     = regexp.MustCompile(`^[A-Z]+-\d+(?:\.\d+)*$`)
 	begins = regexp.MustCompile(`^<!-- ([A-Z_:]+):BEGIN -->$`)
+	remark = regexp.MustCompile(`^\s*<!--.*-->\s*$`)
 	item   = regexp.MustCompile(`^\s*[-*+] \[([ xX])\]\s+(?:#(\d{1,6})\s+)?(.*)$`)
 
 	errConflict = errors.New("it has a merge conflict")
@@ -64,9 +65,9 @@ func ParseTask(text []byte) (core.Task, error) {
 // none for its status, never moved. One of an older version has only a time for all of it.
 func times(t *core.Task, h *header) {
 	all := h.time("updated_date")
-	t.Updated, t.Moved = all, all
+	t.Updated, t.Moved, t.Given = all, all, all
 	if own := h.under("field_updated_at"); own != nil {
-		t.Moved = own.time("status")
+		t.Moved, t.Given = own.time("status"), own.time("assignee")
 		if at := own.time("content"); !at.IsZero() {
 			t.Updated = at
 		}
@@ -76,6 +77,9 @@ func times(t *core.Task, h *header) {
 	}
 	if t.Moved.IsZero() {
 		t.Moved = t.Created
+	}
+	if t.Given.IsZero() {
+		t.Given = t.Moved
 	}
 }
 
@@ -95,30 +99,36 @@ func conflict(all []string) bool {
 func body(t *core.Task, all []string) {
 	name, from, code := "", 0, false
 	var part []string
+	ends := map[string]int{} // the last row that is the end of each piece, so that nobody looks for one that is not there
+	for i, l := range all {
+		if strings.HasSuffix(l, ":END -->") {
+			ends[l] = i
+		}
+	}
 	flush := func() {
-		text := core.Readable(strings.Trim(strings.Join(part, "\n"), "\n"))
+		var boxes []core.Check
 		switch strings.ToLower(name) {
 		case "acceptance criteria":
-			t.Criteria = append(t.Criteria, items(part)...)
+			boxes, part = items(part)
+			t.Criteria = append(t.Criteria, boxes...)
 		case "definition of done":
-			t.Finishing = append(t.Finishing, items(part)...)
-		default:
-			if text != "" || name != "" {
-				t.Parts = append(t.Parts, core.Passage{Name: name, Text: text})
-			}
+			boxes, part = items(part)
+			t.Finishing = append(t.Finishing, boxes...)
+		}
+		if text := core.Readable(strings.Trim(strings.Join(part, "\n"), "\n")); text != "" {
+			t.Parts = append(t.Parts, core.Passage{Name: name, Text: text})
 		}
 		part = nil
 	}
 	for from < len(all) {
 		l := all[from]
 		if m := begins.FindStringSubmatch(strings.TrimSpace(l)); m != nil && !code {
-			end := slices.Index(all[from+1:], "<!-- "+m[1]+":END -->")
-			if end >= 0 {
-				part = append(part, all[from+1:from+1+end]...)
-				from += end + 2
-				continue
+			from++ // one without an end says nothing
+			if end := "<!-- " + m[1] + ":END -->"; ends[end] >= from {
+				n := slices.Index(all[from:], end)
+				part = append(part, all[from:from+n]...)
+				from += n + 1
 			}
-			from++ // it has no end, so it says nothing
 			continue
 		}
 		if strings.HasPrefix(strings.TrimSpace(l), "```") {
@@ -135,26 +145,37 @@ func body(t *core.Task, all []string) {
 	flush()
 }
 
-// items reads a list with boxes. A row that is moved in goes on with the one above it.
-func items(rows []string) (out []core.Check) {
-	open := false
+// items reads a list with boxes, and gives the rows that are not in it. A row that is moved in goes on with the one above
+// it.
+func items(rows []string) (out []core.Check, rest []string) {
+	var said []string // all of the open one
+	flush := func() {
+		if said != nil {
+			out[len(out)-1].Text = strings.Join(said, " ")
+		}
+		said = nil
+	}
 	for _, l := range rows {
 		m := item.FindStringSubmatch(l)
 		switch {
 		case m != nil:
+			flush()
 			n, err := strconv.Atoi(m[2])
 			if err != nil {
 				n = len(out) + 1
 			}
-			out, open = append(out, core.Check{Number: n, Text: line(m[3]), Checked: m[1] != " "}), true
-		case open && strings.HasPrefix(l, " ") && strings.TrimSpace(l) != "":
-			last := &out[len(out)-1]
-			last.Text += " " + line(l)
+			out, said = append(out, core.Check{Number: n, Checked: m[1] != " "}), []string{line(m[3])}
+		case said != nil && strings.HasPrefix(l, " ") && strings.TrimSpace(l) != "":
+			said = append(said, line(l))
 		default:
-			open = false
+			flush()
+			if !remark.MatchString(l) {
+				rest = append(rest, l)
+			}
 		}
 	}
-	return out
+	flush()
+	return out, rest
 }
 
 // line makes a text from outside one safe line.

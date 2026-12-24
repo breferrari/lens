@@ -9,6 +9,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/breferrari/lens/internal/core"
@@ -150,7 +151,7 @@ func TestInvariant8WhatCannotBeReadHasItsReason(t *testing.T) {
 	deny("backlog/tasks", 0)
 	b := boards(t, r, g)[0]
 	deny("backlog/tasks", 0o700)
-	if got := unread(b); len(got) != 1 || got[0] != "the tasks: the folder could not be read: permission denied" {
+	if got := unread(b); len(got) != 1 || got[0] != "the tasks: the folder tasks: permission denied" {
 		t.Errorf("got %q", got)
 	}
 	deny("backlog/config.yml", 0)
@@ -190,8 +191,8 @@ func TestWhatDidNotChangeIsNotReadAgain(t *testing.T) {
 	if err := os.Remove(at); err != nil {
 		t.Fatal(err)
 	}
-	if b := boards(t, r, g)[0]; len(b.Tasks) != 0 || len(r.files) != 1 {
-		t.Errorf("got %q, and it keeps %d files", titles(b), len(r.files))
+	if b := boards(t, r, g)[0]; len(b.Tasks) != 0 {
+		t.Errorf("got %q", titles(b))
 	}
 }
 
@@ -215,4 +216,114 @@ func TestADiskThatHangsIsReadOnce(t *testing.T) {
 	if got := unread(boards(t, r, core.Ground{Folders: []string{dir}})[0]); !slices.Equal(got, []string{"a-1 - x.md: it is no file"}) {
 		t.Errorf("got %q", got)
 	}
+}
+
+func links(t *testing.T, dir string, list map[string]string) {
+	t.Helper()
+	for from, to := range list {
+		if err := errors.Join(os.MkdirAll(filepath.Dir(filepath.Join(dir, from)), 0o700), os.Symlink(filepath.Join(dir, to), filepath.Join(dir, from))); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// says is a whole board on one line for each thing.
+func says(b core.Board) (out []string) {
+	if b.Err != nil {
+		out = append(out, "no board: "+b.Err.Error())
+	}
+	return slices.Concat(out, titles(b), unread(b))
+}
+
+func alone(dir string) core.Ground { return core.Ground{Dir: dir, Folders: []string{dir}} }
+
+// Invariant 8, and FR-006: what is there but cannot be reached is not the same as nothing.
+func TestInvariant8WhatCannotBeReachedIsNamed(t *testing.T) {
+	t.Parallel()
+	const out, nothing = "a link leads out of the project", "it is a link to nothing"
+	dir := folder(t, map[string]string{
+		"denied/backlog/config.yml": "", "out/tasks/a-1 - x.md": task("A-1", "To Do", "outside"), "secret.md": task("A-2", "To Do", "outside"),
+		"folder out/backlog.config.yml": "backlog_directory: work\n", "file out/backlog/config.yml": "", "file out/backlog/tasks/a-1 - x.md": task("A-1", "To Do", "inside"),
+		"file gone/backlog/config.yml": "", "tasks gone/backlog/config.yml": "", "tasks out/backlog/config.yml": "", "named and gone/backlog.config.yml": "backlog_directory: nowhere\n",
+		"new/backlog/config.yml": "", "new without a folder/backlog.config.yml": "", "within/backlog/config.yml": "", "within/kept/a-1 - x.md": task("A-1", "To Do", "inside"),
+		"settings gone/x": "", "around/backlog/config.yml": "", "around/unmounted/x": "", "around/a file/backlog": "", "all out/x": "", "away out/backlog/config.yml": "",
+	})
+	links(t, dir, map[string]string{
+		"folder out/work": "out", "file out/backlog/tasks/a-2 - x.md": "secret.md", "file gone/backlog/tasks/a-3 - x.md": "gone.md", "tasks gone/backlog/tasks": "unmounted",
+		"tasks out/backlog/tasks": "out/tasks", "within/backlog/tasks": "within/kept", "settings gone/backlog.config.yml": "gone.yml", "all out/backlog": "within/backlog", "away out/backlog/completed": "out/tasks", "around/unmounted/backlog": "gone",
+	})
+	if err := os.Chmod(filepath.Join(dir, "denied/backlog"), 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(filepath.Join(dir, "denied/backlog"), 0o700) }) // or it could not be removed
+	for name, want := range map[string][]string{
+		"denied":               {"no board: backlog/config.yml: permission denied"},
+		"folder out":           {"the tasks: the folder work: " + out},
+		"file out":             {"A-1 inside", "a-2 - x.md: " + out},
+		"file gone":            {"a-3 - x.md: " + nothing},
+		"tasks gone":           {"the tasks: the folder tasks: " + nothing},
+		"tasks out":            {"the tasks: the folder tasks: " + out},
+		"named and gone":       {"the tasks: the folder nowhere: it is not there"},
+		"settings gone":        {"no board: backlog.config.yml: " + nothing},
+		"all out":              {"no board: backlog/config.yml: " + out},
+		"away out":             {"the folder completed: " + out},
+		"around/unmounted":     {"no board: backlog/config.yml: " + nothing},
+		"around/a file":        nil, // the project around it
+		"within":               {"A-1 inside"},
+		"new":                  nil,
+		"new without a folder": nil,
+	} {
+		list := boards(t, new(Reader), alone(filepath.Join(dir, name)))
+		if len(list) != 1 {
+			t.Errorf("%s: there are %d boards", name, len(list))
+		} else if got := says(list[0]); !slices.Equal(got, want) {
+			t.Errorf("%s: got %q, want %q", name, got, want)
+		}
+	}
+}
+
+// The project is not in git, but the code in it is, and that is where the session works.
+func TestARepositoryInsideAProject(t *testing.T) {
+	t.Parallel()
+	dir := folder(t, map[string]string{
+		"p/backlog/config.yml": "", "p/code/x": "", "p/code.b/x": "",
+		"p/backlog/tasks/a-1 - x.md": task("A-1", "In Progress", "one"), "p/backlog/tasks/a-2 - x.md": task("A-2", "In Progress", "two"),
+	})
+	at := func(s string) string { return filepath.Join(dir, "p", s) }
+	g := core.Ground{Dir: "x", Folders: []string{at("code"), at("code.b")}, Trees: []core.Tree{{Folder: at("code"), Branch: "main"}, {Folder: at("code.b"), Branch: "a-1-x"}}}
+	var p core.Picture
+	p.Grounds = []core.Ground{{}}
+	p.Grounds[0].Boards.Value = boards(t, new(Reader), g)
+	p.Sessions.Value = []core.Session{{ID: "main", Folder: at("code")}, {ID: "b", Folder: at("code.b")}}
+	for i, want := range []int{2, 1} {
+		if _, list := p.TasksOf(p.Sessions.Value[i]); len(list) != want || list[0].ID != "A-1" {
+			t.Errorf("session %d has %+v", i, list)
+		}
+	}
+	b := p.Boards()[0]
+	for i, want := range []int{2, 1} { // the branch of the second session names another task
+		if got := p.At(b, b.Tasks[i]); len(got) != want {
+			t.Errorf("%s has %+v", b.Tasks[i].ID, got)
+		}
+	}
+	if b.Looked() != 1 {
+		t.Errorf("it says that it looked in %d folders", b.Looked())
+	}
+}
+
+// What nobody asked for in a while is not kept: a worktree that was removed is never asked for again.
+func TestTheReaderForgets(t *testing.T) {
+	dir := folder(t, map[string]string{"a/backlog/config.yml": "", "b/backlog/config.yml": "", "b/backlog/tasks/a-1 - x.md": task("A-1", "To Do", "x")})
+	synctest.Test(t, func(t *testing.T) {
+		r, g := new(Reader), core.Ground{Dir: "x", Folders: []string{filepath.Join(dir, "a")}, Trees: []core.Tree{{Folder: filepath.Join(dir, "a")}, {Folder: filepath.Join(dir, "b")}}}
+		boards(t, r, g)
+		if len(r.files) != 3 {
+			t.Fatalf("it keeps %d files", len(r.files))
+		}
+		g.Trees = g.Trees[:1]
+		time.Sleep(time.Hour)
+		if boards(t, r, g); len(r.files) != 1 {
+			t.Errorf("it keeps %d files", len(r.files))
+		}
+	})
 }

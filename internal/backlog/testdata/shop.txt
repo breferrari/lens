@@ -1,0 +1,12 @@
+To Do:
+  SHOP-2 - Print a label again
+
+In Progress:
+  [HIGH] SHOP-1 - Say in the basket that a parcel is late: the carrier told us so, and "soon" is no answer for people who wait for it (ac: 1/2)
+
+Review:
+  SHOP-1.1 - Ask the carrier once an hour
+
+Done:
+  SHOP-3 - Weigh a parcel
+

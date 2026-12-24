@@ -205,28 +205,25 @@ func scalar(first string, below []string) (string, error) {
 // fold joins rows as YAML does: an end of a line is a space, and an empty row is an end of a line. With joins, as in
 // double quotes, a backslash at the end leaves out the space.
 func fold(rows []string, joins bool) string {
-	var b strings.Builder
-	empty := 0
-	for i, l := range rows {
+	var b []byte
+	empty, odd := 0, false // whether the last row ends in a backslash that is not one of a pair
+	for _, l := range rows {
 		if l == "" {
 			empty++
 			continue
 		}
-		said := b.String()
-		switch odd := len(said) - len(strings.TrimRight(said, `\`)); {
-		case i == 0 || said == "":
+		switch {
+		case len(b) == 0:
 		case empty > 0:
-			b.WriteString(strings.Repeat("\n", empty))
-		case joins && odd%2 == 1:
-			b.Reset()
-			b.WriteString(said[:len(said)-1])
+			b = append(b, strings.Repeat("\n", empty)...)
+		case joins && odd:
+			b = b[:len(b)-1]
 		default:
-			b.WriteByte(' ')
+			b = append(b, ' ')
 		}
-		empty = 0
-		b.WriteString(l)
+		b, empty, odd = append(b, l...), 0, (len(l)-len(strings.TrimRight(l, `\`)))%2 == 1
 	}
-	return b.String()
+	return string(b)
 }
 
 // flow reads a list in brackets.

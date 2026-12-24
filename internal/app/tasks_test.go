@@ -269,6 +269,58 @@ func TestAnOpenTaskFollowsItsFile(t *testing.T) {
 	})
 }
 
+// An agent that merges leaves a broken file for a while, and two agents can take one number. The page stays with its file.
+func TestAnOpenTaskWhoseFileBreaks(t *testing.T) {
+	k := job("SHOP-1", "In Progress", "Weigh a parcel")
+	k.File = "shop-1 - Weigh.md"
+	other := job("SHOP-1", "To Do", "Print a label")
+	other.File = "shop-1 - Print.md"
+	s := &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", k)}}}
+	withTasks(t, s, func(p *pane, a *agent, _ *hub) {
+		a.say(in("/shop", session("a", core.Working)))
+		p.wait(35 * time.Second)
+		p.tap(openTask("/shop", "SHOP-1"))
+		p.wait(time.Second)
+		b := planned("/shop")
+		b.Unread = []core.Unread{{Name: "shop-1 - Weigh.md", File: "shop-1 - Weigh.md", Err: errors.New("it has a merge conflict")}}
+		s.change(func() { s.all["/shop/.git"] = []core.Board{b} })
+		p.wait(5 * time.Second)
+		p.shows("Weigh a parcel", "it could not be read: it has a")
+		k.Status = "Done"
+		for _, list := range [][]core.Task{{other, k}, {k}, {k, other}} {
+			s.change(func() { s.all["/shop/.git"] = []core.Board{planned("/shop", list...)} })
+			p.wait(5 * time.Second)
+			p.shows("Weigh a parcel", "SHOP-1 · Done")
+			p.hides("Could not")
+			p.hides("Print a label")
+		}
+	})
+}
+
+// A board moves for a task that somebody works on. What is done has a mark that stands still.
+func TestABoardOfDoneTasksStandsStill(t *testing.T) {
+	for name, status := range map[string]string{"done": "Done", "at work": "In Progress"} {
+		t.Run(name, func(t *testing.T) {
+			b := core.Join("/shop", "shop", []core.Copy{{Tree: core.Tree{Folder: "/shop", Branch: "shop-1-weigh"}, Works: []string{"/shop"}, Statuses: []string{"To Do", "In Progress", "Done"}, Tasks: []core.Task{job("SHOP-1", status, "Weigh a parcel")}}})
+			s := &disk{all: map[string][]core.Board{"/shop/.git": {b}}}
+			runMoving(t, app.App{Boards: s.boards, Repositories: new(hub).repositories}, func(p *pane, a *agent, _ *counting) {
+				a.say(in("/shop", session("a", core.Working)))
+				p.wait(35 * time.Second)
+				p.tap(openBoard("/shop"))
+				p.wait(time.Second)
+				p.tap(column(map[string]int{"done": 2, "at work": 1}[name]))
+				p.wait(2 * time.Second)
+				p.shows("Weigh a parcel")
+				was := p.worked()
+				p.wait(10 * time.Second)
+				if n := p.worked() - was; (n > 100) != (name == "at work") {
+					t.Errorf("in ten seconds the loop worked %d times", n)
+				}
+			})
+		})
+	}
+}
+
 // A board moves by itself. So a tap just after that does nothing, as on every page.
 func TestInvariant12ATapOnABoardThatChanged(t *testing.T) {
 	s := &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", many("In Progress", 3)...)}}}
@@ -291,9 +343,9 @@ func TestInvariant12ATapOnABoardThatChanged(t *testing.T) {
 func TestWhatATaskSays(t *testing.T) {
 	k := core.Task{
 		ID: "SHOP-1", Title: "Weigh a parcel", Status: "In Progress", Priority: "high", Milestone: "m-1", Parent: "SHOP-9",
-		Assignees: []string{"@ana", "@bo"}, Labels: []string{"mail"}, Needs: []string{"SHOP-2"},
+		Assignees: []string{"@ana", "@bo"}, Labels: []string{"mail"}, Needs: []string{"SHOP-2", "SHOP-7"},
 		Criteria: []core.Check{{Number: 1, Text: "It says `grams`", Checked: true}, {Number: 2, Text: "It says kilograms, also for one that is very heavy"}}, Finishing: []core.Check{{Number: 1, Text: "The help says it"}},
-		Parts: []core.Passage{{Name: "Final Summary", Text: "All done"}, {Name: "Description", Text: "---\nNobody knows"}, {Name: "Implementation Notes", Text: "See src/a.ts"}, {Name: "Implementation Plan", Text: "1. Buy one"}, {Name: "Comments", Text: "Which one?"}, {Name: "Empty", Text: "\n"}},
+		Parts: []core.Passage{{Name: "Final Summary", Text: "All done"}, {Name: "Description", Text: "---\nNobody knows"}, {Name: "Implementation Notes", Text: "See src/a.ts"}, {Name: "Acceptance Criteria", Text: "It must be fast"}, {Name: "Implementation Notes", Text: "And again"}, {Name: "Implementation Plan", Text: "1. Buy one"}, {Name: "Comments", Text: "Which one?"}, {Name: "Empty", Text: "\n"}},
 	}
 	s := &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", k, job("SHOP-2", "To Do", "Buy a scale"))}}}
 	for name, md := range map[string]func(string) []core.Paragraph{"with marks": reader.Markdown, "plain": nil} {
@@ -308,8 +360,8 @@ func TestWhatATaskSays(t *testing.T) {
 				p.wait(time.Second)
 				text, from := p.now().String(), 0
 				for _, want := range []string{
-					"Weigh a parcel", "SHOP-1 · In Progress · high · shop", "waits for SHOP-2 Buy a scale", "for @ana, @bo · milestone m-1 · part of SHOP-9", "· labels mail", "Nobody knows",
-					"Acceptance criteria · 1 of 2", "✓ It says", "○ It says kilograms", "\n    very heavy", "Definition of done · 0 of 1", "○ The help", "Plan", "1. Buy one", "Notes", "See src/a.ts", "Summary", "All done", "Comments", "Which one?",
+					"Weigh a parcel", "SHOP-1 · In Progress · high · shop", "waits for SHOP-2 Buy a scale", "waits for SHOP-7 (not read)", "for @ana, @bo · milestone m-1 · part of SHOP-9", "· labels mail", "Nobody knows",
+					"Acceptance criteria · 1 of 2", "✓ It says", "○ It says kilograms", "\n    very heavy", "It must be fast", "Definition of done · 0 of 1", "○ The help", "Plan", "1. Buy one", "Notes", "See src/a.ts", "And again", "Summary", "All done", "Comments", "Which one?",
 				} {
 					i := strings.Index(text[from:], want)
 					if i < 0 {

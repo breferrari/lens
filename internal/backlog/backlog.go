@@ -19,6 +19,7 @@ const limit = 2_000_000 // bytes of a file that is read, as for every text
 // Config is what the settings of a project say about its tasks.
 type Config struct {
 	Name     string
+	Named    bool     // the settings say where the folder is
 	Folder   string   // where the tasks are, from the project
 	Statuses []string // the columns, in their order
 	Projects []string // the folders of other projects, if this one is a workspace; from here, as they were written
@@ -32,13 +33,19 @@ var places = []struct{ file, folder string }{{"backlog.config.yml", ""}, {"backl
 
 func (r *Reader) settings(dir string) (Config, error) {
 	for _, at := range places {
-		c, err := once(r, filepath.Join(dir, at.file), ParseConfig)
+		file := filepath.Join(dir, at.file)
+		err := within(dir, file)
+		var c Config
+		if err == nil {
+			c, err = once(r, dir, file, ParseConfig)
+		}
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
 		if err != nil {
 			return Config{}, fmt.Errorf("%s: %w", at.file, err)
 		}
+		c.Named = at.folder == "" && c.Folder != ""
 		c.Folder = cmp.Or(at.folder, c.Folder, "backlog")
 		if !filepath.IsLocal(c.Folder) {
 			return Config{}, fmt.Errorf("%s: its folder is outside the project", at.file)

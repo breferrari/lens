@@ -70,6 +70,43 @@ Measured on 2026-12-24 with Claude Code 2.1.358, in a throwaway session, at 100 
 
 **Not tried:** a question with "Chat about this" below that row. Lens leaves its own-words row to the pane.
 
+## Several questions in one dialog
+
+Claude Code can ask two to four questions in one dialog. Lens refuses it today. Three captures of one dialog with two questions show how it looks: `multi`, `multi-tab2` and `multi-one-picked`, all at 100 columns and without colours.
+
+```text
+  Ask  Pages ✔   Colour   Submit
+
+  Which colour?
+  ❯ 1. Blue
+       Blue colour scheme
+```
+
+**What they prove:**
+
+| | |
+|---|---|
+| The first line | `Ask`, the title of each question in order, then `Submit`. A dialog with one question has `Ask · Title` instead |
+| `✔` behind a title | That question has an answer. A question that takes several has it from the first tick on, while it is still open, so it does not mean "finished" |
+| Going to another question | It is possible with some answered and some not, and the ticks before it stay |
+| The keys, as Claude Code names them | `←/→ to switch` everywhere. `enter to select` for one answer, `space to toggle` for several |
+| A question that takes several | `[ ]` and `[✔]` before each answer, also before the row for own words. Below the rows is `Next`, without a number |
+| The record | It names the first question all the time, with the same `updated_at` |
+| The end without answers | "Declined to answer Claude's questions", for all of them together. It stands in `freetext` |
+
+**What they do not prove:**
+
+- **Which question is open.** The text alone does not say it. If the question and answers are those of the record, it is the first. For any other, the line of titles would have to show it by its colours, and no capture has those.
+- **Where a label ends and its description begins,** for every question but the first. The record names only that one's answers.
+- **What a digit does:** whether it chooses at once, and whether the dialog then moves on by itself. Which key made the tick and which key opened the second question was not written down.
+- **How a chosen answer looks** when one comes back to a question with one answer.
+- **The last page.** Nobody has captured it: what it lists, its rows and keys, and what it does while a question has no answer.
+- **What `Next` does,** and own words in such a dialog.
+- **A narrow pane,** where the titles do not fit into one row, and a dialog with three or four questions.
+- **Whether the session's own log has all the questions** while the dialog is open.
+
+The captures that are missing, with the steps to make them, are in the [research for this feature](../specs/003-several-questions/research.md).
+
 ## What was tried
 
 | Case | Result |

@@ -238,7 +238,21 @@ func (f *Frame) text(list []core.Paragraph, mark, start, scroll int) {
 			}
 		}
 	}
-	f.paint(list, rows, mark, f.scrolled(scroll, len(rows), room, room-2), room)
+	f.paint(list, rows, mark, f.words(list, rows, scroll, room), room)
+}
+
+// words is where the rows of a text begin that are shown. An empty row between two paragraphs is not the first of them,
+// but one of a file is.
+func (f *Frame) words(list []core.Paragraph, rows []piece, scroll, room int) int {
+	first, _ := f.window(layout{rows: len(rows), empty: hollow(list, rows)}, scroll, room, room-2)
+	return first
+}
+
+func hollow(list []core.Paragraph, rows []piece) func(int) bool {
+	return func(y int) bool {
+		p := list[rows[y].in]
+		return !p.Cut && strings.TrimSpace(joined(p)[rows[y].from:rows[y].to]) == ""
+	}
 }
 
 // lay breaks paragraphs into rows.

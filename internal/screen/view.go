@@ -42,6 +42,7 @@ type View struct {
 	Note        string // one line above the bar
 
 	// What moves. All of it is counted in frames, so that a screen can be drawn without a clock.
+	Moves    bool                 // whether there is motion at all
 	Beat     int                  // the frame
 	Entered  int                  // when Home was opened, or 0 if its cards are in their places
 	Slide    int                  // how many columns the page still has to go to the left
@@ -107,24 +108,8 @@ func barHeight(h int) int {
 func (f *Frame) scrolled(to, rows, room, page int) int {
 	last := max(0, rows-room)
 	f.Scroll, f.Page = max(0, min(to, last)), max(1, page)
-	f.Up, f.Down = f.Scroll > 0, f.Scroll < last
+	f.Up, f.Down, f.Back = f.Scroll > 0, f.Scroll < last, f.Page
 	return f.Scroll
-}
-
-// page makes a page shorter if it would pass something over: only the rows from first to last can be used now, because
-// what is beyond them is cut.
-func (f *Frame) page(first, last, room int) { f.Page = max(1, min(f.Page, last, room-first)) }
-
-// whole says whether all of something can be seen. If it is cut, the next page has it.
-func (f *Frame) whole(y, h, room int) bool {
-	y -= f.top
-	if y < 0 && y+h > 0 {
-		f.page(y+h, room, room)
-	}
-	if y > 0 && y < room && y+h > room {
-		f.page(0, y, room)
-	}
-	return y >= 0 && y+h <= room
 }
 
 type button struct {

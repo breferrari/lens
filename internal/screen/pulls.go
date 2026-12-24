@@ -153,6 +153,9 @@ func (s *sheet) pull(q core.RepoPull, n int) panel {
 			full = float64(q.Done) / float64(q.Checks)
 		}
 		last = ends{left: last.left, bar: true, full: full}
+		if s.v.Moves {
+			last.beat = s.v.Beat
+		}
 	}
 	return panel{edge: edge, lines: append(lines, last), do: Action{Kind: OpenRef, Ref: q.Ref}}
 }

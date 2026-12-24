@@ -302,30 +302,49 @@ func (f *Frame) choices(ps []core.Paragraph, scroll int, list []option, chosen s
 	if barHeight(f.H) > 1 {
 		gap = 0
 	}
+	var blocks []block // where each button is, from the first one on
+	for i, o := range list {
+		at := 0
+		if i > 0 {
+			at = blocks[i-1].to + gap
+			if gap == 0 && apart(list, o) {
+				at++
+			}
+		}
+		blocks = append(blocks, block{from: at, to: at + each[i]})
+	}
+	from, to := 0, room
 	if gap == 0 && len(list) > 0 && len(rows)+1+all <= room { // all of it is there, one below the other
 		f.paint(ps, rows, 0, f.scrolled(0, len(rows), room, room), room)
 		y = f.top + len(rows) + 1
 		f.end = y + all
 	} else if stay >= min(len(rows), 5) {
-		f.paint(ps, rows, 0, f.scrolled(scroll, len(rows), stay, stay-2), stay)
+		f.paint(ps, rows, 0, f.words(ps, rows, scroll, stay), stay)
 	} else {
-		from := f.scrolled(scroll, len(rows)+1+all, room, room-2)
-		f.paint(ps, rows, 0, from, room)
-		y = f.top + len(rows) + 1 - from
+		at, hollow := len(rows)+1, hollow(ps, rows)
+		p := layout{rows: at + all, empty: func(y int) bool {
+			if y < len(rows) {
+				return hollow(y)
+			}
+			return !slices.ContainsFunc(blocks, func(b block) bool { return b.from <= y-at && y-at < b.to })
+		}}
+		for _, b := range blocks {
+			p.blocks = append(p.blocks, block{from: at + b.from, to: at + b.to})
+		}
+		from, to = f.window(p, scroll, room, room-2)
+		f.paint(ps, rows, 0, from, to-from)
+		y = f.top + at - from
 	}
 	for i, o := range list {
-		aside := gap == 0 && apart(list, o)
-		if aside && i > 0 {
-			y++
+		at := y + blocks[i].from
+		if at < f.top || at+each[i] > f.top+to-from { // one that is not there whole is not there at all
+			continue
 		}
-		if f.whole(y, each[i], room) {
-			if aside {
-				f.small(span{1, min(f.W-2, Width(o.title)+6)}, y, each[i], o, chosen)
-			} else {
-				f.option(y, each[i], o, chosen)
-			}
+		if gap == 0 && apart(list, o) {
+			f.small(span{1, min(f.W-2, Width(o.title)+6)}, at, each[i], o, chosen)
+		} else {
+			f.option(at, each[i], o, chosen)
 		}
-		y += each[i] + gap
 	}
 }
 
@@ -379,7 +398,7 @@ func (f *Frame) columns(list []option) []span {
 func (f *Frame) row(ps []core.Paragraph, scroll int, list []option, chosen string) {
 	const h = 3
 	rows, room := f.lay(ps), f.room()-h-1
-	f.paint(ps, rows, 0, f.scrolled(scroll, len(rows), room, room-2), room)
+	f.paint(ps, rows, 0, f.words(ps, rows, scroll, room), room)
 	for i, at := range f.columns(list) {
 		f.small(at, f.top+room+1, h, list[i], chosen)
 	}

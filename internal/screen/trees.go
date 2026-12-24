@@ -49,7 +49,7 @@ func (s *sheet) trees() {
 		name += strings.Repeat(" ", names-Width(name))
 		state.text = clip(state.text, max(16, s.W-6-names-13))
 		state.text += strings.Repeat(" ", max(0, 16-Width(state.text)))
-		all.lines = append(all.lines, ends{[]bit{{name, strong}, {many, soft}}, []bit{state}, 0, false})
+		all.lines = append(all.lines, ends{left: []bit{{name, strong}, {many, soft}}, right: []bit{state}})
 		all.each = append(all.each, openTrees(r))
 	}
 	if s.W >= 90 {

@@ -102,7 +102,7 @@ func (l *loop) edit(key string) {
 	case "down":
 		*l.scroll() += l.frame.Step
 	case "page up":
-		*l.scroll() -= l.frame.Page
+		*l.scroll() -= l.frame.Back
 	case "page down":
 		*l.scroll() += l.frame.Page
 	default:

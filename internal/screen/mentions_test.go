@@ -83,7 +83,7 @@ func TestInvariant8NothingMentionedIsNotNotRead(t *testing.T) {
 		"nothing":        {core.Source[[]core.Mention]{At: now}, nothing, "Not all"},
 		"not yet":        {core.Source[[]core.Mention]{}, "Not looked yet.", nothing},
 		"failed":         {core.Source[[]core.Mention]{Err: errors.New("made up")}, "Not all read: made up", nothing},
-		"failed since":   {core.Source[[]core.Mention]{At: now.Add(-time.Hour), Err: errors.New("made up")}, "Not all read: made up", nothing},
+		"failed since":   {core.Source[[]core.Mention]{At: now.Add(-time.Hour), Err: errors.New("made up")}, "Not all read since 09:00: made up", nothing},
 		"some are there": {core.Source[[]core.Mention]{At: now, Err: errors.New("made up"), Value: mentioning("a.md").Mentions.Value}, "a.md", nothing},
 	} {
 		p := picture(works)
@@ -93,13 +93,14 @@ func TestInvariant8NothingMentionedIsNotNotRead(t *testing.T) {
 			t.Errorf("%s: %q is on the screen:\n%s", name, c.hide, f)
 		}
 		if c.m.Err != nil {
-			has(t, f, "Not all read: made up")
+			says := "Not all read" + since(c.m.At) + ": made up"
+			has(t, f, says)
 			for _, h := range []int{7, 12} { // also where there is little room
 				all := ""
 				for scroll := range 30 {
 					all += Draw(View{Picture: p, Scroll: scroll}, 50, h).String()
 				}
-				if !strings.Contains(all, "Not all read: made up") {
+				if !strings.Contains(all, says) {
 					t.Errorf("%s: %d rows do not say so", name, h)
 				}
 			}

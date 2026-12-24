@@ -83,8 +83,9 @@ func (l *loop) mentioned() {
 					return
 				}
 				m.of, m.commits = now.of, now.commits
-				p.Set(join(beside, now.of), nil, l.Now())
-				p.Err = err // then some could not be read, and show what they named before
+				if p.Value, p.Err = join(beside, now.of), err; err == nil { // or some could not be read, and show what they named before
+					p.At = l.Now()
+				}
 			})
 		}
 	})

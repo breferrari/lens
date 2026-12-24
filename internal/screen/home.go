@@ -222,8 +222,31 @@ func heading(text string) row {
 	return row{1, true, func(f *Frame, y int) { f.put(1, y, clip(text, f.W-3), dim) }}
 }
 
-func note(text string, c Color) row {
-	return row{2, false, func(f *Frame, y int) { f.put(2, y, clip(text, f.W-4), Style{FG: c}) }}
+// note is a line that says what is wrong, in two rows if it needs them.
+func note(text string, w int, c Color) row {
+	lines := inTwo(text, w-4)
+	return row{len(lines) + 1, false, func(f *Frame, y int) {
+		for i, l := range lines {
+			f.put(2, y+i, l, Style{FG: c})
+		}
+	}}
+}
+
+// inTwo breaks a text into at most two rows.
+func inTwo(text string, w int) []string {
+	lines := wrap(oneLine(text), w)
+	if len(lines) < 2 {
+		return []string{clip(text, w)}
+	}
+	return []string{lines[0], clip(strings.Join(lines[1:], " "), w)}
+}
+
+// since is the age of what is late, or nothing if it never came.
+func since(at time.Time) string {
+	if at.IsZero() {
+		return ""
+	}
+	return " since " + at.Format("15:04")
 }
 
 type card struct {
@@ -286,7 +309,7 @@ func nothing(p core.Picture, waiting []core.Session) bool {
 func waitingRows(p core.Picture, list []core.Session, w int) (rows []row, first int) {
 	rows = []row{heading("WAITING ON YOU")}
 	for _, text := range failures(p) {
-		rows = append(rows, note(text, bad))
+		rows = append(rows, note(text, w, bad))
 	}
 	if nothing(p, list) {
 		rows = append(rows, row{2, false, func(f *Frame, y int) {
@@ -366,7 +389,7 @@ func sessionRows(list []core.Session, p core.Picture, w int) []row {
 func moreRows(v View, w int) []row {
 	rows := []row{heading("MORE")}
 	if err := v.Picture.Pictures.Err; err != nil {
-		rows = append(rows, note("Pictures not read: "+err.Error(), bad))
+		rows = append(rows, note("Pictures not read"+since(v.Picture.Pictures.At)+": "+err.Error(), w, bad))
 	}
 	var c []card
 	if n := v.Picture.Pictures.Value; n > 0 {

@@ -25,11 +25,7 @@ func treeRows(p core.Picture, w int) []row {
 	for _, r := range byName(p) {
 		l := []line{{r.Name, Style{Bold: true}}, {counts(r), dim}}
 		if err := r.Trees.Err; err != nil {
-			since := ""
-			if r.Trees.Known() {
-				since = " since " + r.Trees.At.Format("15:04")
-			}
-			l = append(l, line{"not read" + since + ": " + err.Error(), Style{FG: bad}})
+			l = append(l, line{"not read" + since(r.Trees.At) + ": " + err.Error(), Style{FG: bad}})
 		}
 		c = append(c, card{tileBG, l, openTrees(r)})
 	}

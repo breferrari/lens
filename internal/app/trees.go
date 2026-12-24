@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/breferrari/lens/internal/core"
 )
@@ -24,15 +25,43 @@ func (l *loop) renew() {
 	}
 	p.doc, p.failed = &d, ""
 	for _, r := range l.view.Picture.Repos {
-		if err := r.Trees.Err; r.Dir == p.ref.Name && err != nil {
-			p.failed = "Not read since " + r.Trees.At.Format("15:04") + ": " + err.Error()
+		if r.Dir == p.ref.Name {
+			p.failed = unread(r)
 		}
 	}
+}
+
+// unread says which source of a project did not answer, since when and why, on one line. For two there is no room to say
+// why, but Home does.
+func unread(r core.Repo) string {
+	since := func(at time.Time) string {
+		if at.IsZero() {
+			return ""
+		}
+		return " since " + at.Format("15:04")
+	}
+	trees, pulls := r.Trees.Err, r.Pulls.Err
+	switch {
+	case trees != nil && pulls != nil:
+		first := r.Trees.At
+		if r.Pulls.At.Before(first) {
+			first = r.Pulls.At
+		}
+		return "Git and GitHub did not answer" + since(first)
+	case trees != nil:
+		return "Not read" + since(r.Trees.At) + ": " + trees.Error()
+	case pulls != nil:
+		return "Pull requests not read" + since(r.Pulls.At) + ": " + strings.TrimPrefix(pulls.Error(), "GitHub did not answer: ")
+	}
+	return ""
 }
 
 // trees is the page of a project: its worktrees, the changed ones first.
 func (l *loop) trees(ref core.Ref) (core.Document, error) {
 	i := slices.IndexFunc(l.view.Picture.Repos, func(r core.Repo) bool { return r.Dir == ref.Name })
+	if i < 0 && l.nowhere() {
+		return core.Document{}, errors.New("the terminal did not answer")
+	}
 	if i < 0 {
 		return core.Document{}, errors.New("no session and no pane is in this project any more")
 	}

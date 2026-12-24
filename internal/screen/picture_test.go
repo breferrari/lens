@@ -157,5 +157,5 @@ func TestInvariant8HomeSaysThatThePicturesCouldNotBeRead(t *testing.T) {
 	has(t, Draw(v, 50, 60), "Pictures not read: permission denied")
 	v.Picture.Pictures.Set(9, nil, now)
 	v.Picture.Pictures.Set(0, errors.New("the disk does not answer"), now)
-	has(t, Draw(v, 50, 60), "Pictures not read: the disk does not answer", "9 pictures")
+	has(t, Draw(v, 50, 60), "Pictures not read since 10:00: the disk does\n", "  not answer\n", "9 pictures")
 }

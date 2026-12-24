@@ -98,7 +98,7 @@ func TestInvariant8AFolderOfPicturesThatFails(t *testing.T) {
 	withPictures(t, f, func(p *pane) {
 		f.set(0, errors.New("permission denied"), 0)
 		p.wait(40 * time.Second)
-		p.shows("Pictures not read: permission denied", "9 pictures")
+		p.shows("Pictures not read since ", ": permission\n", "denied\n", "9 pictures")
 		f.set(3, nil, time.Hour)
 		n := f.times()
 		p.wait(33 * time.Second)
@@ -106,7 +106,7 @@ func TestInvariant8AFolderOfPicturesThatFails(t *testing.T) {
 		p.shows("a said this.")
 		p.key("h")
 		p.wait(20 * time.Second)
-		p.shows("Pictures not read: it took too long")
+		p.shows("Pictures not read since ", ": it took too\n", "long\n")
 		if got := f.times() - n; got > 2 {
 			t.Errorf("asked %d times in 53 seconds", got)
 		}

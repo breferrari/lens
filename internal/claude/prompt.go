@@ -355,6 +355,8 @@ type kind struct {
 	no           string                              // how "no" is written
 	grants       []grant                             // the lasting answers it can have
 	keys         string                              // how the last line begins
+	note         *regexp.Regexp                      // what may stand between the content and the question
+	less         bool                                // it can have no answer for a folder
 	file         bool                                // it shows the lines of a file, with their numbers
 	same         func(head, body, end []string) bool // compares the parts between the title and the question
 	rule         func(text string) string            // the whole rule of a lasting answer, or "" if it is not known
@@ -372,6 +374,7 @@ func permission(msg, folder string) (kind, string) {
 	if x, ok := strings.CutPrefix(what, "Bash: "); ok {
 		k.titles, k.grants, k.rule = []string{"Bash command"}, []grant{accessTo, autoMode}, shellRule(folder)
 		k.same = func(_, body, _ []string) bool { return is(body, x) }
+		k.note, k.less = unchecked, strings.Contains(x, "$")
 		return k, ""
 	}
 	if x, ok := strings.CutPrefix(what, "Write: "); ok {
@@ -404,9 +407,9 @@ func permission(msg, folder string) (kind, string) {
 	if what == "Web Search" {
 		k.same = func(head, body, end []string) bool {
 			x, ok := strings.CutPrefix(plain(head), squash("Claude wants to search the web for:"))
-			return ok && x != "" && plain(body) == `WebSearch("`+x+`")` && is(end, "This tool: Web Search")
+			return ok && x != "" && plain(body) == `WebSearch("`+x+`")` && (plain(end) == "" || is(end, "This tool: Web Search"))
 		}
-		k.rule = toolRule(what)
+		k.rule = toolRule(what, folder, func(shown string) bool { return shown == what })
 		return k, ""
 	}
 	if x, ok := strings.CutSuffix(what, " (MCP)"); ok {
@@ -415,7 +418,10 @@ func permission(msg, folder string) (kind, string) {
 			return kind{}, unknownKind
 		}
 		k.same = func(head, body, end []string) bool { return sameTool(server, tool, head, body, end) }
-		k.rule = toolRule(what)
+		k.rule = toolRule(what, folder, func(shown string) bool {
+			by, title, ok := strings.Cut(shown, " — ")
+			return ok && by == server && loose(squash(title)) == loose(squash(tool))
+		})
 		return k, ""
 	}
 	return kind{}, unknownKind
@@ -448,7 +454,7 @@ func (d dialog) permission(k kind) (answers []core.Answer, byHand []string, why 
 		return nil, nil, mismatch
 	case a < 0 && len(k.asks) == 1:
 		return nil, nil, unreadable
-	case k.titles[0] != "Tool use" && plain(end[:ask]) != "":
+	case k.titles[0] != "Tool use" && plain(end[:ask]) != "" && !(k.note != nil && k.note.MatchString(plain(end[:ask]))):
 		return nil, nil, unreadable
 	case a < 0 || a%len(k.titles) != t || plain(body) == "" || !k.same(head, body, end[:ask]):
 		return nil, nil, mismatch
@@ -456,7 +462,13 @@ func (d dialog) permission(k kind) (answers []core.Answer, byHand []string, why 
 	if k.file && !counted(body, title == "Create file") {
 		return nil, nil, hidden
 	}
+	if slices.ContainsFunc(d.rows, func(r row) bool { return strings.Contains(r.text(), "for this tool") }) && !strings.Contains(plain(end[:ask]), "Thistool:") {
+		return nil, nil, mismatch // nothing says which tool
+	}
 	n := len(d.rows) - 1
+	if n == 2 && k.less && plain(end[:ask]) == noFolder && strings.HasPrefix(d.rows[1].text(), autoMode.from) {
+		k.grants = []grant{autoMode}
+	}
 	if n != len(k.grants)+1 { // with a row less, "3. No" may be from another prompt, where the real 3 grants something
 		return nil, nil, unreadable
 	}
@@ -497,7 +509,7 @@ var (
 	dontAsk   = grant{"Yes, and don't ask again for", ""}
 )
 
-var line = regexp.MustCompile(`^( *([0-9]+)) (.?)`)
+var line = regexp.MustCompile(`^( *([0-9]+))(?: (.?)|$)`) // an empty line of a file has nothing behind its number
 
 // counted says whether no line of a file is missing, as far as its numbers tell. In a change, removed and added lines have
 // their own numbers, so only lines of the same sort that follow each other are compared.
@@ -517,6 +529,8 @@ func counted(body []string, whole bool) bool {
 		n, err := strconv.Atoi(m[2])
 		if whole {
 			m[3] = ""
+		} else if m[3] == "" {
+			m[3] = " " // neither removed nor added
 		}
 		if err != nil || (i > 0 || whole) && m[3] == sort && n != last+1 {
 			return false
@@ -584,7 +598,9 @@ func sameTool(server, tool string, head, body, end []string) bool {
 	for i >= 0 && !strings.HasPrefix(end[i], " │ This tool: ") {
 		i--
 	}
-	if i < 0 || plain(end[i:]) != "Thistool:"+name {
+	if i < 0 {
+		i = len(end) // in a wide pane the answer itself names the tool
+	} else if plain(end[i:]) != "Thistool:"+name {
 		return false
 	}
 	// Above it is what the server says about its tool, with a bar on each line. The rest has to be what Claude Code says.
@@ -623,11 +639,29 @@ func exactly(answer string) func(string) string {
 	}
 }
 
-// toolRule puts the name of the tool where the screen says "this tool".
-func toolRule(tool string) func(string) string {
+// toolRule puts the name of the tool where the screen says "this tool". In a wide pane the screen says it all by itself,
+// and then the tool and the folder have to be the right ones.
+func toolRule(tool, folder string, is func(shown string) bool) func(string) string {
 	known := exactly("Yes, and don't ask again for this tool in this project")
-	return func(text string) string { return strings.Replace(known(text), "this tool", tool, 1) }
+	return func(text string) string {
+		if rule := known(text); rule != "" {
+			return strings.Replace(rule, "this tool", tool, 1)
+		}
+		shown, ok := strings.CutPrefix(text, "Yes, and don't ask again for ")
+		shown, where, there := strings.Cut(shown, " commands in ")
+		if !ok || !there || !is(shown) || !filepath.IsAbs(folder) || squash(where) != squash(folder) {
+			return ""
+		}
+		return "don't ask again for " + shown + " commands in " + folder
+	}
 }
+
+// noFolder is the one note that was seen without an answer for a folder.
+const noFolder = "Avariableinthiscommandcan'tbecheckedbeforeitruns"
+
+// unchecked is what Claude Code says above the question when it cannot tell what a command will do. Any other note is
+// from something that Lens does not know.
+var unchecked = regexp.MustCompile(`^[A-Z][^?❯]{0,200}can'tbecheckedbeforeitruns$`)
 
 // request is what stands above the answers, as it was drawn.
 func request(lines []string) string {

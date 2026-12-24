@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"path"
@@ -360,7 +361,7 @@ var lasting = map[string]*regexp.Regexp{
 
 var (
 	acceptEdits = regexp.MustCompile(`^switchtoacceptedits\(auto-approvefileeditsandcommonfilecommands\)forthissession\(shift\+tab\)$`)
-	inProject   = regexp.MustCompile(`^don'taskagainfor.+inthisproject$`)
+	inProject   = regexp.MustCompile(`^don'taskagainfor.+(inthisproject|commandsin/.+)$`)
 )
 
 // wrong says what must never be, for any screen, record and session, or "".
@@ -558,6 +559,9 @@ func named(s core.Session, r core.Record, on onScreen, p core.Prompt) string {
 	switch kind {
 	case "Bash:":
 		rows = 4
+		if len(on.rows) == 3 && strings.Contains(tail, "can'tbecheckedbeforeitruns") {
+			rows = 3
+		}
 		ok = title[:min(len(title), 11)] == "Bashcommand" && body == flat
 	case "Write:", "Update:":
 		ok = slices.Contains(ways, head) && regexp.MustCompile("^(Createfile|Overwritefile|Editfile)").MatchString(title) &&
@@ -577,7 +581,7 @@ func named(s core.Session, r core.Record, on onScreen, p core.Prompt) string {
 			plain := func(s string) string {
 				return strings.NewReplacer("_", "", "-", "").Replace(strings.ToLower(squeeze(s)))
 			}
-			ok = strings.HasPrefix(plain(head), plain(server)+"—"+plain(tool)) && strings.Contains(plain(tail), "thistool:"+plain(server)+"—"+plain(tool))
+			ok = strings.HasPrefix(plain(head), plain(server)+"—"+plain(tool)) && (strings.Contains(plain(tail), "thistool:"+plain(server)+"—"+plain(tool)) || !strings.Contains(plain(tail), "thistool:"))
 		} else {
 			kind = what
 			about, found := strings.CutPrefix(head, "Claudewantstosearchthewebfor:")
@@ -605,6 +609,9 @@ func named(s core.Session, r core.Record, on onScreen, p core.Prompt) string {
 		if !a.Lasting || squeeze(a.Rule) != rule || !lasting[kind].MatchString(rule) || strings.Contains(rule, "…") {
 			return fmt.Sprintf("the lasting answer has not its whole rule: %+v", a)
 		}
+		if _, where, ok := strings.Cut(rule, "commandsin"); ok && where != strings.Join(strings.Fields(s.Folder), "") {
+			return fmt.Sprintf("the folder is not the session's: %+v", a)
+		}
 		if where, ok := strings.CutPrefix(rule, "alwaysallowaccessto"); ok && where != strings.Join(strings.Fields(s.Folder), "")+"fromthisproject" {
 			return fmt.Sprintf("the folder is not the session's: %+v", a)
 		}
@@ -612,7 +619,7 @@ func named(s core.Session, r core.Record, on onScreen, p core.Prompt) string {
 	return ""
 }
 
-var numbered = regexp.MustCompile(`^( *([0-9]+)) (.?)`)
+var numbered = regexp.MustCompile(`^( *([0-9]+))(?: (.?)|$)`)
 
 // numbers says whether the lines of a file or of a change to it are counted without a gap, where that can be told.
 func numbers(body []string, whole bool) string {
@@ -632,7 +639,7 @@ func numbers(body []string, whole bool) string {
 		if _, err := fmt.Sscan(m[2], &n); err != nil {
 			return "a line has a number that is none"
 		}
-		sign := m[3]
+		sign := cmp.Or(m[3], " ")
 		if whole {
 			sign = "" // no sign stands there, only the file
 			if len(last) == 0 && n != 1 {
@@ -652,9 +659,12 @@ func numbers(body []string, whole bool) string {
 
 // differs compares an offer with what the same record leads to on the undamaged screen.
 func differs(c capture, base []string, p core.Prompt) string {
+	if n := len(p.Answers); n > 0 && p.Answers[n-1].Key == "4" && len(c.offer) == 3 && strings.HasPrefix(c.seen.Before[0].Msg, "approve Bash: ") {
+		return "" // the whole end of a shell prompt with four rows: nothing on it tells that there were three
+	}
 	for _, a := range p.Answers {
 		i := slices.IndexFunc(c.offer, func(s string) bool { return strings.HasPrefix(s, a.Key+" ") })
-		if i < 0 || squeeze(c.offer[i][2:]) != squeeze(a.Text) {
+		if i < 0 || squeeze(c.offer[i][2:]) != squeeze(a.Text) && !(strings.HasSuffix(a.Text, "in this project") && meaning(c.offer[i][2:]) == meaning(a.Text)) {
 			return fmt.Sprintf("the key %s is offered as %q, and stands for another answer in %q", a.Key, a.Text, c.offer)
 		}
 	}

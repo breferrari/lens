@@ -1236,5 +1236,145 @@
         "3 Water"
       ]
     }
+  },
+  "empty-line": {
+    "what": "a new file with an empty line in it",
+    "cwd": "/invented/a-made-up-folder/shop",
+    "sessionPid": 47132,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Write: /invented/a-made-up-folder/shop/new00.md",
+        "updated_at": "2026-12-24T14:24:02.591705+01:00",
+        "owner": {
+          "pid": 47132,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)",
+        "3 No"
+      ]
+    }
+  },
+  "search-wide": {
+    "what": "at 142 columns the answer names the tool and the folder. What is searched was changed to that of the capture \"search\"",
+    "cwd": "/invented/a-made-up-folder/shop",
+    "sessionPid": 47132,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Web Search",
+        "updated_at": "2026-12-24T14:25:22.194292+01:00",
+        "owner": {
+          "pid": 47132,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and don't ask again for Web Search commands in /invented/a-made-up-folder/shop",
+        "3 No"
+      ]
+    }
+  },
+  "mcp-wide": {
+    "what": "the same for an MCP tool, with the arguments of the capture \"mcp\"",
+    "cwd": "/invented/a-made-up-folder/shop",
+    "sessionPid": 47132,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve shop - set_price (MCP)",
+        "updated_at": "2026-12-24T14:25:37.205158+01:00",
+        "owner": {
+          "pid": 47132,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and don't ask again for shop — Set Price commands in /invented/a-made-up-folder/shop",
+        "3 No"
+      ]
+    }
+  },
+  "note-variable": {
+    "what": "a command with a note above the question, and no lasting answer for a folder",
+    "cwd": "/invented/a-made-up-folder/shop",
+    "sessionPid": 47132,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Bash: for i in 1 2 3; do touch s05-$i; done",
+        "updated_at": "2026-12-24T14:23:39.243737+01:00",
+        "owner": {
+          "pid": 47132,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "2 Yes, and switch to auto mode · auto mode handles these prompts for you",
+        "3 No"
+      ]
+    }
+  },
+  "note-folder": {
+    "what": "a note over two lines, and a rule that nobody knows",
+    "cwd": "/invented/a-made-up-folder/shop",
+    "sessionPid": 82997,
+    "status": "waiting",
+    "waitingFor": "permission prompt",
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Bash: cd .. && touch up3.txt",
+        "updated_at": "2026-12-24T14:28:28.125212+01:00",
+        "owner": {
+          "pid": 82997,
+          "name": "claude"
+        }
+      }
+    ],
+    "want": {
+      "offer": [
+        "1 Yes",
+        "3 Yes, and switch to auto mode · auto mode handles these prompts for you",
+        "4 No"
+      ]
+    }
   }
 }

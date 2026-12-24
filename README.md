@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.svg" width="320" alt="Lens">
+</p>
+
 # Lens
 
 **See what your coding agents need from you, and answer with a tap.**

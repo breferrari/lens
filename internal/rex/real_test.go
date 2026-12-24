@@ -176,3 +176,62 @@ func TestRealRexFindsTheVisibleRowsBelowALongScrollback(t *testing.T) {
 		}
 	}
 }
+
+// Nobody shows these tabs, so no app of the user is asked. A script that owns the pane of Lens stands for the app. It
+// cannot answer, and that is how it shows that it was the one to be asked.
+func TestRealRexGoesToAPaneInAnotherTab(t *testing.T) {
+	t.Parallel()
+	out := func(args ...string) string {
+		t.Helper()
+		b, err := exec.Command("rex", args...).Output()
+		if err != nil {
+			t.Fatalf("rex %s: %v", args[0], err)
+		}
+		return string(b)
+	}
+	c := realCase(t)
+	from := paneOf(t, c)
+	at, block, _ := strings.Cut(string(from), "/")
+	var made struct {
+		Window string   `json:"window_id"`
+		Blocks []string `json:"block_ids"`
+	}
+	if err := json.Unmarshal([]byte(out("window", "new", "-s", at, "--focus=false", "--json", "--", "sleep", "60")), &made); err != nil || len(made.Blocks) != 1 {
+		t.Fatal(err, made)
+	}
+	to := core.PaneID(at + "/" + made.Blocks[0])
+	active := func() string {
+		var v struct {
+			Active string `json:"active_window_id"`
+		}
+		if err := json.Unmarshal([]byte(out("session", "inspect", at, "--json")), &v); err != nil {
+			t.Fatal(err)
+		}
+		return v.Active
+	}
+	if err := c.Terminal.Focus(t.Context(), from, to); err == nil || err.Error() != "no Rex app shows Lens" || active() != made.Window {
+		t.Errorf("it gave %v, and %s is in front, not %s", err, active(), made.Window)
+	}
+	if err := c.Terminal.Focus(t.Context(), to, to); err != nil {
+		t.Errorf("in the tab that is there already, it gave %v", err)
+	}
+
+	owner := exec.Command("rex", "do", "-e", `local a = rex.args
+assert(rex.call("session.attach", { session_id = a.session }))
+assert(rex.call("session.own_block", { session_id = a.session, block_ids = { a.block } }))
+rex.sleep(30)`, "session="+at, "block="+block)
+	if err := owner.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = owner.Wait() }() // it was killed
+	defer func() { _ = owner.Process.Kill() }()
+	for end := time.Now().Add(10 * time.Second); !strings.Contains(out("block", "call", "-s", at, "-b", block, "size", "{}"), `"owner":"client:`); time.Sleep(50 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("the pane got no owner")
+		}
+	}
+	out("focus", "-s", at, block)
+	if err := c.Terminal.Focus(t.Context(), from, to); err == nil || err.Error() != "the Rex app did not answer" || active() != made.Window {
+		t.Errorf("it gave %v, and %s is in front, not %s", err, active(), made.Window)
+	}
+}

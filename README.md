@@ -79,6 +79,8 @@ rex split -- "$PWD/lens"
 
 Now an answer is typed into the session. If you start the prototype with settings, give the Go version the same ones, each with `--env`, for example `--env LENS_NOTES="$HOME/notes"`. For your pictures, set `LENS_PICTURES`: otherwise it looks for a folder `pictures` beside its own program.
 
+**Go to pane** can switch the tab in your Rex app only if that app allows it: turn on Remote Control in its settings, under General, on each device. Without it, Lens says that the pane was not shown.
+
 After you build again, `./lens reload` puts the new version into the same pane.
 
 ## Run it

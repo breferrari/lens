@@ -2,6 +2,7 @@ package rex_test
 
 import (
 	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -271,3 +272,25 @@ func TestInvariant5ReportsAreCleaned(t *testing.T) {
 }
 
 var _ core.Terminal = rex.Terminal{}
+
+// An app that does not show the pane is an error with a reason that fits above the bar.
+func TestFocusSaysWhyNothingIsSeen(t *testing.T) {
+	for why, want := range map[string]string{
+		"nobody": "no Rex app shows Lens",
+		"client.perform: declined (status=403 code=refused)":    "is Remote Control on in the Rex app?",
+		"rex 1.0.1 did not answer within 5s (code=timeout)":     "the Rex app did not answer",
+		"it is reconnecting (code=client_unavailable)":          "the Rex app did not answer",
+		"session.select is unknown (code=not_supported)\x1b[2J": "session.select is unknown (code=not_supported)",
+	} {
+		b, err := json.Marshal(map[string]string{"why": why})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := command(t, "cat <<'E'\n"+string(b)+"\nE").Focus(t.Context(), "s/a", "s/b"); err == nil || err.Error() != want {
+			t.Errorf("%q: got %v, want %q", why, err, want)
+		}
+	}
+	if err := command(t, "echo '{}'").Focus(t.Context(), "", "s/b"); err != nil {
+		t.Errorf("it worked, and gave %v", err)
+	}
+}

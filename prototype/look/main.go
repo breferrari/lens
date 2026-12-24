@@ -70,6 +70,9 @@ type model struct {
 	toast    string
 	toastAt  int
 	quitAt   int
+	upd      int // a newer Lens: 0 it is there, 1 asked, 2 at work, 3 done, 4 refused
+	updAt    int
+	failNext bool // the next update meets a wrong signature, to show what that looks like
 	taps     map[string]rect
 	icons    map[string]image.Image
 	input    textinput.Model
@@ -93,11 +96,31 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.quitAt = 0
 		return m, nil
 	}
+	if k, ok := msg.(tea.KeyPressMsg); ok && (m.upd == 1 || m.upd == 2 || m.upd == 4) {
+		switch {
+		case m.upd == 2: // at work: nothing to press
+		case m.upd == 1 && (k.String() == "enter" || k.String() == "y"):
+			m.upd, m.updAt = 2, m.frame
+		default:
+			m.upd = 0
+		}
+		return m, nil
+	}
+	if k, ok := msg.(tea.KeyPressMsg); ok && !m.typing && (k.String() == "u" || k.String() == "U") { // show it again
+		m.upd, m.failNext = 0, k.String() == "U"
+		return m, nil
+	}
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.w, m.h = msg.Width, msg.Height
 	case tick:
 		m.frame++
+		if d := m.frame - m.updAt; m.upd == 2 && m.failNext && d >= 100 {
+			m.upd = 4
+		} else if m.upd == 2 && d >= 140 { // the new one starts in the same pane
+			m.upd, m.enter, m.scroll = 3, m.frame, 0
+			m.toast, m.toastAt = "Lens 0.4.0 is running", m.frame
+		}
 		m.off, m.vel = m.spring.Update(m.off, m.vel, 0)
 		return m, next()
 	case tea.MouseWheelMsg:
@@ -174,6 +197,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, tea.Quit
 			case name == "stay":
 				m.quitAt = 0
+			case name == "update":
+				m.upd, m.updAt = 1, m.frame
+			case name == "later", name == "okfail":
+				m.upd = 0
+			case name == "doupdate":
+				m.upd, m.updAt = 2, m.frame
 			case name == "quit":
 				m.quitAt = m.frame + 1
 			}
@@ -313,7 +342,14 @@ func (m *model) homeView() string {
 		add(closeAt("  " + small(m.frame) + "  " + on(base).Foreground(dim).Render(fmt.Sprintf("%d waiting on you", waiting))))
 	}
 	add("")
-
+	if m.upd != 3 {
+		row := ends(lipgloss.NewStyle().Foreground(lilac).Bold(true).Render("↑ Lens 0.4.0 is out")+lipgloss.NewStyle().Foreground(dim).Render("  you have 0.3.2"),
+			lipgloss.NewStyle().Foreground(lilac).Background(lipgloss.Darken(lilac, 0.72)).Bold(true).Render(" update › "), w-6)
+		c := box(w-2, lipgloss.Darken(lilac, 0.5), card, row)
+		m.taps["update"] = rect{1, y, w - 2, 3}
+		add(lipgloss.NewStyle().MarginLeft(1).Render(c))
+		add("")
+	}
 	if waiting > 0 {
 		add(heading("WAITING ON YOU", waiting, w))
 		edge := mix(lipgloss.Darken(peach, 0.35), peach, m.pulse())
@@ -583,6 +619,8 @@ func (m model) View() tea.View {
 	screen := lipgloss.JoinVertical(lipgloss.Left, body, note, bar)
 	if m.armed() {
 		screen, imgs = m.ask(screen), nil
+	} else if m.upd == 1 || m.upd == 2 || m.upd == 4 {
+		screen, imgs = m.update(screen), nil
 	}
 	v := tea.NewView(screen)
 	v.AltScreen, v.MouseMode, v.Images = true, tea.MouseModeCellMotion, imgs
@@ -601,20 +639,12 @@ func (m model) View() tea.View {
 	return v
 }
 
-// ask lays the question over the screen: what is behind goes dark, and only the two answers can be tapped.
-func (m *model) ask(screen string) string {
+// over lays a card over the screen: what is behind goes dark. It says where the card is.
+func (m *model) over(screen, card string) (string, int, int, int) {
 	back := lipgloss.NewStyle().Foreground(lipgloss.Color("#3b3d52"))
 	rows := strings.Split(ansi.Strip(screen), "\n")
-	bw := min(40, m.w-4)
-	half := (bw - 7) / 2
-	t := max(0, min(1, float64(m.frame-m.quitAt)/6)) // it grows into place
-	stay := lipgloss.NewStyle().Width(half).Align(lipgloss.Center).Padding(1, 0).Foreground(text).Background(lipgloss.Color("#3a3c54")).Bold(true).Render("Stay")
-	quit := lipgloss.NewStyle().Width(bw-6-half-1).Align(lipgloss.Center).Padding(1, 0).Foreground(ink).Background(red).Bold(true).Render("Quit")
-	body := lipgloss.NewStyle().Foreground(text).Bold(true).Render("Quit Lens?") + "\n" +
-		lipgloss.NewStyle().Foreground(dim).Render("Your sessions keep running.") + "\n\n" +
-		lipgloss.JoinHorizontal(lipgloss.Top, stay, " ", quit)
-	card := lipgloss.NewStyle().Width(bw).Padding(1, 2).Border(lipgloss.RoundedBorder()).BorderForeground(mix(faint, red, t)).Render(body)
 	lines := strings.Split(card, "\n")
+	bw := lipgloss.Width(lines[0])
 	x, y := (m.w-bw)/2, max(0, (m.h-len(lines))/2)
 	for i := range rows {
 		r := []rune(rows[i])
@@ -627,9 +657,80 @@ func (m *model) ask(screen string) string {
 			rows[i] = back.Render(string(r))
 		}
 	}
-	by := y + len(lines) - 5
-	m.taps = map[string]rect{"stay": {x + 3, by, half, 3}, "quitnow": {x + 3 + half + 1, by, bw - 6 - half - 1, 3}}
-	return strings.Join(rows, "\n")
+	return strings.Join(rows, "\n"), x, y, len(lines)
+}
+
+// button is a large one in a card.
+func button(w int, fg, bg color.Color, name string) string {
+	return lipgloss.NewStyle().Width(w).Align(lipgloss.Center).Padding(1, 0).Foreground(fg).Background(bg).Bold(true).Render(name)
+}
+
+// ask is the question before Lens ends. Only its two answers can be tapped.
+func (m *model) ask(screen string) string {
+	bw := min(40, m.w-4)
+	half := (bw - 7) / 2
+	t := max(0, min(1, float64(m.frame-m.quitAt)/6)) // its edge warms as it opens
+	body := lipgloss.NewStyle().Foreground(text).Bold(true).Render("Quit Lens?") + "\n" +
+		lipgloss.NewStyle().Foreground(dim).Render("Your sessions keep running.") + "\n\n" +
+		lipgloss.JoinHorizontal(lipgloss.Top, button(half, text, lipgloss.Color("#3a3c54"), "Stay"), " ", button(bw-6-half-1, ink, red, "Quit"))
+	card := lipgloss.NewStyle().Width(bw).Padding(1, 2).Border(lipgloss.RoundedBorder()).BorderForeground(mix(faint, red, t)).Render(body)
+	screen, x, y, n := m.over(screen, card)
+	m.taps = map[string]rect{"stay": {x + 3, y + n - 5, half, 3}, "quitnow": {x + 3 + half + 1, y + n - 5, bw - 6 - half - 1, 3}}
+	return screen
+}
+
+// update is a newer Lens, from the question to the new one running, or to a refusal that changes nothing.
+func (m *model) update(screen string) string {
+	bw := min(48, m.w-4)
+	in, half := bw-6, (bw-7)/2
+	d := m.frame - m.updAt
+	t := max(0, min(1, float64(d)/6))
+	bold, soft := lipgloss.NewStyle().Foreground(text).Bold(true), lipgloss.NewStyle().Foreground(dim)
+	edge, body := color.Color(lilac), ""
+	m.taps = map[string]rect{}
+	switch m.upd {
+	case 1:
+		body = bold.Render("Update Lens to 0.4.0?") + soft.Render("  you have 0.3.2") + "\n\n" +
+			lipgloss.NewStyle().Foreground(text).Render("· Icons in the bar on every terminal\n· Long answers scroll\n· Starts faster") + "\n\n" +
+			lipgloss.NewStyle().Foreground(green).Render("✓ ") + soft.Render("Signed release. Checked before it runs.") + "\n\n" +
+			lipgloss.JoinHorizontal(lipgloss.Top, button(half, text, lipgloss.Color("#3a3c54"), "Later"), " ", button(in-half-1, ink, lilac, "Update"))
+	case 2:
+		steps := []struct {
+			name, done string
+			from, to   int
+		}{{"Download", "4.1 MB", 0, 60}, {"Checksum", "matches", 60, 80}, {"Signature", "by the maintainer's key", 80, 105}, {"Replace", "0.3.2 kept beside it", 105, 120}, {"Restart", "", 120, 140}}
+		body = bold.Render("Updating to 0.4.0") + "\n"
+		for _, st := range steps {
+			switch {
+			case d >= st.to:
+				body += "\n" + lipgloss.NewStyle().Foreground(green).Render("✓ ") + lipgloss.NewStyle().Foreground(text).Render(st.name) + soft.Render("  "+st.done)
+			case d >= st.from:
+				body += "\n" + lipgloss.NewStyle().Foreground(lilac).Bold(true).Render([]string{"◐", "◓", "◑", "◒"}[m.frame/4%4]+" "+st.name)
+				if st.name == "Download" {
+					m.bar.SetWidth(in - 14)
+					body += "  " + m.bar.ViewAs(float64(d)/60)
+				}
+			default:
+				body += "\n" + soft.Render("· "+st.name)
+			}
+		}
+		body += "\n\n" + soft.Render("Replaced only after both checks pass.")
+	case 4:
+		edge = red
+		body = lipgloss.NewStyle().Foreground(red).Bold(true).Render("✗ Not updated") + "\n\n" +
+			lipgloss.NewStyle().Foreground(text).Width(in).Render("The signature does not match this release.") + "\n" +
+			soft.Width(in).Render("Nothing was changed. Lens 0.3.2 keeps running.") + "\n\n" +
+			button(in, text, lipgloss.Color("#3a3c54"), "OK")
+	}
+	card := lipgloss.NewStyle().Width(bw).Padding(1, 2).Border(lipgloss.RoundedBorder()).BorderForeground(mix(faint, edge, t)).Render(body)
+	screen, x, y, n := m.over(screen, card)
+	switch m.upd {
+	case 1:
+		m.taps = map[string]rect{"later": {x + 3, y + n - 5, half, 3}, "doupdate": {x + 3 + half + 1, y + n - 5, in - half - 1, 3}}
+	case 4:
+		m.taps = map[string]rect{"okfail": {x + 3, y + n - 5, in, 3}}
+	}
+	return screen
 }
 
 type hit string
@@ -685,7 +786,12 @@ func main() {
 	m.bar.EmptyColor = lipgloss.Color("#34364c")
 	if len(os.Args) > 2 && os.Args[1] == "dump" { // print one frame, for checking without a terminal
 		fmt.Sscanf(os.Args[2], "%dx%d", &m.w, &m.h)
-		if os.Getenv("PROTO_QUIT") != "" {
+		if u := os.Getenv("PROTO_UPD"); u != "" { // "1", "2:70" or "4": the state, and how far it is
+			var d int
+			fmt.Sscanf(u, "%d:%d", &m.upd, &d)
+			m.frame = 200
+			m.updAt = 190 - d
+		} else if os.Getenv("PROTO_QUIT") != "" {
 			m.quitAt, m.frame = 1, 30
 		} else if len(os.Args) > 3 {
 			m.page, m.chosen = 1, 1

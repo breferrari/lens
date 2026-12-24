@@ -27,3 +27,9 @@ go run .
 
 The data is invented. Nothing is read from the machine and nothing is typed anywhere. `go run . dump 100x40` prints
 one frame as text.
+
+## The update, as it would look
+
+Home shows one quiet row when a newer release is there. A tap asks first, then shows each step: download, checksum,
+signature, replace, restart. A wrong signature changes nothing and says so. Press `u` to bring the notice back, and
+`U` to bring it back so that the next update is refused.

@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
-	"os"
 	"runtime/debug"
 	"slices"
 	"strings"
 	"sync"
 	"time"
+
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/screen"
@@ -31,21 +31,11 @@ const (
 	keep     = 60                     // pages to go back to
 )
 
-// Pane is where Lens is drawn.
-type Pane interface {
-	Size() (w, h int, err error)
-	Cell() (w, h int) // the size of a cell in pixels, or 0 if the terminal does not say
-	Draw(*screen.Frame) error
-	Forget()
-	Read(context.Context, func(tty.Event)) error
-}
-
 // App is Lens in its pane.
 type App struct {
 	Terminal core.Terminal
 	Agent    core.Agent
-	Pane     Pane
-	Resized  <-chan os.Signal
+	Options  []tea.ProgramOption                // for Bubble Tea: where the keys come from
 	Openers  map[core.RefKind]core.Opener       // what opens each kind of thing that a text or a list names
 	Pictures func(context.Context) (int, error) // counts those in the folder of pictures; nil if there is none
 	// Requests hands over what agents send, until the context ends; nil if they cannot.
@@ -100,10 +90,12 @@ type loop struct {
 	later   []func() // what came while a finger was down
 	found   Found
 	looking bool
-	full    time.Time   // when the terminal was asked last
-	news    bool        // something changed since then
-	soon    *time.Timer // to look at the news when it came too early
+	full    time.Time // when the terminal was asked last
+	news    bool      // something changed since then
+	soon    bool      // it is going to look at the news, which came too early
 	quit    bool
+	ended   error // what Run gives back
+	w, h    int
 	counted time.Time // when the pictures were counted last
 	counts  bool      // it is being done
 	pulled  time.Time // when the pull requests were asked for last
@@ -121,103 +113,125 @@ type loop struct {
 	trying  bool                    // the installed version is being tried
 	reload  bool                    // it can start, and does when nothing is being sent
 	start   func(func(context.Context) func())
+	tell    func(tea.Msg) // from beside the loop
+	drawn   tty.Pictures
 }
 
 // ErrReload is how Run ends when the installed version is to take its place.
 var ErrReload = errors.New("start again")
 
-// Run shows Lens until the user quits, the context ends, or the pane is gone.
+// done is what is to happen when something beside the loop has ended.
+type done func()
+
+// Run shows Lens until the user quits, the context ends, or the pane is gone. Bubble Tea has the terminal and calls the
+// loop with one message at a time, in the order they came.
 func (a App) Run(ctx context.Context) error {
 	ctx, stop := context.WithCancel(ctx)
 	var running sync.WaitGroup
 	defer running.Wait()
 	defer stop()
 
-	results := make(chan func())
-	start := func(work func(context.Context) func()) {
-		running.Go(func() {
-			done := guard(ctx, work)
-			select {
-			case results <- done:
-			case <-ctx.Done():
-			}
-		})
-	}
-	events := make(chan tty.Event)
-	l := &loop{App: a, can: a.Terminal.Abilities(), home: true, start: start, soon: time.NewTimer(again)}
-	defer l.soon.Stop()
+	l := &loop{App: a, can: a.Terminal.Abilities(), home: true}
 	l.view.Note = a.Note
 	if l.Now == nil {
 		l.Now = time.Now
 	}
-	var ended error
-	start(func(ctx context.Context) func() {
-		err := a.Pane.Read(ctx, func(e tty.Event) {
-			select {
-			case events <- e:
-			case <-ctx.Done():
-			}
-		})
-		return func() {
-			l.quit = true
-			if !errors.Is(err, io.EOF) {
-				ended = err
-			}
-		}
-	})
-	tick := time.NewTicker(again)
-	defer tick.Stop()
+	p := tea.NewProgram(l, append([]tea.ProgramOption{tea.WithContext(ctx), tea.WithoutSignalHandler()}, a.Options...)...)
+	l.tell = p.Send
+	l.start = func(work func(context.Context) func()) {
+		running.Go(func() { p.Send(done(guard(ctx, work))) })
+	}
+	if _, err := p.Run(); err != nil && (ctx.Err() == nil || errors.Is(err, tea.ErrProgramPanic)) {
+		return err
+	}
+	return l.ended
+}
 
-	changed := make(chan core.Event)
+// Init starts what goes on beside the loop.
+func (l *loop) Init() tea.Cmd {
 	l.view.Follow = l.can.Why(core.Follow) == ""
 	if l.view.Follow || l.can.Why(core.Status) == "" {
-		l.listen(changed, 0)
+		l.listen(0)
 	}
-	requests := make(chan core.Request)
-	l.serve(requests)
+	l.serve()
 	l.look()
 	l.count()
-	for !l.quit {
-		if l.reload && !l.sending && l.writing == nil {
-			return ErrReload
+	l.tick()
+	return tea.RequestImageSupport
+}
+
+// tick comes back after a while. A timer of Bubble Tea would outlive Lens.
+func (l *loop) tick() { l.after(again, l.regular) }
+
+// regular is what Lens does all the time.
+func (l *loop) regular() {
+	l.tick()
+	if l.down != nil && time.Since(l.down.at) > lost {
+		l.lift()
+	}
+	l.look()
+	l.count()
+	l.repos()
+	l.reread()
+	l.mentioned()
+}
+
+// Update takes one message. Nothing that comes after the end is looked at: it could be an Enter.
+func (l *loop) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if l.quit {
+		return l, nil
+	}
+	switch m := msg.(type) {
+	case tea.WindowSizeMsg:
+		l.w, l.h = m.Width, m.Height
+	case tea.ImageSupportMsg:
+		l.view.CellW, l.view.CellH = m.CellWidth, m.CellHeight
+		if m.Protocol == tea.ImageProtocolHalfBlocks { // too coarse for an icon
+			l.view.CellW, l.view.CellH = 0, 0
 		}
-		if err := l.draw(); err != nil {
-			return err
+	case done:
+		m()
+	case core.Request:
+		l.calmly(func() { l.take(m) })
+	case core.Event:
+		l.view.Deaf = ""
+		if m.Kind != core.StatusChanged {
+			l.calmly(func() { l.follow(m) })
+			break
 		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case e := <-events:
-			l.input(e)
-		case f := <-results:
-			f()
-		case r := <-requests:
-			l.calmly(func() { l.take(r) })
-		case e := <-changed:
-			l.view.Deaf = ""
-			if e.Kind != core.StatusChanged {
-				l.calmly(func() { l.follow(e) })
-				break
+		l.news = true
+		l.catchUp()
+	case tty.Event:
+		l.input(m)
+	default:
+		for _, e := range tty.Events(msg) {
+			if !l.quit {
+				l.input(e)
 			}
-			l.news = true
-			l.catchUp()
-		case <-l.soon.C:
-			l.catchUp()
-		case <-a.Resized:
-			a.Pane.Forget()
-		case <-tick.C:
-			if l.down != nil && time.Since(l.down.at) > lost {
-				l.lift()
-			}
-			l.look()
-			l.count()
-			l.repos()
-			l.reread()
-			l.mentioned()
 		}
 	}
-	return ended
+	if l.reload && !l.sending && l.writing == nil && !l.quit {
+		l.quit, l.ended = true, ErrReload
+	}
+	if l.quit {
+		return l, tea.Quit
+	}
+	return l, nil
 }
+
+// View draws what is open. A tap is matched with the frame that was drawn last.
+func (l *loop) View() tea.View {
+	if l.w > 0 && l.h > 0 && !l.quit {
+		l.draw()
+	}
+	if l.frame == nil {
+		return tea.NewView("")
+	}
+	return l.drawn.View(l.frame)
+}
+
+// Frame is what was drawn last.
+func (l *loop) Frame() *screen.Frame { return l.frame }
 
 // guard turns a crash beside the loop into one inside it, where the pane is given back first.
 func guard(ctx context.Context, work func(context.Context) func()) (done func()) {
@@ -260,8 +274,13 @@ func (l *loop) look() {
 func (l *loop) catchUp() {
 	switch wait := gap - time.Since(l.full); {
 	case !l.news:
+	case wait > 0 && l.soon:
 	case wait > 0:
-		l.soon.Reset(wait)
+		l.soon = true
+		l.after(wait, func() {
+			l.soon = false
+			l.catchUp()
+		})
 	default:
 		l.look()
 	}
@@ -270,16 +289,11 @@ func (l *loop) catchUp() {
 // listen lets the terminal say what happens. Without that Lens still looks every 2 seconds, but it hears of no copy. So
 // it says when it does not listen, but not for one break: the first try after that comes soon. failed is how many tries
 // failed since it heard anything.
-func (l *loop) listen(changed chan<- core.Event, failed int) {
+func (l *loop) listen(failed int) {
 	l.tries++
 	try, began := l.tries, time.Now()
 	l.start(func(ctx context.Context) func() {
-		err := l.Terminal.Events(ctx, func(e core.Event) {
-			select {
-			case changed <- e:
-			case <-ctx.Done():
-			}
-		})
+		err := l.Terminal.Events(ctx, func(e core.Event) { l.tell(e) })
 		held := time.Since(began) >= hears
 		return func() {
 			wait := relisten
@@ -289,7 +303,7 @@ func (l *loop) listen(changed chan<- core.Event, failed int) {
 				l.view.Deaf = err.Error()
 			}
 			l.after(wait, func() {
-				l.listen(changed, failed)
+				l.listen(failed)
 				l.news = true // nobody told what changed in between
 				l.catchUp()
 			})
@@ -352,13 +366,8 @@ func (l *loop) lift() {
 	l.later = nil
 }
 
-func (l *loop) draw() error {
-	w, h, err := l.Pane.Size()
-	if err != nil {
-		return err
-	}
+func (l *loop) draw() {
 	v := &l.view
-	v.CellW, v.CellH = l.Pane.Cell()
 	v.Can, v.Back, v.Next = l.can, !l.home, len(l.pages) > 0
 	if !l.home {
 		v.Next = l.at < len(l.pages)-1
@@ -378,7 +387,7 @@ func (l *loop) draw() error {
 			v.Answers = w.prompt
 		}
 	}
-	f := screen.Draw(*v, w, h)
+	f := screen.Draw(*v, l.w, l.h)
 	l.shown(f.Scroll)
 	now := time.Now()
 	l.before = slices.DeleteFunc(l.before, func(o old) bool { return !now.Before(o.until) })
@@ -386,7 +395,6 @@ func (l *loop) draw() error {
 		l.before = append(l.before, old{l.frame, now.Add(settle)})
 	}
 	l.frame = f
-	return l.Pane.Draw(f)
 }
 
 func (l *loop) scroll() *int {

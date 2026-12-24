@@ -10,18 +10,14 @@ import (
 )
 
 // serve takes the requests of agents for as long as Lens runs.
-func (l *loop) serve(requests chan<- core.Request) {
+func (l *loop) serve() {
 	if l.Requests == nil {
 		return
 	}
 	l.start(func(ctx context.Context) func() {
 		err := l.Requests(ctx, func(r core.Request) error {
-			select {
-			case requests <- r:
-				return nil
-			case <-ctx.Done():
-				return ctx.Err()
-			}
+			l.tell(r)
+			return ctx.Err()
 		})
 		return func() {
 			if err != nil {

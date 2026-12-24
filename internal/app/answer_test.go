@@ -20,7 +20,6 @@ import (
 	"github.com/breferrari/lens/internal/rex/rextest"
 	"github.com/breferrari/lens/internal/screen"
 	"github.com/breferrari/lens/internal/terminaltest"
-	"github.com/breferrari/lens/internal/tty"
 	"github.com/breferrari/lens/internal/world"
 )
 
@@ -46,14 +45,14 @@ func inWorld(t *testing.T, kind world.Kind, test func(p *pane, w *world.World)) 
 		t.Fatal(err)
 	}
 	synctest.Test(t, func(t *testing.T) {
-		p := &pane{t: t, events: make(chan tty.Event), w: 50, h: 40}
+		p := &pane{t: t, w: 50, h: 40}
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
 		go func() {
 			ended <- app.App{
 				Terminal: silent{rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()}},
 				Agent:    claude.New(filepath.Join(w.Home, ".claude")),
-				Pane:     p, Home: w.Home,
+				Options:  p.options(), Home: w.Home,
 			}.Run(ctx)
 		}()
 		time.Sleep(time.Second)
@@ -254,12 +253,12 @@ func TestLensSaysWhatBecameOfAnAnswer(t *testing.T) {
 		"not sure whether it arrived, look in its pane": func(*asking) (core.Outcome, error) { return core.Unclear, nil },
 	} {
 		synctest.Test(t, func(t *testing.T) {
-			p := &pane{t: t, events: make(chan tty.Event), w: 50, h: 40}
+			p := &pane{t: t, w: 50, h: 40}
 			term, a := &asking{id: "1", state: core.Asking, send: send}, &colours{}
 			a.say(session("a", core.Asking))
 			ctx, stop := context.WithCancel(t.Context())
 			ended := make(chan error, 1)
-			go func() { ended <- app.App{Terminal: term, Agent: a, Pane: p}.Run(ctx) }()
+			go func() { ended <- app.App{Terminal: term, Agent: a, Options: p.options()}.Run(ctx) }()
 			time.Sleep(time.Second)
 			p.tap(openA)
 			time.Sleep(time.Second)
@@ -284,13 +283,13 @@ func TestLensSaysWhatBecameOfAnAnswer(t *testing.T) {
 // Without Status nobody can know which question is open. It is shown with what is on the screen, and that is all.
 func TestATerminalWithoutStatusGetsNoAnswers(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		p := &pane{t: t, events: make(chan tty.Event), w: 50, h: 40}
+		p := &pane{t: t, w: 50, h: 40}
 		term := terminaltest.Plain{List: []core.Pane{{ID: "p", PIDs: []int{1}}}, Screen: []string{"Which colour?", "1. Red"}}
 		a := &colours{}
 		a.say(session("a", core.Asking), session("bb", core.Working))
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
-		go func() { ended <- app.App{Terminal: term, Agent: a, Pane: p}.Run(ctx) }()
+		go func() { ended <- app.App{Terminal: term, Agent: a, Options: p.options()}.Run(ctx) }()
 		time.Sleep(time.Second)
 		if home := p.now().String(); strings.Index(home, "a: has a question") > strings.Index(home, "SESSIONS") {
 			t.Errorf("who asks is not first:\n%s", home)
@@ -466,12 +465,12 @@ func TestInvariant13NoMessageWhileItWorks(t *testing.T) {
 // A tap on Go to pane that shows nothing says why, in full at 50 columns.
 func TestGoToPaneSaysWhyNothingIsSeen(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		p := &pane{t: t, events: make(chan tty.Event), w: 50, h: 40}
+		p := &pane{t: t, w: 50, h: 40}
 		term, a := &asking{id: "1", state: core.Asking, lost: errors.New("is Remote Control on in the Rex app?")}, &colours{}
 		a.say(session("a", core.Asking))
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
-		go func() { ended <- app.App{Terminal: term, Agent: a, Pane: p}.Run(ctx) }()
+		go func() { ended <- app.App{Terminal: term, Agent: a, Options: p.options()}.Run(ctx) }()
 		time.Sleep(time.Second)
 		p.tap(openA)
 		time.Sleep(time.Second)

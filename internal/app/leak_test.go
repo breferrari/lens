@@ -154,7 +154,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 	vault := notesIn(t, w.Home, files)
 	term := newOutside(t, rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()})
 	synctest.Test(t, func(t *testing.T) {
-		p := &pane{t: t, events: make(chan tty.Event), w: 50, h: 20}
+		p := &pane{t: t, w: 50, h: 20}
 		requests := make(chan core.Request)
 		ctx, stop := context.WithCancel(t.Context())
 		defer stop()
@@ -191,9 +191,9 @@ func TestNothingIsLeftRunning(t *testing.T) {
 					list, err := hub.Pulls(ctx, r)
 					return slices.Repeat(list, 5), err
 				},
-				Known: app.Known{File: files.Find, Commits: repos.Commits, Project: hub.Project, Notes: vault.Names},
-				Pane:  p,
-				PID:   os.Getpid(),
+				Known:   app.Known{File: files.Find, Commits: repos.Commits, Project: hub.Project, Notes: vault.Names},
+				Options: p.options(),
+				PID:     os.Getpid(),
 			}.Run(ctx)
 		}()
 

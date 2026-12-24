@@ -10,7 +10,6 @@ import (
 
 	"github.com/breferrari/lens/internal/app"
 	"github.com/breferrari/lens/internal/core"
-	"github.com/breferrari/lens/internal/tty"
 )
 
 // telling is a terminal with Status that tells what the test wants.
@@ -53,12 +52,12 @@ func (s *telling) tell() {
 func runTelling(t *testing.T, test func(p *pane, a *agent, s *telling)) {
 	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
-		p, a := &pane{t: t, events: make(chan tty.Event), w: 50, h: 40}, &agent{}
+		p, a := &pane{t: t, w: 50, h: 40}, &agent{}
 		a.say(session("a", core.Working))
 		s := &telling{news: make(chan core.Event), fail: make(chan error)}
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
-		go func() { ended <- app.App{Terminal: s, Agent: a, Pane: p}.Run(ctx) }()
+		go func() { ended <- app.App{Terminal: s, Agent: a, Options: p.options()}.Run(ctx) }()
 		time.Sleep(time.Second)
 		synctest.Wait()
 		test(p, a, s)

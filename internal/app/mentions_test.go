@@ -19,7 +19,7 @@ import (
 	"github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/rex/rextest"
 	"github.com/breferrari/lens/internal/screen"
-	"github.com/breferrari/lens/internal/tty"
+	"github.com/breferrari/lens/internal/tty/ttytest"
 	"github.com/breferrari/lens/internal/world"
 	"github.com/breferrari/lens/internal/world/reference"
 )
@@ -129,7 +129,7 @@ func TestMentionsLookLikeThePrototype(t *testing.T) {
 			p.wait(time.Second)
 			f := p.now()
 			out := reference.NewTerminal(f.W, f.H)
-			if err := tty.Print(out, f); err != nil {
+			if err := ttytest.Print(out, f); err != nil {
 				t.Fatal(err)
 			}
 			want, err := reference.Load(c.name, c.w)

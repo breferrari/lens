@@ -11,7 +11,7 @@ import (
 	"github.com/breferrari/lens/internal/app"
 	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/notes"
-	"github.com/breferrari/lens/internal/tty"
+	"github.com/breferrari/lens/internal/tty/ttytest"
 	"github.com/breferrari/lens/internal/world/reference"
 )
 
@@ -224,7 +224,7 @@ func TestInvariant5ANoteCannotReachTheTerminal(t *testing.T) {
 func (p *pane) prints() {
 	p.t.Helper()
 	f := p.now()
-	if err := tty.Print(reference.NewTerminal(f.W, f.H), f); err != nil {
+	if err := ttytest.Print(reference.NewTerminal(f.W, f.H), f); err != nil {
 		p.t.Error(err)
 	}
 }

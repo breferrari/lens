@@ -140,7 +140,7 @@ var allowed = map[string]string{
 	// for tests and for invent only: no part of Lens is allowed to import them, because none lists them
 	"internal/rex/rextest":  "",
 	"internal/terminaltest": "internal/core",
-	"internal/tty/ttytest":  "",
+	"internal/tty/ttytest":  "internal/screen internal/tty",
 	"internal/world":        "internal/rex/rextest",
 	"internal/world/invent": "internal/world",
 

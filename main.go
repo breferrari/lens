@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"syscall"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/breferrari/lens/internal/app"
 	"github.com/breferrari/lens/internal/claude"
 	"github.com/breferrari/lens/internal/control"
@@ -146,22 +148,14 @@ func pictures(files reader.Files) (a reader.Album, err error) {
 }
 
 // show runs Lens in this pane and gives the pane back, however it ends.
-func show(a app.App) (err error) {
+func show(a app.App) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
-	resized := make(chan os.Signal, 1)
-	signal.Notify(resized, syscall.SIGWINCH)
-	defer signal.Stop(resized)
-
-	pane, err := tty.Open(os.Stdin, os.Stdout)
-	if err != nil {
-		return err
-	}
-	defer func() { // also after a crash, so that its text can be read and the pane can be used
-		if e := pane.Close(); ctx.Err() == nil { // if Lens was told to end, the pane may be gone already
-			err = errors.Join(err, e)
+	for _, f := range []*os.File{os.Stdin, os.Stdout} {
+		if err := tty.Check(f); err != nil {
+			return fmt.Errorf("lens needs a terminal: %w", err)
 		}
-	}()
-	a.Pane, a.Resized, a.PID = pane, resized, os.Getpid()
+	}
+	a.Options, a.PID = []tea.ProgramOption{tea.WithInput(tty.Input(os.Stdin, stop))}, os.Getpid()
 	return a.Run(ctx)
 }

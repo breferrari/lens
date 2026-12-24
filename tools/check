@@ -12,6 +12,7 @@ silent() { # fails when the command fails or prints anything
 	[ -z "$said" ] && return $code
 	echo "$said"; return 1
 }
+step "libraries" go mod download # first, so that no other step says that it fetches them
 step "format (gofmt -w . fixes it)" silent gofmt -l .
 step "current Go (go fix ./... fixes it)" silent go fix -diff ./...
 step "go vet" go vet ./...

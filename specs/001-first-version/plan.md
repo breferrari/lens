@@ -66,7 +66,7 @@ internal/
 ├── reader/          turns a reference into a document: files, folders, pictures, colours
 ├── notes/           notes by name, and full text search
 ├── screen/          a picture and a size in; cells, tap areas and images out
-├── tty/             raw mode, drawing only what changed, keys and taps
+├── tty/             between Bubble Tea and Lens: frames, keys, taps and pictures
 ├── control/         the socket behind show, ask and reload
 ├── app/             the loop: where the user is, what is chosen, when to look again
 ├── terminaltest/    the tests every terminal has to pass, and an invented terminal with fewer abilities

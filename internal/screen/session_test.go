@@ -9,7 +9,7 @@ import (
 	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/reader"
 	"github.com/breferrari/lens/internal/screen"
-	"github.com/breferrari/lens/internal/tty"
+	"github.com/breferrari/lens/internal/tty/ttytest"
 	"github.com/breferrari/lens/internal/world/reference"
 )
 
@@ -61,7 +61,7 @@ func TestQuestionsLookLikeThePrototype(t *testing.T) {
 				}
 			}
 			out := reference.NewTerminal(w, h)
-			if err := tty.Print(out, screen.Draw(v, w, h)); err != nil {
+			if err := ttytest.Print(out, screen.Draw(v, w, h)); err != nil {
 				t.Fatal(err)
 			}
 			var bar []reference.Area
@@ -174,7 +174,7 @@ func TestSessionsAtRestLookLikeThePrototype(t *testing.T) {
 			v := screen.View{Can: all, Session: "s", Home: "/h", Fresh: true, Said: reader.Markdown(s.Last)}
 			v.Picture.Sessions.Value = core.Place([]core.Session{s}, []core.Pane{{ID: "p", PIDs: []int{1}, Records: []core.Record{{ID: "1", State: s.State, PID: 1}}}}, all)
 			out := reference.NewTerminal(w, h)
-			if err := tty.Print(out, screen.Draw(v, w, h)); err != nil {
+			if err := ttytest.Print(out, screen.Draw(v, w, h)); err != nil {
 				t.Fatal(err)
 			}
 			leave := []reference.Area{{Row: h - 3, Col: 1, Rows: 4, Cols: w}} // Next is in the bar

@@ -9,7 +9,7 @@ import (
 	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/reader"
 	"github.com/breferrari/lens/internal/screen"
-	"github.com/breferrari/lens/internal/tty"
+	"github.com/breferrari/lens/internal/tty/ttytest"
 	"github.com/breferrari/lens/internal/world/reference"
 )
 
@@ -58,7 +58,7 @@ const cellW, cellH = 9, 19
 func check(t *testing.T, name string, f *screen.Frame, leaveOut ...reference.Area) {
 	t.Helper()
 	out := reference.NewTerminal(f.W, f.H)
-	if err := tty.Print(out, f); err != nil {
+	if err := ttytest.Print(out, f); err != nil {
 		t.Fatal(err)
 	}
 	reference.Check(t, name, out.Screen(), append(leaveOut, below(f.H, f.W))...)
@@ -131,7 +131,7 @@ func TestTheEndOfHomeLooksLikeThePrototype(t *testing.T) {
 		v := screen.View{Earlier: []screen.Earlier{{Page: 2, Title: "cart.ts"}, {Page: 1, Title: "shelf/"}}}
 		v.Picture.Pictures.Set(9, nil, time.Now())
 		out := reference.NewTerminal(c.w, c.h)
-		if err := tty.Print(out, screen.Draw(v, c.w, c.h)); err != nil {
+		if err := ttytest.Print(out, screen.Draw(v, c.w, c.h)); err != nil {
 			t.Fatal(err)
 		}
 		want, err := reference.Load("home-end", c.w)
@@ -177,7 +177,7 @@ func TestInvariant5AFileCannotReachTheTerminal(t *testing.T) {
 		}
 		// This terminal fails on every code that Lens does not write itself, and on what cannot be seen.
 		out := reference.NewTerminal(50, 40)
-		if err := tty.Print(out, screen.Draw(screen.View{Doc: &d}, 50, 40)); err != nil {
+		if err := ttytest.Print(out, screen.Draw(screen.View{Doc: &d}, 50, 40)); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
 		found := false

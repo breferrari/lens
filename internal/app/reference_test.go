@@ -10,7 +10,7 @@ import (
 	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/screen"
-	"github.com/breferrari/lens/internal/tty"
+	"github.com/breferrari/lens/internal/tty/ttytest"
 	"github.com/breferrari/lens/internal/world"
 	"github.com/breferrari/lens/internal/world/reference"
 )
@@ -92,7 +92,7 @@ func TestHomeLooksLikeThePrototype(t *testing.T) {
 			if screenName == "home-scrolled" {
 				f = screen.Draw(screen.View{Picture: p, Scroll: f.Page}, w, h)
 			}
-			if err := tty.Print(out, f); err != nil {
+			if err := ttytest.Print(out, f); err != nil {
 				t.Fatal(err)
 			}
 			want, err := reference.Load(screenName, w)

@@ -4,12 +4,13 @@ import (
 	"context"
 	"errors"
 	"io"
-	"os"
 	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
+
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/breferrari/lens/internal/app"
 	"github.com/breferrari/lens/internal/core"
@@ -87,20 +88,31 @@ func (c *counting) Zoom(ctx context.Context, p core.PaneID) error {
 
 // pane is one that a test touches and looks at.
 type pane struct {
-	t      *testing.T
-	events chan tty.Event
-	w, h   int
+	t       *testing.T
+	w, h    int
+	program *tea.Program
 
 	cellW, cellH int
 	mu           sync.Mutex
-	last         *screen.Frame
+	lens         interface{ Frame() *screen.Frame }
 }
 
-func (p *pane) Draw(f *screen.Frame) error {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.last = f
-	return nil
+// options let Bubble Tea run without a terminal.
+func (p *pane) options() []tea.ProgramOption {
+	return []tea.ProgramOption{
+		tea.WithInput(nil), tea.WithOutput(io.Discard), tea.WithoutRenderer(), tea.WithWindowSize(p.w, p.h),
+		func(program *tea.Program) { p.program = program },
+		tea.WithFilter(func(m tea.Model, msg tea.Msg) tea.Msg {
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			p.lens = m.(interface{ Frame() *screen.Frame })
+			if s, ok := msg.(tea.ImageSupportMsg); ok && p.cellW > 0 {
+				s.Protocol, s.CellWidth, s.CellHeight = tea.ImageProtocolKitty, p.cellW, p.cellH
+				return s
+			}
+			return msg
+		}),
+	}
 }
 
 // now is what the pane shows once Lens has nothing left to do.
@@ -108,47 +120,24 @@ func (p *pane) now() *screen.Frame {
 	synctest.Wait()
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return p.last
-}
-
-func (p *pane) Size() (int, int, error) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return p.w, p.h, nil
-}
-
-func (p *pane) Cell() (int, int) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return p.cellW, p.cellH
+	return p.lens.Frame()
 }
 
 // resize gives it another size, in cells and in pixels for each.
 func (p *pane) resize(w, h, cellW, cellH int) {
 	p.mu.Lock()
-	defer p.mu.Unlock()
 	p.w, p.h, p.cellW, p.cellH = w, h, cellW, cellH
-}
-
-func (p *pane) Forget() {}
-
-func (p *pane) Read(ctx context.Context, to func(tty.Event)) error {
-	for {
-		select {
-		case e, ok := <-p.events:
-			if !ok {
-				return io.EOF
-			}
-			to(e)
-		case <-ctx.Done():
-			return ctx.Err()
-		}
+	p.mu.Unlock()
+	p.program.Send(tea.WindowSizeMsg{Width: w, Height: h})
+	if cellW > 0 {
+		p.program.Send(tea.ImageSupportMsg{})
 	}
+	synctest.Wait()
 }
 
 func (p *pane) send(e ...tty.Event) {
 	for _, x := range e {
-		p.events <- x
+		p.program.Send(x)
 		synctest.Wait()
 	}
 }
@@ -213,13 +202,13 @@ func run(t *testing.T, test func(p *pane, a *agent, c *counting)) {
 func runApp(t *testing.T, with app.App, test func(p *pane, a *agent, c *counting)) {
 	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
-		p := &pane{t: t, events: make(chan tty.Event), w: 50, h: 40}
+		p := &pane{t: t, w: 50, h: 40}
 		a := &agent{}
 		a.say(session("a", core.Working), session("bb", core.Working))
 		c := &counting{List: []core.Pane{{ID: "mine", PIDs: []int{99}}}}
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
-		with.Terminal, with.Agent, with.Pane, with.PID = c, a, p, 99
+		with.Terminal, with.Agent, with.Options, with.PID = c, a, p.options(), 99
 		go func() { ended <- with.Run(ctx) }()
 		time.Sleep(time.Second) // past the first drawing, which is a move too
 		synctest.Wait()
@@ -397,28 +386,21 @@ func TestTheTerminalIsAskedOnlyWhenSomethingChanged(t *testing.T) {
 }
 
 func TestTheWaysToEnd(t *testing.T) {
-	made := errors.New("made up")
 	for name, end := range map[string]struct {
 		do   func(p *pane, a *agent)
 		want error
 	}{
-		"the button":      {func(p *pane, _ *agent) { p.tap(screen.Action{Kind: screen.Quit}) }, nil},
-		"q":               {func(p *pane, _ *agent) { p.key("q") }, nil},
-		"Ctrl-C":          {func(p *pane, _ *agent) { p.key("ctrl-c") }, nil},
-		"the pane closed": {func(p *pane, _ *agent) { close(p.events) }, nil},
-		"a crash":         {func(_ *pane, a *agent) { a.mu.Lock(); a.crash = true; a.mu.Unlock() }, made},
+		"the button": {func(p *pane, _ *agent) { p.tap(screen.Action{Kind: screen.Quit}) }, nil},
+		"q":          {func(p *pane, _ *agent) { p.key("q") }, nil},
+		"Ctrl-C":     {func(p *pane, _ *agent) { p.key("ctrl-c") }, nil},
+		"a crash":    {func(_ *pane, a *agent) { a.mu.Lock(); a.crash = true; a.mu.Unlock() }, tea.ErrProgramPanic},
 	} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				p, a := &pane{t: t, events: make(chan tty.Event), w: 50, h: 40}, &agent{}
+				p, a := &pane{t: t, w: 50, h: 40}, &agent{}
 				ended := make(chan error, 1)
 				go func() {
-					defer func() { // a crash beside the loop arrives in the goroutine that can give the pane back
-						if r := recover(); r != nil && strings.Contains(r.(string), "made up") {
-							ended <- made
-						}
-					}()
-					ended <- app.App{Terminal: terminaltest.Plain{}, Agent: a, Pane: p, Resized: make(chan os.Signal)}.Run(t.Context())
+					ended <- app.App{Terminal: terminaltest.Plain{}, Agent: a, Options: p.options()}.Run(t.Context())
 				}()
 				time.Sleep(time.Second)
 				synctest.Wait()

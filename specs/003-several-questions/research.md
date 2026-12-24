@@ -11,6 +11,7 @@ With the maintainer's yes, on 2026-12-24, with Claude Code 2.1.358 in throwaway 
 | A, B | 100×45 | Three questions with one answer each: answered, changed, in own words, left open, declined, submitted |
 | C | 100×45 | Two questions, the first with several answers |
 | D | 46×45, then 46×14 | Four questions with titles of 12 letters |
+| E, on 2026-12-25 | 46×45 | Two questions, the first with several answers, and one such question alone |
 
 Those that a test needs are in `internal/world/testdata`, in `several-questions`, checked for names, paths and other private text. `index.json` says for each what Lens has to read.
 

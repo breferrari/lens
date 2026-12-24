@@ -1,0 +1,207 @@
+{
+ "Pane": "p",
+ "Before": [
+  {
+   "ID": "2026-01-01T10:07:00.000000Z",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: Which pages should be ready first? (Search · Cart · Checkout)",
+   "PID": 4242
+  }
+ ],
+ "After": [
+  {
+   "ID": "2026-01-01T10:07:00.000000Z",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: Which pages should be ready first? (Search · Cart · Checkout)",
+   "PID": 4242
+  }
+ ],
+ "Lines": [
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "──────────────────────────────────────────────",
+   "Raw": "──────────────────────────────────────────────"
+  },
+  {
+   "Text": "  Ask  Pages ✔   Colour   Submit",
+   "Raw": "\u001b[2C\u001b[0m\u001b[1mAsk\u001b[1C\u001b[0m\u001b[1m\u001b[7m Pages ✔ \u001b[0m  Colour\u001b[1C  Submit"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  Which pages should be ready first?",
+   "Raw": "\u001b[2CWhich\u001b[1Cpages\u001b[1Cshould\u001b[1Cbe\u001b[1Cready\u001b[1Cfirst?"
+  },
+  {
+   "Text": "  ❯ 1. [ ] Search",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;177;185;249m❯\u001b[1C\u001b[0m\u001b[38;2;168;168;168m1.\u001b[1C\u001b[0m[\u001b[1C]\u001b[1C\u001b[0m\u001b[38;2;177;185;249mSearch\u001b[0m"
+  },
+  {
+   "Text": "           The product search page",
+   "Raw": "\u001b[11C\u001b[0m\u001b[38;2;168;168;168mThe product search page\u001b[0m"
+  },
+  {
+   "Text": "    2. [✔] Cart",
+   "Raw": "\u001b[4C\u001b[0m\u001b[38;2;168;168;168m2.\u001b[1C\u001b[0m\u001b[38;2;78;186;101m[✔]\u001b[1C\u001b[0mCart"
+  },
+  {
+   "Text": "           The shopping cart page",
+   "Raw": "\u001b[11C\u001b[0m\u001b[38;2;168;168;168mThe shopping cart page\u001b[0m"
+  },
+  {
+   "Text": "    3. [ ] Checkout",
+   "Raw": " \u001b[1C  \u001b[0m\u001b[38;2;168;168;168m3.\u001b[0m [ ] Checkout"
+  },
+  {
+   "Text": "           The payment and order page",
+   "Raw": "\u001b[11C\u001b[0m\u001b[38;2;168;168;168mThe payment and order page\u001b[0m"
+  },
+  {
+   "Text": "    4. [ ] Type something else",
+   "Raw": "    \u001b[0m\u001b[38;2;168;168;168m4. \u001b[0m[ ] \u001b[0m\u001b[38;2;168;168;168mType something else\u001b[0m"
+  },
+  {
+   "Text": "       Next",
+   "Raw": "  \u001b[5C\u001b[0m\u001b[1mNext\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  space to toggle · esc to cancel",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;168;168;168mspace to toggle · esc to cancel\u001b[0m"
+  }
+ ],
+ "Cursor": {
+  "Row": 35,
+  "Col": 3
+ }
+}

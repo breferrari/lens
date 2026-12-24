@@ -442,5 +442,85 @@
       "refuse": "Rex does not say it is blocked",
       "ended": "answered"
     }
+  },
+  "many-narrow": {
+    "what": "46 columns, a question that takes several answers",
+    "key": "",
+    "want": {
+      "at": 1,
+      "answered": [],
+      "offer": [
+        "1 Search",
+        "2 Cart",
+        "3 Checkout"
+      ]
+    }
+  },
+  "many-narrow-one": {
+    "what": "46 columns, one is ticked",
+    "key": "2",
+    "want": {
+      "at": 1,
+      "answered": [
+        1
+      ],
+      "offer": [
+        "1 Search",
+        "2 Cart",
+        "3 Checkout"
+      ],
+      "ticked": [
+        "Cart"
+      ]
+    }
+  },
+  "many-narrow-two": {
+    "what": "46 columns, two are ticked",
+    "key": "1",
+    "want": {
+      "at": 1,
+      "answered": [
+        1
+      ],
+      "offer": [
+        "1 Search",
+        "2 Cart",
+        "3 Checkout"
+      ],
+      "ticked": [
+        "Search",
+        "Cart"
+      ]
+    }
+  },
+  "many-narrow-own-row": {
+    "what": "46 columns, the row for own words is ticked",
+    "key": "4",
+    "want": {
+      "at": 1,
+      "answered": [
+        1
+      ],
+      "offer": [],
+      "refuse": "text has been typed into the prompt"
+    }
+  },
+  "many-narrow-last": {
+    "what": "46 columns, the last page after the second question was answered",
+    "key": "1",
+    "want": {
+      "at": 3,
+      "answered": [
+        1,
+        2
+      ],
+      "offer": [
+        "1 Submit answers"
+      ],
+      "review": [
+        "Cart",
+        "Blue"
+      ]
+    }
   }
 }

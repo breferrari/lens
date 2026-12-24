@@ -21,6 +21,7 @@ const (
 	selects = "↑/↓ to navigate · ←/→ to switch · enter to select · " + last
 	toggles = "↑/↓ to navigate · ←/→ to switch · space to toggle · " + last
 	narrow  = "enter to select · " + last
+	ticks   = "space to toggle · " + last // the same as toggles, in a narrow pane
 )
 
 // page reads it. What is certain of a page that is refused comes with the reason.
@@ -34,7 +35,7 @@ func (d dialog) page(seen core.Seen, msg string) (p core.Prompt, why string) {
 	if why != "" {
 		return p, why
 	}
-	turns := d.keys == selects || d.keys == toggles || d.keys == narrow
+	turns := d.keys == selects || d.keys == narrow || d.ticks()
 	p = core.Prompt{Steps: steps, At: open, Part: d.part, Moves: turns && d.numbered() && (open > len(steps) || !d.rows[len(d.rows)-1].cursor)}
 	text, rows := d.above[empty+1:], seen.Lines[at+len(d.above):]
 	if p.Last() {
@@ -42,7 +43,7 @@ func (d dialog) page(seen core.Seen, msg string) (p core.Prompt, why string) {
 		return p, why
 	}
 	if why = d.one(&p, seen, text, rows); why != "" {
-		if why == typed && d.keys == toggles || why == onFreeText || why == onNext { // an arrow would move in the text there
+		if why == typed && d.ticks() || why == onFreeText || why == onNext { // an arrow would move in the text there
 			p.Moves = false
 		}
 		if why == onFreeText {
@@ -60,6 +61,9 @@ func (d dialog) page(seen core.Seen, msg string) (p core.Prompt, why string) {
 	}
 	return p, ""
 }
+
+// ticks says whether a digit ticks an answer here, so that the page takes several.
+func (d dialog) ticks() bool { return d.keys == toggles || d.keys == ticks }
 
 // stripped is the answers as rows without their marks, to compare them with the record.
 func stripped(p core.Prompt) (out []row) {
@@ -134,7 +138,7 @@ func (d dialog) one(p *core.Prompt, seen core.Seen, asks []string, rows []core.L
 		return onNext
 	}
 	n := len(d.rows) - 1
-	many, answered := d.keys == toggles, p.Steps[p.At-1].Answered
+	many, answered := d.ticks(), p.Steps[p.At-1].Answered
 	if n < 1 || !slices.ContainsFunc(asks, func(l string) bool { return l != "" }) {
 		return unreadable
 	}
@@ -148,7 +152,7 @@ func (d dialog) one(p *core.Prompt, seen core.Seen, asks []string, rows []core.L
 		if d.rows[n].cursor {
 			return typed
 		}
-		if strings.Contains(d.keys, "space to toggle") { // no capture shows it in a narrow pane
+		if strings.Contains(d.keys, "space to toggle") { // with other keys than the captures have
 			return pickMany
 		}
 		return unreadable
@@ -268,7 +272,7 @@ func (d dialog) review(p *core.Prompt, asks []string, lines, rows []core.Line) s
 		asks = asks[:len(asks)-1]
 	}
 	switch {
-	case !p.Moves || d.keys == toggles || len(d.rows) != 2 || !d.rows[0].cursor || d.rows[0].text() != "Submit answers" || d.rows[1].text() != "Cancel" || len(asks) < len(p.Steps):
+	case !p.Moves || d.ticks() || len(d.rows) != 2 || !d.rows[0].cursor || d.rows[0].text() != "Submit answers" || d.rows[1].text() != "Cancel" || len(asks) < len(p.Steps):
 		return unreadable
 	case len(asks) > len(p.Steps):
 		return longAnswer

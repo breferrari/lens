@@ -46,7 +46,7 @@ Damage to what is on screen only cannot always be seen. Lens refuses if the line
 
 ## A prompt longer than the pane
 
-Measured on 2026-12-24 with Claude Code 2.1.358, in throwaway sessions, mostly at 50×45. The captures are `long-file`, `long-change`, `long-command` and `long-file-resized`.
+Measured on 2026-12-24 and 25 with Claude Code 2.1.358, in throwaway sessions, mostly at 50×45. The captures are `long-file`, `long-change`, `long-command` and `long-file-resized`.
 
 - **The hidden lines are in the scrollback, in order.** Below the answers Claude Code says how many there are: "↑ 87 more lines". Counted back from the first visible line, that is exactly the first line of the prompt. So Lens reads that many lines more, and offers answers only if the prompt begins right there.
 - **After a change of the pane's size** while the prompt is open, the scrollback has lines of both sizes, and the count leads somewhere else. Lens then offers nothing and says why. Opening the pane in an app changes its size too.
@@ -96,13 +96,13 @@ Claude Code can ask two to four questions in one dialog. Measured on 2026-12-24 
 |---|---|---|---|
 | A digit | Chooses, and goes on to the next question or the last page at once | Ticks or takes the tick away. The page stays | `1` submits, `2` declines everything |
 | The digit of the row for own words | Moves the cursor there. Then a digit is text, and the arrows move inside the text | Ticks the row, and what is typed goes into it | |
-| `←` `→` | The question beside it. Nothing is chosen | Named by its last line. No capture shows it pressed | `←` goes back |
+| `←` `→` | The question beside it. Nothing is chosen | The question beside it. The ticks stay | `←` goes back |
 | Enter | In the row for own words: takes the text and goes on | On `Next`: goes on | |
 
 - **An answer that was given** has `✔` behind its label when its question is open again, and the cursor is on it. Own words stand in their row with the `✔`, and the cursor is on the first answer. Choosing again changes the answer and goes on.
 - **The last page** has `Title:  answer` for each question, or `Not answered`, then `1. Submit answers` and `2. Cancel`. **`1` submits also while questions have no answer**, so Lens has to refuse that itself. Several answers are in the order in which they were ticked.
 - **Afterwards** the screen has "Answered Claude's questions:" with each question and its answer, or "Declined to answer". Older ones can still be on the screen, so Lens counts them before the key.
-- **At 46 columns** the titles break between two titles, and the last line is only `enter to select · esc to cancel`. The arrows work there too.
+- **At 46 columns** the titles break between two titles, and the last line is only `enter to select · esc to cancel`, or `space to toggle · esc to cancel` if the question takes several answers. The arrows work there too.
 - **In a low pane** the first row of the titles goes out of the pane, and `↑ 2 more lines` is above the last line. Lens refuses that.
 - **The session's own log** has all questions while the dialog is open. Lens does not use it: the screen says which one is open, and that is what it needs.
 
@@ -110,14 +110,13 @@ Claude Code can ask two to four questions in one dialog. Measured on 2026-12-24 
 
 - own words in a question that takes several answers, or in a row that has text already
 - an answer on the last page that is longer than its line
-- a question that takes several answers in a narrow pane, where the last line does not name the keys
 - "Chat about this", answers with a preview, and plan mode
 
 **Two titles are read wrongly, and both are refused:** one with three spaces in it looks like two, and one that ends in `✔` looks answered.
 
 **A listed answer in place of own words:** no capture shows whether the old words stay in their row. If they do, that question is answered in its pane, and the way to the others stays open.
 
-**Not seen, and checked after the key instead:** the arrows on a question that takes several answers, and whether the mark behind the title goes with the last tick. If the dialog does something else, Lens says so and types nothing more.
+**Not seen, and checked after the key instead:** whether the mark behind the title goes with the last tick. If the dialog does something else, Lens says so and types nothing more.
 
 ## What was tried
 
@@ -128,7 +127,7 @@ Claude Code can ask two to four questions in one dialog. Measured on 2026-12-24 
 | Permission for a file, a page, a search or an MCP tool | Works |
 | The same command asked again | Told apart |
 | Several questions in one | Works in the invented world, against captures of each page. No fresh dialogs were counted. See [above](#several-questions-in-one-dialog) |
-| One question that takes several answers | Refuses |
+| One question that takes several answers | Refuses. The page has "Submit" where a dialog has "Next", and Enter there submits without a last page |
 | Free text row | Offers no answers while the cursor is there, because a digit is typed as text. For own words see [below](#own-words-as-the-answer) |
 | Plan to approve | Refuses. The record says only "approve plan" |
 | Pane too small to show it all | Refused at 50×20, 40×12, 100×10 and 30×8, worked at 50×40. Files are now read [with the scrollback](#a-prompt-longer-than-the-pane) |

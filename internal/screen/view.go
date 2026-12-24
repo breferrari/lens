@@ -156,7 +156,9 @@ func (f *Frame) bar(v View) {
 	if note == "" && v.Which != nil {
 		note = "choose the session"
 	}
-	if note == "" && v.Heard != "" {
+	if note == "" && v.Session != "" && s.State == core.Working && v.Can.Why(core.Send) == "" {
+		f.put(1, y-1, clip(s.NoMessage(), f.W-2), dim)
+	} else if note == "" && v.Heard != "" {
 		f.put(1, y-1, clip("last heard: "+v.Heard, f.W-2), dim)
 	} else {
 		f.put(1, y-1, clip(note, f.W-2), noteLook)

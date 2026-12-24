@@ -304,11 +304,11 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 
 - **FR-016**: Everything that types MUST take two taps: one to choose, one to confirm.
 - **FR-017**: A tap that lands within 350 ms after the screen moved MUST do nothing, and Lens MUST say so.
-- **FR-018**: Every action MUST have a button, and every screen a way back. A key MAY do the same, and confirming by key MUST need the same two steps.
+- **FR-018**: Every action MUST have a button where the pane is wide enough, and every screen a way back. A key MAY do the same, and confirming by key MUST need the same two steps.
 
 **Reading**
 
-- **FR-019**: Lens MUST open issues, pull requests, files, folders, pictures, commits, and notes by name, from a button, from a reference inside a text, and from the command line.
+- **FR-019**: Lens MUST open issues, pull requests, files, folders, pictures, commits, and notes by name, from a button and from a reference inside a text. The command line MUST open files, folders and pictures.
 - **FR-020**: Back MUST return to the previous screen at the same place.
 - **FR-021**: Text from outside MUST be shown without its control codes, and never run.
 - **FR-022**: Files over 2 MB and binary files MUST be named and not drawn. Pictures have a limit of their own: 100 MB.
@@ -337,7 +337,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 
 **Terminals and agents**
 
-- **FR-031**: Each terminal MUST state what it can do. A missing ability removes the button that needs it, and Lens says why where that matters.
+- **FR-031**: Each terminal MUST state what it can do. A missing ability removes the button that needs it or turns it off, and Lens says why where that matters.
 - **FR-032**: Answering a prompt MUST need a terminal that can say which question is open and when it changed. The screen alone is never enough.
 - **FR-033**: The parts for terminals, for agents, and for git and GitHub MUST be separate, so that adding one changes no other. A test holds this.
 - **FR-034**: Every terminal MUST pass the same set of tests.

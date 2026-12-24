@@ -238,7 +238,7 @@ func TestLensSaysWhatBecameOfAnAnswer(t *testing.T) {
 			a.id, a.state = "2", core.Working
 			return core.Sent, nil
 		},
-		"chosen, and it has another question": func(a *asking) (core.Outcome, error) {
+		"sent, but it has another question open now": func(a *asking) (core.Outcome, error) {
 			a.id = "2"
 			return core.Sent, nil
 		},
@@ -440,7 +440,7 @@ func TestInvariant2NoMessageOverADraft(t *testing.T) {
 func TestInvariant13NoMessageWhileItWorks(t *testing.T) {
 	inWorld(t, world.Busy, func(p *pane, w *world.World) {
 		p.tap(p.button(screen.Choose, "Where are we? Short answer."))
-		p.shows("it is working, so a question could come up")
+		p.shows("working: this comes back when it is at rest")
 		p.key("1", "enter")
 		if p.has(screen.Confirm) {
 			t.Errorf("it can be sent:\n%s", p.now())

@@ -185,7 +185,7 @@ func (s Session) Messages() []Message {
 func (s Session) NoMessage() string {
 	switch {
 	case s.State == Working:
-		return "it is working, so a question could come up"
+		return "working: this comes back when it is at rest"
 	case s.State == Asking:
 		return "it has a question open: answer that first"
 	case !s.MayType():
@@ -265,6 +265,9 @@ func Place(sessions []Session, panes []Pane, can Abilities) []Session {
 	return out
 }
 
+// NoPane is why nothing may be typed into a session that runs somewhere else.
+const NoPane = "it is not in a pane here"
+
 func place(s *Session, panes []Pane, can Abilities) {
 	s.placed, s.Pane, s.NoTyping = true, "", ""
 	var at []Pane
@@ -275,6 +278,9 @@ func place(s *Session, panes []Pane, can Abilities) {
 	}
 	if len(at) != 1 {
 		s.NoTyping = "its pane is not certain"
+		if len(at) == 0 && len(panes) > 0 {
+			s.NoTyping = NoPane
+		}
 		return
 	}
 	s.Pane = at[0].ID

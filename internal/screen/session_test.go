@@ -1,6 +1,7 @@
 package screen_test
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 	"testing"
@@ -159,9 +160,10 @@ func TestSessionsAtRestLookLikeThePrototype(t *testing.T) {
 		"session-finished": {State: core.AtRest, Last: "The cart page is done."},
 		"session-draft":    {State: core.AtRest, Last: "The cart page is done."},
 		"session-busy":     {State: core.Working, Last: "The search page now loads in half the time. Checking it on a slow connection next."},
+		"session-no-pane":  {State: core.AtRest, Last: "The cart page is done.", PID: 2},
 		"session-asked":    {State: core.AtRest, Last: "The cart page is done. This is what changed:\n\n" + strings.Repeat("- One more part of the page loads only when somebody looks at it\n", 40) + "\nShould I open a pull request?"},
 	} {
-		s.ID, s.Name, s.Folder, s.PID = "s", "storefront", "/h/dev/storefront", 1
+		s.ID, s.Name, s.Folder, s.PID = "s", "storefront", "/h/dev/storefront", cmp.Or(s.PID, 1)
 		for _, w := range reference.Widths {
 			h := 0
 			for _, l := range reference.Screens {
@@ -177,7 +179,10 @@ func TestSessionsAtRestLookLikeThePrototype(t *testing.T) {
 			}
 			leave := []reference.Area{{Row: h - 3, Col: 1, Rows: 4, Cols: w}} // Next is in the bar
 			if s.State == core.Working {
-				leave = append(leave, reference.Area{Row: h - 8, Col: 1, Rows: 5, Cols: w / 2}) // "Status?" is off
+				leave = append(leave, reference.Area{Row: h - 8, Col: 1, Rows: 5, Cols: w / 2}, reference.Area{Row: h - 4, Col: 1, Rows: 1, Cols: w}) // "Status?" is off, and why
+			}
+			if name == "session-no-pane" {
+				leave = append(leave, reference.Area{Row: 2, Col: 32, Rows: 1, Cols: w - 31}) // it does not name Rex
 			}
 			reference.Check(t, name, out.Screen(), leave...)
 		}

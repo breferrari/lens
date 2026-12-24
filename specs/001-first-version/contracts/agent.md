@@ -6,7 +6,7 @@ What `core` asks of a kind of agent. Claude Code is the first. An agent never ta
 |---|---|
 | `Sessions` | every running session, with its process, folder, name, the state its own file gives, and last message |
 | `Prompt(session, seen)` | a prompt with answers and its `part`, or the reason it cannot be answered |
-| `Box(seen)` | the message box and its `part`: empty, a draft, or cannot tell |
+| `Box(session, seen)` | the message box and its `part`: empty, a draft, or cannot tell |
 
 ## Rules
 

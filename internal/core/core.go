@@ -88,8 +88,9 @@ type Terminal interface {
 	Read(context.Context, []PaneID) ([]Text, error)
 	// SendIf types, once, if the pane still has the record of Seen and still shows its Part.
 	SendIf(context.Context, PaneID, Seen, Part, Input) (Outcome, error)
-	Zoom(context.Context, PaneID) error  // fill the window with a pane, or put it back
-	Focus(context.Context, PaneID) error // go to a pane
+	Zoom(context.Context, PaneID) error // fill the window with a pane, or put it back
+	// Focus goes to the second pane and shows it where the first one is seen, which is Lens.
+	Focus(ctx context.Context, from, to PaneID) error
 	// Events tells what happens until the context ends, or until it cannot, and then says why. It needs
 	// Status or Follow.
 	Events(context.Context, func(Event)) error

@@ -27,6 +27,8 @@ var (
 	look string
 	//go:embed send.lua
 	send string
+	//go:embed focus.lua
+	focusScript string
 	//go:embed text.lua
 	textScript string
 
@@ -306,14 +308,30 @@ func (t Terminal) Zoom(ctx context.Context, id core.PaneID) error {
 	return err
 }
 
-// Focus goes to a pane, also in another session.
-func (t Terminal) Focus(ctx context.Context, id core.PaneID) error {
-	at, err := find(id)
+// Focus goes to a pane, also in another tab or session, and shows it in the app that shows Lens. If only the second did
+// not work, the pane has the focus all the same.
+func (t Terminal) Focus(ctx context.Context, from, to core.PaneID) error {
+	at, err := find(to)
 	if err != nil {
 		return err
 	}
-	_, err = t.run(ctx, nil, "focus", "-s", at.Session, at.Block)
-	return err
+	own, _ := find(from) // without it, no app is known to ask
+	var got struct{ Why string }
+	if err := t.script(ctx, focusScript, map[string]target{"from": own, "to": at}, &got); err != nil {
+		return err
+	}
+	switch why := got.Why; {
+	case why == "":
+		return nil
+	case why == "nobody":
+		return errors.New("no Rex app shows Lens")
+	case strings.Contains(why, "refused"):
+		return errors.New("is Remote Control on in the Rex app?") // it is off at first
+	case strings.Contains(why, "timeout"), strings.Contains(why, "client_unavailable"):
+		return errors.New("the Rex app did not answer")
+	default:
+		return errors.New(core.Clean(why))
+	}
 }
 
 // script runs one of the scripts inside Rex. What it needs goes through the input, never the command line,

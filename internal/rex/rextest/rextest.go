@@ -375,8 +375,10 @@ func (s Store) answer(args []string) error {
 		return typed(words[1])
 	case len(words) == 2 && words[0] == "send-key":
 		return typed("<" + words[1] + ">")
-	case call == "zoom", len(words) == 2 && words[0] == "focus":
+	case call == "zoom":
 		return nil
+	case call == "do" && strings.HasPrefix(at["-e"], "-- focus:"): // it has one tab, so nothing has to be shown
+		return say(map[string]string{})
 	case call == "events" && at["--all"] != "":
 		return s.events(say)
 	case call == "events":

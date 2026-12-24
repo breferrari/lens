@@ -258,11 +258,12 @@ func (l *loop) goToPane(id string) {
 	if why := l.can.Why(core.Focus); why != "" || s.Pane == "" {
 		return // then there is no button for it
 	}
+	own := l.view.Picture.Own
 	l.start(func(ctx context.Context) func() {
-		err := l.Terminal.Focus(ctx, s.Pane)
+		err := l.Terminal.Focus(ctx, own, s.Pane)
 		return func() {
 			if err != nil {
-				l.view.Note = "Could not go there: " + err.Error()
+				l.view.Note = "not shown: " + err.Error()
 			}
 		}
 	})

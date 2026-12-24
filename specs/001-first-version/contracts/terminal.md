@@ -8,7 +8,7 @@ What `core` asks of a terminal. Rex is the first.
 | `Look(pane)` | a `Seen`: record, screen with colours and cursor, record | required. The records are empty without `Status` |
 | `Read(panes)` | the last 120 lines of each pane, with what has scrolled out of sight, as plain text; or for one pane why not | required |
 | `SendIf(pane, seen, part, input)` | sent; changed: nothing was typed; failed: nothing was typed, with the reason; or unclear: it is not known whether it arrived, with the reason. `part` is the lines that must be the same | `Send` |
-| `Focus(pane)` | | `Focus` |
+| `Focus(from, to)` | nothing, or why the pane `to` is not seen where `from` is, which is Lens | `Focus` |
 | `Zoom(pane)` | | `Zoom` |
 | `Events` | status changed; text copied, text selected or link clicked, with the pane, its session and the text | `Status` for the first, `Follow` for the others |
 

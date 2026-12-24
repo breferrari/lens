@@ -22,15 +22,17 @@ import (
 )
 
 var (
-	raceFor = flag.Duration("racefor", 0, "how long TestRace answers a program that keeps asking")
-	asker   = flag.String("asker", "", "the folder of the program that TestRace starts")
-	talk    = flag.Int("talk", 0, "how many lines of scrollback that program has")
+	asker = flag.String("asker", "", "the folder of the program that TestRace starts")
+	pages = flag.Bool("pages", false, "whether that program has one record for all its questions, as a dialog with several has")
+	talk  = flag.Int("talk", 0, "how many lines of scrollback that program has")
 )
 
 // TestRace counts how many answers land on another question than the one that was seen, when a new one is asked
 // about every 80 ms. It measures and has no limit to pass, so it runs only when asked:
 //
-//	go test -tags realrex -run TestRace -v ./internal/rex -racefor 30s
+//	go test -tags realrex -run 'TestRace$' -v ./internal/rex -racefor 30s
+//
+// With -pages the record stays the same, as when a page of a dialog is turned, so only the screen can tell.
 func TestRace(t *testing.T) {
 	if *raceFor == 0 {
 		t.Skip("give -racefor")
@@ -40,7 +42,7 @@ func TestRace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	session(t, self, "-test.run=^TestAsker$", "-asker="+dir, "-talk="+strconv.Itoa(*talk))
+	session(t, self, "-test.run=^TestAsker$", "-asker="+dir, "-talk="+strconv.Itoa(*talk), "-pages="+strconv.FormatBool(*pages))
 	pid := 0
 	for end := time.Now().Add(5 * time.Second); pid == 0 && time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
 		b, _ := os.ReadFile(filepath.Join(dir, "pid")) // not there until the program has started
@@ -118,8 +120,11 @@ func TestAsker(t *testing.T) {
 		t.Fatal(err)
 	}
 	for {
-		n := now.Add(1)
-		fmt.Printf("\x1b[H\x1b[2J%sQuestion %d\r\n> 1. \x1b[36mYes\x1b[0m\r\n  2. No\r\n== end\r\n", blocked, n)
+		n, report := now.Add(1), blocked
+		if *pages && n > 1 {
+			report = ""
+		}
+		fmt.Printf("\x1b[H\x1b[2J%sQuestion %d\r\n> 1. \x1b[36mYes\x1b[0m\r\n  2. No\r\n== end\r\n", report, n)
 		time.Sleep(time.Duration(rand.IntN(160)) * time.Millisecond)
 	}
 }

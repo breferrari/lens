@@ -67,6 +67,27 @@ Each row is one confirm. "The page" is every line from the line above the titles
 
 Waiting is at most 2 seconds, in looks of 0.2. The way for own words is the one that exists.
 
+## The gap before the key
+
+**A key can land on another question of the dialog**, if somebody turns the page in the pane between the look of the script and its key. This is more likely than for a single question.
+
+The script reads the screen first and the record last. A new single question changes the record, so between that check and the key there is nothing. A turned page changes only the screen. After the screen was read, the script still asks for the size of the pane and for the record, and only then types.
+
+`TestRaceInTheStandIn` changes the question about every 80 ms, at random moments, while Lens looks and types. Two runs of a minute for each, on 2026-12-24 and 25:
+
+| What changes | Sent | On the wrong question | Refused |
+|---|---|---|---|
+| A new question, with a record of its own | 2563 | 6 (0.2 %) | 349 |
+| Another page of one dialog | 5406 | 133 (2.5 %) | 543 |
+
+These are no real error rates: nobody turns pages that fast, and a call of the stand-in takes longer than one of Rex. They compare the two.
+
+**On the real Rex it is not measured yet.** A call takes about 0.3 ms there. With two more calls the gap would be about 1 ms, and longer with much scrollback, because a long text is read in further calls. `TestRace` with `-pages` measures it.
+
+**What a wrong key does:** it chooses an answer in another question, or turns one page further. On the last page `1` submits, also with questions open, and that cannot be taken back. In all other cases the last step shows the wrong answer before the submit, with "not chosen here" or "you chose Green here".
+
+**What could make it smaller:** for a page of a dialog the script could read the record first and the screen last. Then a new dialog that looks the same could slip in more easily. It is not built.
+
 ## What Lens says afterwards
 
 | What it sees | What it says and does |

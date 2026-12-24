@@ -165,3 +165,28 @@ func TestPagingPassesNothingOver(t *testing.T) {
 		}
 	})
 }
+
+// Something says that more follows, at every size, also beside a note. It takes no tap.
+func TestAPageSaysThatThereIsMore(t *testing.T) {
+	t.Parallel()
+	everywhere(t, func(t *testing.T, v View, w, h int) {
+		for _, note := range []string{"", "short", strings.Repeat("a long note ", 20)} {
+			for v.Note, v.Scroll = note, 0; ; v.Scroll += 3 {
+				f := Draw(v, w, h)
+				row := func(y int) string { return strings.Split(f.String(), "\n")[y] }
+				if got := strings.HasSuffix(row(f.top), "↑"); got != f.Up {
+					t.Fatalf("%d rows, scrolled by %d: up %v\n%s", h, v.Scroll, f.Up, f)
+				}
+				if got := strings.HasSuffix(row(h-barHeight(h)-1), "↓"); got != f.Down || got && note == "" && !strings.Contains(f.String(), "more ↓") {
+					t.Fatalf("%d rows, scrolled by %d, note %q: down %v\n%s", h, v.Scroll, note, f.Down, f)
+				}
+				if f.Up && f.At(w-1, f.top) != nil {
+					t.Fatalf("the arrow does %+v", f.At(w-1, f.top).Do)
+				}
+				if !f.Down {
+					break
+				}
+			}
+		}
+	})
+}

@@ -33,7 +33,8 @@
 
 | The prototype | In this version |
 |---|---|
-| Back, Home, Up, Down, Full, Follow, Go to pane | Kept |
+| Back, Home, Full, Follow, Go to pane | Kept |
+| Up, Down | Dropped: a finger, the wheel and the keys scroll, so the buttons only took room. The maintainer decided it on 2026-12-24. The page says itself when there is more |
 | "Choose it" and "Send it" as the second tap | Kept |
 | "Type it": types an answer to `lens ask` without sending it | Kept, with the same checks as sending. It is called "Put in box", because "Type it" sounds like a field for your own words |
 | Scroll with a finger or the wheel | Kept |

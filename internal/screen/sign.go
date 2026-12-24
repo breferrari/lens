@@ -22,8 +22,6 @@ var (
 	signBack   = &sign{"◄─", stroke(7, 40, 14, 22, 32, 40, 50)}
 	signNext   = &sign{"─►", stroke(7, 24, 14, 42, 32, 24, 50)}
 	signHome   = &sign{"▟▙", either(stroke(5.6, 12, 31.5, 32, 12.5, 52, 31.5), stroke(6, 17, 28, 17, 52, 47, 52, 47, 28))}
-	signUp     = &sign{"◢◣", filled(32, 14, 52, 48, 12, 48)}
-	signDown   = &sign{"◥◤", filled(32, 50, 52, 16, 12, 16)}
 	signFull   = &sign{"◤◢", either(stroke(6, 36, 12, 52, 12, 52, 28), stroke(6, 52, 12, 36, 28), stroke(6, 28, 52, 12, 52, 12, 36), stroke(6, 12, 52, 28, 36))}
 	signFollow = &sign{"◖◗", func(x, y float64) float64 { return math.Hypot(x-32, y-32) - 14.5 }}
 	signIdle   = &sign{"()", func(x, y float64) float64 { return math.Abs(math.Hypot(x-32, y-32)-15) - 3 }}

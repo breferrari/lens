@@ -75,7 +75,7 @@ type Frame struct {
 	Up, Down bool // whether there is more
 
 	taken int // rows of the page that the foot needs
-	top   int // the first row below the title and its rule
+	top   int // the first row that scrolls
 	end   int // the row after the last one of a page that shows all it has, or 0
 }
 

@@ -115,7 +115,7 @@ func TestWhoWaitsAndAWayBackAtEverySize(t *testing.T) {
 
 func TestWhichButtonsGoFirst(t *testing.T) {
 	t.Parallel()
-	all := []string{"Back", "Home", "Down", "Up", "Full", "Next", "Follow"} // the last one goes first
+	all := []string{"Back", "Home", "Full", "Next", "Follow"} // the last one goes first
 	for _, h := range []int{16, 40} {
 		before := 0
 		for w := 20; w <= 110; w++ {
@@ -130,7 +130,7 @@ func TestWhichButtonsGoFirst(t *testing.T) {
 					t.Errorf("at %d×%d %s is there and %s is not:\n%s", w, h, late, all[n], bar)
 				}
 			}
-			if n < before || n < 3 || w >= 50 && n < len(all) || !strings.Contains(bar, "1") {
+			if n < before || n < 3 || w >= 32 && n < len(all) || !strings.Contains(bar, "1") {
 				t.Errorf("at %d×%d there are %d buttons, before %d:\n%s", w, h, n, before, bar)
 			}
 			before = n

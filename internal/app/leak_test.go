@@ -213,6 +213,12 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		tap := func(list ...screen.ActionKind) {
 			t.Helper()
 			for _, k := range list {
+				if key := map[screen.ActionKind]string{screen.PageUp: "page up", screen.PageDown: "page down"}[k]; key != "" { // they have no button
+					time.Sleep(3 * time.Second) // as for a tap
+					p.key(key)
+					done[k] = true
+					continue
+				}
 				first(string(k), func(a screen.Action) bool { return a.Kind == k })
 			}
 		}

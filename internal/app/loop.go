@@ -607,6 +607,8 @@ func (l *loop) do(a screen.Action) {
 	}
 }
 
+const resized = time.Second // the longest that a terminal takes to give a pane its new size
+
 func (l *loop) zoom() {
 	own := l.view.Picture.Own
 	if why := l.can.Why(core.Zoom); why != "" {
@@ -617,11 +619,21 @@ func (l *loop) zoom() {
 		l.view.Note = "Full: Lens cannot tell which pane it is in."
 		return
 	}
+	w, h := l.w, l.h
 	l.start(func(ctx context.Context) func() {
 		err := l.Terminal.Zoom(ctx, own)
+		if err == nil {
+			select { // the new size comes by itself, a little later
+			case <-time.After(resized):
+			case <-ctx.Done():
+			}
+		}
 		return func() {
-			if err != nil {
+			switch {
+			case err != nil:
 				l.view.Note = "Full: " + err.Error()
+			case l.w == w && l.h == h:
+				l.view.Note = "Full: this pane is as large as before"
 			}
 		}
 	})

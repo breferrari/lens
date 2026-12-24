@@ -1,0 +1,207 @@
+{
+ "Pane": "p",
+ "Before": [
+  {
+   "ID": "2026-01-01T10:06:00.000000Z",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: Which one do you prefer? (first pages) (One · Two)",
+   "PID": 4242
+  }
+ ],
+ "After": [
+  {
+   "ID": "2026-01-01T10:06:00.000000Z",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: Which one do you prefer? (first pages) (One · Two)",
+   "PID": 4242
+  }
+ ],
+ "Lines": [
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "──────────────────────────────────────────────",
+   "Raw": "──────────────────────────────────────────────"
+  },
+  {
+   "Text": "  Ask  First pages. ✔   Main colour. ✔",
+   "Raw": "\u001b[2C\u001b[0m\u001b[1mAsk\u001b[1C\u001b[0m First pages. ✔   Main colour. ✔"
+  },
+  {
+   "Text": "   Name of shop ✔   Opening day.   Submit",
+   "Raw": "\u001b[2C Name of shop ✔  \u001b[0m\u001b[1m\u001b[7m Opening day. \u001b[0m  Submit"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  When does it open?",
+   "Raw": "\u001b[2CWhen does it open?"
+  },
+  {
+   "Text": "  ❯ 1. Monday",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;177;185;249m❯\u001b[0m \u001b[0m\u001b[38;2;168;168;168m1.\u001b[0m \u001b[0m\u001b[38;2;177;185;249mMonday\u001b[0m"
+  },
+  {
+   "Text": "       The shop opens at the start of the ",
+   "Raw": "\u001b[2C     \u001b[0m\u001b[38;2;168;168;168mThe shop opens at the start of the \u001b[0m"
+  },
+  {
+   "Text": "       working week, catching weekday ",
+   "Raw": "\u001b[2C     \u001b[0m\u001b[38;2;168;168;168mworking week, catching weekday \u001b[0m"
+  },
+  {
+   "Text": "       shoppers.",
+   "Raw": "\u001b[4C  \u001b[1C\u001b[0m\u001b[38;2;168;168;168mshoppers.\u001b[0m"
+  },
+  {
+   "Text": "    2. Friday",
+   "Raw": "\u001b[2C \u001b[1C\u001b[0m\u001b[38;2;168;168;168m2.\u001b[0m Friday"
+  },
+  {
+   "Text": "       The shop opens at the end of the ",
+   "Raw": " \u001b[1C     \u001b[0m\u001b[38;2;168;168;168mThe shop opens at the end of the \u001b[0m"
+  },
+  {
+   "Text": "       working week, aiming for weekend ",
+   "Raw": "\u001b[7C\u001b[0m\u001b[38;2;168;168;168mworking week, aiming for weekend \u001b[0m"
+  },
+  {
+   "Text": "       trade.",
+   "Raw": "       \u001b[0m\u001b[38;2;168;168;168mtrade.\u001b[0m"
+  },
+  {
+   "Text": "    3. Type something else",
+   "Raw": "  \u001b[2C\u001b[0m\u001b[38;2;168;168;168m3. Type something else\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  enter to select · esc to cancel",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;168;168;168menter to select · esc to cancel\u001b[0m"
+  }
+ ],
+ "Cursor": {
+  "Row": 35,
+  "Col": 3
+ }
+}

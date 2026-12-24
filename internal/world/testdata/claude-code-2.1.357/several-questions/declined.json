@@ -1,0 +1,207 @@
+{
+ "Pane": "p",
+ "Before": [
+  {
+   "ID": "2026-01-01T10:04:00.000000Z",
+   "State": "at rest",
+   "Kind": "",
+   "Msg": "",
+   "PID": 4242
+  }
+ ],
+ "After": [
+  {
+   "ID": "2026-01-01T10:04:00.000000Z",
+   "State": "at rest",
+   "Kind": "",
+   "Msg": "",
+   "PID": 4242
+  }
+ ],
+ "Lines": [
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "⏺ Declined to answer Claude's questions:",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m⏺\u001b[1C\u001b[0mDeclined\u001b[1Cto\u001b[1Canswer\u001b[1CClaude's\u001b[1Cquestions:"
+  },
+  {
+   "Text": "  ⎿  · Which page should be ready first? (Search / Cart / Checkout)",
+   "Raw": "\u001b[0m\u001b[38;2;168;168;168m  ⎿  · Which page should be ready first? (Search / Cart / Checkout)\u001b[0m"
+  },
+  {
+   "Text": "     · Which colour? (Blue / Green)",
+   "Raw": "\u001b[5C\u001b[0m\u001b[38;2;168;168;168m· Which colour? (Blue / Green)\u001b[0m"
+  },
+  {
+   "Text": "     · What should the shop be called? (Garden / Little shop)",
+   "Raw": "     \u001b[0m\u001b[38;2;168;168;168m· What should the shop be called? (Garden / Little shop)\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "    ",
+   "Raw": "    "
+  },
+  {
+   "Text": "  ",
+   "Raw": "  "
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "Raw": "\u001b[0m\u001b[38;2;136;136;136m────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[0m"
+  },
+  {
+   "Text": "❯ ",
+   "Raw": "❯ "
+  },
+  {
+   "Text": "────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "Raw": "\u001b[0m\u001b[38;2;136;136;136m────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[0m"
+  },
+  {
+   "Text": "  ⏵⏵ auto mode on (shift+tab to cycle)",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;255;193;7m⏵⏵ auto mode on\u001b[0m\u001b[38;2;168;168;168m (shift+tab to cycle)\u001b[0m"
+  }
+ ],
+ "Cursor": {
+  "Row": 43,
+  "Col": 3
+ }
+}

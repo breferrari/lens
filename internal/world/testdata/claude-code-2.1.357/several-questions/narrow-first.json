@@ -1,0 +1,207 @@
+{
+ "Pane": "p",
+ "Before": [
+  {
+   "ID": "2026-01-01T10:06:00.000000Z",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: Which one do you prefer? (first pages) (One · Two)",
+   "PID": 4242
+  }
+ ],
+ "After": [
+  {
+   "ID": "2026-01-01T10:06:00.000000Z",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: Which one do you prefer? (first pages) (One · Two)",
+   "PID": 4242
+  }
+ ],
+ "Lines": [
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "──────────────────────────────────────────────",
+   "Raw": "──────────────────────────────────────────────"
+  },
+  {
+   "Text": "  Ask  First pages.   Main colour.",
+   "Raw": "\u001b[2C\u001b[0m\u001b[1mAsk\u001b[1C\u001b[0m\u001b[1m\u001b[7m First pages. \u001b[2C\u001b[0mMain\u001b[1Ccolour."
+  },
+  {
+   "Text": "   Name of shop   Opening day.   Submit",
+   "Raw": "\u001b[3CName\u001b[1Cof\u001b[1Cshop\u001b[3COpening\u001b[1Cday.\u001b[3CSubmit"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  Which one do you prefer? (first pages)",
+   "Raw": "\u001b[2CWhich\u001b[1Cone\u001b[1Cdo\u001b[1Cyou\u001b[1Cprefer?\u001b[1C(first\u001b[1Cpages)"
+  },
+  {
+   "Text": "  ❯ 1. One",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;177;185;249m❯\u001b[1C\u001b[0m\u001b[38;2;168;168;168m1.\u001b[1C\u001b[0m\u001b[38;2;177;185;249mOne\u001b[0m"
+  },
+  {
+   "Text": "       Option one for the first pages of the",
+   "Raw": "\u001b[7C\u001b[0m\u001b[38;2;168;168;168mOption one for the first pages of the\u001b[0m"
+  },
+  {
+   "Text": "       shop's design, a clean and simple ",
+   "Raw": "\u001b[7C\u001b[0m\u001b[38;2;168;168;168mshop's design, a clean and simple \u001b[0m"
+  },
+  {
+   "Text": "       layout.",
+   "Raw": "\u001b[7C\u001b[0m\u001b[38;2;168;168;168mlayout.\u001b[0m"
+  },
+  {
+   "Text": "    2. Two",
+   "Raw": "\u001b[4C\u001b[0m\u001b[38;2;168;168;168m2.\u001b[1C\u001b[0mTwo"
+  },
+  {
+   "Text": "       Option two for the first pages of the",
+   "Raw": " \u001b[1C     \u001b[0m\u001b[38;2;168;168;168mOption two for the first pages of the\u001b[0m"
+  },
+  {
+   "Text": "       shop's design, a bolder and more ",
+   "Raw": "\u001b[7C\u001b[0m\u001b[38;2;168;168;168mshop's design, a bolder and more \u001b[0m"
+  },
+  {
+   "Text": "       detailed layout.",
+   "Raw": "       \u001b[0m\u001b[38;2;168;168;168mdetailed layout.\u001b[0m"
+  },
+  {
+   "Text": "    3. Type something else",
+   "Raw": "  \u001b[2C\u001b[0m\u001b[38;2;168;168;168m3. Type something else\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  enter to select · esc to cancel",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;168;168;168menter to select · esc to cancel\u001b[0m"
+  }
+ ],
+ "Cursor": {
+  "Row": 35,
+  "Col": 3
+ }
+}

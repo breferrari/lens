@@ -1,0 +1,446 @@
+{
+  "first": {
+    "what": "the dialog has just opened",
+    "key": "",
+    "want": {
+      "at": 1,
+      "answered": [],
+      "offer": [
+        "1 Search",
+        "2 Cart",
+        "3 Checkout"
+      ]
+    }
+  },
+  "second": {
+    "what": "the second question, and the first has no answer",
+    "key": "right",
+    "want": {
+      "at": 2,
+      "answered": [],
+      "offer": [
+        "1 Blue",
+        "2 Green"
+      ]
+    }
+  },
+  "chosen": {
+    "what": "after the second answer to the first question: it went on by itself",
+    "key": "2",
+    "want": {
+      "at": 2,
+      "answered": [
+        1
+      ],
+      "offer": [
+        "1 Blue",
+        "2 Green"
+      ]
+    }
+  },
+  "first-again": {
+    "what": "back at the first question, with its answer",
+    "key": "left",
+    "want": {
+      "at": 1,
+      "answered": [
+        1
+      ],
+      "offer": [
+        "1 Search",
+        "2 Cart",
+        "3 Checkout"
+      ],
+      "given": "Cart"
+    }
+  },
+  "third": {
+    "what": "two are answered",
+    "key": "1",
+    "want": {
+      "at": 3,
+      "answered": [
+        1,
+        2
+      ],
+      "offer": [
+        "1 Garden",
+        "2 Little shop"
+      ]
+    }
+  },
+  "own-row": {
+    "what": "the row for own words",
+    "key": "3",
+    "want": {
+      "at": 3,
+      "answered": [
+        1,
+        2
+      ],
+      "offer": [],
+      "refuse": "the cursor is on the free text row"
+    }
+  },
+  "own-text": {
+    "what": "own words are typed, and not entered",
+    "key": "7 roses",
+    "want": {
+      "at": 3,
+      "answered": [
+        1,
+        2
+      ],
+      "offer": [],
+      "refuse": "text has been typed into the prompt"
+    }
+  },
+  "last": {
+    "what": "the last page, all are answered",
+    "key": "enter",
+    "want": {
+      "at": 4,
+      "answered": [
+        1,
+        2,
+        3
+      ],
+      "offer": [
+        "1 Submit answers"
+      ],
+      "review": [
+        "Search",
+        "Blue",
+        "7 roses"
+      ]
+    }
+  },
+  "own-again": {
+    "what": "back at a question that was answered in own words",
+    "key": "left",
+    "want": {
+      "at": 3,
+      "answered": [
+        1,
+        2,
+        3
+      ],
+      "offer": [
+        "1 Garden",
+        "2 Little shop"
+      ],
+      "given": "7 roses"
+    }
+  },
+  "submitted": {
+    "what": "just after the submit",
+    "key": "1",
+    "want": {
+      "refuse": "Rex does not say it is blocked",
+      "ended": "answered"
+    }
+  },
+  "last-none": {
+    "what": "the last page, nothing is answered",
+    "key": "right",
+    "want": {
+      "at": 4,
+      "answered": [],
+      "offer": [],
+      "refuse": "a question has no answer",
+      "review": [
+        "",
+        "",
+        ""
+      ]
+    }
+  },
+  "last-one": {
+    "what": "the last page, one is answered",
+    "key": "right",
+    "want": {
+      "at": 4,
+      "answered": [
+        1
+      ],
+      "offer": [],
+      "refuse": "a question has no answer",
+      "review": [
+        "Cart",
+        "",
+        ""
+      ]
+    }
+  },
+  "declined": {
+    "what": "just after Cancel on the last page",
+    "key": "2",
+    "want": {
+      "refuse": "Rex does not say it is blocked",
+      "ended": "declined"
+    }
+  },
+  "many": {
+    "what": "a question that takes several answers",
+    "key": "",
+    "want": {
+      "at": 1,
+      "answered": [],
+      "offer": [
+        "1 Search",
+        "2 Cart",
+        "3 Checkout"
+      ]
+    }
+  },
+  "many-one": {
+    "what": "one is ticked: the page and the cursor stay",
+    "key": "2",
+    "want": {
+      "at": 1,
+      "answered": [
+        1
+      ],
+      "offer": [
+        "1 Search",
+        "2 Cart",
+        "3 Checkout"
+      ],
+      "ticked": [
+        "Cart"
+      ]
+    }
+  },
+  "many-two": {
+    "what": "two are ticked",
+    "key": "3",
+    "want": {
+      "at": 1,
+      "answered": [
+        1
+      ],
+      "offer": [
+        "1 Search",
+        "2 Cart",
+        "3 Checkout"
+      ],
+      "ticked": [
+        "Cart",
+        "Checkout"
+      ]
+    }
+  },
+  "many-less": {
+    "what": "the same key takes a tick away",
+    "key": "2",
+    "want": {
+      "at": 1,
+      "answered": [
+        1
+      ],
+      "offer": [
+        "1 Search",
+        "2 Cart",
+        "3 Checkout"
+      ],
+      "ticked": [
+        "Checkout"
+      ]
+    }
+  },
+  "many-own-row": {
+    "what": "the row for own words is ticked, and has no words yet",
+    "key": "4",
+    "want": {
+      "at": 1,
+      "answered": [
+        1
+      ],
+      "offer": [],
+      "refuse": "text has been typed into the prompt"
+    }
+  },
+  "many-own-text": {
+    "what": "own words in that row",
+    "key": "roses",
+    "want": {
+      "at": 1,
+      "answered": [
+        1
+      ],
+      "offer": [],
+      "refuse": "text has been typed into the prompt"
+    }
+  },
+  "many-next": {
+    "what": "the cursor is on Next",
+    "key": "enter",
+    "want": {
+      "at": 1,
+      "answered": [
+        1
+      ],
+      "offer": [],
+      "refuse": "text has been typed into the prompt"
+    }
+  },
+  "many-second": {
+    "what": "after Enter on Next",
+    "key": "enter",
+    "want": {
+      "at": 2,
+      "answered": [
+        1
+      ],
+      "offer": [
+        "1 Blue",
+        "2 Green"
+      ]
+    }
+  },
+  "many-last": {
+    "what": "the last page, with several answers in the order they were ticked",
+    "key": "1",
+    "want": {
+      "at": 3,
+      "answered": [
+        1,
+        2
+      ],
+      "offer": [
+        "1 Submit answers"
+      ],
+      "review": [
+        "Checkout, Cart, roses",
+        "Blue"
+      ]
+    }
+  },
+  "narrow-first": {
+    "what": "46 columns, four questions, the titles in two rows",
+    "key": "",
+    "want": {
+      "at": 1,
+      "answered": [],
+      "offer": [
+        "1 One",
+        "2 Two"
+      ]
+    }
+  },
+  "narrow-second": {
+    "what": "46 columns, the second question",
+    "key": "right",
+    "want": {
+      "at": 2,
+      "answered": [],
+      "offer": [
+        "1 One",
+        "2 Two"
+      ]
+    }
+  },
+  "narrow-third": {
+    "what": "46 columns, the open title is in the second row",
+    "key": "right",
+    "want": {
+      "at": 3,
+      "answered": [],
+      "offer": [
+        "1 Garden",
+        "2 Little shop"
+      ]
+    }
+  },
+  "narrow-last-none": {
+    "what": "46 columns, the last page, nothing is answered",
+    "key": "right",
+    "want": {
+      "at": 5,
+      "answered": [],
+      "offer": [],
+      "refuse": "a question has no answer",
+      "review": [
+        "",
+        "",
+        "",
+        ""
+      ]
+    }
+  },
+  "narrow-fourth": {
+    "what": "46 columns, three are answered",
+    "key": "1",
+    "want": {
+      "at": 4,
+      "answered": [
+        1,
+        2,
+        3
+      ],
+      "offer": [
+        "1 Monday",
+        "2 Friday"
+      ]
+    }
+  },
+  "narrow-last": {
+    "what": "46 columns, the last page",
+    "key": "2",
+    "want": {
+      "at": 5,
+      "answered": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "offer": [
+        "1 Submit answers"
+      ],
+      "review": [
+        "One",
+        "Two",
+        "Garden",
+        "Friday"
+      ]
+    }
+  },
+  "low": {
+    "what": "14 rows: the first row of titles is not there",
+    "key": "",
+    "want": {
+      "refuse": "the top of the prompt is not on screen"
+    }
+  },
+  "low-last": {
+    "what": "14 rows: the last page fits",
+    "key": "2",
+    "want": {
+      "at": 5,
+      "answered": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "offer": [
+        "1 Submit answers"
+      ],
+      "review": [
+        "One",
+        "Two",
+        "Garden",
+        "Friday"
+      ]
+    }
+  },
+  "narrow-submitted": {
+    "what": "46 columns, just after the submit",
+    "key": "1",
+    "want": {
+      "refuse": "Rex does not say it is blocked",
+      "ended": "answered"
+    }
+  }
+}

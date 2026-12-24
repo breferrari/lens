@@ -118,7 +118,7 @@ func (f *Frame) question(v View, s core.Session, goTo option) {
 	if p.Review != nil && s.MayType() {
 		var list []option
 		if why == "" {
-			list = append(list, option{title: p.Answers[0].Text, do: Action{Kind: Choose, Session: s.ID, Prompt: p.Page(), Answer: p.Answers[0].Key}})
+			list = append(list, option{title: p.Answers[0].Text, after: true, do: Action{Kind: Choose, Session: s.ID, Prompt: p.Page(), Answer: p.Answers[0].Key}})
 		}
 		f.choices(review(p, s, v.Elsewhere), v.Scroll, append(list, besides(p, s, way)...), v.Chosen)
 		return
@@ -252,6 +252,7 @@ type option struct {
 	marked      bool     // it is the one that was chosen
 	field       *Field   // the user writes in it
 	given       string   // a line of its own: that the question has this answer already
+	after       bool     // it stands below the whole text and scrolls with it, so that nobody can tap it before that was there
 	row         []option // small buttons that share the place of this one
 }
 
@@ -371,7 +372,7 @@ func (f *Frame) choices(ps []core.Paragraph, scroll int, list []option, chosen s
 		f.paint(ps, rows, 0, f.scrolled(0, len(rows), room, room), room)
 		y = f.top + len(rows) + 1
 		f.end = y + all
-	} else if stay >= min(len(rows), 5) {
+	} else if stay >= min(len(rows), 5) && !slices.ContainsFunc(list, func(o option) bool { return o.after }) {
 		f.paint(ps, rows, 0, f.words(ps, rows, scroll, stay), stay)
 	} else {
 		at, hollow := len(rows)+1, hollow(ps, rows)

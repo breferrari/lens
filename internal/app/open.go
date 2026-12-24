@@ -22,6 +22,7 @@ const (
 // page is something that was opened. It lives as long as the user can come back to it.
 type page struct {
 	number  int
+	asked   string // the page of a dialog that it showed last
 	title   string
 	session string         // or
 	doc     *core.Document // which is nil once it is far away
@@ -367,6 +368,9 @@ func (l *loop) show() {
 		p.ask.Who = s.Name
 	}
 	v.Said = l.markup(p.session)
+	if q := v.Picture.Prompts[p.session]; q.At > 0 && q.Page() != p.asked { // another question is read from its beginning
+		p.scroll, p.asked = 0, q.Page()
+	}
 	v.Session, v.Scroll, v.Doc, v.Ask, v.Failed, v.Fresh = p.session, p.scroll, p.doc, p.ask, p.failed, p.fresh
 	if p.ask == nil && p.session == "" && p.doc == nil {
 		v.Doc = &core.Document{Title: p.title}

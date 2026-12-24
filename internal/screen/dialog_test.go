@@ -125,6 +125,40 @@ func TestInvariant13NoSubmitWhileAnAnswerIsMissing(t *testing.T) {
 	}
 }
 
+// Every answer has been on the screen before it can be submitted: the button stands below the last one and scrolls with it.
+func TestInvariant13SubmitStandsBelowTheLastAnswer(t *testing.T) {
+	for _, w := range []int{46, 66, 95} {
+		for h := 10; h <= 44; h++ {
+			v := asks("has a question", several(4, 1, 2, 3))
+			v.Fresh, v.Elsewhere = false, []string{"not chosen here", "", "you chose Garden here"}
+			offered := false
+			for v.Scroll = 0; v.Scroll < 40; v.Scroll++ {
+				f := screen.Draw(v, w, h)
+				lines, at, end := strings.Split(f.String(), "\n"), -1, -1
+				for _, b := range f.Taps {
+					if b.Do.Kind == screen.Choose && b.Do.Answer == "1" {
+						at, offered = b.Y, true
+					}
+				}
+				for y, l := range lines {
+					if strings.Contains(l, "you chose Garden here") {
+						end = y
+					}
+				}
+				if at < 0 {
+					continue
+				}
+				if end > at || v.Scroll == 0 && (end < 0 || !strings.Contains(f.String(), "not chosen here")) {
+					t.Fatalf("%dx%d, scrolled by %d: it can be submitted before all is there:\n%s", w, h, v.Scroll, f)
+				}
+			}
+			if !offered {
+				t.Errorf("%dx%d: it can never be submitted", w, h)
+			}
+		}
+	}
+}
+
 func TestTheLastPageSaysWhatIsNotFromHere(t *testing.T) {
 	v := asks("has a question", several(4, 1, 2, 3))
 	v.Elsewhere = []string{"", "not chosen here", "you chose Garden here"}

@@ -85,12 +85,13 @@ func TestKeysAndTaps(t *testing.T) {
 		"\x1b[5~\x1b[6~":           k("page up", "page down"),
 		"\x1b[<0;5;7M\x1b[<32;5;9M\x1b[<0;5;9m": {
 			{Kind: Press, X: 4, Y: 6}, {Kind: Drag, X: 4, Y: 8}, {Kind: Release, X: 4, Y: 8}},
-		"\x1b[<64;1;1M\x1b[<65;1;1M":         {{Kind: Wheel, By: -3}, {Kind: Wheel, By: 3}},
-		"\x1b[<2;5;7M\x1b[<2;5;7m\x1b[<9;9M": nil, // the other buttons, and a broken code
-		"\x1b[99;9X\x1b\x1bq\x01\xff":        k("q"),
-		"\x1b[200~1\r\x1b[Aq\x1b[201~h":      k("h"), // pasted text presses nothing
-		"\x1b[<0;5\x1b[A":                    k("up"),
-		"\x1b[" + strings.Repeat("1", 200):   nil,
+		"\x1b[<64;1;1M\x1b[<65;1;1M":                                 {{Kind: Wheel, By: -3}, {Kind: Wheel, By: 3}},
+		"\x1b[<2;5;7M\x1b[<2;5;7m\x1b[<9;9M":                         nil, // the other buttons, and a broken code
+		"\x1b[99;9X\x1b\x1bq\x01\xff":                                k("q"),
+		"\x1b[200~1\r\x1b[Aq\x1b[201~h":                              append([]Event{{Kind: Paste, Name: "1\r\x1b[Aq"}}, k("h")...), // pasted text presses nothing
+		"\x1b[200~" + strings.Repeat("a", mostText+1) + "\x1b[201~h": append([]Event{{Kind: Paste}}, k("h")...),
+		"\x1b[<0;5\x1b[A":                                            k("up"),
+		"\x1b[" + strings.Repeat("1", 200):                           nil,
 	} {
 		var whole parser
 		if got := whole.feed([]byte(in)); !reflect.DeepEqual(got, want) {

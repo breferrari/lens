@@ -13,14 +13,15 @@ import (
 func rgb(r, g, b uint8) Color { return Color{Kind: Exact, R: r, G: g, B: b} }
 
 var (
-	tileBG = rgb(42, 43, 60)
-	hotBG  = rgb(49, 86, 140)
-	offBG  = rgb(30, 31, 44)
-	keyBG  = rgb(58, 60, 84)
-	calm   = rgb(137, 220, 235)
-	bad    = rgb(243, 139, 168)
-	green  = Color{Kind: Palette, R: 2}
-	dim    = Style{Dim: true}
+	tileBG   = rgb(42, 43, 60)
+	hotBG    = rgb(49, 86, 140)
+	offBG    = rgb(30, 31, 44)
+	keyBG    = rgb(58, 60, 84)
+	cursorBG = rgb(137, 180, 250)
+	calm     = rgb(137, 220, 235)
+	bad      = rgb(243, 139, 168)
+	green    = Color{Kind: Palette, R: 2}
+	dim      = Style{Dim: true}
 )
 
 // fade runs from one colour of the name to the other.

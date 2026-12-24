@@ -215,6 +215,7 @@ LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 - **"Status?" is dim while a session works.** The line above the bar says why, and that it comes back. The prototype types it then too, and a question could open under it.
 - **What is left out of a folder or of changes** is said before the path, not after it. A long path would hide it.
 - **"Go to pane" also switches the tab in the app.** `rex focus`, which the prototype runs, only moves the focus on the server, and the app stays where it is. Lens asks the app that owns its own pane, because that one gives the pane its size, so it is the one in use. If it refuses, Lens says so. If none owns it, Lens asks no other: that could change the screen of another device.
+- **"Write" opens a field for your own words.** The prototype has none, so they had to be typed in the pane of the session. "Put in box" is only for `lens ask` now, because it meant going to that pane too.
 - **"Type it" is called "Put in box".** Afterwards Lens says "put in its box, not sent".
 - **A session outside this terminal** says "not in a pane here". The prototype names Rex.
 - **A question that opens just after an answer was sent** is named, but Lens does not claim that the answer was taken: the key may have reached the new one.

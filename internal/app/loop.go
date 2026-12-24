@@ -116,8 +116,10 @@ type loop struct {
 	heard   heard
 	tries   int  // to listen to the terminal
 	sending bool // an answer is on its way
-	trying  bool // the installed version is being tried
-	reload  bool // it can start, and does when nothing is being sent
+	writing *writing
+	drafts  map[string]screen.Field // what was written and not sent, by the id of the session
+	trying  bool                    // the installed version is being tried
+	reload  bool                    // it can start, and does when nothing is being sent
 	start   func(func(context.Context) func())
 }
 
@@ -176,7 +178,7 @@ func (a App) Run(ctx context.Context) error {
 	l.look()
 	l.count()
 	for !l.quit {
-		if l.reload && !l.sending {
+		if l.reload && !l.sending && l.writing == nil {
 			return ErrReload
 		}
 		if err := l.draw(); err != nil {
@@ -370,6 +372,10 @@ func (l *loop) draw() error {
 			v.NotYet = l.unready(v.Ask, l.chosen.session)
 		}
 	}
+	v.Writing = nil
+	if w := l.writing; w != nil {
+		v.Writing, v.NotYet = &w.text, l.view.Picture.NoMessageTo(w.session)
+	}
 	f := screen.Draw(*v, w, h)
 	l.shown(f.Scroll)
 	now := time.Now()
@@ -443,7 +449,13 @@ func (l *loop) input(e tty.Event) {
 	case tty.Wheel:
 		*l.scroll() += e.By
 	case tty.Key:
+		if l.writing != nil {
+			l.edit(e.Name)
+			return
+		}
 		l.key(e.Name)
+	case tty.Paste: // anywhere else it could hold a "1" and an Enter
+		l.paste(e.Name)
 	}
 }
 
@@ -461,6 +473,8 @@ func (l *loop) key(name string) {
 		l.do(screen.Action{Kind: screen.PageUp})
 	case "page down", "space":
 		l.do(screen.Action{Kind: screen.PageDown})
+	case "w":
+		l.press(func(a screen.Action) bool { return a.Kind == screen.Write })
 	case "p":
 		l.do(screen.Action{Kind: screen.ToggleFollow})
 	case "q", "ctrl-c":
@@ -496,7 +510,13 @@ func (l *loop) do(a screen.Action) {
 		l.open(l.session(a.Session))
 	case screen.Choose:
 		l.choose(a)
+	case screen.Write:
+		l.write(a.Session)
 	case screen.Confirm, screen.TypeOnly:
+		if l.writing != nil {
+			l.sendWritten(a)
+			return
+		}
 		l.confirm(a)
 	case screen.Which:
 		if !l.sending {
@@ -521,6 +541,10 @@ func (l *loop) do(a screen.Action) {
 	case screen.AllPulls:
 		l.view.AllPulls = true
 	case screen.GoBack:
+		if l.writing != nil {
+			l.putAway()
+			return
+		}
 		if l.which != nil && !l.sending {
 			l.which, l.chosen = nil, nil
 			return

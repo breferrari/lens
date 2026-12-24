@@ -118,7 +118,7 @@ func TestInvariant4MergeNamesNumberAndSession(t *testing.T) {
 	merging(t, world.RealRest, []string{"storefront"}, func(p *pane, w *world.World, _ *one) {
 		p.shows("○ Merge #42", "○ What's left?", "○ Go to pane")
 		p.tap(p.button(screen.Choose, "Merge #42."))
-		p.shows("● Merge #42", "types: Merge #42.", "➤ Merge #42", "in storefront", "Put in box")
+		p.shows("● Merge #42", "types: Merge #42.", "➤ Merge #42", "in storefront")
 		time.Sleep(3 * time.Second)
 		if got := all(w); got != "" {
 			t.Errorf("one tap typed %q", got)

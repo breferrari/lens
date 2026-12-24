@@ -38,7 +38,7 @@ func (f *Frame) head(title, sub, failed string) {
 }
 
 // room is how many rows a page has for what is in it.
-func (f *Frame) room() int { return max(0, f.H-bodyTop-barHeight(f.W, f.H)-2) }
+func (f *Frame) room() int { return max(0, f.H-bodyTop-barHeight(f.W, f.H)-2-f.taken) }
 
 func (f *Frame) document(v View) {
 	d := v.Doc

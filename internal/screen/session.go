@@ -30,7 +30,7 @@ func (f *Frame) session(v View) {
 	f.head(s.Name, sub, failed)
 
 	goTo := option{title: "Go to pane", do: Action{Kind: GoToPane, Session: s.ID}, short: true}
-	if s.State == core.Asking {
+	if s.State == core.Asking && v.Writing == nil {
 		f.question(v, s, goTo)
 		return
 	}
@@ -45,10 +45,15 @@ func (f *Frame) session(v View) {
 		scroll = 1 << 30 // it asks at the end
 	}
 	var list []option
+	if v.Writing != nil { // the field and its two buttons are all that counts
+		f.choices(text, scroll, nil, "")
+		return
+	}
 	if s.Pane != "" {
 		for _, m := range s.Messages() {
 			list = append(list, option{title: m.Name, do: Action{Kind: Choose, Session: s.ID, Answer: m.Words}, short: true, off: s.NoMessage() != ""})
 		}
+		list = append(list, option{title: "Write", do: Action{Kind: Write, Session: s.ID}, short: true, off: v.Can.Why(core.Send) != ""})
 	}
 	f.choices(text, scroll, append(list, f.only(v, s, goTo)...), v.Chosen)
 }
@@ -156,7 +161,11 @@ func (o option) lines(w int, chosen string) (out []line) {
 	if o.on(chosen) {
 		mark, look = "● ", Style{}
 	}
-	for i, l := range wrap(oneLine(o.title), w-4) {
+	wide := w - 4
+	if o.short { // it stands alone in the middle
+		wide = w - 2
+	}
+	for i, l := range wrap(oneLine(o.title), wide) {
 		if i > 0 {
 			mark = "  "
 		}

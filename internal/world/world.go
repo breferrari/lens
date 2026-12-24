@@ -285,7 +285,7 @@ func (w *World) box(name string, empty rextest.Look) (map[string]rextest.Look, e
 		return nil, err
 	}
 	out := map[string]rextest.Look{}
-	for _, text := range []string{"yes", "no", "Where are we? Short answer.", "Merge #42.", "What is left before #42 can merge? Short answer.", "2. Welcome, come in", "2. 03 Evening"} {
+	for _, text := range []string{"yes", "no", "Where are we? Short answer.", "Merge #42.", "What is left before #42 can merge? Short answer.", "2. Welcome, come in", "2. 03 Evening", "go on", "1 quick fix, the cart"} {
 		full := empty
 		full.Screen = strings.Replace(empty.Screen, "\n❯\u00a0\n", "\n❯\u00a0"+text+"\n", 1)
 		full.Next = map[string]rextest.Look{"\r": busy}

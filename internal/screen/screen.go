@@ -49,6 +49,7 @@ const (
 	Confirm  ActionKind = "confirm"
 	TypeOnly ActionKind = "type it without sending"
 	GoToPane ActionKind = "go to its pane"
+	Write    ActionKind = "write to it" // opens the field
 )
 
 // Tap is an area that does something.
@@ -71,6 +72,8 @@ type Frame struct {
 	Page     int  // rows that a page moves
 	Step     int  // rows that a key moves
 	Up, Down bool // whether there is more
+
+	taken int // rows of the page that the field needs
 }
 
 // At is what a tap there would do, or nil.

@@ -52,6 +52,7 @@ func (l *loop) leave() {
 	l.arrive()
 	if !l.sending {
 		l.chosen, l.which = nil, nil
+		l.putAway()
 	}
 }
 

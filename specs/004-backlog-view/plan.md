@@ -29,11 +29,13 @@ One new part, `internal/backlog`, reads the files of one folder and knows nothin
 
 ## Joining the copies
 
-For each id: the status and the people it is given to come from the copy where the status changed last, and everything else from the copy whose text changed last. A copy without a time for its status has the time when it was created, if it has other times of that kind. Otherwise the time of the whole task counts. This is what Backlog.md was seen to do. The main folder wins a tie, and what it has archived is left out.
+Files with one id are copies of one task, but not two in the same folder, and not two that were created at different times. The same file name counts first, because a file gets another name with its title.
+
+For each task: the status comes from the copy where the status changed last, the people it is given to from the copy where those changed last, and everything else from the copy whose text changed last. A copy without a time for its people has that of its status. One without a time for its status has the time when it was created, if it has other times of that kind. Otherwise the time of the whole task counts. This is what Backlog.md was seen to do. The main folder wins a tie, and what it has archived is left out.
 
 ## Which task belongs to a worktree
 
-1. The branch holds the id as a whole word, in any capitals: `web-12-keep-the-basket` belongs to WEB-12, but not to WEB-1.
+1. The branch holds the id as a whole word, in any capitals: `web-12-keep-the-basket` and `web-12_basket` belong to WEB-12, but not to WEB-1.
 2. Otherwise: the task is in progress, and this worktree alone has its newest status. After a merge every worktree has it, and then this rule says nothing.
 
 A session is in a worktree by its folder, as for pull requests.

@@ -153,9 +153,6 @@ func (d dialog) one(p *core.Prompt, seen core.Seen, asks []string, rows []core.L
 		}
 		return unreadable
 	}
-	if p.At > 1 && slices.ContainsFunc(asks, cut) { // the record has the first question whole, and nobody has the others
-		return unreadable
-	}
 	given := 0
 	for i, r := range d.rows {
 		from := len("  > 1. ")
@@ -180,7 +177,7 @@ func (d dialog) one(p *core.Prompt, seen core.Seen, asks []string, rows []core.L
 		case !ok:
 			return unreadable
 		case i < n:
-			if label == "" || chosen && many || p.At > 1 && (cut(label) || slices.ContainsFunc(r.lines, cut)) {
+			if label == "" || chosen && many {
 				return unreadable
 			}
 			if chosen || ticked {

@@ -75,16 +75,6 @@ All pages of a dialog have one record, so only the screen shows that a page was 
 
 **What is left:** a key can still land wrongly if the page is turned within one call of Rex, about 0.3 ms, as for a single question. On the last page a wrong `1` submits, and that cannot be taken back. A new dialog that looks the same down to the cursor would have to come between the read of the record and the key, and a program needs longer than these two calls to end one dialog and draw the next.
 
-`TestRaceInTheStandIn` changes the question about every 80 ms, at random moments, while Lens looks and types. Two runs of a minute for each case, on 2026-12-25:
-
-| What changes | Sent | On the wrong question | Refused |
-|---|---|---|---|
-| A new question, with a record of its own | 2542 | 13 (0.5 %) | 311 |
-| Another page of one dialog | 5260 | 32 (0.6 %) | 666 |
-| Another page, before there was the last read | 5406 | 133 (2.5 %) | 543 |
-
-The first two differ by less than chance can explain. These are no real error rates: nobody turns pages that fast, and a call of the stand-in takes longer than one of Rex. On the real Rex, `TestRace` with `-pages` measures it.
-
 **What the last read costs:** one call. If the text with its scrollback is longer than 64 KB, Rex gives it in pieces, and it is two: the second one gets the same end that was read before. The gap is then two calls long. Rex also writes out the whole scrollback once more, which took 2 ms with 1,000 lines and 37 with 100,000.
 
 ## What Lens says afterwards

@@ -112,7 +112,6 @@ Claude Code can ask two to four questions in one dialog. Measured on 2026-12-24 
 - an answer on the last page that is longer than its line
 - a question that takes several answers in a narrow pane, where the last line does not name the keys
 - "Chat about this", answers with a preview, and plan mode
-- a question, answer or description that ends with "…", from the second question on: nobody else says how it goes on
 
 **Two titles are read wrongly, and both are refused:** one with three spaces in it looks like two, and one that ends in `✔` looks answered.
 

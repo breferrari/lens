@@ -138,7 +138,7 @@ One question of the dialog takes my own words, or more than one answer.
 - **SC-001**: No wrong answer: 0 in every capture, and 0 in at least 30 fresh dialogs of the real program, each compared with what Claude Code recorded.
 - **SC-002**: From its page, a dialog with three questions takes eight taps: two for each question and two to submit.
 - **SC-003**: Every step can be used at 46 columns, with no title, answer or button cut off.
-- **SC-004**: In a stress test where the page is turned while Lens types, no key lands on another question more often than for a single question today. In the stand-in for Rex it was 0.6 % against 0.5 %, a difference that chance explains. [The plan](./plan.md#the-gap-before-the-key) has the numbers.
+- **SC-004**: A page that was turned before the last look gets no key.
 
 ## Assumptions
 

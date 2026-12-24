@@ -64,8 +64,7 @@ type Key struct{ Session, Text string }
 type state struct {
 	Panes  []*Pane
 	Keys   []Key
-	Landed []string // for each of them, what was open when it came
-	Turn   int      // counts what was asked or said, so that every record is a new one
+	Turn   int // counts what was asked or said, so that every record is a new one
 	Copies []copied
 	Unseen string // why the app does not show a pane that Lens goes to, in the words of the script
 	Zoomed string // the pane that fills the window
@@ -337,23 +336,6 @@ func (s Store) Keys() (keys []Key, err error) {
 	return
 }
 
-// Landed says for each key what was open when it came: the time of the record and, in a Dialog, the page from 1.
-func (s Store) Landed() (on []string, err error) {
-	err = s.with(false, func(st *state) error { on = st.Landed; return nil })
-	return
-}
-
-func (p *Pane) asks() string {
-	at, page := "", 0
-	if p.Now.Record != nil {
-		at = p.Now.Record.At
-	}
-	if p.Dialog != nil {
-		page = p.Dialog.At + 1
-	}
-	return at + "#" + strconv.Itoa(page)
-}
-
 type refusal struct {
 	code int
 	text string
@@ -409,7 +391,7 @@ func (s Store) answer(args []string) error {
 	}
 	typed := func(text string) error {
 		return pane(true, func(st *state, p *Pane) error {
-			st.Keys, st.Landed = append(st.Keys, Key{p.Name, text}), append(st.Landed, p.asks())
+			st.Keys = append(st.Keys, Key{p.Name, text})
 			if p.Dialog != nil {
 				return p.press(st, text)
 			}

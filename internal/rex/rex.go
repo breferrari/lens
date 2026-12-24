@@ -243,6 +243,7 @@ func (t Terminal) sendIf(ctx context.Context, id core.PaneID, seen core.Seen, pa
 		Asking string   `json:"asking"`
 		Part   []string `json:"part"`
 		Text   string   `json:"text"`
+		Press  string   `json:"press,omitempty"`
 		Enter  bool     `json:"enter"`
 		Dry    bool     `json:"dry"`
 		Shows  string   `json:"shows,omitempty"`
@@ -250,7 +251,7 @@ func (t Terminal) sendIf(ctx context.Context, id core.PaneID, seen core.Seen, pa
 		Above  int      `json:"above"`
 		Calm   []string `json:"calm,omitempty"` // the states in which a message may go to a session that works
 		PID    int      `json:"pid"`
-	}{Asking: asking, Above: seen.Above, Text: in.Text, Enter: in.Enter, Dry: t.Dry != ""}
+	}{Asking: asking, Above: seen.Above, Text: in.Text, Press: string(in.Press), Enter: in.Enter, Dry: t.Dry != ""}
 
 	r, held := seen.Record()
 	if in.Working {
@@ -270,8 +271,10 @@ func (t Terminal) sendIf(ctx context.Context, id core.PaneID, seen core.Seen, pa
 		err = errors.New("it is not certain what was open when Lens looked")
 	case !whole:
 		err = errors.New("the lines to compare are not all there")
-	case in == core.Input{}:
+	case in.Text == "" && !in.Enter && in.Press == "":
 		err = errors.New("there is nothing to type")
+	case in.Press != "" && (in.Text != "" || in.Enter || in.Press != core.Left && in.Press != core.Right):
+		err = errors.New("only left and right can be pressed, and alone")
 	case strings.Contains(in.Text, "\n") || core.Clean(in.Text) != in.Text:
 		err = errors.New("the text has a line end or a control code in it") // which could press a key nobody asked for
 	}
@@ -329,6 +332,9 @@ func (t Terminal) note(in core.Input) (err error) {
 	var said string
 	if in.Text != "" {
 		said = "send " + in.Text + "\n"
+	}
+	if in.Press != "" {
+		said = "send-key " + string(in.Press) + "\n"
 	}
 	if in.Enter {
 		said += "send-key enter\n"

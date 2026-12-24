@@ -52,8 +52,10 @@ local function write(text)
 	if a.dry then return end
 	if ask("write", { data = text }).bytes_written ~= #text then error("write: not all of it was taken", 0) end
 end
+local keys = { left = "\27[D", right = "\27[C" }
 local by -- which check stopped it, for the log
 local function type_it()
+	if a.press then write(keys[a.press]) return end
 	if a.text ~= "" then write(a.text) end
 	if not a.enter then return end
 	if a.text ~= "" then
@@ -74,6 +76,7 @@ end
 
 -- The record comes last: reading a long scrollback takes time, and between the record and the key there is nothing.
 local ok, open = pcall(function()
+	if a.press and not keys[a.press] then error("a key that Lens does not know", 0) end
 	attach()
 	if not shown() then by = "screen" return false end
 	if not same() then by = "record" return false end

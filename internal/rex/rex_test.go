@@ -114,7 +114,7 @@ func dry(t *testing.T, c terminaltest.Case) {
 	send := func(term rex.Terminal, in core.Input) (core.Outcome, error) {
 		return term.SendIf(t.Context(), id, seen, all, in)
 	}
-	for _, in := range []core.Input{{Text: "1"}, {Text: "yes, go on", Enter: true}, {Enter: true}} {
+	for _, in := range []core.Input{{Text: "1"}, {Text: "yes, go on", Enter: true}, {Enter: true}, {Press: core.Left}} {
 		if o, err := send(term, in); o != core.Failed || err == nil || err.Error() != "nothing was typed: typing is off (LENS_DRY)" {
 			t.Errorf("%+v: got %v, %v", in, o, err)
 		}
@@ -141,7 +141,7 @@ func dry(t *testing.T, c terminaltest.Case) {
 		t.Errorf("after a change: got %v, %v", o, err)
 	}
 	b, err := os.ReadFile(term.Dry)
-	if want := "send 1\nsend yes, go on\nsend-key enter\nsend-key enter\n"; err != nil || string(b) != want {
+	if want := "send 1\nsend yes, go on\nsend-key enter\nsend-key enter\nsend-key left\n"; err != nil || string(b) != want {
 		t.Errorf("the file has %q, %v, want %q", b, err, want)
 	}
 	if got := c.Program.Typed(); got != before {

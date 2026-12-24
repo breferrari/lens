@@ -517,14 +517,14 @@ func (s Store) answer(args []string) error {
 
 // input is what the scripts look and send are given.
 type input struct {
-	Session, Block, ID, Text, Asking string
-	Part                             []string
-	Enter, Dry                       bool
-	Above                            int
-	Shows                            string
-	Cursor                           cell
-	Calm                             []string
-	PID                              int
+	Session, Block, ID, Text, Asking, Press string
+	Part                                    []string
+	Enter, Dry                              bool
+	Above                                   int
+	Shows                                   string
+	Cursor                                  cell
+	Calm                                    []string
+	PID                                     int
 }
 
 // holds copies holds in send.lua.
@@ -579,6 +579,11 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 			return nil
 		}
 		return typed(text)
+	}
+	if key := map[string]string{"left": "\x1b[D", "right": "\x1b[C"}[in.Press]; key != "" {
+		if err := write(key); err != nil {
+			return say(result{"unclear", err.Error(), "terminal"})
+		}
 	}
 	if in.Text != "" {
 		if err := write(in.Text); err != nil {

@@ -34,6 +34,7 @@ The tests in `internal/terminaltest` check this for each one:
 13. With `Follow`, `Events` gives a copied text as it was, with the pane it came from, as `Panes` names it. The text is in no error.
 14. For a message to a session that works, the id of its record may differ from `seen`. Instead `SendIf` types nothing if any record in the pane asks, or if the session's own record is missing, there twice, of another process, or in a state that Lens does not know. It checks this again before Enter. Rule 11 holds too.
 15. With `Zoom`, `Panes` says whether a pane is zoomed, whoever did it. If the terminal has events, `Events` tells it when a pane is zoomed or restored, also by an app or another program.
+16. `SendIf` can press left or right in place of a text, once and under the same checks. There are no other keys, and none goes together with a text or Enter, so nothing from outside can become a key.
 
 ## The invented second terminal
 

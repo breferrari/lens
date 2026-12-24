@@ -95,10 +95,19 @@ func (p Part) Of(s Seen) ([]Line, bool) {
 	return s.Lines[p.From:p.To], true
 }
 
+// Press is a key that is no text. There are only these, so nothing from outside can become one.
+type Press string
+
+const (
+	Left  Press = "left"
+	Right Press = "right"
+)
+
 // Input is what gets typed.
 type Input struct {
 	Text  string
-	Enter bool // press Enter after it
+	Enter bool  // press Enter after it
+	Press Press // in place of both
 
 	// Shows is for a message box and a Blank, "" for a key. Then the cursor must still be where it was, and before Enter exactly
 	// this must stand between the first and the last line of the Part, leaving out white space.

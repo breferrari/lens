@@ -153,6 +153,31 @@ func TestWhatCannotBeAnsweredShowsThePromptAndTheReason(t *testing.T) {
 	}
 }
 
+// A line that only separates is as wide as the pane it was drawn in. Broken, it would look like two.
+func TestARuleIsCutAndNotBroken(t *testing.T) {
+	count := func(l, of string, w int) (n int) {
+		v := asks("has a question", core.Prompt{Refusal: "made up", Seen: core.Seen{Lines: []core.Line{{Text: "before"}, {Text: l}, {Text: "Which pages?"}}}})
+		page, _, _ := strings.Cut(screen.Draw(v, w, 40).String(), "Which pages?")
+		for _, r := range strings.Split(page, "\n") {
+			if x := strings.TrimSpace(r); x != "" && strings.HasPrefix(of, x) {
+				n++
+			}
+		}
+		return n
+	}
+	rows := func(l string, w int) int { return count(l, l, w) - count("", l, w) } // the page has a rule of its own
+	for _, sign := range []string{"─", "╌", "━"} {
+		for _, w := range []int{20, 46, 95, 160} {
+			if n := rows(strings.Repeat(sign, 200), w); n != 1 {
+				t.Errorf("%s at %d columns: %d rows, want 1", sign, w, n)
+			}
+		}
+	}
+	if n := rows(strings.Repeat("ab", 60), 46); n < 2 {
+		t.Errorf("a long word has %d rows: it was cut", n)
+	}
+}
+
 func TestSessionsAtRestLookLikeThePrototype(t *testing.T) {
 	for name, s := range map[string]core.Session{
 		"session-finished": {State: core.AtRest, Last: "The cart page is done."},

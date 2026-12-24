@@ -12,21 +12,23 @@ import (
 )
 
 // sign is the icon over a name in a narrow pane. One column cannot stand in the middle of a name with an even number of
-// letters, so it is a small picture as wide as it needs to be. Where the terminal draws none it is two characters.
+// letters, so it is a small picture as wide as it needs to be. Where the terminal draws none it is two characters, or three
+// for a name with an odd number of letters.
 type sign struct {
 	pair  string
 	shape func(x, y float64) float64 // how far a point is from it, or below 0 inside. It fills a square from 8 to 56
 }
 
 var (
-	signBack   = &sign{"◄─", stroke(7, 40, 14, 22, 32, 40, 50)}
-	signNext   = &sign{"─►", stroke(7, 24, 14, 42, 32, 24, 50)}
-	signHome   = &sign{"▟▙", either(stroke(5.6, 12, 31.5, 32, 12.5, 52, 31.5), stroke(6, 17, 28, 17, 52, 47, 52, 47, 28))}
-	signFull   = &sign{"◤◢", either(stroke(6, 36, 12, 52, 12, 52, 28), stroke(6, 52, 12, 36, 28), stroke(6, 28, 52, 12, 52, 12, 36), stroke(6, 12, 52, 28, 36))}
-	signFollow = &sign{"◖◗", func(x, y float64) float64 { return math.Hypot(x-32, y-32) - 14.5 }}
-	signIdle   = &sign{"()", func(x, y float64) float64 { return math.Abs(math.Hypot(x-32, y-32)-15) - 3 }}
-	signSend   = &sign{"─➤", filled(13, 12, 54, 32, 13, 52, 23, 32)}
-	signType   = &sign{"✎_", either(stroke(10, 20, 38, 44, 14), stroke(5, 12, 52.5, 52, 52.5))}
+	signBack    = &sign{"◄─", stroke(7, 40, 14, 22, 32, 40, 50)}
+	signNext    = &sign{"─►", stroke(7, 24, 14, 42, 32, 24, 50)}
+	signHome    = &sign{"▟▙", either(stroke(5.6, 12, 31.5, 32, 12.5, 52, 31.5), stroke(6, 17, 28, 17, 52, 47, 52, 47, 28))}
+	signZoom    = &sign{"◤◢", either(stroke(6, 36, 12, 52, 12, 52, 28), stroke(6, 52, 12, 36, 28), stroke(6, 28, 52, 12, 52, 12, 36), stroke(6, 12, 52, 28, 36))}
+	signRestore = &sign{"◢ ◤", either(stroke(6, 36, 12, 36, 28, 52, 28), stroke(6, 52, 12, 36, 28), stroke(6, 28, 52, 28, 36, 12, 36), stroke(6, 12, 52, 28, 36))}
+	signFollow  = &sign{"◖◗", func(x, y float64) float64 { return math.Hypot(x-32, y-32) - 14.5 }}
+	signIdle    = &sign{"()", func(x, y float64) float64 { return math.Abs(math.Hypot(x-32, y-32)-15) - 3 }}
+	signSend    = &sign{"─➤", filled(13, 12, 54, 32, 13, 52, 23, 32)}
+	signType    = &sign{"✎_", either(stroke(10, 20, 38, 44, 14), stroke(5, 12, 52.5, 52, 52.5))}
 )
 
 type drawn struct {

@@ -104,6 +104,9 @@ func (l *loop) nowhere() bool {
 // Update puts what was found into the picture. What failed is in it with its reason.
 func Update(p *core.Picture, f Found, can core.Abilities, pid int, now time.Time) {
 	p.Now, p.Panes, p.Own = now, f.NoPanes, core.PaneOf(pid, f.Panes)
+	if f.NoPanes == nil { // otherwise it stays what it was
+		p.Zoomed = slices.ContainsFunc(f.Panes, func(q core.Pane) bool { return q.ID == p.Own && q.Zoomed })
+	}
 	p.Prompts = f.Prompts
 	placed := core.Place(f.Sessions, f.Panes, can)
 	p.Sessions.Set(placed, f.NoSessions, now)

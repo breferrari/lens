@@ -61,6 +61,7 @@ const (
 	PageUp       ActionKind = "page up"
 	PageDown     ActionKind = "page down"
 	FillWindow   ActionKind = "fill the window"
+	Restore      ActionKind = "restore the layout" // the same button, while Lens fills the window
 	ToggleFollow ActionKind = "follow"
 	Quit         ActionKind = "quit"
 )
@@ -292,11 +293,15 @@ func (f *Frame) bar(v View, look Style) {
 			home.icon = fmt.Sprintf("⌂ %d", n)
 		}
 	}
+	zoom := button{"⤢", "Zoom", Action{Kind: FillWindow}, v.Can.Why(core.Zoom) == "", false, signZoom}
+	if v.Picture.Zoomed {
+		zoom.icon, zoom.name, zoom.do.Kind, zoom.hot, zoom.sign = "◢◤", "Restore", Restore, zoom.on, signRestore
+	}
 	list := []button{
 		{"‹", "Back", Action{Kind: GoBack}, v.Back, false, signBack},
 		{"›", "Next", Action{Kind: GoNext}, v.Next, false, signNext},
 		home,
-		{"⤢", "Full", Action{Kind: FillWindow}, v.Can.Why(core.Zoom) == "", false, signFull},
+		zoom,
 		{"○", "Follow", Action{Kind: ToggleFollow}, v.Can.Why(core.Follow) == "", v.Follow && v.Deaf == "", signIdle},
 	}
 	if v.Follow {
@@ -316,8 +321,8 @@ func (f *Frame) bar(v View, look Style) {
 			send.name, send.do.Prompt = "Choose it", v.Picture.Prompts[who].ID()
 			list = []button{list[0], send}
 		}
-	} else if f.W < 32 { // the least a finger can hit is 5 columns, so what is needed least goes: Follow, Next, Full
-		most := []ActionKind{GoBack, GoHome, FillWindow, GoNext, ToggleFollow}
+	} else if f.W < 32 { // the least a finger can hit is 5 columns, so what is needed least goes: Follow, Next, Zoom
+		most := []ActionKind{GoBack, GoHome, zoom.do.Kind, GoNext, ToggleFollow}
 		each := f.W - 1 // with the gap after it
 		if h == 4 {
 			each = f.W - 2 // no gaps
@@ -367,7 +372,7 @@ func (f *Frame) bar(v View, look Style) {
 		lines := []line{{b.icon + " " + b.name, look}}
 		if Width(lines[0].text) > at.w {
 			lines[0].text = b.name
-			if b.hot { // the number says more than the name
+			if b.hot && b.do.Kind == GoHome || Width(b.name) > at.w { // the number says more than the name, and half a name less
 				lines[0].text = b.icon
 			}
 		}
@@ -379,7 +384,7 @@ func (f *Frame) bar(v View, look Style) {
 // reach lets a tap on a button do what it is for.
 func (f *Frame) reach(b button, at span, y, h int) {
 	// A missing ability still answers a tap, with the reason. The others have nothing to say.
-	if b.on || b.do.Kind == FillWindow || b.do.Kind == ToggleFollow {
+	if b.on || b.do.Kind == FillWindow || b.do.Kind == Restore || b.do.Kind == ToggleFollow {
 		f.Taps = append(f.Taps, Tap{X: at.x, Y: y, W: at.w, H: h, Do: b.do, Bar: true})
 	}
 }
@@ -400,7 +405,7 @@ func (f *Frame) strip(v View, list []button, places []span, badge string, waitin
 		switch {
 		case b.do.Kind == GoHome && waiting:
 			lit = warm
-		case b.do.Kind == GoHome && atHome, b.do.Kind == ToggleFollow && b.on && b.hot:
+		case b.do.Kind == GoHome && atHome, (b.do.Kind == ToggleFollow || b.do.Kind == Restore) && b.on && b.hot:
 			lit = calm
 		case b.do.Kind == Confirm && b.on: // what types into a session is the only one with a fill
 			icon, name, bg = ink, Style{FG: ink, Bold: true}, good
@@ -423,7 +428,7 @@ func (f *Frame) strip(v View, list []button, places []span, badge string, waitin
 		case v.CellW > 0 && v.CellH > 0 && at.w >= 2+odd: // a terminal that does not know its pixels draws no pictures
 			d := drawn{b.sign, icon, 2 + odd, v.CellW, v.CellH}
 			f.Pictures = append(f.Pictures, Placed{X: at.x + (at.w-d.cells)/2, Y: y + 1, W: d.cells, H: 1, Image: d.image(), Stays: true})
-		case odd == 1:
+		case Width(b.sign.pair)%2 != odd: // it would not stand in the middle
 			above = b.icon
 		default:
 			above = b.sign.pair
@@ -460,17 +465,19 @@ func middled(list []button, w int) []span {
 		}
 		out[i].w += 2
 	}
-	for ; left < 0 && len(out) > 0; left += 2 { // narrower than anybody uses. The last one gives way before Back and Home
-		i := 0
+	for left < 0 && len(out) > 0 { // too narrow for that. The widest gives way, and of two the last one, but Home after all
+		i, by := -1, 0
 		for k := range out {
-			if out[k].w >= out[i].w {
-				i = k
+			free := min(2, out[k].w-max(Width(list[k].name), 5)) // a name stays whole, and a finger needs 5
+			if free > 0 && (i < 0 || out[k].w > out[i].w || out[k].w == out[i].w && list[k].do.Kind != GoHome) {
+				i, by = k, free
 			}
 		}
-		if out[i].w <= 2 {
+		if i < 0 {
 			break
 		}
-		out[i].w -= 2
+		out[i].w -= by
+		left += by
 	}
 	x := 1
 	for i := range out {
@@ -480,9 +487,9 @@ func middled(list []button, w int) []span {
 	return out
 }
 
-// before says which of two buttons gets more room first: Home, then Full, and the rest from the left.
+// before says which of two buttons gets more room first: Home, then Zoom or Restore, and the rest from the left.
 func before(a, b button) bool {
-	first := []ActionKind{FillWindow, GoHome}
+	first := []ActionKind{FillWindow, Restore, GoHome}
 	return slices.Index(first, a.do.Kind) > slices.Index(first, b.do.Kind)
 }
 
@@ -500,6 +507,22 @@ func spread(n, w int, lengths []int) []span {
 		if i < room%n {
 			out[k].w++
 		}
+	}
+	for { // a name that is still too long takes from the one with the most to spare, as long as a finger can hit that
+		most, least := 0, 0
+		for i := range out {
+			if out[i].w-lengths[i] > out[most].w-lengths[most] {
+				most = i
+			}
+			if out[i].w-lengths[i] < out[least].w-lengths[least] {
+				least = i
+			}
+		}
+		if n == 0 || out[least].w >= lengths[least] || out[most].w <= max(lengths[most], 5) {
+			break
+		}
+		out[most].w--
+		out[least].w++
 	}
 	x := 1
 	for i := range out {

@@ -57,6 +57,7 @@ func (Terminal) Abilities() core.Abilities {
 type pane struct {
 	Session, Label, Window string
 	ID, Failed             string
+	Zoomed                 bool
 	Process                struct {
 		Child, Foreground process
 		Ancestors         []process
@@ -100,7 +101,7 @@ func (t Terminal) Panes(ctx context.Context) ([]core.Pane, error) {
 	}
 	var out []core.Pane
 	for _, p := range got.Panes {
-		q := core.Pane{ID: paneID(p.Session, p.ID), Inside: p.ID, Folder: p.Process.Foreground.CWD, Group: p.Session, Label: p.Label, Window: p.Window}
+		q := core.Pane{ID: paneID(p.Session, p.ID), Inside: p.ID, Folder: p.Process.Foreground.CWD, Group: p.Session, Label: p.Label, Window: p.Window, Zoomed: p.Zoomed}
 		for _, x := range append([]process{p.Process.Child, p.Process.Foreground}, p.Process.Ancestors...) {
 			if x.PID > 0 {
 				q.PIDs = append(q.PIDs, x.PID)
@@ -320,13 +321,18 @@ func (t Terminal) note(in core.Input) (err error) {
 	return err
 }
 
-// Zoom fills the window with a pane, or puts it back.
-func (t Terminal) Zoom(ctx context.Context, id core.PaneID) error {
+// Zoom fills the window with a pane, or restores its layout. Without --on or --off rex would switch between the two, and
+// that would be the wrong way when it changed just before.
+func (t Terminal) Zoom(ctx context.Context, id core.PaneID, on bool) error {
 	at, err := find(id)
 	if err != nil {
 		return err
 	}
-	_, err = t.run(ctx, nil, "zoom", "-s", at.Session, "-b", at.Block)
+	to := "--off"
+	if on {
+		to = "--on"
+	}
+	_, err = t.run(ctx, nil, "zoom", "-s", at.Session, "-b", at.Block, to)
 	return err
 }
 

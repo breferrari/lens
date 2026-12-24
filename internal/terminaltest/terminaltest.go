@@ -78,21 +78,33 @@ func Run(t *testing.T, c Case) {
 			t.Errorf("got records %+v, want one from process %d that says %q", r, c.PID, c.State)
 		}
 	})
-	t.Run("fills the window with a pane and puts it back", func(t *testing.T) {
+	t.Run("fills the window with a pane and restores the layout", func(t *testing.T) {
 		panes, err := c.Terminal.Panes(t.Context())
 		if err != nil {
 			t.Fatal(err)
 		}
 		at := core.PaneOf(c.PID, panes)
-		for range 2 {
-			if err := c.Terminal.Zoom(t.Context(), at); (err == nil) != (can.Why(core.Zoom) == "") {
+		for _, on := range []bool{true, true, false, false} { // it says where to go, and never only the other way
+			if err := c.Terminal.Zoom(t.Context(), at, on); (err == nil) != (can.Why(core.Zoom) == "") {
 				t.Errorf("zoom gave %v, and the ability says %q", err, can.Why(core.Zoom))
 			}
+			if can.Why(core.Zoom) != "" {
+				continue
+			}
+			panes, err := c.Terminal.Panes(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, p := range panes {
+				if p.ID == at && p.Zoomed != on {
+					t.Errorf("after zoom %v the terminal says %v", on, p.Zoomed)
+				}
+			}
 		}
-		if err := c.Terminal.Zoom(t.Context(), ""); err == nil {
+		if err := c.Terminal.Zoom(t.Context(), "", true); err == nil {
 			t.Error("it took no pane for a pane")
 		}
-		if err := c.Broken.Zoom(t.Context(), at); err == nil {
+		if err := c.Broken.Zoom(t.Context(), at, true); err == nil {
 			t.Error("it could not be reached, and says it worked")
 		}
 	})
@@ -212,14 +224,16 @@ func (Plain) SendIf(context.Context, core.PaneID, core.Seen, core.Part, core.Inp
 	return core.Failed, errors.New(NoStatus)
 }
 
-// Zoom only checks that the pane is there.
-func (p Plain) Zoom(_ context.Context, id core.PaneID) error {
+// Zoom only remembers it.
+func (p Plain) Zoom(_ context.Context, id core.PaneID, on bool) error {
 	if p.Err != nil {
 		return p.Err
 	}
-	if !slices.ContainsFunc(p.List, func(q core.Pane) bool { return q.ID == id }) {
+	i := slices.IndexFunc(p.List, func(q core.Pane) bool { return q.ID == id })
+	if i < 0 {
 		return errors.New("there is no such pane")
 	}
+	p.List[i].Zoomed = on
 	return nil
 }
 

@@ -9,10 +9,11 @@ import (
 type Event struct {
 	Kind EventKind
 
+	Group string // the session of the terminal it happened in. Empty for StatusChanged
+
 	// Only for what was copied or clicked:
-	Pane  PaneID
-	Group string // the session of the terminal the pane is in
-	Text  Copied
+	Pane PaneID
+	Text Copied
 }
 
 // EventKind says what happened. Those of a text are the words that Lens shows for it.
@@ -22,6 +23,8 @@ const (
 	// StatusChanged means that some program is in another state, or asks something new. It does not say which:
 	// Lens looks at all of them.
 	StatusChanged EventKind = "status changed"
+	// LayoutChanged means that a session shows its panes in another way, for example that one was zoomed or restored.
+	LayoutChanged EventKind = "layout changed"
 
 	TextCopied   EventKind = "copy"
 	TextSelected EventKind = "selection"

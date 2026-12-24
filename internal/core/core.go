@@ -76,6 +76,7 @@ type Pane struct {
 
 	Group, Label string // the session of the terminal it is in, and the name of that
 	Window       string
+	Zoomed       bool // it fills its window. Only for a terminal with Zoom
 }
 
 // Terminal is where panes live. It grows with each task that needs more of the contract.
@@ -89,7 +90,7 @@ type Terminal interface {
 	Read(context.Context, []PaneID) ([]Text, error)
 	// SendIf types, once, if the pane still has the record of Seen and still shows its Part.
 	SendIf(context.Context, PaneID, Seen, Part, Input) (Outcome, error)
-	Zoom(context.Context, PaneID) error // fill the window with a pane, or put it back
+	Zoom(ctx context.Context, pane PaneID, on bool) error // fill the window with a pane, or restore its layout
 	// Focus goes to the second pane and shows it where the first one is seen, which is Lens.
 	Focus(ctx context.Context, from, to PaneID) error
 	// Events tells what happens until the context ends, or until it cannot, and then says why. It needs
@@ -230,6 +231,7 @@ type Picture struct {
 	NoRepos  error             // why some of them may be missing
 	Panes    error             // why the terminal did not answer
 	Own      PaneID            // the pane Lens is in, or empty if that is not certain
+	Zoomed   bool              // that pane fills its window
 }
 
 // Session finds one by its id.

@@ -19,7 +19,7 @@ for _, s in ipairs(call("session.list", {}).sessions or {}) do
 				local p = ask("process") -- a pane that is not a terminal, or has just closed, has none
 				if p then
 					local r, e = ask("program_status")
-					panes[#panes + 1] = { session = s.session_id, label = s.label, window = w.window_id, id = b.block_id, process = p, records = r and some(r.records), failed = e and tostring(e) }
+					panes[#panes + 1] = { session = s.session_id, label = s.label, window = w.window_id, zoomed = b.block_id == w.tiled_zoomed_block_id or b.block_id == w.zoomed_block_id, id = b.block_id, process = p, records = r and some(r.records), failed = e and tostring(e) }
 				end
 			end
 		end

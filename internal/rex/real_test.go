@@ -225,7 +225,7 @@ func TestRealRexGoesToAPaneInAnotherTab(t *testing.T) {
 		t.Errorf("in the tab that is there already, it gave %v", err)
 	}
 	beside := core.PaneID(at + "/" + strings.TrimSpace(out("split", "-s", at, "-b", made.Blocks[0], "--focus=false", "--", "sleep", "60")))
-	if err := c.Terminal.Zoom(t.Context(), to); err != nil {
+	if err := c.Terminal.Zoom(t.Context(), to, true); err != nil {
 		t.Fatal(err)
 	}
 	if err := c.Terminal.Focus(t.Context(), to, beside); err != nil || strings.Contains(out("session", "inspect", at, "--json"), "zoomed_block_id") {

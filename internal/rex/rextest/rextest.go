@@ -65,6 +65,8 @@ type state struct {
 	Turn   int // counts what was asked or said, so that every record is a new one
 	Copies []copied
 	Unseen string // why the app does not show a pane that Lens goes to, in the words of the script
+	Zoomed string // the pane that fills the window
+	View   int    // counts the changes of the layout, as the real Rex does
 	Looks  int    // counts the scripts that ran: each one attaches to the session, and the real Rex tells that too
 }
 
@@ -221,6 +223,19 @@ func (s Store) Unseen(why string) error {
 	})
 }
 
+// zoom fills the window with a pane, or restores the layout if there is none.
+func (st *state) zoom(id string) {
+	if st.Zoomed != id {
+		st.Zoomed = id
+		st.View++
+	}
+}
+
+// Zoom does that from elsewhere, as an app does by itself. No pane means that the layout is restored.
+func (s Store) Zoom(id string) error {
+	return s.with(true, func(st *state) error { st.zoom(id); return nil })
+}
+
 // Report adds a record under a name, or replaces it. Without a state it takes it away.
 func (s Store) Report(id, name string, r Record) error {
 	return s.with(true, func(st *state) error {
@@ -324,7 +339,7 @@ func (s Store) answer(args []string) error {
 			}
 			at[a] = args[i]
 		case "--json", "--trim":
-		case "--all":
+		case "--all", "--on", "--off":
 			at[a] = "yes"
 		default:
 			if strings.HasPrefix(a, "-") {
@@ -397,9 +412,26 @@ func (s Store) answer(args []string) error {
 	case len(words) == 2 && words[0] == "send-key":
 		return typed("<" + words[1] + ">")
 	case call == "zoom":
-		return nil
+		return pane(true, func(st *state, p *Pane) error {
+			switch {
+			case at["--on"] != "" || at["--off"] == "" && st.Zoomed != p.ID:
+				st.zoom(p.ID)
+			case st.Zoomed != "": // to restore one that is not zoomed gives it the focus, and that ends the zoom of another
+				st.zoom("")
+			}
+			return nil
+		})
 	case call == "do" && strings.HasPrefix(at["-e"], "-- focus:"):
-		return s.with(false, func(st *state) error { return say(map[string]string{"why": st.Unseen}) })
+		var in struct{ To struct{ Block string } }
+		if err := json.NewDecoder(os.Stdin).Decode(&in); err != nil {
+			return err
+		}
+		return s.with(true, func(st *state) error {
+			if st.Zoomed != in.To.Block { // another pane in the same window takes the focus
+				st.zoom("")
+			}
+			return say(map[string]string{"why": st.Unseen})
+		})
 	case call == "events" && at["--all"] != "":
 		return s.events(say)
 	case call == "events":
@@ -419,7 +451,7 @@ func (s Store) answer(args []string) error {
 		return s.with(false, func(st *state) error {
 			panes := []map[string]any{}
 			for _, p := range st.Panes {
-				q := map[string]any{"session": session, "label": "invented", "window": "window:0", "id": p.ID, "process": p.process()}
+				q := map[string]any{"session": session, "label": "invented", "window": "window:0", "zoomed": st.Zoomed == p.ID, "id": p.ID, "process": p.process()}
 				if r := p.records(); len(r) > 0 {
 					q["records"] = r
 				}
@@ -587,7 +619,7 @@ func (s Store) events(say func(any) error) error {
 	inSession := func(event map[string]any) error {
 		return say(map[string]any{"type": "session_event", "payload": map[string]any{"session_id": session, "event": event}})
 	}
-	looks, copies, told := -1, 0, map[string]map[string]string{} // -1: what is there at the start is not told
+	looks, view, copies, told := -1, 0, 0, map[string]map[string]string{} // -1: what is there at the start is not told
 	for ; os.Getppid() != 1; time.Sleep(10 * time.Millisecond) {
 		var now state
 		if err := s.with(false, func(st *state) error { now = *st; return nil }); err != nil {
@@ -598,6 +630,11 @@ func (s Store) events(say func(any) error) error {
 				if err := inSession(map[string]any{"type": what, "payload": map[string]any{"client_id": "client:0"}}); err != nil {
 					return err
 				}
+			}
+		}
+		if looks >= 0 && now.View != view {
+			if err := inSession(map[string]any{"type": "session_view_changed", "payload": map[string]any{"revision": now.View}}); err != nil {
+				return err
 			}
 		}
 		status := func(p, name string, payload map[string]any) error {
@@ -641,7 +678,7 @@ func (s Store) events(say func(any) error) error {
 				return err
 			}
 		}
-		looks, copies = now.Looks, len(now.Copies)
+		looks, view, copies = now.Looks, now.View, len(now.Copies)
 	}
 	return nil
 }

@@ -114,14 +114,18 @@ func sameBar(t *testing.T, f *Frame, want reference.Screen) {
 	y, end := f.H-2, 0
 	ours := line(func(x int) reference.Cell { return cellOf(f.Rows[y][x]) })
 	theirs := line(func(x int) reference.Cell { return want.Cells[y][x] })
-	if got := strings.Fields(ours); !slices.Equal(got, []string{"Back", "Next", "Home", "Full", "Follow"}) {
+	if got := strings.Fields(ours); !slices.Equal(got, []string{"Back", "Next", "Home", "Zoom", "Follow"}) {
 		t.Errorf("the bar has %q", got)
 	}
 	for name := range strings.FieldsSeq(ours) {
-		a, b := strings.Index(ours, name), strings.Index(theirs, name)
-		for _, up := range []int{0, 2} { // the name, and the rule
+		a, b := strings.Index(ours, name), strings.Index(theirs, strings.Replace(name, "Zoom", "Full", 1)) // the prototype calls it so
+		for _, up := range []int{0, 2} {                                                                   // the name, and the rule
 			for i := range name {
-				if got, w := cellOf(f.Rows[y-up][a+i]), want.Cells[y-up][b+i]; got != w {
+				got, w := cellOf(f.Rows[y-up][a+i]), want.Cells[y-up][b+i]
+				if name == "Zoom" && up == 0 {
+					got.Text, w.Text = "", ""
+				}
+				if got != w {
 					t.Errorf("%s at %d columns: got %+v, want %+v", name, f.W, got, w)
 				}
 			}

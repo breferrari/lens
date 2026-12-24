@@ -14,7 +14,7 @@ func TestBar(t *testing.T) {
 	can := core.Abilities{core.Zoom: "", core.Follow: ""}
 	for _, size := range [][2]int{{50, 40}, {69, 20}, {70, 40}, {104, 44}, {104, 16}} {
 		f := Draw(View{Picture: picture(asks, works), Can: can, Session: "b", Back: true, Next: true, Note: "a note"}, size[0], size[1])
-		has(t, f, "Back", "Next", "Home", "Full", "Follow", "a note", "1")
+		has(t, f, "Back", "Next", "Home", "Zoom", "Follow", "a note", "1")
 		var got []ActionKind
 		for _, a := range f.Taps {
 			if !a.Bar {
@@ -48,7 +48,8 @@ func TestBar(t *testing.T) {
 func TestNamesAreInTheMiddle(t *testing.T) {
 	t.Parallel()
 	can := core.Abilities{core.Zoom: "", core.Follow: ""}
-	for w := 20; w < 70; w++ {
+	for i := range 100 {
+		w, zoomed := 20+i/2, i%2 == 1
 		var before []Tap
 		for _, waiting := range []int{0, 1, 9, 10, 99} {
 			l := []core.Session{works}
@@ -59,6 +60,7 @@ func TestNamesAreInTheMiddle(t *testing.T) {
 			}
 			for _, chosen := range []string{"", "2"} {
 				v := View{Picture: picture(l...), Can: can, Session: "b", Back: true, Next: true}
+				v.Picture.Zoomed = zoomed
 				if chosen != "" {
 					v.Session, v.Chosen = "w0", chosen
 				}
@@ -99,6 +101,47 @@ func TestNamesAreInTheMiddle(t *testing.T) {
 					t.Errorf("at %d columns with %d waiting the buttons moved: %v, before %v", w, waiting, bar, before)
 				}
 				before = bar
+			}
+		}
+	}
+}
+
+// While Lens fills its window the button says Restore, lit as Follow is, and all five have room at every width from 32 on.
+func TestTheButtonSaysWhetherLensIsZoomed(t *testing.T) {
+	t.Parallel()
+	for w := 20; w <= 104; w++ {
+		for _, h := range []int{16, 40} {
+			for _, zoomed := range []bool{false, true} {
+				v := View{Picture: picture(works), Can: core.Abilities{core.Zoom: "", core.Follow: ""}, Session: "b", Back: true, Next: true, Follow: true}
+				v.Picture.Zoomed = zoomed
+				f := Draw(v, w, h)
+				at := map[ActionKind]Tap{}
+				for _, b := range f.Taps {
+					if b.Bar {
+						at[b.Do.Kind] = b
+						if b.W < 5 {
+							t.Errorf("at %d×%d %q is %d columns wide", w, h, b.Do.Kind, b.W)
+						}
+					}
+				}
+				kind, name, not := FillWindow, "Zoom", Restore
+				if zoomed {
+					kind, name, not = Restore, "Restore", FillWindow
+				}
+				b, there := at[kind]
+				if _, both := at[not]; !there || both || w >= 32 && len(at) != 5 {
+					t.Fatalf("at %d×%d, zoomed %v, the bar has %v", w, h, zoomed, at)
+				}
+				bar := strings.Join(strings.Split(f.String(), "\n")[h-barHeight(h):], "\n")
+				if whole := strings.Contains(bar, name); !whole && (h == 40 || w >= 34) || !whole && strings.Contains(bar, "Rest") {
+					t.Errorf("at %d×%d %s is not whole:\n%s", w, h, name, bar)
+				}
+				if follow, there := at[ToggleFollow]; there {
+					a, c := f.Rows[b.Y][b.X+1], f.Rows[follow.Y][follow.X+1]
+					if (a.FG == c.FG && a.BG == c.BG) != zoomed {
+						t.Errorf("at %d×%d, zoomed %v, it looks like %+v and Follow like %+v", w, h, zoomed, a, c)
+					}
+				}
 			}
 		}
 	}

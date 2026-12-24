@@ -228,7 +228,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		}
 		// A new kind of screen goes in here: open it and leave it again.
 		tap(screen.PageDown, screen.PageUp, screen.OpenSession, screen.GoBack, screen.GoNext, screen.GoHome,
-			screen.FillWindow, screen.ToggleFollow)
+			screen.FillWindow, screen.Restore, screen.ToggleFollow)
 		works := func() {
 			t.Helper()
 			for !strings.Contains(p.now().String(), "docs-site") {

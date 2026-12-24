@@ -347,7 +347,9 @@ func TestWhatATaskSays(t *testing.T) {
 		Criteria: []core.Check{{Number: 1, Text: "It says `grams`", Checked: true}, {Number: 2, Text: "It says kilograms, also for one that is very heavy"}}, Finishing: []core.Check{{Number: 1, Text: "The help says it"}},
 		Parts: []core.Passage{{Name: "Final Summary", Text: "All done"}, {Name: "Description", Text: "---\nNobody knows"}, {Name: "Implementation Notes", Text: "See src/a.ts"}, {Name: "Acceptance Criteria", Text: "It must be fast"}, {Name: "Implementation Notes", Text: "And again"}, {Name: "Implementation Plan", Text: "1. Buy one"}, {Name: "Comments", Text: "Which one?"}, {Name: "Empty", Text: "\n"}},
 	}
-	s := &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", k, job("SHOP-2", "To Do", "Buy a scale"))}}}
+	scale := job("SHOP-2", "To Do", "Buy a scale")
+	scale.Parts = []core.Passage{{Name: "Definition of Done", Text: "It weighs"}}
+	s := &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", k, scale)}}}
 	for name, md := range map[string]func(string) []core.Paragraph{"with marks": reader.Markdown, "plain": nil} {
 		t.Run(name, func(t *testing.T) {
 			h := &hub{}
@@ -372,7 +374,7 @@ func TestWhatATaskSays(t *testing.T) {
 				p.hides("Empty")
 				p.tap(openTask("/shop", "SHOP-2"))
 				p.wait(time.Second)
-				p.shows("Buy a scale", "SHOP-2 · To Do · shop")
+				p.shows("Buy a scale", "SHOP-2 · To Do · shop", "Definition of done", "It weighs")
 			})
 		})
 	}

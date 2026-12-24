@@ -139,7 +139,12 @@ func (f *Frame) question(v View, s core.Session, goTo option) {
 	if v.Fresh {
 		scroll = 1 << 30 // the question and the reason are at the end
 	}
-	f.choices(plain(text+"No answers: "+why), scroll, append(write, way...), "")
+	ps := plain(text + "No answers: " + why)
+	for i, p := range ps { // the pane there may be wider, and a broken line looks like two
+		l := p.Spans[0].Text
+		ps[i].Cut = l != "" && strings.Trim(l, "─━╌") == ""
+	}
+	f.choices(ps, scroll, append(write, way...), "")
 }
 
 // offer is the text of a question and a card for each answer.

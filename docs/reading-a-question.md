@@ -48,7 +48,7 @@ Damage to what is on screen only cannot always be seen. Lens refuses if the line
 
 Measured on 2026-12-24 with Claude Code 2.1.358, in throwaway sessions, mostly at 50×45. The captures are `long-file`, `long-change`, `long-command` and `long-file-resized`.
 
-- **The hidden lines are in the scrollback, in order.** Below the answers Claude Code says how many there are: "↑ 87 more lines". Counted back from the first visible line, that is exactly the empty line above the prompt. So Lens reads that many lines more, and offers answers only if the prompt begins right there.
+- **The hidden lines are in the scrollback, in order.** Below the answers Claude Code says how many there are: "↑ 87 more lines". Counted back from the first visible line, that is exactly the first line of the prompt. So Lens reads that many lines more, and offers answers only if the prompt begins right there.
 - **After a change of the pane's size** while the prompt is open, the scrollback has lines of both sizes, and the count leads somewhere else. Lens then offers nothing and says why. Opening the pane in an app changes its size too.
 - **Before the key is typed**, the hidden lines are compared as well.
 - **The session's own log is no replacement:** it had a new file at once, but a change was not there after 6 seconds.

@@ -45,12 +45,14 @@ func TestInvariant2LinesAboveThatDoNotFitAreNotOffered(t *testing.T) {
 				t.Errorf("%s, %s at %d: got %q with %v, and it asks for %d lines", name, what, i, p.Refusal, offered(p), p.Above)
 			}
 		}
-		l, n := c.seen.Lines, c.seen.Above
+		l, n, other := c.seen.Lines, c.seen.Above, []core.Line{{}}
 		try("fewer lines than asked for", 0, l[1:], n-1)
-		try("more lines than asked for", 0, slices.Concat(l[:1], l), n+1)
-		for i := 1; i < n; i++ {
-			try("a line is gone, and one more above", i, slices.Concat(l[:1], l[:i], l[i+1:]), n)
-			try("a line is there twice, and the first is gone", i, slices.Concat(l[1:i+1], l[i:]), n)
+		try("more lines than asked for", 0, slices.Concat(other, l), n+1)
+		for i := range n {
+			try("a line is gone, and one more above", i, slices.Concat(other, l[:i], l[i+1:]), n)
+			if i > 0 {
+				try("a line is there twice, and the first is gone", i, slices.Concat(l[1:i+1], l[i:]), n)
+			}
 		}
 	}
 	c := all["long-file"]

@@ -75,7 +75,7 @@ func prompt(s core.Session, seen core.Seen) (core.Prompt, string) {
 		return core.Prompt{}, doesNotFit
 	}
 	d, why := find(screen, r.Kind == "question")
-	if above > 0 && (why == notWhole || why == "" && (d.part.From != 1 || strings.TrimSpace(screen[0].Text) != "")) {
+	if above > 0 && (why == notWhole || why == "" && d.part.From != 0) {
 		why = doesNotFit
 	}
 	if why != "" {
@@ -155,7 +155,7 @@ const most = 2000
 var hiddenAbove = regexp.MustCompile(`^ ↑ ([1-9][0-9]{0,5}) more lines?$`)
 
 // unfold finds the line that says how many lines of a prompt are above the visible ones. It stands where an empty line is
-// otherwise, below the answers, so that is what it becomes. The count begins at the empty line above the prompt. If the
+// otherwise, below the answers, so that is what it becomes. The count begins at the first line of the prompt. If the
 // pane changed its size, the scrollback has the lines of both sizes and the count leads somewhere else.
 func unfold(screen []core.Line) ([]core.Line, int) {
 	for i, l := range slices.Backward(screen) {

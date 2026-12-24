@@ -288,7 +288,7 @@ func joined(lines []string, above int) []string {
 	i := len(lines) - 1
 	for ; i > 0 && !strings.HasPrefix(lines[i], " ↑ "); i-- {
 	}
-	if above == 0 || len(lines) < 2 || strings.TrimSpace(lines[0]) != "" || !topLine.MatchString(lines[1]) || !strings.HasPrefix(lines[i], fmt.Sprintf(" ↑ %d more line", above)) {
+	if above == 0 || len(lines) < 2 || !topLine.MatchString(lines[0]) || !strings.HasPrefix(lines[i], fmt.Sprintf(" ↑ %d more line", above)) {
 		return lines
 	}
 	lines = slices.Clone(lines)
@@ -479,9 +479,6 @@ func wrong(s core.Session, seen core.Seen, p core.Prompt) string {
 	// Nothing above the prompt matters, and with anything else in the record there is no offer.
 	alone := seen
 	alone.Lines = seen.Lines[from:]
-	if seen.Above > 0 {
-		alone.Lines = seen.Lines[from-1:] // then it has to be the first
-	}
 	if q := (Agent{}).Prompt(s, alone); !reflect.DeepEqual(q.Answers, p.Answers) || q.Request != p.Request {
 		return "what stands above changes the offer"
 	}

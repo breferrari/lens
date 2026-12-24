@@ -22,7 +22,7 @@ func TestWhatATileSays(t *testing.T) {
 		}
 	}
 	f = Draw(View{Picture: picture(asked, long), Session: "l"}, 50, 40)
-	has(t, f, "⌂ 1")
+	has(t, f, "1", "Home")
 	has(t, Draw(View{Picture: picture(asked), Session: "q"}, 50, 40), "asked you something")
 }
 

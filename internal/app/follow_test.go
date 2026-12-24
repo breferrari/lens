@@ -157,9 +157,20 @@ func TestOnlyPanesOfTheSameSessionAreFollowed(t *testing.T) {
 func TestFollowCanBeTurnedOff(t *testing.T) {
 	toggle := screen.Action{Kind: screen.ToggleFollow}
 	follows(t, nil, func(p *pane, o *other, _ *agent, _ *world.World) {
-		p.shows("⤢      ●") // it starts on
+		lit := func() bool { // it does not look like Full, which can only be tapped
+			f := p.now()
+			i := slices.IndexFunc(f.Taps, func(b screen.Tap) bool { return b.Do == toggle })
+			full := slices.IndexFunc(f.Taps, func(b screen.Tap) bool { return b.Do.Kind == screen.FillWindow })
+			return f.Rows[f.Taps[i].Y+1][f.Taps[i].X].BG != f.Rows[f.Taps[full].Y+1][f.Taps[full].X].BG
+		}
+		if !lit() {
+			t.Error("Follow starts on, and does not look so")
+		}
 		p.tap(toggle)
-		p.shows("Follow is off: what you copy opens nothing here", "⤢      ○")
+		p.shows("Follow is off: what you copy opens nothing here")
+		if lit() {
+			t.Error("Follow is off, and looks on")
+		}
 		o.hears(core.TextCopied, "docs", "~/dev/shop-api")
 		p.wait(2 * time.Second)
 		p.shows("SESSIONS")

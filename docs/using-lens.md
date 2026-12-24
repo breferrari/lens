@@ -1,0 +1,72 @@
+# Using Lens
+
+[The README](../README.md) says how to build and start it.
+
+## Try it without typing
+
+```sh
+rex split --env LENS_DRY="$HOME/lens-dry.txt" -- "$PWD/lens"
+```
+
+It shows your real sessions, and you can tap everything. What it would type goes into `lens-dry.txt` instead of a session, and Lens says that typing is off. Press `q` to quit. Only one Lens runs at a time, so quit this one before you start it for real.
+
+## Update it
+
+Build again, then run `./lens reload`. The new version starts in the same pane with the same settings.
+
+## What each part does
+
+- **Waiting on you.** Every Claude Code session that has a question or a permission prompt open, with its answers as buttons. **Type something else** opens a field for your own answer. A new file or a change is shown whole, even if it is longer than its pane.
+- **Write to a session.** When a session is at rest, **Write** opens a field for a message. There are buttons for **Yes**, **No** and **Status?** too. All of them show what will be typed before you send it.
+- **Pull requests.** The checks of each open one. **Merge #42** does not merge anything itself: it asks the session working in that repository to do it. **What's left?** asks what is missing.
+- **Sessions and worktrees.** What each session said last, and what has changed in each worktree. **Browse the files** opens a project.
+- **Mentioned in your other panes.** Issues, files, commits and notes named in the other panes become buttons.
+- **Follow.** While it is on, copying text in another pane opens what it refers to. It never replaces a question that you are answering.
+- **Go to pane.** Shows the pane of a session. It can switch the tab in your Rex app only if that app allows it: turn on Remote Control in its settings, under General, on each device.
+
+## Use it from a script
+
+```sh
+lens show PATH --title "A title"
+lens ask "Which one?" a.png b.png
+```
+
+`lens show` opens a file, a folder or a picture. `lens ask` asks a question with two or more answers, texts or pictures. The answer is typed into the session that asked, once that is at rest.
+
+## Settings
+
+Give them to `rex split`, each with `--env`, for example `--env LENS_NOTES="$HOME/notes"`.
+
+| Setting | What it is | Default |
+|---|---|---|
+| `LENS_CODE` | the folder your repositories live in | `~/dev` |
+| `LENS_NOTES` | a folder of markdown notes to look names up in | off |
+| `LENS_QMD_INDEX` | a [qmd](https://github.com/tobi/qmd) index of those notes, for full text search | off |
+| `LENS_PICTURES` | a folder of pictures to keep on Home | `pictures/` beside the program |
+| `LENS_WATCH` | the Rex session whose panes are read for what they mention | the one Lens is in |
+| `LENS_DRY` | a file that gets what would be typed. Nothing is typed then | off |
+| `LENS_SOCK` | another place for the control socket | chosen by Lens |
+
+## Keys
+
+Every action has a button. These are quicker with a keyboard: `1` to `9` choose and Enter confirms, `w` writes, `h` goes Home, ← and → go back and forward, ↑ and ↓ or Space scroll, `p` turns Follow on and off, `q` quits.
+
+## Programs it runs
+
+| Program | What for |
+|---|---|
+| `rex` | to list the panes, read them, type into them and show one |
+| `git` | to read worktrees, changes, commits and files. It changes nothing |
+| `gh` | to read pull requests and issues. It changes nothing |
+| `bat` | colours in code, if it is installed |
+| `magick`, `rsvg-convert` | pictures, if they are installed |
+| `qmd` | full text search in your notes, if you set an index |
+
+## How it works
+
+1. **It looks.** Claude Code keeps a small status file for each session. Git knows the worktrees, `gh` knows the pull requests, and Rex can read the text in the other panes.
+2. **It draws.** Coloured blocks of text, with what needs you first. When something changes, only the rows that changed are redrawn.
+3. **It listens.** A tap or a click reaches it as a position on the screen, and it knows which button it drew there.
+4. **It checks, then types.** Just before your answer goes into that session's pane, it looks again whether the same question is still open. If anything changed, it types nothing and says so.
+
+There is no model in it, so it uses no tokens.

@@ -20,6 +20,7 @@ type View struct {
 	For         string           // the session that gets it, if its page is not the one that is open
 	Ask         *Ask             // the question of an agent, if that is what is open
 	NotYet      string           // why what is chosen cannot be sent now, or ""
+	Writing     *Field           // what the user writes to Session
 	Which       *string          // set while the user chooses a session on the page of a pull request: what to say, or "" to go there
 	Sending     bool             // it is on its way
 	Doc         *core.Document   // what is open, if it is no session. Without both it is Home
@@ -55,6 +56,10 @@ const (
 // Draw draws what is open, with the bar below it.
 func Draw(v View, w, h int) *Frame {
 	f := blank(w, h)
+	if v.Writing != nil {
+		rows, _, _, _ := f.written(v)
+		f.taken = len(rows)
+	}
 	switch {
 	case v.Ask != nil:
 		f.ask(v)
@@ -117,7 +122,7 @@ func (f *Frame) bar(v View) {
 	}
 	who := cmp.Or(v.Session, v.For)
 	s, _ := v.Picture.Session(who)
-	message := v.Chosen != "" && (v.Ask != nil || v.Doc != nil || s.State != core.Asking)
+	message := v.Writing == nil && v.Chosen != "" && (v.Ask != nil || v.Doc != nil || s.State != core.Asking)
 	send := button{"➤", "Send it", Action{Kind: Confirm, Session: who, Answer: v.Chosen}, !v.Sending, true}
 	typeIt := button{"✎", "Put in box", Action{Kind: TypeOnly, Session: who, Answer: v.Chosen}, !v.Sending, false}
 	var wide bool // the button that sends needs more room than its share
@@ -154,6 +159,12 @@ func (f *Frame) bar(v View) {
 			note = words[last]
 		}
 	}
+	if v.Writing != nil {
+		if _, _, _, all := f.written(v); !all {
+			note = cmp.Or(note, "too long to show here in full")
+		}
+		note = cmp.Or(note, v.NotYet, "Enter sends it. Back keeps it for later")
+	}
 	if note == "" && v.Which != nil {
 		note = "choose the session"
 	}
@@ -166,6 +177,11 @@ func (f *Frame) bar(v View) {
 		f.put(1, y-1, clip("last heard: "+v.Heard, f.W-2), dim)
 	} else {
 		f.put(1, y-1, clip(note, f.W-2), noteLook)
+	}
+
+	if v.Writing != nil {
+		send.do.Answer = v.Writing.Words()
+		send.on = f.field(v) && v.NotYet == "" && !v.Sending && send.do.Answer != ""
 	}
 
 	home := button{"⌂", "Home", Action{Kind: GoHome}, v.Session != "" || v.Doc != nil || v.Ask != nil, false}
@@ -195,12 +211,16 @@ func (f *Frame) bar(v View) {
 	if v.Follow {
 		list[6].icon = "●"
 	}
-	if v.Chosen != "" && (who != "" || v.Ask != nil) { // only what matters now, as large as it can be
+	if v.Writing != nil {
+		list = []button{list[0], send}
+	} else if v.Chosen != "" && (who != "" || v.Ask != nil) { // only what matters now, as large as it can be
 		switch {
 		case wide:
 			list = []button{list[0], send}
-		case message:
+		case message && v.Ask != nil:
 			list = []button{list[0], typeIt, send}
+		case message:
+			list = []button{list[0], send}
 		default:
 			send.name, send.do.Prompt = "Choose it", v.Picture.Prompts[who].ID()
 			list = []button{list[0], send}

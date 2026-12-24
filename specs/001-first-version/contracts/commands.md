@@ -28,7 +28,10 @@ At a restart the old version gives the new one the lock of the socket, as an ope
 | ← Backspace, → | Back, Next |
 | ↑ ↓ `k` `j`, Page Up, Page Down, Space | scroll |
 | `1` to `9` | choose an answer, or open an entry |
+| `w` | write to the open session |
 | Enter | confirm what is chosen |
+
+While the field is open, each letter and digit goes into it. ← → move the cursor, ↑ ↓ Page Up Page Down scroll what the session said, Enter sends, and Ctrl-C closes the field. Pasted text goes into the field as one line. Anywhere else it does nothing.
 
 ## Settings
 

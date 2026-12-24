@@ -292,6 +292,9 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		}
 		time.Sleep(3 * time.Second)
 		first("open a session at rest", func(a screen.Action) bool { return a.Session == "storefront-0000" })
+		tap(screen.Write, screen.GoBack, screen.GoHome)
+		requests <- core.Request{Pane: w.Block("storefront"), Ask: "Which one?", Options: []core.Option{{Text: "a"}, {Text: "b"}}}
+		time.Sleep(3 * time.Second)
 		tap(screen.Choose, screen.TypeOnly)
 		time.Sleep(3 * time.Second)
 		p.shows("put in its box, not sent")

@@ -178,6 +178,9 @@ func TestSessionsAtRestLookLikeThePrototype(t *testing.T) {
 				t.Fatal(err)
 			}
 			leave := []reference.Area{{Row: h - 3, Col: 1, Rows: 4, Cols: w}} // Next is in the bar
+			if name != "session-no-pane" {
+				leave = append(leave, reference.Area{Row: h - 8, Col: 1, Rows: 4, Cols: w}) // Write is beside the others
+			}
 			if s.State == core.Working {
 				leave = append(leave, reference.Area{Row: h - 8, Col: 1, Rows: 5, Cols: w / 2}, reference.Area{Row: h - 4, Col: 1, Rows: 1, Cols: w}) // "Status?" is off, and why
 			}

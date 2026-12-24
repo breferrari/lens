@@ -16,6 +16,7 @@ const (
 	Drag
 	Release
 	Wheel
+	Paste // Name is the text, or empty if it was too long
 )
 
 // Event is one thing the user did.
@@ -35,20 +36,37 @@ var (
 type parser struct {
 	rest    []byte
 	pasting bool
+	pasted  []byte
+	long    bool // more came than can be kept
 }
 
-const pasteEnd = "\x1b[201~"
+const (
+	pasteEnd = "\x1b[201~"
+	mostText = 16 << 10 // bytes of a paste
+)
 
 func (p *parser) feed(b []byte) (out []Event) {
 	p.rest = append(p.rest, b...)
 	for len(p.rest) > 0 {
 		if p.pasting { // pasted text is not a row of keys: it could hold a "1" and an Enter
 			i := bytes.Index(p.rest, []byte(pasteEnd))
+			end := i
+			if i < 0 { // the end may have come in part
+				end = max(0, len(p.rest)-len(pasteEnd)+1)
+			}
+			if p.long = p.long || len(p.pasted)+end > mostText; !p.long {
+				p.pasted = append(p.pasted, p.rest[:end]...)
+			}
 			if i < 0 {
-				p.rest = p.rest[max(0, len(p.rest)-len(pasteEnd)+1):]
+				p.rest = p.rest[end:]
 				return out
 			}
-			p.rest, p.pasting = p.rest[i+len(pasteEnd):], false
+			e := Event{Kind: Paste, Name: string(p.pasted)}
+			if p.long {
+				e.Name = ""
+			}
+			p.rest, p.pasting, p.pasted, p.long = p.rest[i+len(pasteEnd):], false, nil, false
+			out = append(out, e)
 			continue
 		}
 		if p.rest[0] != 0x1b {

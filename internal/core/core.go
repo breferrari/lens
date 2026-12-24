@@ -197,6 +197,15 @@ func (s Session) NoMessage() string {
 	return ""
 }
 
+// NoMessageTo is NoMessage of the session with this id.
+func (p Picture) NoMessageTo(id string) string {
+	s, there := p.Session(id)
+	if !there {
+		return "this session has ended"
+	}
+	return s.NoMessage()
+}
+
 // Picture is everything the screens show.
 type Picture struct {
 	Now      time.Time

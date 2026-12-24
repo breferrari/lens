@@ -133,6 +133,9 @@ A session has finished, or ended its message with a question. I tap Yes, No or S
 2. **Given** I tapped Status?, **When** I have not confirmed yet, **Then** I can read exactly what will be sent.
 3. **Given** the message box has an unsent draft, **When** I confirm, **Then** nothing is typed, and Lens says there is a draft.
 4. **Given** the session is working, **When** I open it, **Then** the buttons are off, and Lens says that they come back when it is at rest.
+5. **Given** a session in a pane here that asks nothing, **When** I tap Write, **Then** a field opens in Lens. I write my own words there and send them with Enter or the button, and I stay in Lens.
+6. **Given** I am writing, **When** the session asks something, **Then** no key that I press answers it. My words stay in the field, and Lens says why they cannot be sent now.
+7. **Given** I go back, or the words could not be sent, **When** I tap Write again, **Then** they are still there.
 
 ---
 
@@ -298,6 +301,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - **FR-012**: Lens MUST type a message only into a session that is at rest, with an empty message box, in a pane that is known for certain. If it cannot tell any of these, it types nothing and says which.
 - **FR-013**: Lens MUST NOT type a message into a session that is working. A prompt can open there at any moment, and digits in the message would answer it.
 - **FR-014**: The exact words MUST be on screen before the confirming tap.
+- **FR-043**: The user MUST be able to write their own words to a session without leaving Lens. FR-012 to FR-014 hold for them too. While the field is open, every key belongs to it, and nothing else may take its place.
 - **FR-015**: This MUST be shown safe against captures of the real program before it ships, as the question report did for prompts. That covers a draft of several lines, pasted text shown as a placeholder, and a message box that is scrolled or hidden. It MUST also measure the time between the last check and the message arriving, and what happens when a session wakes by itself and opens a prompt in that time, with digits in the message.
 
 **Taps**

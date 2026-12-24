@@ -84,7 +84,7 @@ func (l *loop) restart() {
 
 // answering says whether something is open that nothing may replace.
 func (l *loop) answering() bool {
-	if l.chosen != nil || l.sending || l.which != nil {
+	if l.chosen != nil || l.sending || l.which != nil || l.writing != nil {
 		return true
 	}
 	if l.home {

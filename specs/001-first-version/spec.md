@@ -383,4 +383,5 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - The real width of the folded phone has not been measured. 50 columns is used until it is.
 - The 100 fresh prompts of SC-001 and the captures of FR-015 use the maintainer's quota, so each needs their yes first.
 - A file or a change that is longer than its pane is read with the lines of the scrollback, because the maintainer asked for it after SC-010 was measured. A command so long that the terminal does not name it, and a question longer than its pane, are answered in their own pane.
+- People will install Lens as a finished program from a GitHub release, and update it with a tap. The maintainer decided this on 2026-12-24. The first ones are for the Mac. It comes after the move to `main`, and until then Lens is built from the source.
 - Ideas beyond the prototype, such as answering multi-select, are not in this version.

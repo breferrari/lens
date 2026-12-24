@@ -43,7 +43,7 @@ func shelf(t *testing.T, bat bool) (home string, f reader.Files) {
 	return home, f
 }
 
-// The bar has a seventh button, and nothing else may differ but what the plan names.
+// The bar has other buttons, and nothing else may differ but what the plan names.
 func below(h, w int) reference.Area {
 	rows := 4
 	if w >= 70 { // the fourth is cut, see drawn

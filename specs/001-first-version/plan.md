@@ -183,7 +183,10 @@ What Lens shows on Home and the newer prototype does not:
 - **MORE,** the last heading, has the pictures, what was opened earlier, and what an agent sent while something was being answered.
 - **Long texts:** a question or a title takes up to two rows in a narrow pane. A long name is cut before what is known about it.
 - **Several sessions** stand two in a row from 90 columns on.
-- **The end of the page** is never inside a card. The newer prototype cuts one wherever the pane ends, so that only its upper edge may be left. Here a card that does not fit whole is not shown, nor a heading with nothing below it, and Down starts with it. The list of worktrees may end between two entries, and the first card stays when failures leave no room for all of it.
+- **The end of the page** is never inside a card. The newer prototype cuts one wherever the pane ends, so that only its upper edge may be left. Here a card that does not fit whole is not shown, nor a heading with nothing below it, and the next page starts with it. The list of worktrees may end between two entries, and the first card stays when failures leave no room for all of it.
+- **The bar has five buttons,** Back, Next, Home, Full and Follow. The newer prototype has Up and Down too. The maintainer scrolls by dragging, on the phone and on the computer, so they only took room, and the others are wider without them. Page Up, Page Down, the wheel and a finger work as before.
+- **Full** says "this pane is as large as before" if nothing changed a second after the tap: the pane has its window to itself, or there is no window, as in the invented world.
+- **That there is more** was only to be seen by a lit Down. Now "more ↓" stands at the right end of the free row above the bar, and "↑" at the right edge of the first row that scrolls. Beside a long note only the arrow is left. They are soft and have no fill, because they are no buttons. They are not on the rule of the bar, where the thick line of Follow would run through them.
 - **Below 18 rows** there are no cards. Each session and pull request has one row, and the bar has one too.
 - **Below 26 columns** the button that quits is at the end of Home, not beside the name.
 
@@ -199,7 +202,7 @@ What the other pages have and the newer prototype does not:
 
 For the other pages, LENS-5 saves the first prototype's screens. Every other difference is a mistake.
 
-- **Next, a seventh button in the bar,** beside Back. The prototype goes forward only by key. At 50 columns there are then seven buttons instead of six.
+- **Next, a button in the bar,** beside Back. The prototype goes forward only by key.
 - **The bar is one strip at every width,** under a rule that is thick over what is lit: Home, and Follow while it is on. Warm means that something waits. The icon over each name is a small picture, two or three columns wide, so that it stands exactly in the middle. A terminal that does not say how many pixels a cell has gets two characters instead. How many wait stands beside the icon of Home on the other pages, and is 9+ from ten on. The button that sends to a session is filled, and names the action and the session.
 - **Why code has no colours,** in the line above the bar, when `bat` is missing or fails. The prototype says nothing, but the spec asks for the reason when a helper is missing.
 - **The checks of a pull request:** "1 check running", where the prototype says "1 checks". A check that waits for somebody to act counts as failing, as in the prototype's own list of pull requests; its page said "checks green". The page counts what runs beside what fails, as the list does.
@@ -231,7 +234,7 @@ For the other pages, LENS-5 saves the first prototype's screens. Every other dif
 - **`lens show` of a file that is not there** fails for the agent. The prototype opens nothing and says nothing.
 - The exact words before the confirming tap, and the choice between two sessions of one repository.
 - The reasons for not answering, and "late" or "failed" for each source.
-- **Below 50 columns the bar loses buttons,** in this order: Follow, Next, Full, Up. Back, Home and Down are there down to 20 columns. In a bar of one row, a button without room for both shows its name and not its sign, and Home shows its number.
+- **Below 32 columns the bar loses buttons,** in this order: Follow, Next. Back, Home and Full are there down to 20 columns. In a bar of one row, a button without room for both shows its name and not its sign, and Home shows its number.
 - **When not all who wait fit into a short pane, or a tile does not fit at all,** Home has one row for each session. Headings, the last message, the time and the reason for not answering are left out first. All of them are one tap away. A source that failed keeps a row.
 - **Answers in a short pane** stay below each other and scroll with the question. The prototype puts them side by side and cuts their names. If one is taller than the pane, there are none, with the reason.
 - **An answer is never cut.** A long one takes more rows, and a lasting permission says all that it grants, with the name of the tool in place of "this tool".
@@ -253,7 +256,7 @@ Each step leaves Lens working. `/split-plan` cuts them into tasks.
 
 1. **The reference:** save the prototype's screens (LENS-5).
 2. **A thin slice through every part:** one real session shown on Home, with the import test, the terminal tests and the invented second terminal. The borders are tested before there is much behind them.
-3. **The loop:** taps, keys, the bar, redrawing, quitting, one Lens at a time. Brings DRAFT-2. **The maintainer tries the seven buttons on the phone before anything is built on them.** If they are too narrow, Next moves elsewhere.
+3. **The loop:** taps, keys, the bar, redrawing, quitting, one Lens at a time. Brings DRAFT-2. **The maintainer tries the buttons of the bar on the phone before anything is built on them.** If they are too narrow, Next moves elsewhere.
 4. **See who needs me:** all of Home for sessions, and every source with its age or failure.
 5. **Answer a prompt:** the reader, with DRAFT-1, and `SendIf`. Then try the reading rules on sessions with the maintainer's own setup, before two taps can send anything.
 6. **Read things:** documents, references, Back and Next, pictures, notes by name.

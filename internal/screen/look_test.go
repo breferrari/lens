@@ -1,6 +1,7 @@
 package screen
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"slices"
@@ -100,6 +101,45 @@ func same(t *testing.T, f *Frame, want reference.Screen, x0, y0, x1, y1 int) {
 	}
 }
 
+// sameBar compares the looks of each button and of the rule above it. The prototype has two more, Up and Down, so the
+// places differ.
+func sameBar(t *testing.T, f *Frame, want reference.Screen) {
+	t.Helper()
+	line := func(at func(x int) reference.Cell) (s string) {
+		for x := range f.W {
+			s += cmp.Or(at(x).Text, " ")
+		}
+		return s
+	}
+	y, end := f.H-2, 0
+	ours := line(func(x int) reference.Cell { return cellOf(f.Rows[y][x]) })
+	theirs := line(func(x int) reference.Cell { return want.Cells[y][x] })
+	if got := strings.Fields(ours); !slices.Equal(got, []string{"Back", "Next", "Home", "Full", "Follow"}) {
+		t.Errorf("the bar has %q", got)
+	}
+	for name := range strings.FieldsSeq(ours) {
+		a, b := strings.Index(ours, name), strings.Index(theirs, name)
+		for _, up := range []int{0, 2} { // the name, and the rule
+			for i := range name {
+				if got, w := cellOf(f.Rows[y-up][a+i]), want.Cells[y-up][b+i]; got != w {
+					t.Errorf("%s at %d columns: got %+v, want %+v", name, f.W, got, w)
+				}
+			}
+		}
+	}
+	for _, b := range f.Taps { // side by side, over the whole width
+		if b.Bar && b.Do.Kind != Confirm {
+			end = max(end, b.X+b.W)
+			if b.W < (f.W-2)/5-2 || b.W > (f.W-2)/5+2 {
+				t.Errorf("%q is %d of %d columns wide", b.Do.Kind, b.W, f.W)
+			}
+		}
+	}
+	if end < f.W-2 {
+		t.Errorf("the bar ends at column %d of %d", end, f.W)
+	}
+}
+
 func TestHomeIsAsInThePrototype(t *testing.T) {
 	t.Parallel()
 	for _, size := range [][2]int{{50, 66}, {66, 66}, {95, 50}} {
@@ -107,8 +147,10 @@ func TestHomeIsAsInThePrototype(t *testing.T) {
 			t.Parallel()
 			w, h := size[0], size[1]
 			f := Draw(likeThePrototype(), w, h)
-			same(t, f, prototype(t, fmt.Sprintf("home-%d", w), w, h), 0, 0, w, h)
-			if len(f.Pictures) != 7 {
+			want := prototype(t, fmt.Sprintf("home-%d", w), w, h)
+			same(t, f, want, 0, 0, w, h-4)
+			sameBar(t, f, want)
+			if len(f.Pictures) != 5 {
 				t.Errorf("there are %d icons", len(f.Pictures))
 			}
 		})
@@ -142,12 +184,8 @@ func TestAQuestionIsAsInThePrototype(t *testing.T) {
 		v.Can[core.Focus] = "not here" // the prototype has no button that goes to the pane
 		v.Chosen, v.Beat = "2", 0
 		f, want := Draw(v, w, h), prototype(t, fmt.Sprintf("question-%d", w), w, h)
-		for x, c := range f.Rows[h-3] {
-			if c.Text == "2" { // how many wait stays beside Home here, which the prototype shows nowhere
-				want.Cells[h-3][x] = cellOf(c)
-			}
-		}
-		same(t, f, want, 0, 0, w, h)
+		same(t, f, want, 0, 0, w, h-4)
+		sameBar(t, f, want)
 	}
 }
 

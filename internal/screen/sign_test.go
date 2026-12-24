@@ -44,7 +44,7 @@ func TestIconsAreInTheMiddle(t *testing.T) {
 
 func TestIconsAreWhole(t *testing.T) {
 	t.Parallel()
-	for i, s := range []*sign{signBack, signNext, signHome, signUp, signDown, signFull, signFollow, signIdle, signSend, signType} {
+	for i, s := range []*sign{signBack, signNext, signHome, signFull, signFollow, signIdle, signSend, signType} {
 		for _, cells := range []int{2, 3} {
 			m := drawn{s, calm, cells, 9, 19}.image()
 			p, err := png.Decode(bytes.NewReader(m.PNG))

@@ -331,6 +331,7 @@ func (s *sheet) warnings(list []string) {
 func (f *Frame) show(s *sheet, from, end int) {
 	room := max(0, end-from)
 	by := f.scrolled(s.v.Scroll, s.H, room, max(4, room-4))
+	f.top = from
 	first, last := s.window(by, room)
 	f.page(first-by, last-by, room)
 	for y := first; y < last; y++ {

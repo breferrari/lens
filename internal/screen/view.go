@@ -145,6 +145,25 @@ func (f *Frame) over(y, rows int) {
 	}
 }
 
+// cues say that there is more above and below. They are no buttons: a finger drags the page. The last column is always
+// free, and a longer word stands beside the note above the bar if that leaves room.
+func (f *Frame) cues(y int) {
+	free := func(x, y int) bool {
+		return x >= 0 && y >= 0 && !slices.ContainsFunc(f.Rows[y][x:], func(c Cell) bool { return c.Text != " " })
+	}
+	if f.Up && f.top < y && free(f.W-1, f.top) {
+		f.put(f.W-1, f.top, "↑", soft)
+	}
+	const more = "more ↓"
+	switch x := f.W - 1 - Width(more); {
+	case !f.Down:
+	case free(x-2, y):
+		f.put(x, y, more, soft)
+	case free(f.W-1, y):
+		f.put(f.W-1, y, "↓", soft)
+	}
+}
+
 const backWide = 8 // columns of Back beside a button that needs the rest
 
 var noteLook = Style{FG: Color{Kind: Palette, R: 3}}
@@ -237,6 +256,8 @@ func (f *Frame) bar(v View) {
 		above("last heard: "+v.Heard, dim)
 	}
 
+	f.cues(y - 1)
+
 	if v.Writing != nil {
 		send.do.Answer = v.Writing.Words()
 		if v.Answers != nil {
@@ -268,13 +289,11 @@ func (f *Frame) bar(v View) {
 		{"‹", "Back", Action{Kind: GoBack}, v.Back, false, signBack},
 		{"›", "Next", Action{Kind: GoNext}, v.Next, false, signNext},
 		home,
-		{"▲", "Up", Action{Kind: PageUp}, f.Up, false, signUp},
-		{"▼", "Down", Action{Kind: PageDown}, f.Down, false, signDown},
 		{"⤢", "Full", Action{Kind: FillWindow}, v.Can.Why(core.Zoom) == "", false, signFull},
 		{"○", "Follow", Action{Kind: ToggleFollow}, v.Can.Why(core.Follow) == "", v.Follow && v.Deaf == "", signIdle},
 	}
 	if v.Follow {
-		list[6].icon, list[6].sign = "●", signFollow
+		list[4].icon, list[4].sign = "●", signFollow
 	}
 	if v.Writing != nil && h == 1 {
 		list = []button{list[0], send}
@@ -290,8 +309,8 @@ func (f *Frame) bar(v View) {
 			send.name, send.do.Prompt = "Choose it", v.Picture.Prompts[who].ID()
 			list = []button{list[0], send}
 		}
-	} else if f.W < 50 && (h != 4 || f.W < 46) { // the least a finger can hit is 5 columns, so what is needed least goes: Follow, Next, Full, Up
-		most := []ActionKind{GoBack, GoHome, PageDown, PageUp, FillWindow, GoNext}
+	} else if f.W < 32 { // the least a finger can hit is 5 columns, so what is needed least goes: Follow, Next, Full
+		most := []ActionKind{GoBack, GoHome, FillWindow, GoNext, ToggleFollow}
 		each := f.W - 1 // with the gap after it
 		if h == 4 {
 			each = f.W - 2 // no gaps
@@ -315,8 +334,6 @@ func (f *Frame) bar(v View) {
 			}
 		case two:
 			places = []span{{1, (f.W - 2) / 2}, {1 + (f.W-2)/2, f.W - 2 - (f.W-2)/2}}
-		case len(list) == len(even) && f.W >= 50:
-			places = evenly(f.W)
 		default:
 			places = middled(list, f.W)
 		}
@@ -415,28 +432,7 @@ func (f *Frame) strip(v View, list []button, places []span, badge string, waitin
 	}
 }
 
-// even is the least width of each of the seven buttons.
-var even = []int{6, 6, 8, 6, 6, 8, 8}
-
-// evenly shares what is left out from the left, two columns at a time. A last single one goes to Follow.
-func evenly(w int) []span {
-	out, spare := make([]span, len(even)), w-2
-	for i, n := range even {
-		out[i].w = n
-		spare -= n
-	}
-	for i := 0; spare >= 2; i, spare = (i+1)%len(out), spare-2 {
-		out[i].w += 2
-	}
-	out[len(out)-1].w += max(0, spare)
-	x := 1
-	for i := range out {
-		out[i].x = x
-		x += out[i].w
-	}
-	return out
-}
-
+// span is a place in a row.
 type span struct{ x, w int }
 
 // middled gives each button a width that has its name exactly in the middle: even for an even number of letters, and odd

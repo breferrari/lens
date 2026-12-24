@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"reflect"
@@ -234,26 +235,40 @@ func TestPicturesComeAndGo(t *testing.T) {
 		f.Pictures = p
 		return f
 	}
-	const showsA = "\x1b[3;2H\x1b_Ga=T,f=100,q=2,C=1,c=4,r=5,m=0;YWJj\x1b\\"
+	showsA := func(id, place int) string {
+		return fmt.Sprintf("\x1b[3;2H\x1b_Ga=T,f=100,q=2,C=1,c=4,r=5,i=%d,p=%d,m=0;YWJj\x1b\\", id, place)
+	}
+	frees := func(id int) string { return fmt.Sprintf("\x1b_Ga=d,d=I,i=%d,q=2\x1b\\", id) }
 	long := base64.StdEncoding.EncodeToString(b.PNG)
-	showsB := "\x1b[1;1H\x1b_Ga=T,f=100,q=2,C=1,c=1,r=1,m=1;" + long[:4096] + "\x1b\\\x1b_Gm=0;" + long[4096:] + "\x1b\\"
+	showsB := func(id int) string {
+		return fmt.Sprintf("\x1b[1;1H\x1b_Ga=T,f=100,q=2,C=1,c=1,r=1,i=%d,p=1,m=1;", id) + long[:4096] + "\x1b\\\x1b_Gm=0;" + long[4096:] + "\x1b\\"
+	}
 	atA, atB := screen.Placed{X: 1, Y: 2, W: 4, H: 5, Image: a}, screen.Placed{W: 1, H: 1, Image: b}
+	icon := screen.Placed{W: 2, H: 1, Image: &core.Image{PNG: []byte("i")}, Stays: true}
+	moved := icon
+	moved.X = 1
 	for _, c := range []struct {
 		name  string
 		frame *screen.Frame
 		want  string // or "" for nothing at all
 	}{
-		{"it opens", with("ab", atA), "\x1b[0m\x1b[2J\x1b[1;1Hab" + showsA},
+		{"it opens", with("ab", atA), "\x1b[0m\x1b[2J\x1b[1;1Hab" + showsA(1, 6)},
 		{"only a letter changes", with("ac", atA), "\x1b[1;2Hc"},
 		{"nothing changes", with("ac", atA), ""},
-		{"another one beside it", with("ac", atA, atB), gone + showsA + showsB},
-		{"it leaves", with("ad"), gone + "\x1b[1;2Hd"},
+		{"another one beside it", with("ac", atA, atB), showsB(2)},
+		{"it leaves", with("ad"), frees(1) + frees(2) + "\x1b[1;2Hd"},
 		{"there is none any more", with("ae"), "\x1b[1;2He"},
-		{"it comes back", with("ae", atA), showsA},
-		{"another size", with("aef", atA), gone + "\x1b[0m\x1b[2J\x1b[1;1Haef" + showsA},
-		{"after a new size of the pane", nil, gone + "\x1b[0m\x1b[2J\x1b[1;1Haef" + showsA},
-		{"nor then", with("aef"), gone},
-		{"to be there at the end", with("aef", atB), showsB},
+		{"it comes back", with("ae", atA), showsA(3, 6)},
+		{"another size", with("aef", atA), gone + "\x1b[0m\x1b[2J\x1b[1;1Haef" + showsA(4, 8)},
+		{"after a new size of the pane", nil, gone + "\x1b[0m\x1b[2J\x1b[1;1Haef" + showsA(5, 8)},
+		{"nor then", with("aef"), frees(5)},
+		{"an icon", with("aef", icon), "\x1b[1;1H\x1b_Ga=T,f=100,q=2,C=1,c=2,r=1,i=6,p=1,m=0;aQ==\x1b\\"},
+		{"it moves", with("aef", moved), "\x1b_Ga=d,d=i,i=6,p=1,q=2\x1b\\\x1b[1;2H\x1b_Ga=p,q=2,C=1,c=2,r=1,i=6,p=2\x1b\\"},
+		{"it goes, and is kept", with("aef"), "\x1b_Ga=d,d=i,i=6,p=2,q=2\x1b\\"},
+		{"so it is not sent again", with("aef", icon), "\x1b[1;1H\x1b_Ga=p,q=2,C=1,c=2,r=1,i=6,p=1\x1b\\"},
+		{"only what is around it changes", with("aeg", icon), "\x1b[1;3Hg"},
+		{"it goes again", with("aef"), "\x1b_Ga=d,d=i,i=6,p=1,q=2\x1b\\\x1b[1;3Hf"},
+		{"to be there at the end", with("aef", atB), showsB(7)},
 	} {
 		f := c.frame
 		if f == nil {

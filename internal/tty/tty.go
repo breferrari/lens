@@ -23,8 +23,10 @@ type Terminal struct {
 	in, out   *os.File
 	before    syscall.Termios
 	shown     *screen.Frame
-	pictures  bool     // there may be some on it
-	wake, end *os.File // writing to end wakes a reader
+	pictures  []screen.Placed       // those on it
+	sent      map[*screen.Image]int // those it has, with the number each has there
+	last      int                   // the last number given
+	wake, end *os.File              // writing to end wakes a reader
 	close     sync.Once
 }
 
@@ -146,22 +148,24 @@ func (t *Terminal) Read(ctx context.Context, to func(Event)) error {
 // Forget makes the next Draw write everything, because the terminal may have moved what was there.
 func (t *Terminal) Forget() { t.shown = nil }
 
-// Draw writes the cells that differ from the last frame, so nothing blinks. If the pictures differ, all of them go
-// before anything is written, and those of the new frame come after it.
+// Draw writes the cells that differ from the last frame, so nothing blinks. A picture that is not in the new frame goes
+// before anything is written, and one that was not in the last frame comes after it.
 func (t *Terminal) Draw(f *screen.Frame) error {
 	old := t.shown
 	s := changes(old, f)
-	if old == nil || old.W != f.W || old.H != f.H || !slices.Equal(old.Pictures, f.Pictures) {
-		if t.pictures {
+	if old == nil || old.W != f.W || old.H != f.H { // the terminal is cleared, and forgets the pictures with it
+		if len(t.sent) > 0 {
 			s = clearPictures + s
 		}
-		s += pictures(f.Pictures)
-		t.pictures = len(f.Pictures) > 0
+		t.sent, t.pictures = map[*screen.Image]int{}, nil
 	}
+	s = t.leaves(f) + s + t.comes(f)
+	t.pictures = f.Pictures
 	if s == "" {
 		return nil
 	}
 	if _, err := io.WriteString(t.out, "\x1b[?2026h"+s+"\x1b[?2026l"); err != nil {
+		t.shown = nil
 		return fmt.Errorf("draw: %w", err)
 	}
 	t.shown = f
@@ -213,26 +217,69 @@ func changes(old, f *screen.Frame) string {
 	return b.String()
 }
 
-// pictures sends each picture to its place, in pieces as large as the protocol allows. Base64 has no letter that could
-// act on the terminal.
-func pictures(list []screen.Placed) string {
+// leaves takes away the pictures that are not in the new frame.
+func (t *Terminal) leaves(f *screen.Frame) string {
+	var b strings.Builder
+	for _, p := range t.pictures {
+		id, ok := t.sent[p.Image]
+		if !ok || slices.Contains(f.Pictures, p) {
+			continue
+		}
+		if p.Stays || slices.ContainsFunc(f.Pictures, func(q screen.Placed) bool { return q.Image == p.Image }) {
+			fmt.Fprintf(&b, "\x1b_Ga=d,d=i,i=%d,p=%d,q=2\x1b\\", id, place(f, p))
+			continue
+		}
+		fmt.Fprintf(&b, "\x1b_Ga=d,d=I,i=%d,q=2\x1b\\", id) // the terminal need not keep it
+		delete(t.sent, p.Image)
+	}
+	return b.String()
+}
+
+// comes puts the new pictures into their places. One that the terminal has is not sent again.
+func (t *Terminal) comes(f *screen.Frame) string {
+	var b strings.Builder
+	for _, p := range f.Pictures {
+		id, ok := t.sent[p.Image]
+		if ok && slices.Contains(t.pictures, p) {
+			continue
+		}
+		if ok {
+			fmt.Fprintf(&b, "\x1b[%d;%dH\x1b_Ga=p,q=2,C=1,c=%d,r=%d,i=%d,p=%d\x1b\\", p.Y+1, p.X+1, p.W, p.H, id, place(f, p))
+			continue
+		}
+		t.last++
+		t.sent[p.Image] = t.last
+		b.WriteString(send(p, fmt.Sprintf("i=%d,p=%d,", t.last, place(f, p))))
+	}
+	return b.String()
+}
+
+// place is a number for where a picture is, because the same one can be there twice.
+func place(f *screen.Frame, p screen.Placed) int { return p.Y*f.W + p.X + 1 }
+
+// send draws a picture in its place, in pieces as large as the protocol allows. Base64 has no letter that could act on
+// the terminal.
+func send(p screen.Placed, number string) string {
 	const most = 4096
 	var b strings.Builder
-	for _, p := range list {
-		fmt.Fprintf(&b, "\x1b[%d;%dH\x1b_Ga=T,f=100,q=2,C=1,c=%d,r=%d,", p.Y+1, p.X+1, p.W, p.H)
-		data := base64.StdEncoding.EncodeToString(p.Image.PNG)
-		for len(data) > most {
-			b.WriteString("m=1;" + data[:most] + "\x1b\\\x1b_G")
-			data = data[most:]
-		}
-		b.WriteString("m=0;" + data + "\x1b\\")
+	fmt.Fprintf(&b, "\x1b[%d;%dH\x1b_Ga=T,f=100,q=2,C=1,c=%d,r=%d,%s", p.Y+1, p.X+1, p.W, p.H, number)
+	data := base64.StdEncoding.EncodeToString(p.Image.PNG)
+	for len(data) > most {
+		b.WriteString("m=1;" + data[:most] + "\x1b\\\x1b_G")
+		data = data[most:]
 	}
+	b.WriteString("m=0;" + data + "\x1b\\")
 	return b.String()
 }
 
 // Print writes a whole frame.
 func Print(w io.Writer, f *screen.Frame) error {
-	_, err := io.WriteString(w, changes(nil, f)+pictures(f.Pictures))
+	var s strings.Builder
+	s.WriteString(changes(nil, f))
+	for _, p := range f.Pictures {
+		s.WriteString(send(p, ""))
+	}
+	_, err := io.WriteString(w, s.String())
 	return err
 }
 

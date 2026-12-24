@@ -6,6 +6,7 @@ import "github.com/breferrari/lens/internal/core"
 type Placed struct {
 	X, Y, W, H int
 	Image      *core.Image
+	Stays      bool // it comes again and again, so the terminal keeps it when it is gone from the screen
 }
 
 // place puts a picture into some room, as large as fits with its own shape.
@@ -18,7 +19,7 @@ func (f *Frame) place(v View, m *core.Image, x, y, w, h int) {
 	if r > h {
 		c, r = max(1, h*ch*m.W/(m.H*cw)), h
 	}
-	f.Pictures = append(f.Pictures, Placed{x, y, c, r, m})
+	f.Pictures = append(f.Pictures, Placed{X: x, Y: y, W: c, H: r, Image: m})
 }
 
 // cell is the size of one in pixels. Without a word from the terminal it is the prototype's.

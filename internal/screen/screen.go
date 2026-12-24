@@ -13,6 +13,7 @@ type (
 	Color     = core.Color
 	ColorKind = core.ColorKind
 	Style     = core.Style
+	Image     = core.Image
 )
 
 const (

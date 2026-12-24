@@ -97,6 +97,7 @@ type button struct {
 	icon, name string
 	do         Action
 	on, hot    bool
+	sign       *sign // for a narrow pane
 }
 
 // bar holds a button for every key, big enough for a thumb.
@@ -124,8 +125,8 @@ func (f *Frame) bar(v View) {
 	who := cmp.Or(v.Session, v.For)
 	s, _ := v.Picture.Session(who)
 	message := v.Writing == nil && v.Chosen != "" && (v.Ask != nil || v.Doc != nil || s.State != core.Asking)
-	send := button{"➤", "Send it", Action{Kind: Confirm, Session: who, Answer: v.Chosen}, !v.Sending, true}
-	typeIt := button{"✎", "Put in box", Action{Kind: TypeOnly, Session: who, Answer: v.Chosen}, !v.Sending, false}
+	send := button{"➤", "Send it", Action{Kind: Confirm, Session: who, Answer: v.Chosen}, !v.Sending, true, signSend}
+	typeIt := button{"✎", "Put in box", Action{Kind: TypeOnly, Session: who, Answer: v.Chosen}, !v.Sending, false, signType}
 	var two bool  // the button that sends needs two lines
 	var wide bool // the button that sends needs more room than its share
 	if message {
@@ -137,8 +138,11 @@ func (f *Frame) bar(v View) {
 				}
 			}
 		}
-		need := max(Width(send.icon), Width(send.name))
-		if one := strings.TrimPrefix(send.icon, "➤ ") + " " + send.name; h == 4 && v.Doc != nil && v.Doc.Pull != nil && Width(one)+2 <= f.W-backWide-3 {
+		need, most := max(Width(send.icon), Width(send.name)), f.W-backWide-3
+		if h == 4 { // no gap beside Back
+			most++
+		}
+		if one := strings.TrimPrefix(send.icon, "➤ ") + " " + send.name; h == 4 && v.Doc != nil && v.Doc.Pull != nil && Width(one)+2 <= most {
 			send.name, need = one, Width(one)
 		} else if h == 4 {
 			two = v.Doc != nil && v.Doc.Pull != nil
@@ -151,7 +155,7 @@ func (f *Frame) bar(v View) {
 		case v.NotYet != "":
 			note, send.on, typeIt.on = cmp.Or(note, v.NotYet), false, false
 		case v.Sending:
-		case wide && need > f.W-backWide-3, len(words) > max(2, f.room()/2), len(words) == 2 && h == 1:
+		case wide && need > most, len(words) > max(2, f.room()/2), len(words) == 2 && h == 1:
 			note, send.on, typeIt.on = "this pane is too narrow to show the words", false, false
 		default:
 			if note != "" { // it came by itself, and must not hide what a tap would send
@@ -193,7 +197,7 @@ func (f *Frame) bar(v View) {
 		send.on = f.field(v) && v.NotYet == "" && !v.Sending && send.do.Answer != ""
 	}
 
-	home := button{"⌂", "Home", Action{Kind: GoHome}, v.Session != "" || v.Doc != nil || v.Ask != nil, false}
+	home := button{"⌂", "Home", Action{Kind: GoHome}, v.Session != "" || v.Doc != nil || v.Ask != nil, false, signHome}
 	n := 0
 	for _, s := range v.Picture.Sessions.Value {
 		if s.Waiting() {
@@ -215,16 +219,16 @@ func (f *Frame) bar(v View) {
 		}
 	}
 	list := []button{
-		{"‹", "Back", Action{Kind: GoBack}, v.Back, false},
-		{"›", "Next", Action{Kind: GoNext}, v.Next, false},
+		{"‹", "Back", Action{Kind: GoBack}, v.Back, false, signBack},
+		{"›", "Next", Action{Kind: GoNext}, v.Next, false, signNext},
 		home,
-		{"▲", "Up", Action{Kind: PageUp}, f.Up, false},
-		{"▼", "Down", Action{Kind: PageDown}, f.Down, false},
-		{"⤢", "Full", Action{Kind: FillWindow}, v.Can.Why(core.Zoom) == "", false},
-		{"○", "Follow", Action{Kind: ToggleFollow}, v.Can.Why(core.Follow) == "", v.Follow && v.Deaf == ""},
+		{"▲", "Up", Action{Kind: PageUp}, f.Up, false, signUp},
+		{"▼", "Down", Action{Kind: PageDown}, f.Down, false, signDown},
+		{"⤢", "Full", Action{Kind: FillWindow}, v.Can.Why(core.Zoom) == "", false, signFull},
+		{"○", "Follow", Action{Kind: ToggleFollow}, v.Can.Why(core.Follow) == "", v.Follow && v.Deaf == "", signIdle},
 	}
 	if v.Follow {
-		list[6].icon = "●"
+		list[6].icon, list[6].sign = "●", signFollow
 	}
 	if v.Writing != nil {
 		list = []button{list[0], send}
@@ -240,12 +244,13 @@ func (f *Frame) bar(v View) {
 			send.name, send.do.Prompt = "Choose it", v.Picture.Prompts[who].ID()
 			list = []button{list[0], send}
 		}
-	} else if f.W < 50 { // the least a finger can hit is 5 columns, so what is needed least goes: Follow, Next, Full, Up
+	} else if f.W < 50 && (h != 4 || f.W < 46) { // the least a finger can hit is 5 columns, so what is needed least goes: Follow, Next, Full, Up
 		most := []ActionKind{GoBack, GoHome, PageDown, PageUp, FillWindow, GoNext}
-		if h == 4 { // six columns each and one between them, but four for Up
-			most = most[:max(0, min(len(most), max(f.W/7, min(3, (f.W-1)/6))))]
+		each := f.W - 1 // with the gap after it
+		if h == 4 {
+			each = f.W - 2 // no gaps
 		}
-		most = most[:max(0, min(len(most), (f.W-1)/6))]
+		most = most[:max(0, min(len(most), each/6))]
 		var kept []button
 		for _, b := range list {
 			if slices.Contains(most, b.do.Kind) {
@@ -254,66 +259,114 @@ func (f *Frame) bar(v View) {
 		}
 		list = kept
 	}
+	if h == 4 {
+		var places []span
+		switch {
+		case wide:
+			places = []span{{1, backWide}, {1 + backWide, max(0, f.W-backWide-2)}}
+			if !two && (places[1].w-Width(send.name))%2 != 0 {
+				places[1].w--
+			}
+		case two:
+			places = []span{{1, (f.W - 2) / 2}, {1 + (f.W-2)/2, f.W - 2 - (f.W-2)/2}}
+		default:
+			places = middled(list, f.W)
+		}
+		f.strip(v, list, places, badge, two)
+		return
+	}
 	var lengths []int
 	for _, b := range list {
 		lengths = append(lengths, len(b.name))
 	}
 	places := spread(len(list), f.W, lengths)
-	if h == 4 && !two {
-		places = middled(list, f.W)
-	}
 	if wide {
 		places = []span{{1, backWide}, {backWide + 2, max(0, f.W-backWide-3)}}
-		if h == 4 && !two && (places[1].w-Width(send.name))%2 != 0 {
-			places[1].w--
-		}
 	}
 	for i, at := range places {
 		b := list[i]
-		bg, icon, name := offBG, Style{Dim: true}, Style{Dim: true}
+		bg, look := offBG, Style{Dim: true}
 		if b.on {
-			bg, icon, name = keyBG, Style{Bold: true}, Style{}
+			bg, look = keyBG, Style{Bold: true}
 			if b.hot {
 				bg = hotBG
 			}
 		}
-		lines := []line{{b.icon + " " + b.name, icon}}
+		lines := []line{{b.icon + " " + b.name, look}}
 		if Width(lines[0].text) > at.w {
 			lines[0].text = b.name
 			if b.hot { // the number says more than the name
 				lines[0].text = b.icon
 			}
 		}
-		switch {
-		case h == 4 && two:
-			f.block(at.x, y, at.w, h, bg, []line{{b.icon, icon}, {b.name, name}}, true)
-		case h == 4: // the row above it is empty, and takes a tap too
-			f.block(at.x, y+1, at.w, h-1, bg, []line{{b.name, icon}}, true)
-			if b.do.Kind == GoHome && badge != "" {
-				f.put(at.x+at.w-1-Width(badge), y+1, badge, Style{BG: bg, Bold: true})
+		f.block(at.x, y, at.w, h, bg, lines, true)
+		f.reach(b, at, y, h)
+	}
+}
+
+// reach lets a tap on a button do what it is for.
+func (f *Frame) reach(b button, at span, y, h int) {
+	// A missing ability still answers a tap, with the reason. The others have nothing to say.
+	if b.on || b.do.Kind == FillWindow || b.do.Kind == ToggleFollow {
+		f.Taps = append(f.Taps, Tap{X: at.x, Y: y, W: at.w, H: h, Do: b.do, Bar: true})
+	}
+}
+
+// strip draws the bar of a narrow pane: one surface, and on it an icon over each name, both exactly in the middle.
+// Only what is lit has a colour of its own.
+func (f *Frame) strip(v View, list []button, places []span, badge string, two bool) {
+	const h = 4
+	y := f.H - h
+	for i, at := range places {
+		b := list[i]
+		bg, icon, name := stripBG, Style{FG: faint}, Style{Dim: true}
+		if b.on {
+			icon, name = Style{FG: calm}, Style{Bold: true}
+			if b.hot {
+				bg = hotBG
 			}
+		}
+		var above string
+		odd := Width(b.name) % 2
+		switch {
+		case two && b.do.Kind == Confirm: // what it does, and where on the next line
+			above, icon = b.icon, name
+		case v.CellW > 0 && v.CellH > 0 && at.w >= 2+odd: // a terminal that does not know its pixels draws no pictures
+			d := drawn{b.sign, b.on, 2 + odd, v.CellW, v.CellH}
+			f.Pictures = append(f.Pictures, Placed{X: at.x + (at.w-d.cells)/2, Y: y + 1, W: d.cells, H: 1, Image: d.image(), Stays: true})
+		case odd == 1:
+			above = b.icon
 		default:
-			f.block(at.x, y, at.w, h, bg, lines, true)
+			above = b.sign.pair
 		}
-		// A missing ability still answers a tap, with the reason. The others have nothing to say.
-		if b.on || b.do.Kind == FillWindow || b.do.Kind == ToggleFollow {
-			f.Taps = append(f.Taps, Tap{X: at.x, Y: y, W: at.w, H: h, Do: b.do, Bar: true})
+		f.block(at.x, y, at.w, h, bg, []line{{above, icon}, {b.name, name}}, true)
+		if b.do.Kind == GoHome && badge != "" { // away from the icon, unless the button is too narrow for that
+			x := at.x + min(max(at.w-1-Width(badge), at.w/2+2), at.w-Width(badge))
+			f.put(x, y+1, badge, Style{FG: warm, BG: bg, Bold: true})
 		}
+		f.reach(b, at, y, h)
 	}
 }
 
 type span struct{ x, w int }
 
 // middled gives each button a width that has its name exactly in the middle: even for an even number of letters, and odd
-// for an odd one. What is left goes to the narrowest, two columns at a time. A last single column stays free at the edge.
+// for an odd one. What is left goes to the narrowest, two columns at a time, and to Home first, because it has a number.
+// A last single column stays free at the edge.
 func middled(list []button, w int) []span {
-	out, left := make([]span, len(list)), w-2-(len(list)-1)
+	out, left := make([]span, len(list)), w-2
 	for i, b := range list {
-		out[i].w = Width(b.name) + 2
+		out[i].w = max(Width(b.name)+2, 6)
 		left -= out[i].w
 	}
 	for ; left >= 2 && len(out) > 0; left -= 2 {
-		out[slices.Index(out, slices.MinFunc(out, func(a, b span) int { return a.w - b.w }))].w += 2
+		i := 0
+		for k := range out {
+			if out[k].w < out[i].w || out[k].w == out[i].w && before(list[k], list[i]) {
+				i = k
+			}
+		}
+		out[i].w += 2
 	}
 	for ; left < 0 && len(out) > 0; left += 2 { // narrower than anybody uses. The last one gives way before Back and Home
 		i := 0
@@ -330,9 +383,15 @@ func middled(list []button, w int) []span {
 	x := 1
 	for i := range out {
 		out[i].x = x
-		x += out[i].w + 1
+		x += out[i].w
 	}
 	return out
+}
+
+// before says which of two buttons gets more room first: Home, then Full, and the rest from the left.
+func before(a, b button) bool {
+	first := []ActionKind{FillWindow, GoHome}
+	return slices.Index(first, a.do.Kind) > slices.Index(first, b.do.Kind)
 }
 
 // spread gives n columns from margin to margin. Spare columns go to the longest names.

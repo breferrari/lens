@@ -86,7 +86,7 @@ func (f *Frame) ask(v View) {
 	from := f.scrolled(v.Scroll, all-1, room, room-2)
 	x, y := 1, f.top-from
 	for i := range r.Options {
-		if y >= f.top && y+tall[i] <= f.top+room { // one that is not there whole is not there at all
+		if f.whole(y, tall[i], room) { // one that is not there whole is not there at all
 			f.choice(v, i, x, y, w, tall[i])
 		}
 		if across > 1 {

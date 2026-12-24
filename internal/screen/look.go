@@ -222,6 +222,7 @@ func (s *sheet) panels(list []panel, n int) {
 			}
 			x += pw + 1
 		}
+		s.blocks = append(s.blocks, block{s.y, s.y + tall, len(some) == 1 && some[0].each != nil})
 		s.y += tall
 	}
 }
@@ -236,6 +237,41 @@ type sheet struct {
 	y     int // the first free row
 	cards int // so far
 	low   bool
+
+	blocks   []block
+	headings map[int]bool // the rows with one
+}
+
+// block is some rows of a sheet that belong together. A list can be cut between two of its entries.
+type block struct {
+	from, to int
+	list     bool
+}
+
+const least = 3 // rows of a block that can be cut: its edge and two entries
+
+// window gives the rows to show of those from by on. A block that is not there whole is not there at all, unless it is
+// longer than the page, and neither is a heading with nothing below it. The first card is there in any case when Home
+// opens: failures above it must not hide that somebody waits.
+func (s *sheet) window(by, room int) (first, last int) {
+	first, last = by, min(by+room, s.H)
+	cards := 0
+	for _, b := range s.blocks {
+		if b.from > 0 { // not the header
+			cards++
+		}
+		can := b.list || b.to-b.from > room || by == 0 && cards == 1
+		if b.from < by && by < b.to && !(can && b.to-by >= least) {
+			first = b.to
+		}
+		if end := by + room; b.from <= end && end < b.to && !(can && end-b.from >= least) {
+			last = b.from
+			if s.headings[last-1] {
+				last--
+			}
+		}
+	}
+	return first, max(first, last)
 }
 
 // grow makes room for some more rows from y on.
@@ -272,6 +308,10 @@ func (s *sheet) heading(name string, count int, right string) {
 		s.put(end+1, s.y, right, soft)
 	}
 	s.put(x, s.y, strings.Repeat("─", max(0, end-x)), Style{FG: rules})
+	if s.headings == nil {
+		s.headings = map[int]bool{}
+	}
+	s.headings[s.y] = true
 	s.y++
 }
 
@@ -291,12 +331,14 @@ func (s *sheet) warnings(list []string) {
 func (f *Frame) show(s *sheet, from, end int) {
 	room := max(0, end-from)
 	by := f.scrolled(s.v.Scroll, s.H, room, max(4, room-4))
-	for y := range min(room, s.H-by) {
-		copy(f.Rows[from+y], s.Rows[by+y])
+	first, last := s.window(by, room)
+	f.page(first-by, last-by, room)
+	for y := first; y < last; y++ {
+		copy(f.Rows[from+y-by], s.Rows[y])
 	}
 	for _, t := range s.Taps {
-		top, end := max(0, t.Y-by), min(room, t.Y-by+t.H)
-		if t.Y, t.H = from+top, end-top; t.H > 0 {
+		top, end := max(first, t.Y), min(last, t.Y+t.H)
+		if t.Y, t.H = from+top-by, end-top; t.H > 0 {
 			f.Taps = append(f.Taps, t)
 		}
 	}

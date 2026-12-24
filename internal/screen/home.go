@@ -194,6 +194,7 @@ func (s *sheet) header(waiting, working int) {
 		return
 	}
 	s.grow(3)
+	s.blocks = append(s.blocks, block{0, 3, false})
 	for y, l := range []string{"█   █▀▀ █▄ █ █▀▀", "█   █▀▀ █ ▀█ ▀▀█", "▀▀▀ ▀▀▀ ▀  ▀ ▀▀▀"} {
 		x := 2
 		for i, c := range []rune(l) {

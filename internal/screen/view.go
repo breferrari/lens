@@ -111,6 +111,22 @@ func (f *Frame) scrolled(to, rows, room, page int) int {
 	return f.Scroll
 }
 
+// page makes a page shorter if it would pass something over: only the rows from first to last can be used now, because
+// what is beyond them is cut.
+func (f *Frame) page(first, last, room int) { f.Page = max(1, min(f.Page, last, room-first)) }
+
+// whole says whether all of something can be seen. If it is cut, the next page has it.
+func (f *Frame) whole(y, h, room int) bool {
+	y -= f.top
+	if y < 0 && y+h > 0 {
+		f.page(y+h, room, room)
+	}
+	if y > 0 && y < room && y+h > room {
+		f.page(0, y, room)
+	}
+	return y >= 0 && y+h <= room
+}
+
 type button struct {
 	icon, name string
 	do         Action

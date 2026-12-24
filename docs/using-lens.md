@@ -14,6 +14,14 @@ It shows your real sessions, and you can tap everything. What it would type goes
 
 Build again, then run `./lens reload`. The new version starts in the same pane with the same settings.
 
+## Find out why something did not work
+
+Start it with `lens --debug`. It then writes down what it decides, one line for each thing, in `~/Library/Logs/Lens/lens.log`, and a red dot at the top left shows that it does. Do what went wrong, note the time, and look it up in the file. `lens reload` keeps this on.
+
+The file has what you tapped, what Lens made of it, what Rex answered and why Lens refused. It never has the text of a session, a question, an answer, a file or something you copied. A text is there only as its length and a sign, which is the same for the same text. Rex's own error messages are written as they are. Lens sends the file nowhere, only you can read it, and it stays below 10 MB with the older one, `lens.old.log`.
+
+The first line says which Lens and which terminal it was. A line `pane` often follows right after it: Rex says only then which app shows Lens. [Every kind of line](../specs/002-log/contracts/line.md) is explained in the specification.
+
 ## What each part does
 
 - **Waiting on you.** Every Claude Code session that has a question or a permission prompt open, with its answers as buttons. **Type something else** opens a field for your own answer. A new file or a change is shown whole, even if it is longer than its pane.

@@ -89,12 +89,12 @@ The dot is drawn only while the file is open, so it goes when a line cannot be w
 | `internal/record` | The form of a line, signs that are the same within a recording and different in the next, no file without a start, the modes of a folder and file that were open before, no writing through a link, a full file that becomes the older one, and an end that is told once when a line cannot be written |
 | `TestInvariant1TheScriptsAreThoseThatPassed` | `send.lua` and `device.lua` are the ones that passed on the real Rex |
 
-`TestTheLogSaysWhatHappened` goes over Home, a session, an answer, "Go to pane" and a copy. It does not write a message, open a document, a pull request or a question of an agent, or make a script fail. SC-002 asks for every kind of page and every action, so it is not shown yet.
+`TestTheLogSaysWhatHappened` goes over Home, a session, an answer, a message that a check stops, "Go to pane", a copy, a file and a pull request. It does not open a question of an agent. SC-002 asks for every kind of page and every action, so for that one only the type `Word` and the test of conversions stand.
 
 ## Order of work
 
 1. `internal/record`, and the lines of the loop and of Rex.
 2. `saw`, `prompt` and `typed`.
-3. The rest of what SC-002 asks for.
+3. A question of an agent in the test for SC-002.
 
 `docs/using-lens.md` says in the same pull request how to start it, where the file is and what it never holds.

@@ -13,6 +13,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/record"
 	"github.com/breferrari/lens/internal/screen"
 	"github.com/breferrari/lens/internal/tty"
 )
@@ -49,13 +50,17 @@ type App struct {
 	Repositories func(ctx context.Context, folders []string) ([]core.Repo, error)
 	Pulls        func(context.Context, core.Repo) ([]core.Pull, error)
 	Trees        func(context.Context, core.Repo) ([]core.Tree, error)
-	Known        Known                         // what tells whether something is there that another pane names
-	Watch        string                        // the session of the terminal whose panes are read; "" means the one Lens is in
-	Folders      []string                      // where a name is looked for after the folders of the panes
-	Markdown     func(string) []core.Paragraph // draws what a session said; nil means as plain text
-	Home         string                        // the home folder, to shorten names
-	PID          int                           // of Lens, to know its own pane
-	Now          func() time.Time              // what the screens call now; nil means the clock
+	Known        Known                                                   // what tells whether something is there that another pane names
+	Watch        string                                                  // the session of the terminal whose panes are read; "" means the one Lens is in
+	Folders      []string                                                // where a name is looked for after the folders of the panes
+	Markdown     func(string) []core.Paragraph                           // draws what a session said; nil means as plain text
+	Home         string                                                  // the home folder, to shorten names
+	PID          int                                                     // of Lens, to know its own pane
+	Log          *record.Log                                             // what Lens decides is written there, once it is started; nil means nowhere
+	About        []record.Fact                                           // what ran where, for the first line
+	Record       bool                                                    // start it when Lens starts
+	Device       func(context.Context, core.PaneID) (core.Device, error) // which app shows Lens; nil if nobody knows
+	Now          func() time.Time                                        // what the screens call now; nil means the clock
 }
 
 // finger is one that is down.
@@ -117,6 +122,7 @@ type loop struct {
 	tell    func(tea.Msg) // from beside the loop
 	drawn   tty.Pictures
 	motion  motion
+	logs    logs
 }
 
 // ErrReload is how Run ends when the installed version is to take its place.
@@ -130,16 +136,26 @@ type done func()
 func (a App) Run(ctx context.Context) error {
 	ctx, stop := context.WithCancel(ctx)
 	var running sync.WaitGroup
+	l := &loop{App: a, can: a.Terminal.Abilities(), home: true}
+	defer func() { // after everything else has ended, so that the last calls have their lines
+		if !errors.Is(l.ended, ErrReload) { // whoever restarts it writes that
+			l.Log.Stop("the end of Lens")
+		}
+	}()
 	defer running.Wait()
 	defer stop()
 
-	l := &loop{App: a, can: a.Terminal.Abilities(), home: true}
 	l.view.Note, l.view.Beat, l.view.Moves = a.Note, 1, !a.Still
 	if l.Now == nil {
 		l.Now = time.Now
 	}
 	p := tea.NewProgram(l, append([]tea.ProgramOption{tea.WithContext(ctx), tea.WithoutSignalHandler()}, a.Options...)...)
 	l.tell = p.Send
+	if l.Log != nil {
+		l.Log.Broken = func(err error) {
+			p.Send(done(func() { l.view.Note = "nothing is recorded any more: " + err.Error() }))
+		}
+	}
 	l.start = func(work func(context.Context) func()) {
 		running.Go(func() { p.Send(done(guard(ctx, work))) })
 	}
@@ -173,6 +189,7 @@ func (l *loop) regular() {
 		l.lift()
 	}
 	l.look()
+	l.device()
 	l.count()
 	l.repos()
 	l.reread()
@@ -184,9 +201,16 @@ func (l *loop) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if l.quit {
 		return l, nil
 	}
+	defer l.jot()
 	switch m := msg.(type) {
 	case tea.WindowSizeMsg:
-		l.w, l.h = m.Width, m.Height
+		first := l.w == 0
+		if l.w, l.h = m.Width, m.Height; first && l.Record { // not before, because its first line has the size
+			l.record()
+		}
+		l.device()
+	case tea.ColorProfileMsg:
+		l.logs.colours = depths[m.Profile.String()]
 	case tea.ImageSupportMsg:
 		l.view.CellW, l.view.CellH = m.CellWidth, m.CellHeight
 		if m.Protocol == tea.ImageProtocolHalfBlocks { // too coarse for an icon
@@ -268,6 +292,7 @@ func (l *loop) look() {
 			l.calmly(func() {
 				Update(&l.view.Picture, found, l.can, l.PID, l.Now())
 				l.recheck()
+				l.saw()
 			})
 			l.repos()
 			l.mentioned()
@@ -383,6 +408,7 @@ func (l *loop) draw() {
 	l.show()
 	v.Home, v.Chosen, v.For, v.Which, v.Sending = l.Home, "", "", l.which, l.sending
 	v.NotYet = ""
+	_, v.Records = l.Log.On()
 	if l.chosen != nil {
 		v.Chosen, v.For = l.chosen.key, l.chosen.session
 		if v.Ask != nil {
@@ -439,7 +465,10 @@ func content(f *screen.Frame) []screen.Tap {
 func (l *loop) input(e tty.Event) {
 	if l.view.Quitting && e.Kind != tty.Press && e.Kind != tty.Release {
 		if e.Kind == tty.Key {
+			at := l.where()
+			l.logs.last = nil
 			l.asksToQuit(e.Name)
+			l.pressed(e.Name, at)
 		}
 		return
 	}
@@ -465,20 +494,30 @@ func (l *loop) input(e tty.Event) {
 		defer l.lift() // the tap was meant for what was there before that
 		switch {
 		case d.drag:
+			l.Log.Add("tap", record.Is("what", "scroll"), l.where())
 		case d.tooSoon:
-			l.view.Note = "the list moved just then, tap again"
+			l.Log.Add("tap", record.Is("what", "nothing"), l.where(), record.Is("why", "the page moved just then"), record.Count("x", e.X), record.Count("y", e.Y))
+			l.view.Note, l.logs.note = "the list moved just then, tap again", ""
 		case d.do != nil:
+			l.Log.Add("tap", append(l.did(d.do.Do, l.where()), record.Count("x", e.X), record.Count("y", e.Y))...)
 			l.do(d.do.Do)
+		default:
+			l.Log.Add("tap", record.Is("what", "nothing"), l.where(), record.Count("x", e.X), record.Count("y", e.Y))
 		}
 	case tty.Wheel:
 		*l.scroll() += e.By
 	case tty.Key:
 		if l.writing != nil {
+			l.Log.Add("key", record.Is("what", "writing"), l.where())
 			l.edit(e.Name)
 			return
 		}
+		at := l.where()
+		l.logs.last = nil
 		l.key(e.Name)
+		l.pressed(e.Name, at)
 	case tty.Paste: // anywhere else it could hold a "1" and an Enter
+		l.Log.Add("key", record.Is("what", "paste"), l.where())
 		l.paste(e.Name)
 	}
 }
@@ -529,6 +568,7 @@ func (l *loop) key(name string) {
 }
 
 func (l *loop) do(a screen.Action) {
+	l.logs.last, l.logs.note = &a, "" // the same sentence again is news then
 	l.view.Note = ""
 	switch a.Kind {
 	case screen.OpenSession:

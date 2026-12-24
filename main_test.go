@@ -9,6 +9,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"syscall"
@@ -18,6 +20,7 @@ import (
 	"github.com/breferrari/lens/internal/app"
 	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/reader"
+	"github.com/breferrari/lens/internal/record"
 	"github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/tty/ttytest"
 	"github.com/breferrari/lens/internal/world"
@@ -28,6 +31,11 @@ func TestMain(m *testing.M) {
 	world.StandIn()
 	switch os.Getenv("LENS_TEST_RUN") { // this program is Lens then
 	case "yes":
+		main()
+	case "debug":
+		if len(os.Args) == 1 {
+			os.Args = append(os.Args, "--debug")
+		}
 		main()
 	case "crash":
 		if err := show(app.App{Terminal: rex.Terminal{}, Agent: &crashes{}}); err != nil {
@@ -429,6 +437,156 @@ func TestGoToPaneIsNeverSilent(t *testing.T) {
 	l.send("qq")
 	if err := l.Wait(); err != nil {
 		t.Errorf("%v: %s", err, l.said)
+	}
+}
+
+// The log has a line for each thing, in the words of its contract, and nothing that a session, the user or a file said.
+func TestTheLogSaysWhatHappened(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	for name, kind := range map[string]world.Kind{"storefront": world.RealQuestion, "docs-site": world.RealRest} {
+		if err := w.Show(name, kind); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(w.Home, "dev/shop-api/zanzibar-file.txt"), []byte("zanzibar-inside\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	l := start(t, w, "debug")
+	if err := w.LensIs(l.Process.Pid); err != nil {
+		t.Fatal(err)
+	}
+	l.rowOf("debug: Lens writes down", "~/Library/Logs/Lens/lens.log")
+	if first := l.screen.Screen().Lines()[0]; !strings.HasPrefix(first, "●") {
+		t.Errorf("there is no sign that it records: %q", first)
+	}
+	l.opens("Go to pane", func() int { return l.rowOf("● storefront") })
+	w.Unseen("client.perform: declined (status=403 code=refused)")
+	l.opens("Remote Control", func() int { return l.rowOf("Go to pane") })
+	w.Unseen("")
+	l.send("h")
+	l.opens("Go to pane", func() int { return l.rowOf("3 waiting on you", "● storefront") })
+	l.opens("● Their last order", func() int { return l.rowOf("Their last order") })
+	l.opens("2 waiting on you", func() int { return l.rowOf("Choose it") })
+	w.Program("shop-api").Copy("clipboard_written", "zanzibar-copied")
+	l.rowOf("nothing found for that")
+	w.Program("shop-api").Copy("clipboard_written", "zanzibar-file.txt")
+	l.rowOf("zanzibar-inside")
+	l.send("h")
+	l.opens("Merge #42", func() int { return l.rowOf("#42") })
+	l.send("h")
+	l.opens("Should I open", func() int { return l.rowOf("● docs-site") })
+	l.send("w") // opens the field
+	l.rowOf("Send it")
+	l.send("zanzibar-written")
+	l.rowOf("zanzibar-written")
+	l.send("\r")
+	l.rowOf("the box has more in it")     // the invented one does not show a text that it does not know
+	_ = l.Process.Signal(syscall.SIGTERM) // a "q" would go into the field
+	if err := l.Wait(); err != nil {
+		t.Errorf("%v: %s", err, l.said)
+	}
+	at := filepath.Join(w.Home, "Library/Logs/Lens/lens.log")
+	b, err := os.ReadFile(at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(b)
+	if i, err := os.Stat(at); err != nil || i.Mode().Perm() != 0o600 {
+		t.Errorf("others can read it: %v, %v", i.Mode(), err)
+	}
+	for _, want := range []string{
+		`^\S+ start date=\S+ lens=\S+ commit=\S+ terminal=Rex terminal-version=\S+ goes-on=no cols=50 rows=40 `,
+		` pane cols=50 rows=40 colours="16 million" pictures=yes app="Rex for macOS" app-version=1.0.2\n`,
+		` opened page=session about=\w{8}\n`,
+		` saw session=\w{8} pane=yes records=1 each="asks question without id" counts=first state=asks\n`,
+		` prompt session=\w{8} prompt=\w{8} answers=3 rows=40 above=0\n`,
+		` tap what="go to its pane" page=session session=\w{8} x=\d+ y=\d+\n`,
+		` rex script=focus ms=\d+ result="not shown" why="client.perform: declined \(status=403 code=refused\)"\n`,
+		` said what="not shown, the Rex app on this device did not let Lens change the tab`,
+		` rex script=send ms=\d+ result=ok\n`,
+		` typed text=1:\w{8} enter=no working=no dry=no outcome=sent stopped-by=nothing\n`,
+		` key what=home page=session\n`,
+		` copied how=\w+ length=15\n`,
+		` said what="nothing found for that" `,
+		` said what="typed, but not sent, the box has more in it"\n`,
+		` opened page=document about=\w{8}\n`,
+		` opened page="pull request" about=\w{8}\n`,
+		` typed text=16:\w{8} enter=yes working=no dry=no outcome="not certain" stopped-by="the box has more in it"\n`,
+		` stop by="the end of Lens"\n$`,
+	} {
+		if !regexp.MustCompile(want).MatchString(got) {
+			t.Errorf("there is no line like %s", want)
+		}
+	}
+	chose := regexp.MustCompile(`tap what=confirm .* text=(\S+)`).FindStringSubmatch(got)
+	sent := regexp.MustCompile(` typed text=(\S+)`).FindStringSubmatch(got)
+	if chose == nil || sent == nil || chose[1] != sent[1] {
+		t.Errorf("what was tapped is not what was sent: %q, %q", chose, sent)
+	}
+	for _, private := range []string{"storefront", "docs-site", "shop-api", "cart", "order", "Products", "Bash", "#42", "#81", "zanzibar", w.Home, "/dev/"} {
+		if strings.Contains(got, private) {
+			t.Errorf("%q is in it", private)
+		}
+	}
+	t.Log("\n" + got) // go test -v shows it
+}
+
+func TestTheLogGoesOnAfterAReload(t *testing.T) {
+	t.Parallel()
+	w, socket := made(t), "LENS_SOCK="+filepath.Join(short(t), "s")
+	l := start(t, w, "debug", socket)
+	l.rowOf("debug: Lens writes down", "#42")
+	at := filepath.Join(w.Home, "Library/Logs/Lens/lens.log")
+	if said, code := command(t, w, socket, "reload"); code != 0 || said != "" {
+		t.Fatalf("lens reload ended with %d and said %q", code, said)
+	}
+	goes := regexp.MustCompile(` stop by="lens reload"\n\S+ start date=`)
+	for limit := time.Now().Add(patient); ; time.Sleep(50 * time.Millisecond) {
+		b, err := os.ReadFile(at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if goes.Match(b) {
+			break
+		}
+		if time.Now().After(limit) {
+			t.Fatalf("it did not go on:\n%s", b)
+		}
+	}
+	l.send("qq")
+	if err := l.Wait(); err != nil {
+		t.Errorf("%v: %s", err, l.said)
+	}
+}
+
+// A program that was built from a commit says which one, and a released one its version too.
+func TestTheLogSaysWhichLensThisIs(t *testing.T) {
+	facts := func(b *debug.BuildInfo) string { return record.Same(built(b, b != nil)) }
+	commit := debug.BuildSetting{Key: "vcs.revision", Value: "89036bfb90a0ec0f297645c8b8f4577b056d2d63"}
+	if got := facts(&debug.BuildInfo{Main: debug.Module{Version: "v1.2.3"}, Settings: []debug.BuildSetting{commit}}); !strings.HasPrefix(got, "lens=v1.2.3\ncommit="+commit.Value+"\n") {
+		t.Errorf("got %q", got)
+	}
+	if got := facts(nil); !strings.HasPrefix(got, "lens=unknown\ncommit=unknown\n") {
+		t.Errorf("got %q", got)
+	}
+}
+
+// Started as always, Lens writes nothing down and shows nothing of it.
+func TestWithoutDebugThereIsNoLog(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	l := start(t, w, "yes")
+	l.rowOf("#42", "#81")
+	if first := l.screen.Screen().Lines()[0]; strings.HasPrefix(first, "●") {
+		t.Errorf("it shows that it records: %q", first)
+	}
+	l.send("qq")
+	if err := l.Wait(); err != nil {
+		t.Errorf("%v: %s", err, l.said)
+	}
+	if _, err := os.Stat(filepath.Join(w.Home, "Library/Logs/Lens")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("there is something: %v", err)
 	}
 }
 

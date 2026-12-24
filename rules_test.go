@@ -125,7 +125,8 @@ func TestInvariant9OnlyAllowedModules(t *testing.T) {
 // allowed is who may import whom, by the plan of the first version. Tests may import anything.
 var allowed = map[string]string{
 	"internal/core":    "",
-	"internal/rex":     "internal/core",
+	"internal/record":  "internal/core",
+	"internal/rex":     "internal/core internal/record",
 	"internal/claude":  "internal/core",
 	"internal/git":     "internal/core",
 	"internal/github":  "internal/core",
@@ -134,8 +135,8 @@ var allowed = map[string]string{
 	"internal/screen":  "internal/core",
 	"internal/tty":     "internal/screen",
 	"internal/control": "internal/core",
-	"internal/app":     "internal/core internal/screen internal/tty internal/control",
-	".":                "internal/app internal/claude internal/control internal/core internal/git internal/github internal/notes internal/reader internal/rex internal/screen internal/tty",
+	"internal/app":     "internal/core internal/record internal/screen internal/tty internal/control",
+	".":                "internal/app internal/claude internal/control internal/core internal/git internal/github internal/notes internal/reader internal/record internal/rex internal/screen internal/tty",
 
 	// for tests and for invent only: no part of Lens is allowed to import them, because none lists them
 	"internal/rex/rextest":  "",
@@ -181,6 +182,35 @@ func TestPartsImportOnlyWhatThePlanAllows(t *testing.T) {
 		if !seen[part] {
 			t.Errorf("%s is in the table and has no code", part)
 		}
+	}
+}
+
+// The log takes only the words of Lens. A text from outside becomes one only by a conversion, and the three that there are
+// convert kinds of Lens. The words of the terminal come from the part that talks to it.
+func TestNoTextFromOutsideReachesTheLog(t *testing.T) {
+	converts := regexp.MustCompile(`record\.Word\(([^)]*)\)`)
+	n := 0
+	sources(t, func(p string, text []byte) {
+		if strings.HasSuffix(p, "_test.go") || strings.HasPrefix(p, "internal/record/") {
+			return
+		}
+		for _, m := range converts.FindAllStringSubmatch(string(text), -1) {
+			if strings.HasPrefix(m[1], `"`) {
+				continue
+			}
+			if n++; !slices.Contains([]string{"internal/app/log.go a.Kind", "internal/app/log.go a.Ref.Kind", "internal/app/follow.go e.Kind"}, p+" "+m[1]) {
+				t.Errorf("%s makes a word of the log from %s", p, m[1])
+			}
+		}
+		if strings.Contains(string(text), "record.Version(") && !slices.Contains([]string{"internal/app/log.go", "internal/rex/rex.go", "reload.go"}, p) {
+			t.Errorf("%s writes a version into the log, and any one word can be one", p)
+		}
+		if strings.Contains(string(text), "record.Said(") && !strings.HasPrefix(p, "internal/rex/") {
+			t.Errorf("%s writes the words of an error into the log", p)
+		}
+	})
+	if n != 3 {
+		t.Errorf("found %d conversions, so this test may look for the wrong thing", n)
 	}
 }
 

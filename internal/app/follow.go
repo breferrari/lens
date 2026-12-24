@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/record"
 )
 
 const (
@@ -39,6 +40,7 @@ func (l *loop) follow(e core.Event) {
 		return
 	}
 	l.heard.text, l.heard.at = e.Text, time.Now()
+	l.Log.Add("copied", record.Is("how", record.Word(e.Kind)), record.Count("length", utf8.RuneCountInString(text)))
 	what := string(e.Kind) + ", " + e.Text.String()
 	l.view.Heard = what
 	if !l.view.Follow {

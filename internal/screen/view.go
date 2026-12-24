@@ -40,6 +40,7 @@ type View struct {
 	Deaf        string // why Lens cannot hear what is copied elsewhere at the moment
 	Heard       string // what kind of text was copied elsewhere last, and how long it is
 	Note        string // what Lens says above the bar
+	Records     bool   // Lens writes down what it decides
 
 	// What moves. All of it is counted in frames, so that a screen can be drawn without a clock.
 	Moves    bool                 // whether there is motion at all
@@ -95,6 +96,9 @@ func Draw(v View, w, h int) *Frame {
 	f.bar(v, look)
 	if v.Quitting {
 		f.askQuit(v)
+	}
+	if v.Records && len(f.Rows) > 0 && len(f.Rows[0]) > 0 && strings.TrimSpace(f.Rows[0][0].Text) == "" { // only the question before quitting may need it, in a tiny pane
+		f.put(0, 0, "●", Style{FG: bad})
 	}
 	return f
 }

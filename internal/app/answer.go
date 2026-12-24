@@ -15,15 +15,19 @@ const (
 	glances = 10
 )
 
-const questionChanged = "that question has changed, nothing was sent"
+const (
+	questionChanged = "that question has changed, nothing was sent"
+	saidMore        = "it has said something new: nothing was sent"
+)
 
 // choice is what the first tap marked.
 type choice struct {
 	session string
-	prompt  core.Prompt // none for a message
-	key     string      // of the answer, or the words of the message
-	ask     *screen.Ask // the question of an agent that it answers. It may be marked before it can be sent
-	pull    int         // the number of the pull request that the message is about
+	prompt  core.Prompt  // none for a message
+	key     string       // of the answer, or the words of the message
+	ask     *screen.Ask  // the question of an agent that it answers. It may be marked before it can be sent
+	pull    int          // the number of the pull request that the message is about
+	read    core.Session // as it was when a message was chosen on its page: what the user answers to
 }
 
 // choose marks an answer. The tap names the question it was meant for.
@@ -42,7 +46,7 @@ func (l *loop) choose(a screen.Action) {
 			l.chosen = &choice{session: s.ID, key: a.Answer, ask: q}
 			return
 		}
-		c := choice{session: a.Session, key: a.Answer}
+		c := choice{session: a.Session, key: a.Answer, read: s}
 		if !l.home {
 			if d := l.pages[l.at].doc; d != nil && d.Pull != nil {
 				c.pull = d.Pull.Number
@@ -71,7 +75,10 @@ func (l *loop) choose(a screen.Action) {
 func (l *loop) unsaid(c choice) string {
 	s, _ := l.view.Picture.Session(c.session)
 	if c.pull == 0 || l.home {
-		return s.NoMessage()
+		if why := s.NoMessage(); why != "" || same(s, c.read) {
+			return why
+		}
+		return saidMore
 	}
 	d := l.pages[l.at].doc
 	if d == nil || d.Pull == nil || d.Pull.Number != c.pull {
@@ -86,6 +93,9 @@ func (l *loop) unsaid(c choice) string {
 	}
 	return s.NoMessage()
 }
+
+// same says whether a session at rest has not said anything since. The same words said again are something new.
+func same(a, b core.Session) bool { return a.Last == b.Last && a.Since.Equal(b.Since) }
 
 // recheck forgets the choice when something else is asked. While an answer is on its way, that is found out there.
 func (l *loop) recheck() {
@@ -182,6 +192,9 @@ func (l *loop) typed(ctx context.Context, s core.Session, words string, enter bo
 			return "nothing was typed: " + err.Error(), false
 		}
 		return "nothing was typed: this session has ended", false
+	}
+	if !same(list[i], s) {
+		return saidMore, false
 	}
 	seen, err := l.Terminal.Look(ctx, s.Pane)
 	if err != nil {

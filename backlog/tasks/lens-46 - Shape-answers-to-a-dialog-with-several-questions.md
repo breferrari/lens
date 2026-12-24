@@ -1,15 +1,15 @@
 ---
 id: LENS-46
 title: Shape answers to a dialog with several questions
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-24T21:09:16Z'
-updated_date: '2026-12-24T22:51:12Z'
+updated_date: '2026-12-24T23:39:48Z'
 field_updated_at:
-  content: '2026-12-24T22:51:12.902Z'
-  status: '2026-12-24T22:51:12.902Z'
+  status: '2026-12-24T23:39:48.497Z'
   assignee: '2026-12-24T22:51:12.902Z'
+  content: '2026-12-24T22:51:12.902Z'
 labels: []
 dependencies:
   - LENS-45
@@ -21,6 +21,9 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3]}
+  - at: '2026-12-24T23:39:48Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description

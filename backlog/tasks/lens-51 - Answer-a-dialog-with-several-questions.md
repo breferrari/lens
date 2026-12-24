@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-24T22:51:05Z'
-updated_date: '2026-12-24T22:51:10Z'
+updated_date: '2026-12-24T23:39:39Z'
 field_updated_at:
   status: '2026-12-24T22:51:10.457Z'
   assignee: '2026-12-24T22:51:10.457Z'
-  content: '2026-12-24T22:51:10.457Z'
+  content: '2026-12-24T23:39:39.081Z'
 labels: []
 dependencies:
   - LENS-46
@@ -24,6 +24,8 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3, 4, 5]}
+  - at: '2026-12-24T23:39:39Z'
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -39,6 +41,6 @@ The feature of specs/003-several-questions: each question of a dialog is answere
 - [x] #3 A page that was turned between look, tap, confirm and key gets no key
 - [x] #4 Own words and several answers arrive as they were chosen, where the captures prove them
 - [x] #5 The lines of the log prove for each question that what was tapped is what was sent
-- [ ] #6 send.lua passes on the real Rex with tools/test-rex
+- [x] #6 send.lua passes on the real Rex with tools/test-rex
 - [ ] #7 30 fresh dialogs of the real program are answered without a wrong answer, after the maintainer's yes
 <!-- AC:END -->

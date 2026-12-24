@@ -1,12 +1,12 @@
 ---
 id: LENS-45
 title: Shape a log of what Lens decides
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-24T21:09:12Z'
-updated_date: '2026-12-24T22:08:42Z'
+updated_date: '2026-12-24T23:39:47Z'
 field_updated_at:
-  status: '2026-12-24T21:39:20.572Z'
+  status: '2026-12-24T23:39:47.730Z'
   content: '2026-12-24T22:08:42.817Z'
 labels: []
 dependencies: []
@@ -24,6 +24,9 @@ workflow_history:
     checked: {ac: [4]}
   - at: '2026-12-24T22:08:42Z'
     checked: {ac: [1]}
+  - at: '2026-12-24T23:39:47Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description

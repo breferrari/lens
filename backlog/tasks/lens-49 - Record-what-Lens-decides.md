@@ -1,13 +1,13 @@
 ---
 id: LENS-49
 title: Record what Lens decides
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-24T22:11:34Z'
-updated_date: '2026-12-24T22:11:53Z'
+updated_date: '2026-12-24T23:39:49Z'
 field_updated_at:
-  status: '2026-12-24T22:11:53.925Z'
+  status: '2026-12-24T23:39:49.208Z'
   assignee: '2026-12-24T22:11:53.925Z'
   content: '2026-12-24T22:11:53.925Z'
 labels: []
@@ -23,6 +23,9 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3, 4]}
+  - at: '2026-12-24T23:39:49Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description

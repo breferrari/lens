@@ -172,6 +172,8 @@ When the user goes anywhere else, what is being opened is given up. So a late re
 
 ## Where it differs from the prototype's screens
 
+**Releases** are built and signed by GitHub, from a tag on `main`. `internal/release` signs and checks them, and holds the public keys. No part of Lens uses it before LENS-38. [How to release](../../docs/releasing.md).
+
 **Every page has the look of a newer prototype,** on the branch `prototype/look`, with its motion. It shows Home, the bar, a question, the dialog before quitting and the toast. `internal/screen/testdata/look` holds its frames at 50, 66 and 95 columns, and a test compares every cell. The pages that it does not show are drawn in the same language, and a test checks that they still say every word of the first prototype.
 
 What Lens shows on Home and the newer prototype does not:

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Builds Lens for each kind of Mac into dist/, from the commit that a release tag names: tools/build-release v1.2.3
+# Go writes the version into a build itself, from the tag. The same commit and the same Go give the same files.
+cd "$(dirname "$0")/.." || exit 1
+stop() { echo "build-release: $*" >&2; exit 1; }
+version=$1
+echo "$version" | grep -Eqx 'v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)' || stop "'$version' is not a version like v1.2.3"
+[ "$(git rev-parse -q --verify "refs/tags/$version^{commit}")" = "$(git rev-parse HEAD)" ] || stop "the tag $version is not on the commit that is checked out"
+git merge-base --is-ancestor HEAD origin/main || stop "$version is not on main"
+rm -rf dist && mkdir dist || exit 1
+for arch in arm64 x86_64; do # as uname -m calls them, so that a person can find theirs
+	goarch=$arch; [ $arch = x86_64 ] && goarch=amd64
+	file=dist/lens-darwin-$arch
+	CGO_ENABLED=0 GOOS=darwin GOARCH=$goarch go build -trimpath -ldflags='-s -w' -o "$file" . || exit 1
+	built=$(go version -m "$file" | awk '$1 == "mod" { print $3 }')
+	[ "$built" = "$version" ] || stop "$file says that it is $built, not $version"
+done
+said=$("dist/lens-darwin-$(uname -m)" version) || exit 1
+[ "$said" = "lens $version" ] || stop "the build says '$said'"
+echo "built $version"

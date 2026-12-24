@@ -1,0 +1,60 @@
+name: Release
+
+# A tag v1.2.3 on main becomes a release with signed builds. docs/releasing.md explains it.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check: # without a key, because tests and linters run much code
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: tools/check
+
+  release:
+    needs: check
+    runs-on: macos-latest
+    timeout-minutes: 15
+    environment: ${{ vars.LENS_RELEASE_ENVIRONMENT || 'release' }} # it holds the key
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the build looks at the tag and at main
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false # nothing from another run gets into a release
+      - run: tools/build-release "$VERSION"
+      - run: go run ./internal/release/sign "$VERSION" dist
+        env:
+          LENS_RELEASE_KEY: ${{ secrets.LENS_RELEASE_KEY }}
+      - name: Publish, once everything is there
+        run: |
+          if [ "$(gh release view "$VERSION" --json isDraft --jq .isDraft 2>/dev/null)" = true ]; then
+            gh release delete "$VERSION" --yes # left by a run that failed
+          fi
+          gh release create "$VERSION" dist/* --draft --verify-tag --title "Lens $VERSION" --generate-notes
+          gh release edit "$VERSION" --draft=false
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

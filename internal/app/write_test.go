@@ -113,3 +113,74 @@ func TestInvariant1WrittenWordsAreForWhatWasSaid(t *testing.T) {
 		}
 	})
 }
+
+func openAnswer(p *pane) {
+	p.t.Helper()
+	p.tap(p.button(screen.Write, "4"))
+	time.Sleep(time.Second)
+	p.shows("write your answer", "What should the empty cart show?", "Their last order")
+}
+
+// Invariant 1: the 2 is part of the words and chooses nothing.
+func TestInvariant1OwnWordsAnswerAQuestion(t *testing.T) {
+	inWorld(t, world.RealQuestion, func(p *pane, w *world.World) {
+		openAnswer(p)
+		p.types("2 of them, please")
+		time.Sleep(time.Second)
+		if got := typed(w); got != "" {
+			t.Errorf("%q was typed before it was sent", got)
+		}
+		p.key("enter")
+		time.Sleep(5 * time.Second)
+		if got := typed(w); got != "42 of them, please\r" { // the key of the row, then the words
+			t.Errorf("typed %q", got)
+		}
+		p.shows("answered: 2 of them, please")
+	})
+}
+
+func TestInvariant1OwnWordsAreForOneQuestion(t *testing.T) {
+	inWorld(t, world.RealQuestion, func(p *pane, w *world.World) {
+		openAnswer(p)
+		p.types("2 of them, please")
+		if err := w.Show("storefront", world.RealQuestion); err != nil { // the same again is another question
+			t.Fatal(err)
+		}
+		p.key("enter")
+		time.Sleep(5 * time.Second)
+		p.shows("2 of them, please")
+		p.key("enter")
+		time.Sleep(5 * time.Second)
+		if got := typed(w); got != "" {
+			t.Errorf("typed %q", got)
+		}
+		p.shows("that question is not open any more")
+	})
+}
+
+// If the row does not open, the words must not be typed: a digit in them would choose.
+func TestInvariant1OwnWordsNeedTheOpenRow(t *testing.T) {
+	inWorld(t, world.RealQuestion, func(p *pane, w *world.World) {
+		openAnswer(p)
+		p.types("1 of them") // the row opens, but the stand-in does not know these words
+		p.key("enter")
+		time.Sleep(9 * time.Second)
+		if got := typed(w); strings.Contains(got, "\r") {
+			t.Errorf("typed %q, and Enter without seeing the words", got)
+		}
+		p.shows("typed, but not sent")
+	})
+}
+
+func TestABackslashAtTheEndIsNotSent(t *testing.T) {
+	inWorld(t, world.RealRest, func(p *pane, w *world.World) {
+		openField(p)
+		p.types(`go on\`)
+		p.key("enter")
+		time.Sleep(2 * time.Second)
+		p.shows("at the end makes Enter start a new line")
+		if got := typed(w); got != "" {
+			t.Errorf("typed %q", got)
+		}
+	})
+}

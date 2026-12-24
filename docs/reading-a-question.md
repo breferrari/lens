@@ -46,6 +46,21 @@ Damage to what is on screen only cannot always be seen. Lens refuses if the line
 
 A request longer than the pane is refused, because Claude Code marks lines as hidden. The hidden lines are still in the scrollback, so Lens could show them later.
 
+## Own words as the answer
+
+Measured on 2026-12-24 with Claude Code 2.1.358, in a throwaway session, at 100 and 50 columns. The captures are in `own-words`.
+
+- **The digit of the row "Type something else" only moves the cursor there.** In the row every digit is text, also the first one. So Lens presses that digit, waits until it sees the cursor in the empty row, and only then types.
+- **The row is empty** if its hint is faint and the cursor stands right behind the number. The same words typed by somebody are not faint.
+- **The record stays the same** while the cursor moves and while text is typed.
+- **Before Enter** the whole question must be on screen with exactly these words in the row. When a text is so long that the question scrolls, Lens does not press Enter and says so.
+- `2`, `/help`, `see @empty`, a text over three lines and Chinese signs stayed as they were typed. The first three and two sentences that begin with a digit were sent, and arrived letter for letter.
+- **A `\` at the end** makes Enter start a new line, here and in the message box. Lens does not send such a text.
+- A text of 1000 letters stays as it is here. In the message box 700 letters did too, but 900 became "[Pasted text]".
+- At 50 columns the last line breaks inside "esc to cancel".
+
+**Not tried:** a question with "Chat about this" below that row. Lens leaves its own-words row to the pane.
+
 ## What was tried
 
 | Case | Result |
@@ -55,7 +70,7 @@ A request longer than the pane is refused, because Claude Code marks lines as hi
 | Permission for a file, a page, a search or an MCP tool | Works |
 | The same command asked again | Told apart |
 | Multi-select, or several questions in one | Refuses |
-| Free text row | Refuses. A digit there is typed as text |
+| Free text row | Offers no answers while the cursor is there, because a digit is typed as text. For own words see [below](#own-words-as-the-answer) |
 | Plan to approve | Refuses. The record says only "approve plan" |
 | Pane too small to show it all | Refuses at 50×20, 40×12, 100×10 and 30×8. Works at 50×40 |
 | Ordinary numbered list | Refuses: nothing is blocked |

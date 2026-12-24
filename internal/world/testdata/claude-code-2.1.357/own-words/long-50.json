@@ -1,0 +1,187 @@
+{
+ "Pane": "p",
+ "Before": [
+  {
+   "ID": "2026-12-24T14:07:57.002939+01:00",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: What should the sign say? (Open · Welcome)",
+   "PID": 42209
+  }
+ ],
+ "After": [
+  {
+   "ID": "2026-12-24T14:07:57.002939+01:00",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: What should the sign say? (Open · Welcome)",
+   "PID": 42209
+  }
+ ],
+ "Lines": [
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "──────────────────────────────────────────────────",
+   "Raw": "──────────────────────────────────────────────────"
+  },
+  {
+   "Text": "  Ask · Sign",
+   "Raw": "\u001b[2C\u001b[0m\u001b[1mAsk\u001b[0m\u001b[38;2;168;168;168m · \u001b[0mSign"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  What should the sign say?",
+   "Raw": "\u001b[2CWhat\u001b[1Cshould\u001b[1Cthe\u001b[1Csign\u001b[1Csay?"
+  },
+  {
+   "Text": "    1. Open",
+   "Raw": "\u001b[4C\u001b[0m\u001b[38;2;168;168;168m1.\u001b[1C\u001b[0mOpen"
+  },
+  {
+   "Text": "       Show that the shop is open",
+   "Raw": "       \u001b[0m\u001b[38;2;168;168;168mShow that the shop is open\u001b[0m"
+  },
+  {
+   "Text": "    2. Welcome",
+   "Raw": "\u001b[2C  \u001b[0m\u001b[38;2;168;168;168m2.\u001b[0m Welcome"
+  },
+  {
+   "Text": "       Greet visitors",
+   "Raw": "\u001b[7C\u001b[0m\u001b[38;2;168;168;168mGreet visitors\u001b[0m"
+  },
+  {
+   "Text": "  ❯ 3. Please write it in two lines, with 2",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;177;185;249m❯\u001b[0m \u001b[0m\u001b[38;2;168;168;168m3. \u001b[0mPlease\u001b[1Cwrite it\u001b[1Cin two\u001b[1Clines,\u001b[1Cwith\u001b[1C2"
+  },
+  {
+   "Text": "       words each, and 漢字 too; not \"Open\" 1.",
+   "Raw": "\u001b[4C  \u001b[1Cwords\u001b[1Ceach,\u001b[1Cand\u001b[1C漢字\u001b[1Ctoo;\u001b[1Cnot\u001b[1C\"Open\"\u001b[1C1."
+  },
+  {
+   "Text": "       or 2. because Please write it in two",
+   "Raw": "\u001b[7Cor 2. because Please write\u001b[1Cit\u001b[1Cin\u001b[1Ctwo"
+  },
+  {
+   "Text": "       lines, with 2 words each, and 漢字 too;",
+   "Raw": "\u001b[4C  \u001b[1Clines, with\u001b[1C2\u001b[1Cwords\u001b[1Ceach,\u001b[1Cand\u001b[1C漢字\u001b[1Ctoo;"
+  },
+  {
+   "Text": "       not \"Open\" 1. or 2. because Please write",
+   "Raw": "\u001b[7Cnot \"Open\" 1. or\u001b[1C2.\u001b[1Cbecause\u001b[1CPlease\u001b[1Cwrite"
+  },
+  {
+   "Text": "       it in two lines, with 2 words each, and",
+   "Raw": "\u001b[2C \u001b[1C   it in two lines, with 2 words\u001b[1Ceach, and"
+  },
+  {
+   "Text": "       漢字 too; not \"Open\" 1. or 2. Please",
+   "Raw": "\u001b[7C漢字 too; not \"Open\"\u001b[1C1. or 2.\u001b[1CPlease"
+  },
+  {
+   "Text": "       write it in two lines, with 2 words",
+   "Raw": "\u001b[7Cwrite\u001b[1Cit in two lines, with 2\u001b[1Cwords"
+  },
+  {
+   "Text": "       each, and 漢字 too; not \"Open\" 1. or 2.",
+   "Raw": "\u001b[7Ceach, and 漢字 too;\u001b[1Cnot \"Open\" 1. or 2."
+  },
+  {
+   "Text": "       because Please write it in two lines,",
+   "Raw": "\u001b[7Cbecause Please write it in two lines,"
+  },
+  {
+   "Text": "       with 2 words each, and 漢字 too; not",
+   "Raw": "\u001b[7Cwith 2 words each, and 漢字 too; not"
+  },
+  {
+   "Text": "       \"Open\" 1. or 2. because",
+   "Raw": "\u001b[7C\"Open\" 1.\u001b[1Cor 2. because"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  enter to submit · ctrl+g to edit in Zed · esc ",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;168;168;168menter to submit · ctrl+g to edit in Zed · esc \u001b[0m"
+  },
+  {
+   "Text": "  to cancel",
+   "Raw": "\u001b[2C\u001b[0m\u001b[38;2;168;168;168mto cancel\u001b[0m"
+  }
+ ],
+ "Cursor": {
+  "Row": 37,
+  "Col": 32
+ }
+}

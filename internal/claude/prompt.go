@@ -39,7 +39,7 @@ const (
 func (Agent) Prompt(s core.Session, seen core.Seen) core.Prompt {
 	p, why := prompt(s, seen)
 	if why != "" {
-		p = core.Prompt{Refusal: why}
+		p = core.Prompt{Refusal: why, Blank: p.Blank}
 	}
 	p.Seen, p.Short = seen, short(seen)
 	return p
@@ -70,6 +70,9 @@ func prompt(s core.Session, seen core.Seen) (core.Prompt, string) {
 	p := core.Prompt{Part: d.part, Request: request(d.above)}
 	if r.Kind == "question" {
 		p.Answers, p.ByHand, why = d.question(r.Msg)
+		if why == "" || why == onFreeText {
+			p.Blank = d.blank(seen)
+		}
 	} else {
 		p.Answers, p.ByHand, why = d.permission(k)
 	}
@@ -141,7 +144,7 @@ func find(screen []core.Line, question bool) (d dialog, why string) {
 		switch {
 		case rule(lines[i], '─'):
 			top, end = i, -1
-		case strings.HasSuffix(lines[i], last):
+		case strings.HasSuffix(lines[i], last), i > 0 && lines[i] != "" && lines[i-1] != "" && strings.HasSuffix(lines[i-1]+" "+strings.TrimSpace(lines[i]), " "+last): // a narrow pane breaks it
 			end = i
 		}
 	}
@@ -261,6 +264,9 @@ func (d dialog) question(msg string) (answers []core.Answer, byHand []string, wh
 	}
 	for _, r := range d.rows[len(rows):] {
 		if r.cursor {
+			if _, ok := match(msg, above[2:], rows); !ok {
+				return nil, nil, mismatch
+			}
 			return nil, nil, onFreeText
 		}
 		byHand = append(byHand, r.text())
@@ -273,6 +279,39 @@ func (d dialog) question(msg string) (answers []core.Answer, byHand []string, wh
 		return nil, nil, mismatch
 	}
 	return answers, byHand, ""
+}
+
+var submits = regexp.MustCompile(`^(↑/↓ to navigate · )?enter to submit · (ctrl\+g to edit in [^·]+ · )?` + last + `$`)
+
+// blank finds the row for the user's own words, by the rules in docs/reading-a-question.md. Only the last row was ever
+// tried, so one with "Chat about this" below it is left to the pane.
+func (d dialog) blank(seen core.Seen) core.Blank {
+	r := d.rows[len(d.rows)-1]
+	if len(r.lines) != 1 || !strings.HasPrefix(r.text(), "Type something") {
+		return core.Blank{}
+	}
+	b, at := core.Blank{Name: r.text(), Key: r.key, Ready: r.cursor, Part: d.part}, -1
+	var before strings.Builder
+	for i := d.part.From + 1; i < d.part.To-1; i++ {
+		text := strings.TrimRight(seen.Lines[i].Text, " ")
+		x, row := option(text, 2)
+		switch {
+		case at >= 0:
+			b.After += squash(text)
+		case row && x.key == r.key && x.text() == b.Name:
+			at = i
+		case row && x.cursor:
+			before.WriteString(squash(strings.Replace(text, sign, "", 1)))
+		default:
+			before.WriteString(squash(text))
+		}
+	}
+	mark := sign + r.key + "."
+	b.Before = before.String() + mark
+	if at < 0 || r.cursor && (!submits.MatchString(d.keys) || squash(loud(seen.Lines[at].Raw)) != mark || seen.Cursor != core.Cell{Row: at + 1, Col: 8}) {
+		return core.Blank{}
+	}
+	return b
 }
 
 // match compares the question and its answers with the record, which joins them: "answer: Say? (A · B)".

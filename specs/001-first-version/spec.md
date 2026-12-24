@@ -19,7 +19,7 @@
 | Home: who is waiting, pull requests, sessions, mentioned, worktrees, pictures, opened earlier | Kept |
 | A summary at the top of Home, and the number waiting on the Home button of every other screen | Kept |
 | Question and permission prompt, with its answers | **Changed:** answers only when Rex and the screen agree. Otherwise it shows the prompt, says why, and has a button to its pane. This includes plans and several questions in one, where the prototype offers answers although it cannot be sure which question is open |
-| "Type something" and "Chat about this" lead to the pane | Kept |
+| "Type something" and "Chat about this" lead to the pane | "Type something" opens a field in Lens for the user's own words. "Chat about this" still leads to the pane |
 | A session that is not asking: its last message, and Yes, No or Status? | **Changed:** the words are shown before the confirming tap, and they go only to a session at rest. A prompt can open in a working one at any moment |
 | A session outside this terminal: its last message, without buttons | Kept |
 | Pull request: facts, checks, text and comments, "Merge it" and "What's left?" | **Changed:** the button says "Merge #42", and both go only to a session at rest. With two sessions in the repository you choose; the prototype picked one |
@@ -136,6 +136,7 @@ A session has finished, or ended its message with a question. I tap Yes, No or S
 5. **Given** a session in a pane here that asks nothing, **When** I tap Write, **Then** a field opens in Lens. I write my own words there and send them with Enter or the button, and I stay in Lens.
 6. **Given** I am writing, **When** the session asks something, **Then** no key that I press answers it. My words stay in the field, and Lens says why they cannot be sent now.
 7. **Given** I go back, or the words could not be sent, **When** I tap Write again, **Then** they are still there.
+8. **Given** a question with a row for my own words, **When** I tap that row, **Then** the same field opens below the question, and what I send is the answer, also if it begins with a digit.
 
 ---
 
@@ -291,7 +292,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 
 - **FR-006**: Lens MUST offer answers only when all rules in the question report hold, and MUST check them again immediately before sending.
 - **FR-007**: When it offers no answer, Lens MUST show what is on screen, the reason in plain words, and a way to that pane.
-- **FR-008**: These prompts are answerable: one question with one answer, and permission for a shell command, a file, a page, a read outside the project, a web search and an MCP tool. Multi-select, several questions in one, free text, plans, and prompts that do not fit the pane are not, in this version.
+- **FR-008**: These prompts are answerable: one question with one answer, and permission for a shell command, a file, a page, a read outside the project, a web search and an MCP tool. The user's own words in the "Type something" row of such a question are an answer too. Multi-select, several questions in one, plans, and prompts that do not fit the pane are not, in this version.
 - **FR-009**: The request MUST be readable in full before it can be answered, including the parts that only the screen shows.
 - **FR-010**: Every answer to a permission prompt other than yes and no counts as a lasting permission. Its button MUST show the whole rule and name what "this tool" means.
 - **FR-011**: After sending, Lens MUST check what happened and say it: answered, still open, or changed in between. It MUST NOT send again by itself.
@@ -301,7 +302,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - **FR-012**: Lens MUST type a message only into a session that is at rest, with an empty message box, in a pane that is known for certain. If it cannot tell any of these, it types nothing and says which.
 - **FR-013**: Lens MUST NOT type a message into a session that is working. A prompt can open there at any moment, and digits in the message would answer it.
 - **FR-014**: The exact words MUST be on screen before the confirming tap.
-- **FR-043**: The user MUST be able to write their own words to a session without leaving Lens. FR-012 to FR-014 hold for them too. While the field is open, every key belongs to it, and nothing else may take its place.
+- **FR-043**: The user MUST be able to write their own words to a session, or as the answer to its question, without leaving Lens. FR-012 to FR-014 hold for them too. While the field is open, every key belongs to it, and nothing else may take its place.
 - **FR-015**: This MUST be shown safe against captures of the real program before it ships, as the question report did for prompts. That covers a draft of several lines, pasted text shown as a placeholder, and a message box that is scrolled or hidden. It MUST also measure the time between the last check and the message arriving, and what happens when a session wakes by itself and opens a prompt in that time, with digits in the message.
 
 **Taps**

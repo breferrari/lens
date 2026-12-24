@@ -21,6 +21,7 @@ type View struct {
 	Ask         *Ask             // the question of an agent, if that is what is open
 	NotYet      string           // why what is chosen cannot be sent now, or ""
 	Writing     *Field           // what the user writes to Session
+	Answers     *core.Prompt     // the question that Writing answers, or nil
 	Which       *string          // set while the user chooses a session on the page of a pull request: what to say, or "" to go there
 	Sending     bool             // it is on its way
 	Doc         *core.Document   // what is open, if it is no session. Without both it is Home
@@ -181,6 +182,9 @@ func (f *Frame) bar(v View) {
 
 	if v.Writing != nil {
 		send.do.Answer = v.Writing.Words()
+		if v.Answers != nil {
+			send.do.Prompt = v.Answers.ID()
+		}
 		send.on = f.field(v) && v.NotYet == "" && !v.Sending && send.do.Answer != ""
 	}
 

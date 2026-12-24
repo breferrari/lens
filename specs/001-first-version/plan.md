@@ -181,6 +181,7 @@ What Lens shows on Home and the newer prototype does not:
 - **MORE,** the last heading, has the pictures, what was opened earlier, and what an agent sent while something was being answered.
 - **Long texts:** a question or a title takes up to two rows in a narrow pane. A long name is cut before what is known about it.
 - **Several sessions** stand two in a row from 90 columns on.
+- **The end of the page** is never inside a card. The newer prototype cuts one wherever the pane ends, so that only its upper edge may be left. Here a card that does not fit whole is not shown, nor a heading with nothing below it, and Down starts with it. The list of worktrees may end between two entries, and the first card stays when failures leave no room for all of it.
 - **Below 18 rows** there are no cards. Each session and pull request has one row, and the bar has one too.
 - **Below 26 columns** the button that quits is at the end of Home, not beside the name.
 

@@ -357,7 +357,9 @@ func TestAFileOpensInThePane(t *testing.T) {
 		}
 	}
 	l := start(t, w, "yes")
-	row := l.rowOf("#42", "#87", "only-here") // the pull requests come later and move the session
+	l.rowOf("#42", "#87") // they come later and move the session
+	l.send("\x1b[6~")     // its card is not there whole yet
+	row := l.rowOf("only-here")
 	l.seen = ""
 	l.tap(row)
 	l.waitFor("is new.")

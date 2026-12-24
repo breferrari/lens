@@ -318,7 +318,7 @@ func (f *Frame) choices(ps []core.Paragraph, scroll int, list []option, chosen s
 		if aside && i > 0 {
 			y++
 		}
-		if y >= f.top && y+each[i] <= f.top+room {
+		if f.whole(y, each[i], room) {
 			if aside {
 				f.small(span{1, min(f.W-2, Width(o.title)+6)}, y, each[i], o, chosen)
 			} else {

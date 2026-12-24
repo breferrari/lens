@@ -2,11 +2,17 @@
 package ttytest
 
 import (
+	"encoding/base64"
+	"fmt"
+	"io"
 	"os"
 	"strings"
 	"syscall"
 	"testing"
 	"unsafe"
+
+	"github.com/breferrari/lens/internal/screen"
+	"github.com/breferrari/lens/internal/tty"
 )
 
 func control(t *testing.T, f *os.File, what uintptr, with unsafe.Pointer) {
@@ -54,4 +60,15 @@ func Settings(t *testing.T, f *os.File) (s syscall.Termios) {
 	t.Helper()
 	control(t, f, syscall.TIOCGETA, unsafe.Pointer(&s))
 	return s
+}
+
+// Print writes a whole frame as it is meant to look, without Bubble Tea, so that it can be compared with a saved screen.
+func Print(w io.Writer, f *screen.Frame) error {
+	var s strings.Builder
+	s.WriteString("\x1b[2J\x1b[1;1H" + strings.ReplaceAll(tty.Content(f), "\n", "\r\n"))
+	for _, p := range f.Pictures {
+		s.WriteString(fmt.Sprintf("\x1b[%d;%dH\x1b_Ga=T,f=100,c=%d,r=%d;%s\x1b\\", p.Y+1, p.X+1, p.W, p.H, base64.StdEncoding.EncodeToString(p.Image.PNG)))
+	}
+	_, err := io.WriteString(w, s.String())
+	return err
 }

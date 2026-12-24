@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -78,7 +79,7 @@ func startAt(t *testing.T, w *world.World, self, how string, env ...string) *sta
 	t.Helper()
 	outside, inside := ttytest.New(t)
 	l := &started{t: t, Cmd: exec.CommandContext(t.Context(), self), outside: outside, inside: inside, before: ttytest.Settings(t, inside), said: &strings.Builder{}, got: make(chan string, 1000)}
-	l.Env = append(append(w.Env(), "LENS_TEST_RUN="+how), env...)
+	l.Env = append(append(w.Env(), "LENS_TEST_RUN="+how, "COLORTERM=truecolor", "TERM_PROGRAM=rex"), env...)
 	l.Dir = w.Home
 	l.Stdin, l.Stdout, l.Stderr = inside, inside, l.said
 	if err := l.Start(); err != nil {
@@ -93,6 +94,12 @@ func startAt(t *testing.T, w *world.World, self, how string, env ...string) *sta
 				return // the test is over
 			}
 			l.got <- string(b[:n])
+			if bytes.Contains(b[:n], []byte("\x1b[?2026$p")) { // it draws a frame at once, and joined characters as one
+				_, _ = io.WriteString(outside, "\x1b[?2026;2$y\x1b[?2027;1$y")
+			}
+			if bytes.Contains(b[:n], []byte("a=q")) { // and pictures, with cells of 8 by 16
+				_, _ = io.WriteString(outside, "\x1b_Gi=7577;OK\x1b\\\x1b[6;16;8t\x1b[?62c")
+			}
 		}
 	}()
 	return l
@@ -172,7 +179,7 @@ func made(t *testing.T) *world.World {
 	return w
 }
 
-const back = "\x1b[?25h\x1b[?1049l" // the cursor is there again, and what was in the pane before
+const back = "\x1b[?1049l" // what was in the pane before
 
 func TestThePaneIsUsableAgain(t *testing.T) {
 	t.Parallel()
@@ -388,12 +395,12 @@ func TestNoPictureIsLeft(t *testing.T) {
 			l.send("\x1b[6~")
 			l.tap(l.rowOf("1 worktree ·", "9 pictures")) // the worktrees come later too
 			l.waitFor("Snow")
-			l.waitFor("\x1b_Ga=T,")
+			l.waitFor("a=T")
 			end(l)
 			_ = l.Wait() // how it ended is told by TestThePaneIsUsableAgain
 			if name != "when it is killed" {
 				l.waitFor(back)
-				if strings.LastIndex(l.seen, "\x1b_Ga=d,d=A") < strings.LastIndex(l.seen, "\x1b_Ga=T") {
+				if strings.LastIndex(l.seen, "a=d") < strings.LastIndex(l.seen, "a=T") {
 					t.Error("the pictures stay in the pane")
 				}
 			}

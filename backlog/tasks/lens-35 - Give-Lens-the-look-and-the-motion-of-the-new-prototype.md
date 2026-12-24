@@ -1,0 +1,48 @@
+---
+id: LENS-35
+title: Give Lens the look and the motion of the new prototype
+status: In Progress
+assignee: []
+created_date: '2026-12-24T15:31:39Z'
+updated_date: '2026-12-24T16:26:58Z'
+field_updated_at:
+  status: '2026-12-24T16:00:39.531Z'
+  content: '2026-12-24T16:26:58.250Z'
+labels: []
+dependencies: []
+references:
+  - .specify/memory/constitution.md
+priority: medium
+type: feature
+ordinal: 33000
+workflow_history:
+  - at: '2026-12-24T15:31:41Z'
+    status: To Do
+  - at: '2026-12-24T16:00:39Z'
+    from: To Do
+    status: In Progress
+  - at: '2026-12-24T16:26:58Z'
+    checked: {ac: [1]}
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The maintainer chose the look of the prototype on the branch prototype/look, with its motion, for every page. It is the measure: where Lens differs from it, that is a defect, unless the maintainer agreed. Where real data needs something that it does not show, a picture comes first. It is drawn with Bubble Tea, Lip Gloss and Bubbles (decision-3). Taps, the Rex bridge, the picture icons and all that Lens does today go on working. The dialogs of an update belong to LENS-37 and LENS-38. It began as a trial of one screen on the branch try-lip-gloss, which is not merged.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 Bubble Tea runs the program, with every screen as it was before
+- [ ] #2 Home, the bar, the dialog before quitting and the toast are as in the prototype, with their motion, at 50, 66 and 95 columns
+- [ ] #3 Every other page has the same look and motion, after the maintainer or the coordinator saw pictures
+- [ ] #4 Nothing that Lens could do before is missing
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Trial on the branch try-lip-gloss, behind LENS_LOOK=try. Lip Gloss v2.1.1 works without the Bubble Tea runtime, as its README says under Standalone: it returns styled text, which Lens turns into cells. go.mod gets 1 direct and 15 indirect modules. The program grows from 7.3 to 8.5 MB. Tests of today's look pass unchanged. The rule against dependencies fails there, as it should.
+
+Bubble Tea has the terminal and the loop. A tap is matched in Update with the frame that was drawn last, because the order of what View.OnMouse sends is not certain. Old and new were compared in Rex, in the invented world: no cell differs on Home, after scrolling and on a question.
+<!-- SECTION:NOTES:END -->

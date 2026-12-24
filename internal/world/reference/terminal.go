@@ -1,10 +1,12 @@
 package reference
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/binary"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -12,15 +14,17 @@ import (
 )
 
 // Terminal turns what a program writes into a Screen. It knows only what Lens writes: placed text, colours,
-// clearing, and pictures by the kitty protocol. Anything else is an error, so that no saved screen is wrong in
+// clearing, moving the cursor as Bubble Tea does, and pictures by the kitty protocol. Anything else is an error, so that no saved screen is wrong in
 // silence. It is an io.Writer, so a screen can be drawn into it and then compared.
 type Terminal struct {
 	cells      [][]Cell
 	pictures   []Picture
 	cols, rows int
 	row, col   int // from 1
+	top, end   int // the rows that scroll
 	style      Style
 	rest       []byte // the start of something that is not complete yet
+	before     rune   // the last character, which can be asked for again
 }
 
 // NewTerminal gives an empty screen.
@@ -31,7 +35,7 @@ func NewTerminal(cols, rows int) *Terminal {
 }
 
 func (t *Terminal) clear() {
-	t.cells, t.row, t.col = make([][]Cell, t.rows), 1, 1
+	t.cells, t.row, t.col, t.top, t.end = make([][]Cell, t.rows), 1, 1, 1, t.rows
 	for i := range t.cells {
 		t.cells[i] = make([]Cell, t.cols)
 	}
@@ -50,9 +54,9 @@ func (t *Terminal) Screen() Screen {
 }
 
 var (
-	control  = regexp.MustCompile(`^\x1b\[([0-9;?]*)([A-Za-z])`)
+	control  = regexp.MustCompile(`^\x1b\[([0-9;?<=>]*)[ $]?([@-~])`)
 	graphics = regexp.MustCompile(`^\x1b_G([^;\x1b]*);?([^\x1b]*)\x1b\\`)
-	started  = regexp.MustCompile(`^\x1b(\[[0-9;?]*|_(G[^\x1b]*\x1b?)?)?$`)
+	started  = regexp.MustCompile(`^\x1b(\[[0-9;?<=>]*[ $]?|_(G[^\x1b]*\x1b?)?)?$`)
 )
 
 // Write takes output as it comes, also when it is cut in the middle of a letter or a code.
@@ -66,6 +70,12 @@ func (t *Terminal) Write(p []byte) (int, error) {
 			n, err = len(m[0]), t.control(string(m[1]), m[2][0])
 		} else if m := graphics.FindSubmatch(b); m != nil {
 			n, err = len(m[0]), t.graphics(string(m[1]), string(m[2]))
+		} else if bytes.HasPrefix(b, []byte("\x1bM")) { // up, and at the top of what scrolls it scrolls back
+			if n = 2; t.row == t.top {
+				t.scroll(t.top, -1)
+			} else {
+				t.row = max(1, t.row-1)
+			}
 		} else if started.Match(b) || !utf8.FullRune(b) {
 			t.rest = append([]byte(nil), b...)
 			break
@@ -85,42 +95,169 @@ func (t *Terminal) Write(p []byte) (int, error) {
 // Lens counts these as two columns. None of the invented screens has one.
 var wide = regexp.MustCompile(`[\x{1100}-\x{115f}\x{2e80}-\x{a4cf}\x{ac00}-\x{d7a3}\x{f900}-\x{faff}\x{ff00}-\x{ff60}\x{1f000}-\x{1faff}]`)
 
+// part is the character that Bubble Tea writes where a part of a picture goes.
+const part = '\U0010eeee'
+
 func (t *Terminal) put(r rune) error {
 	switch r {
 	case '\r':
 		t.col = 1
 		return nil
-	case '\n': // nothing scrolls: text below the last row is an error
-		t.row++
+	case '\n':
+		if t.row == t.end && t.end < t.rows {
+			t.scroll(t.top, 1)
+			return nil
+		}
+		t.row++ // the whole screen never scrolls: text below the last row is an error
+		return nil
+	case '\t':
+		t.col = min(t.cols, (t.col-1)/8*8+9)
+		return nil
+	case '\b':
+		t.col = max(1, t.col-1)
 		return nil
 	}
-	if !unicode.IsPrint(r) || unicode.Is(unicode.M, r) || wide.MatchString(string(r)) {
+	if t.before == part && unicode.Is(unicode.M, r) { // says which part of the picture it is
+		return nil
+	}
+	if r != part && (!unicode.IsPrint(r) || unicode.Is(unicode.M, r) || wide.MatchString(string(r))) {
 		return fmt.Errorf("the terminal does not know how to draw %q", r)
 	}
 	if t.row < 1 || t.row > len(t.cells) || t.col < 1 || t.col > len(t.cells[0]) {
 		return fmt.Errorf("%q was written outside the screen, at row %d, column %d", r, t.row, t.col)
 	}
 	t.cells[t.row-1][t.col-1] = Cell{string(r), t.style}
+	if r == part {
+		t.cells[t.row-1][t.col-1] = Cell{Text: " "}
+	}
 	t.col++
+	t.before = r
 	return nil
 }
 
 func (t *Terminal) control(args string, kind byte) error {
-	switch {
-	case strings.HasPrefix(args, "?") && (kind == 'h' || kind == 'l'): // modes do not change what is drawn
-		return nil
-	case kind == 'J' && args == "2":
-		t.clear()
-		return nil
-	case kind == 'H':
-		if _, err := fmt.Sscanf(args, "%d;%d", &t.row, &t.col); err != nil {
-			return fmt.Errorf("move the cursor to %q: %w", args, err)
-		}
-		return nil
-	case kind == 'm':
+	if kind == 'm' && !strings.ContainsAny(args, "<=>?") {
 		return t.sgr(args)
 	}
+	if strings.ContainsAny(args, "<=>?") || strings.IndexByte("cptuW", kind) >= 0 {
+		return nil // modes and questions do not change what is drawn
+	}
+	n, second, err := 0, 0, error(nil)
+	if first, more, two := strings.Cut(args, ";"); args != "" {
+		if n, err = strconv.Atoi(first); err == nil && two {
+			second, err = strconv.Atoi(more)
+		}
+	}
+	if err != nil {
+		return fmt.Errorf("read the code %q: %w", "\x1b["+args+string(kind), err)
+	}
+	steps := max(1, n)
+	switch kind {
+	case 'J':
+		if n == 2 {
+			row, col := t.row, t.col
+			t.clear()
+			t.row, t.col = row, col
+			return nil
+		}
+		if n == 0 && t.erase(t.col, t.cols) == nil {
+			for y := t.row; y < len(t.cells); y++ {
+				clear(t.cells[y])
+			}
+			return nil
+		}
+	case 'H':
+		t.row, t.col = steps, max(1, second)
+		return nil
+	case 'A':
+		t.row = max(1, t.row-steps)
+		return nil
+	case 'B':
+		t.row = min(t.rows, t.row+steps)
+		return nil
+	case 'C':
+		t.col = min(t.cols, t.col+steps)
+		return nil
+	case 'D':
+		t.col = max(1, t.col-steps)
+		return nil
+	case 'G':
+		t.col = steps
+		return nil
+	case 'd':
+		t.row = steps
+		return nil
+	case 'K':
+		switch n {
+		case 0:
+			return t.erase(t.col, t.cols)
+		case 1:
+			return t.erase(1, t.col)
+		}
+		return t.erase(1, t.cols)
+	case 'X':
+		return t.erase(t.col, t.col+steps-1)
+	case 'r':
+		t.top, t.end, t.row, t.col = steps, t.rows, 1, 1
+		if second > 0 {
+			t.end = min(second, t.rows)
+		}
+		return nil
+	case 'S':
+		t.scroll(t.top, steps)
+		return nil
+	case 'T':
+		t.scroll(t.top, -steps)
+		return nil
+	case 'M':
+		t.scroll(t.row, steps)
+		return nil
+	case 'L':
+		t.scroll(t.row, -steps)
+		return nil
+	case 'P', '@': // characters go, or come, and the rest of the row moves
+		row := t.cells[t.row-1]
+		old := slices.Clone(row)
+		if kind == '@' {
+			steps = -steps
+		}
+		for x := t.col - 1; x < len(row); x++ {
+			if row[x] = (Cell{Text: " ", BG: t.style.BG}); x+steps >= t.col-1 && x+steps < len(old) {
+				row[x] = old[x+steps]
+			}
+		}
+		return nil
+	case 'b':
+		for range steps {
+			if err := t.put(t.before); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	return fmt.Errorf("the terminal does not know the code %q", "\x1b["+args+string(kind))
+}
+
+// scroll moves the rows from one to the end of those that scroll, up or down.
+func (t *Terminal) scroll(from, by int) {
+	part := t.cells[from-1 : t.end]
+	old := slices.Clone(part)
+	for y := range part {
+		if part[y] = make([]Cell, t.cols); y+by >= 0 && y+by < len(old) {
+			part[y] = old[y+by]
+		}
+	}
+}
+
+// erase empties a part of the row. It keeps the background that is set.
+func (t *Terminal) erase(from, to int) error {
+	if t.row < 1 || t.row > len(t.cells) {
+		return fmt.Errorf("row %d is outside the screen", t.row)
+	}
+	for x := max(1, from); x <= min(to, len(t.cells[t.row-1])); x++ {
+		t.cells[t.row-1][x-1] = Cell{Text: " ", BG: t.style.BG}
+	}
+	return nil
 }
 
 var names = []string{"black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"}
@@ -210,12 +347,17 @@ func (t *Terminal) graphics(args, data string) error {
 		set[k] = v
 	}
 	switch set["a"] {
+	case "q": // whether it can draw pictures
+		return nil
 	case "d":
 		t.pictures = nil
 		return nil
 	case "": // more of the picture before
 		return nil
 	case "T":
+		if set["U"] == "1" { // it is shown where its parts are written
+			return nil
+		}
 	default:
 		return fmt.Errorf("the terminal does not know the picture command %q", args)
 	}

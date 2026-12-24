@@ -20,6 +20,7 @@ import (
 	"github.com/breferrari/lens/internal/reader"
 	"github.com/breferrari/lens/internal/screen"
 	"github.com/breferrari/lens/internal/tty"
+	"github.com/breferrari/lens/internal/tty/ttytest"
 	"github.com/breferrari/lens/internal/world"
 	"github.com/breferrari/lens/internal/world/reference"
 )
@@ -248,7 +249,7 @@ func TestInvariant5AnIssueCannotReachTheTerminal(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := reference.NewTerminal(50, 40) // it fails on every code that Lens does not write itself
-	if err := tty.Print(out, screen.Draw(screen.View{Doc: &d}, 50, 40)); err != nil {
+	if err := ttytest.Print(out, screen.Draw(screen.View{Doc: &d}, 50, 40)); err != nil {
 		t.Error(err)
 	}
 	if got := out.Screen().Lines(); !strings.HasPrefix(got[0], " #7 onetwo") || !strings.HasPrefix(got[6], "  onetwo") {

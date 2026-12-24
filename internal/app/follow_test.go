@@ -21,7 +21,7 @@ import (
 	"github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/rex/rextest"
 	"github.com/breferrari/lens/internal/screen"
-	"github.com/breferrari/lens/internal/tty"
+	"github.com/breferrari/lens/internal/tty/ttytest"
 	"github.com/breferrari/lens/internal/world"
 	"github.com/breferrari/lens/internal/world/reference"
 )
@@ -72,7 +72,7 @@ func follows(t *testing.T, change func(*app.App), test func(p *pane, o *other, a
 		change(&with)
 	}
 	synctest.Test(t, func(t *testing.T) {
-		p, a := &pane{t: t, events: make(chan tty.Event), w: 50, h: 40}, &agent{}
+		p, a := &pane{t: t, w: 50, h: 40}, &agent{}
 		a.say(session("a", core.Working))
 		o.news, o.fail = make(chan core.Event), make(chan error)
 		o.List = []core.Pane{{ID: "mine", PIDs: []int{99}, Group: "s1"}, {ID: "elsewhere", Group: "s2", Label: "play"}}
@@ -81,7 +81,7 @@ func follows(t *testing.T, change func(*app.App), test func(p *pane, o *other, a
 		}
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
-		with.Terminal, with.Agent, with.Pane = o, a, p
+		with.Terminal, with.Agent, with.Options = o, a, p.options()
 		go func() { ended <- with.Run(ctx) }()
 		defer func() {
 			stop()
@@ -331,7 +331,7 @@ func answers(t *testing.T, kind world.Kind, test func(p *pane, copies func(strin
 		t.Fatal(err)
 	}
 	synctest.Test(t, func(t *testing.T) {
-		p, news := &pane{t: t, events: make(chan tty.Event), w: 50, h: 40}, make(chan core.Event)
+		p, news := &pane{t: t, w: 50, h: 40}, make(chan core.Event)
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
 		go func() {
@@ -339,7 +339,7 @@ func answers(t *testing.T, kind world.Kind, test func(p *pane, copies func(strin
 				Terminal: spoken{term, news},
 				Agent:    claude.New(filepath.Join(w.Home, ".claude")),
 				Openers:  map[core.RefKind]core.Opener{core.RefFile: reader.Files{Home: w.Home, Bat: "/nowhere", Pictures: &reader.Pictures{}}},
-				Watch:    "invented", Pane: p, Home: w.Home,
+				Watch:    "invented", Options: p.options(), Home: w.Home,
 			}.Run(ctx)
 		}()
 		defer func() {
@@ -425,7 +425,7 @@ func TestWhatWasHeardLooksLikeThePrototype(t *testing.T) {
 			t.Helper()
 			f := p.now()
 			out := reference.NewTerminal(f.W, f.H)
-			if err := tty.Print(out, f); err != nil {
+			if err := ttytest.Print(out, f); err != nil {
 				t.Fatal(err)
 			}
 			want, err := reference.Load(name, f.W)

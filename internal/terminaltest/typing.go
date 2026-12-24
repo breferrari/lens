@@ -376,20 +376,24 @@ func types(t *testing.T, whole Case) {
 	// Rule 16. The keys are a closed list, so that a text never becomes one.
 	t.Run("presses left and right, once, under the same checks", func(t *testing.T) {
 		for press, want := range map[core.Press]string{core.Left: "\x1b[D", core.Right: "\x1b[C"} {
-			s, n := c.ask(t, screen), len(c.Program.Typed())
-			if o, err := c.Terminal.SendIf(t.Context(), c.id, s, part(t, s), core.Input{Press: press}); o != core.Sent || err != nil {
-				t.Errorf("%s: got %v, %v", press, o, err)
-			}
-			if got := c.arrived(t, n); got != want {
-				t.Errorf("%s: %q was typed, want %q", press, got, want)
-			}
-			s, n = c.ask(t, screen), len(c.Program.Typed())
-			c.draw(t, above+strings.Replace(marked, "[36m", "[35m", 1)+below)
-			if o, err := c.Terminal.SendIf(t.Context(), c.id, s, part(t, s), core.Input{Press: press}); o != core.Changed || err != nil {
-				t.Errorf("%s: got %v, %v after a colour changed", press, o, err)
-			}
-			if got := c.arrived(t, n); got != "" {
-				t.Errorf("%s: %q was typed on another screen", press, got)
+			for _, x := range []struct {
+				name   string
+				change func()
+				want   core.Outcome
+				typed  string
+			}{
+				{"nothing changed", func() {}, core.Sent, want},
+				{"only a colour differs", func() { c.draw(t, above+strings.Replace(marked, "[36m", "[35m", 1)+below) }, core.Changed, ""},
+				{"the same was asked again", func() { c.ask(t, screen) }, core.Changed, ""},
+			} {
+				s, n := c.ask(t, screen), len(c.Program.Typed())
+				x.change()
+				if o, err := c.Terminal.SendIf(t.Context(), c.id, s, part(t, s), core.Input{Press: press}); o != x.want || err != nil {
+					t.Errorf("%s, %s: got %v, %v, want %v", press, x.name, o, err, x.want)
+				}
+				if got := c.arrived(t, n); got != x.typed {
+					t.Errorf("%s, %s: %q was typed, want %q", press, x.name, got, x.typed)
+				}
 			}
 		}
 	})

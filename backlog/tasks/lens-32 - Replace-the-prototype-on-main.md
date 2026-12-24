@@ -4,10 +4,10 @@ title: Replace the prototype on main
 status: In Progress
 assignee: []
 created_date: '2026-12-23T17:05:29Z'
-updated_date: '2026-12-24T14:45:22Z'
+updated_date: '2026-12-24T15:55:49Z'
 field_updated_at:
   status: '2026-12-24T14:45:22.772Z'
-  content: '2026-12-24T14:45:22.772Z'
+  content: '2026-12-24T15:55:49.147Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -45,4 +45,6 @@ SC-009.
 
 <!-- SECTION:NOTES:BEGIN -->
 The maintainer decided on 2026-12-24 to switch now, before the three working days of criterion 1 were over. Criterion 3 is not done as a whole yet. The pictures in the README are new, drawn by the Go version in the invented world.
+
+Criterion 3, on 2026-12-24: the program built from main ran in the invented world, at 104 and 50 columns, and in a Rex session of its own with typing switched off. Every row of the tables was tried by tap, key or command and behaves as the spec says, except one: Follow with a real copy in another pane, which needs a person at the Rex app. Turning Follow on and off was tried.
 <!-- SECTION:NOTES:END -->

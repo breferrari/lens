@@ -313,7 +313,7 @@ func TestAMessageIsSentWithTwoTaps(t *testing.T) {
 	inWorld(t, world.RealRest, func(p *pane, w *world.World) {
 		p.shows("Should I open a pull request?", "○ Yes", "○ No")
 		p.tap(p.button(screen.Choose, "yes"))
-		p.shows("● Yes", "types: yes", "Send it", "Type it")
+		p.shows("● Yes", "types: yes", "Send it", "Put in box")
 		time.Sleep(3 * time.Second)
 		if got := typed(w); got != "" {
 			t.Errorf("one tap typed %q", got)
@@ -333,7 +333,7 @@ func TestAMessageIsSentWithTwoTaps(t *testing.T) {
 		if got := typed(w); got != "no" {
 			t.Errorf("typed %q, want no, without Enter", got)
 		}
-		p.shows("typed into the prompt, not sent")
+		p.shows("put in its box, not sent")
 	})
 }
 

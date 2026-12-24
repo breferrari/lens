@@ -2,7 +2,7 @@
 
 The result of LENS-4 and LENS-7, measured on 2026-12-23 with Claude Code 2.1.357 and Rex 1.0.1, in throwaway sessions.
 
-**Every session ran in safe mode:** without a status line, hooks, plugins or the user's own settings, and with one small model. Real sessions can draw more around a prompt, and a status line can change by itself. That has not been tried yet, so it is unknown how often Lens would refuse there.
+**Every session ran in safe mode:** without a status line, hooks, plugins or the user's own settings, and with one small model. Real sessions can draw more around a prompt, and a status line can change by itself. What that does is in [Real sessions](#real-sessions).
 
 **Yes, for questions with one answer and for permission prompts, if Lens answers only when Rex and the screen agree.** Everything else has to be answered in its own pane for now. One small risk cannot be removed: see [The gap](#the-gap).
 
@@ -81,9 +81,28 @@ Lens checks, then sends, and Rex has no way to send only if nothing changed. The
 
 This needs someone to answer in the pane itself in the same 33 ms, or Claude Code to close the prompt by itself then. **Lens can make it about a hundred times smaller,** by checking and sending inside one Rex script. The key then follows the check after about 0.3 ms. The [research for the first version](../specs/001-first-version/research.md) compares both ways. Lens can also notice afterwards, because the record changes, and say so. It cannot take the key back.
 
+## Real sessions
+
+On 2026-12-23 and 24 a test looked at the maintainer's own sessions for some hours, with their setup. It could only read, and it kept counts and reasons, never a text. It ran an early version of the reader. It saw five prompts:
+
+| Prompts | What the reader did |
+|---|---|
+| 3 permissions | Offered from the first look to the last |
+| 1 permission | Refused at first, because it was not whole on the screen, and offered later |
+| 1 question | Refused every time: drawn in a way that the reader did not know |
+
+- **The setup did not disturb a prompt.** In three of the five, lines outside the prompt changed by themselves while it was open. The prompt itself never did. No full line stood below one, and never more than four lines.
+- **Four offered a lasting answer,** with its whole rule. One had an answer that only its own pane can take.
+- **Why the one question was refused is not known,** because no text was kept. The reader has since learned one more form, a question asked in plan mode. Whether it was that is a guess.
+- **A session at rest** has one or three lines below its message box. In 19 of 147 looks, something moved within two seconds.
+- **"Its state is not known yet"** came up at more than 6,000 looks. A session with several agents has a record for each, and none of them asks. On Home it shows as working, and nothing can be typed into it then anyway.
+
+**Five prompts are too few to say how often Lens refuses.** That takes the 100 prompts of LENS-31. No rule for reading a prompt had to change. One for the message box did: see [typing at rest](typing-at-rest.md).
+
+To look again, after asking whoever uses the sessions: `go test -tags realsessions -run TestRealSessions -watch 1h -timeout 2h -v .`
+
 ## Not tried
 
-- **A session with the user's own setup,** such as a status line, hooks and plugins. See the top of this page.
 - Permission prompts for notebooks, skills and other tools. Lens refuses what it does not know.
 - Records longer than Rex allows (2,048 bytes), other languages of Claude Code, and other versions.
 - Linux, and any terminal other than Rex.

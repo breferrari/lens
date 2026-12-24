@@ -1,0 +1,144 @@
+# Implementation Plan: Answer a dialog with several questions
+
+**Branch**: `shape-several-questions` | **Date**: 2026-12-24 | **Spec**: [spec.md](./spec.md)
+
+**Status**: Draft. What a digit does, the last page and the colours of the titles are not captured yet. [research.md](./research.md) says how to capture them and what changes if they are not as expected.
+
+## Summary
+
+**Lens stays in step with the dialog.** It shows the page that is open there, and each confirmed tap is one key, or one short row of keys, in it. All state is in the dialog. The safety comes from what is there already: one script compares the record and the whole prompt on screen, with its colours, and types in the same moment. New is that Lens knows which question is open, that it can press `←` and `→`, and that it looks more often while such a dialog is on its page.
+
+No module is added.
+
+## How Lens recognises the questions
+
+`internal/claude` reads a page into its titles, marks, question, answers and keys. A first reader for what the captures show exists on the branch `read-several-questions`, connected to nothing.
+
+| What | Known by |
+|---|---|
+| It is such a dialog | The first line begins with `Ask` and two spaces and ends with `Submit`, two to four titles are between them, and the last line has `←/→ to switch` |
+| How many, and their titles | The line of titles |
+| Which have an answer | `✔` behind the title. Any other mark refuses the dialog |
+| Which is open | The colours of its title: exactly one title has the look of the open one (capture A1 to A3). **For the first question the record has to say the same.** If the record matches and the colours say another one, or the other way round, the dialog is refused |
+| Its answers | Numbered from 1, exactly one cursor, the row for own words last, as for a single question |
+| Label and description | For the first by the record. For the others by their colours, if A1 shows a difference. If not, both are shown as one text, and nothing is lost |
+| The last page | Its place in the titles, and exactly the rows and keys of capture A10 |
+
+The record cannot prove the text of questions 2 to 4. They are treated like the content of a file in a permission prompt: record, screen, record again. Because a page that is being drawn could mix two questions, Lens looks a second time and takes the page only if both looks are the same.
+
+## What changes in the parts
+
+| Part | Change |
+|---|---|
+| `core` | `Prompt` gets `Steps` (title, answered), `At` and `Last`. `Prompt.Page()` is the record's id with the place, and is what a tap carries. Today a tap carries the id alone, **and that is the same for all questions of a dialog**, so a tap for the first could choose in the second. `Prompt.Same` compares the steps too. `Input` gets `Press`: nothing, left or right |
+| `claude` | The reader above. `Prompt` gives a page of a dialog in place of the refusal |
+| `rex` | `SendIf` types `Press` as the bytes that A2 shows. It is a closed list, so a text still cannot have a control code. The script itself compares as before |
+| `app` | What follows a key, below. Looking again every 2 seconds while such a page is open |
+| `screen` | The row of steps, the buttons to the neighbours, and the last step |
+| `world` | A dialog that behaves like the captures: it turns, marks, takes own words, submits and declines |
+
+**Why Lens has to look more often:** when somebody turns the page in the pane, neither the record nor the session file changes. Today Lens would see it after up to 20 seconds, or when a key is refused. The look costs one command every 2 seconds, only while that page is open.
+
+## What the page shows
+
+Drawn at 46 and 95 columns. From the top:
+
+1. **The steps:** `✓ Pages  ● Colour  ○ Name  ○ Submit`. Green has an answer, cyan is open. It takes a second row if it needs one. It is no button: a title is too small for a finger.
+2. **The question** and a card for each answer, as today. An answer that was given before has "your answer" in its card, if A5 shows it.
+3. **`‹ Pages`, `Name ›` and "Go to pane"** in one row, or in two if the names need it. They lead to the neighbours only, so one tap is one key. They have the names of the questions, because the bar has "Back" and "Next" already, which mean pages of Lens.
+4. **The button that confirms:** "Choose it", "Open Pages again", "Open Name", "Tick Search and Cart".
+
+The last step has each question with its answer below it, the card "Submit the answers", and the button "Submit 3 answers". Below 18 rows the bar has the button, as today.
+
+## Which key, and what is checked before it
+
+Each row is one confirm. "The page" is every line from the line above the titles to the last line, with colours and cursor. "The record" is its id, and that nothing else asks.
+
+| Confirmed | Checked in the script | Key | Then Lens waits until |
+|---|---|---|---|
+| An answer, one of several to pick from | the record, the page | its digit. If A4 shows that it only moves the cursor: also Enter, after a look that differs from the page in the cursor only | the title of that question has its mark |
+| A neighbour | the record, the page | `←` or `→` | the neighbour is open and all marks are as before |
+| Own words | the record, the page | the digit of the row | the cursor is in the empty row |
+| | the record, the page with that cursor | the words | exactly the words are in the row |
+| | the record, the page with the words | Enter | the title has its mark |
+| Several answers | the record, the page | the digit of the first change | only that tick, the mark of the title and the cursor differ |
+| | the record, the page as it is now | the digit of the next change, and so on | the same |
+| Submit | the record, the last page. In `core` before it: every step has an answer | what A10 and A12 show | the record is gone, or is another one |
+
+Waiting is at most 2 seconds, in looks of 0.2. The way for own words is the one that exists.
+
+## What Lens says afterwards
+
+| What it sees | What it says and does |
+|---|---|
+| The mark is there | Shows the page that is open now, with nothing marked. A tap in the next 350 ms does nothing |
+| The page is as before | "it did not take the answer". No second key |
+| Another question is open, and the one before has no mark | "the page was turned: that question has no answer yet" |
+| The question had an answer already, and another one was chosen | It cannot see the difference from the mark. It says "sent", goes back only if the user does, and the last step shows what counts |
+| The script says "changed" | "that question has changed, nothing was sent". The choice is dropped, and the page is read again |
+| The script cannot say whether the key arrived | "not sure whether it arrived, look in its pane" |
+| After submit the record is gone | "submitted", and back to Home |
+| Another record asks | "submitted, and it has another question open now", if the first line of the new prompt shows another dialog or prompt. Otherwise "not sure" |
+| After submit the dialog is still open | "it was not submitted", and the last step as it is |
+| The screen says "Declined to answer" | "it was closed without answers" |
+
+Lens remembers, until the record changes, which answer it typed for which place. It uses that for one thing only: on the last step it says "not from here" or "you chose Green here" where the dialog shows something else. It never makes a mark or an answer appear.
+
+## Constitution Check
+
+| Rule | How the plan meets it |
+|---|---|
+| Touch first | Every step has a button, also going back |
+| Never guesses | The last step is read from the dialog, not from what Lens believes |
+| Phone width | Drawn at 46 columns. If D1 shows titles that cannot be read there, the maintainer hears it before the build |
+| 1 same question | The id is the same for all questions of a dialog, so the place counts too, and the script compares the line of titles with its colours. Two questions with the same words are two |
+| 2 drafts | Own words that somebody began to type refuse the question |
+| 3 certain pane | As today |
+| 4 hard to undo | The last button says "Submit 3 answers" and the page says which session gets them |
+| 5 outside text | `Press` is a closed list, so no text becomes a key. Titles are cleaned like everything else |
+| 8 failed sources | "Cannot tell" is its own result after every key |
+| 12, 13 | As today. Going to another question types a key, so it takes two taps as well |
+
+## The log
+
+The section "A dialog with several questions" of the log's contract fits, with these changes. They go into that contract, not here:
+
+| Word | Change | Why |
+|---|---|---|
+| `dialog` | also `id`, the sign of the record's id | Two dialogs in one recording are told apart |
+| `dialog` | `by` is `record`, `titles` or `both` for each question | That is how one can be recognised |
+| `question` | `at=0` means that it is not known which one is open, and is always followed by a `refused` | The most useful line when something is refused |
+| `chose` | `key` beside `answer`. For own words `answer=own`. For several answers one line for each | `text` is the sign of the label and `typed` has that of the digit, so they could never be equal |
+| `typed` | `press=left` or `press=right` in place of `text`. `key` for a digit | A digit is no text from outside, and with it both lines can be compared by eye |
+| `moved` | new: `from`, `to`, `outcome` | Going back is a step too |
+| `shows` | also `marked`, the places that have an answer, and `outcome`: taken, not-taken, turned, gone, unclear | The sign of the screen says only that something changed |
+| `review` | new, on the last step: for each question `at`, the sign of the answer that is shown, and `same`: yes, no, or elsewhere | It closes the chain between what was tapped and what is submitted |
+| `submitted` | `outcome` is submitted, still-open, declined or unclear | |
+
+**What was tapped is what was sent** if for each question the last `chose` and `typed` have the same `at`, `sign` and `key`, the sign of the answer in `review` is that of `chose text`, and one `submitted` follows with the same `id`.
+
+## Tests
+
+Test first, and against the captures:
+
+- Every capture of the research gives what its entry in `index.json` says. Damaged ones are refused: a title gone, two open titles, none, another mark, a page mixed from two.
+- `TestInvariant1`: the page is turned between look and tap, tap and confirm, and look and key; two questions with the same words; the same dialog asked twice. Nothing is typed.
+- `TestInvariant13`: no key before a confirm, for an answer, a move and the submit.
+- `TestInvariant12`: a second tap at the same place right after the page turned does nothing.
+- A key that does nothing, one that comes late, and a script that cannot say: Lens never types twice and never says "submitted".
+- Several answers: the page changes after the first key, and the second is not typed.
+- `Press` in the tests that every terminal has to pass, and on the real Rex.
+- The pages at 46, 50, 66, 95 and 104 columns, with four titles of 12 letters.
+- The invented world from the first tap to the submit, with going back.
+
+Then 30 fresh dialogs of the real program, after the maintainer's yes, as for single questions.
+
+## Order of work
+
+1. The captures, with the maintainer's yes. The question report and this plan are corrected with what they show.
+2. The reader, and the place in `Prompt` and in each tap. Lens still refuses.
+3. `Press`, for every terminal.
+4. One answer for each question, going to a neighbour, the last step and submit. From here on Lens answers such dialogs, and FR-008 of the first version changes.
+5. Own words, then several answers.
+6. The lines of the log, as soon as LENS-45 is built. If that comes first, they come with steps 3 to 5.
+7. The fresh dialogs.

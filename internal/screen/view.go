@@ -19,6 +19,7 @@ type View struct {
 	Chosen      string           // the answer that is marked: its key, or the words of the message
 	For         string           // the session that gets it, if its page is not the one that is open
 	Ask         *Ask             // the question of an agent, if that is what is open
+	Elsewhere   []string         // for the last page of a dialog: what the user has to know of each answer, such as that it is not from here
 	NotYet      string           // why what is chosen cannot be sent now, or ""
 	Writing     *Field           // what the user writes to Session
 	Answers     *core.Prompt     // the question that Writing answers, or nil
@@ -273,7 +274,7 @@ func (f *Frame) bar(v View, look Style) {
 	if v.Writing != nil {
 		send.do.Answer = v.Writing.Words()
 		if v.Answers != nil {
-			send.do.Prompt = v.Answers.ID()
+			send.do.Prompt = v.Answers.Page()
 		}
 		send.on = h == 1 && f.field(v) && v.NotYet == "" && !v.Sending && send.do.Answer != ""
 	}
@@ -322,7 +323,20 @@ func (f *Frame) bar(v View, look Style) {
 		case message:
 			list = []button{list[0], send}
 		default:
-			send.name, send.do.Prompt = "Choose it", v.Picture.Prompts[who].ID()
+			p := v.Picture.Prompts[who]
+			send.name, send.do.Prompt = step(p, v.Chosen), p.Page()
+			if need := Width(send.icon + " " + send.name); need > (f.W-3)/2 {
+				if wide = true; need > f.W-backWide-3 { // the whole name stands above it
+					f.note = wrap(send.name, f.W-2)
+					if len(f.note) > 1 {
+						f.over(y-len(f.note), len(f.note)-1)
+					}
+					for i, l := range f.note {
+						f.put(1, y-len(f.note)+i, l, normal)
+					}
+					send.name = "Do it"
+				}
+			}
 			list = []button{list[0], send}
 		}
 	} else if f.W < 32 { // the least a finger can hit is 5 columns, so what is needed least goes: Follow, Next, Zoom

@@ -1,115 +1,310 @@
 package claude
 
 import (
-	"reflect"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/breferrari/lens/internal/core"
 )
 
-func (c capture) page() (page, string) {
-	var msg string
-	if len(c.seen.Before) > 0 {
-		msg = c.seen.Before[0].Msg
+// dialogs is the captures of dialogs that ask several questions, with what each should lead to.
+type dialogs map[string]struct {
+	What, Key string
+	Want      struct {
+		At                    int
+		Answered              []int
+		Offer, Review, Ticked []string
+		Given, Refuse, Ended  string
 	}
-	return several(c.seen.Lines, msg)
+	seen core.Seen
 }
 
-func TestAPageOfSeveralQuestions(t *testing.T) {
+func several(t testing.TB) dialogs {
+	t.Helper()
+	read := func(name string, to any) {
+		b, err := os.ReadFile(filepath.Join(captures, "several-questions", name+".json"))
+		if err == nil {
+			err = json.Unmarshal(b, to)
+		}
+		if err != nil {
+			t.Fatal(name, err)
+		}
+	}
+	all := dialogs{}
+	read("index", &all)
+	files, err := filepath.Glob(filepath.Join(captures, "several-questions", "*.json"))
+	if err != nil || len(files) != len(all)+1 || len(all) < 20 {
+		t.Fatalf("%d captures in the index and %d files, %v", len(all), len(files), err)
+	}
+	for name, c := range all {
+		read(name, &c.seen)
+		all[name] = c
+	}
+	return all
+}
+
+func (d dialogs) read(name string) core.Prompt { return pageOf(d[name].seen) }
+
+func pageOf(seen core.Seen) core.Prompt {
+	return Agent{}.Prompt(core.Session{PID: seen.Before[0].PID, State: core.Asking}, seen)
+}
+
+func init() {
+	why["a question has no answer"] = notAll
+	why["the cursor is on Next"] = onNext
+	why["which question is open is not known"] = whichOpen
+}
+
+func TestEachPageOfADialogWithSeveralQuestions(t *testing.T) {
 	t.Parallel()
-	pages := []pick{
-		{key: "1", lines: []string{"Search", "Find products by keyword or filter"}, cursor: true},
-		{key: "2", lines: []string{"Cart", "Review items and quantities before buying"}},
-		{key: "3", lines: []string{"Checkout", "Enter payment and shipping details to place the order"}},
-	}
-	first := page{
-		questions: []tab{{title: "Pages"}, {title: "Colour"}}, open: 1, many: true,
-		ask: "Which pages should be ready first?", picks: pages, own: "4",
-	}
-	ticked := first
-	ticked.questions = []tab{{title: "Pages", answered: true}, {title: "Colour"}}
-	ticked.picks = slices.Clone(pages)
-	ticked.picks[0].ticked = true
-	want := map[string]page{
-		"multi":            first,
-		"multi-one-picked": ticked,
-		"multi-tab2": { // the record names the first question, and only the colours of the titles could say which one this is
-			questions: ticked.questions, ask: "Which colour?", own: "3",
-			picks: []pick{{key: "1", lines: []string{"Blue", "Blue colour scheme"}, cursor: true}, {key: "2", lines: []string{"Green", "Green colour scheme"}}},
-		},
-	}
-	for name, c := range load(t) {
-		got, why := c.page()
-		if w, ok := want[name]; !ok {
-			if why == "" || !reflect.DeepEqual(got, page{}) {
-				t.Errorf("%s: it is no such page, but got %+v, %q", name, got, why)
+	all := several(t)
+	for name, c := range all {
+		p, want := all.read(name), c.Want
+		if p.Refusal != why[want.Refuse] || want.Refuse != "" && why[want.Refuse] == "" {
+			t.Errorf("%s: refused with %q, want %q", name, p.Refusal, want.Refuse)
+			continue
+		}
+		var answered []int
+		for i, s := range p.Steps {
+			if s.Answered {
+				answered = append(answered, i+1)
 			}
-		} else if got.part.To <= got.part.From {
-			t.Errorf("%s: no lines to compare", name)
-		} else if got.part = (core.Part{}); why != "" || !reflect.DeepEqual(got, w) {
-			t.Errorf("%s:\n got %+v, %q\nwant %+v", name, got, why, w)
+		}
+		var given, ticked []string
+		for _, a := range p.Answers {
+			if a.Given && p.Many {
+				ticked = append(ticked, a.Text)
+			} else if a.Given {
+				given = append(given, a.Text)
+			}
+		}
+		if p.Own != "" {
+			given = append(given, p.Own)
+		}
+		if p.At != want.At || !slices.Equal(answered, want.Answered) || !slices.Equal(offered(p), want.Offer) || strings.Join(given, "+") != want.Given ||
+			!slices.Equal(ticked, want.Ticked) || !slices.Equal(p.Review, want.Review) {
+			t.Errorf("%s: got page %d with %v answered, %q, given %q, ticked %q, review %q\nwant %+v", name, p.At, answered, offered(p), given, ticked, p.Review, want)
+		}
+		if p.Many != (p.Refusal == "" && strings.HasPrefix(name, "many") && p.At == 1) {
+			t.Errorf("%s: takes several answers: %v", name, p.Many)
+		}
+		free := p.Refusal == onFreeText || p.Refusal == typed || p.Refusal == onNext // there an arrow moves in the text
+		if part, ok := p.Part.Of(p.Seen); p.Moves != (p.At > 0 && !free) || ok != p.Moves || ok && (!strings.HasPrefix(part[0].Text, "────") || !strings.HasSuffix(part[len(part)-1].Text, "esc to cancel")) {
+			t.Errorf("%s: it can go on: %v, and the part is %v", name, p.Moves, p.Part)
+		}
+		if ended := map[string]string{"[true]": "answered", "[false]": "declined"}[fmt.Sprint(p.Ends)]; ended != want.Ended {
+			t.Errorf("%s: it ended with %v, want %q", name, p.Ends, want.Ended)
 		}
 	}
 }
 
-// Reading such a page changes nothing yet: Lens still offers no answer.
-func TestSeveralQuestionsAreStillRefused(t *testing.T) {
+// Where a label ends is only in the colours, because the record names no question but the first.
+func TestALabelIsToldFromItsDescription(t *testing.T) {
 	t.Parallel()
-	all := load(t)
-	refused(t, all["multi"].read(), pickMany)
-	refused(t, all["multi-one-picked"].read(), pickMany)
-	refused(t, all["multi-tab2"].read(), manyQuestions)
-}
-
-func TestWhatNoCaptureShowsIsNotRead(t *testing.T) {
-	t.Parallel()
-	all := load(t)
-	for name, x := range map[string]struct{ of, old, new string }{
-		"no title":                {"multi", "Ask  Pages   Colour   Submit", "Ask"},
-		"one question":            {"multi", "Pages   Colour   Submit", "Pages   Submit"},
-		"no last page":            {"multi", "   Submit", ""},
-		"five questions":          {"multi", "Colour   Submit", "B   C   D   E   Submit"},
-		"another mark":            {"multi", "Pages   Colour", "Pages ✗   Colour"},
-		"titles in two rows":      {"multi", "   Submit\n", "\n   Submit\n"},
-		"no empty line":           {"multi", "Submit\n\n", "Submit\n"},
-		"no question":             {"multi", "  Which pages should be ready first?\n", ""},
-		"another tick":            {"multi", "1. [ ]", "1. [x]"},
-		"one row without a box":   {"multi", "2. [ ] Cart", "2. Cart"},
-		"a row is gone":           {"multi", "    2. [ ] Cart\n", ""},
-		"no Next":                 {"multi", "       Next\n", ""},
-		"cursor on Next":          {"multi", "       Next\n", "  ❯    Next\n"},
-		"no row for own words":    {"multi-tab2", "    3. Type something else\n", ""},
-		"own words are there":     {"multi-tab2", "3. Type something else", "3. Red"},
-		"other keys":              {"multi-tab2", "enter to select", "enter to submit"},
-		"keys of the other sort":  {"multi-tab2", "enter to select", "space to toggle"},
-		"no line above":           {"multi-tab2", strings.Repeat("─", 100), ""},
-		"boxes, but takes one":    {"multi", "space to toggle", "enter to select"},
-		"cursor on the free row":  {"multi-tab2", "    3. Type", "  ❯ 3. Type"},
-		"a sign that nobody sees": {"multi-tab2", "Which colour?", "Which\u200b colour?"},
-		"something is hidden":     {"multi-tab2", "       Blue colour scheme", "       ↓ 4 more lines"},
+	all := several(t)
+	for name, want := range map[string]core.Prompt{
+		"first-again": {Request: "Which page should be ready first?", ByHand: []string{"Type something else"}, Answers: []core.Answer{
+			{Key: "1", Text: "Search", More: "Build the product search page first."},
+			{Key: "2", Text: "Cart", More: "Build the shopping cart page first.", Given: true},
+			{Key: "3", Text: "Checkout", More: "Build the checkout page first."},
+		}},
+		"own-again": {Request: "What should the shop be called?", ByHand: []string{"7 roses"}, Answers: []core.Answer{
+			{Key: "1", Text: "Garden", More: `Name the shop "Garden".`}, {Key: "2", Text: "Little shop", More: `Name the shop "Little shop".`},
+		}},
+		"many-one": {Request: "Which pages should be ready first?", ByHand: []string{"Type something else"}, Answers: []core.Answer{
+			{Key: "1", Text: "Search", More: "The product search page"},
+			{Key: "2", Text: "Cart", More: "The shopping cart page", Given: true},
+			{Key: "3", Text: "Checkout", More: "The checkout and payment page"},
+		}},
+		"narrow-second": {Request: "Which one do you prefer? (main colour)", ByHand: []string{"Type something else"}, Answers: []core.Answer{
+			{Key: "1", Text: "One", More: "Option one for the shop's main colour scheme, warm and inviting tones throughout."},
+			{Key: "2", Text: "Two", More: "Option two for the shop's main colour scheme, cool and calm tones throughout."},
+		}},
 	} {
-		c := all[x.of]
-		text := texts(c.seen.Lines)
-		at := strings.LastIndex(text, x.old)
-		if at < 0 {
-			t.Fatalf("%s: %q is not there", name, x.old)
+		if p := all.read(name); p.Request != want.Request || !slices.Equal(p.Answers, want.Answers) || !slices.Equal(p.ByHand, want.ByHand) {
+			t.Errorf("%s: got %q, %+v, %q", name, p.Request, p.Answers, p.ByHand)
 		}
-		c = c.with(text[:at] + x.new + text[at+len(x.old):])
-		if got, why := c.page(); why == "" || !reflect.DeepEqual(got, page{}) {
-			t.Errorf("%s: got %+v", name, got)
+	}
+	if got := all.read("narrow-third").Steps; !slices.Equal(got, []core.Step{{Title: "First pages."}, {Title: "Main colour."}, {Title: "Name of shop"}, {Title: "Opening day."}}) {
+		t.Errorf("the titles are %+v", got)
+	}
+}
+
+// What Lens expects of the row for own words, before and after the words are in it, is what the real program draws.
+func TestOwnWordsInADialog(t *testing.T) {
+	t.Parallel()
+	all := several(t)
+	open, row := all.read("third"), all.read("own-row")
+	if open.Blank.Name != "Type something else" || open.Blank.Ready || !row.Blank.Ready || !row.Blank.Same(open.Blank) || row.Page() != open.Page() {
+		t.Errorf("got %+v and then %+v", open.Blank, row.Blank)
+	}
+	d, why := find(all["own-text"].seen.Lines, true)
+	if want := row.Blank.Before + "7roses" + row.Blank.After; why != "" || between(all["own-text"].seen, d.part) != want {
+		t.Errorf("%q, it shows\n%s\nand not\n%s", why, between(all["own-text"].seen, d.part), want)
+	}
+	// No capture shows them for a question that has an answer already, or that takes several.
+	for _, name := range []string{"first-again", "own-again", "many", "many-one", "own-text", "many-own-row", "last"} {
+		if p := all.read(name); p.Blank != (core.Blank{}) {
+			t.Errorf("%s: own words can be written there: %+v", name, p.Blank)
 		}
 	}
 }
 
-// Invariant 1: the first question is known by the record only. When that names something else, Lens cannot tell which one is open.
+// swap changes one line of a capture, in its text and in what the terminal gave.
+func swap(t *testing.T, seen core.Seen, old, with string) core.Seen {
+	t.Helper()
+	seen.Lines = slices.Clone(seen.Lines)
+	for i, l := range slices.Backward(seen.Lines) {
+		if strings.Contains(l.Raw, old) {
+			seen.Lines[i] = drawn(strings.Replace(l.Raw, old, with, 1))
+			return seen
+		}
+	}
+	t.Fatalf("%q is not there", old)
+	return seen
+}
+
+func drawn(raw string) core.Line {
+	var b strings.Builder
+	for _, c := range cells(raw) {
+		b.WriteRune(c.r)
+	}
+	return core.Line{Text: b.String(), Raw: raw}
+}
+
+// Invariant 1: a page is taken for a question only if its title alone looks like the open one, and the first question only
+// if the record names it too.
 func TestInvariant1WhichQuestionIsOpenIsNeverGuessed(t *testing.T) {
 	t.Parallel()
-	c := load(t)["multi"]
-	for _, msg := range []string{"", "answer: Which colour? (Blue · Green)", "answer: Which pages should be ready first? (Search · Cart)", "answer: Which pages should be ready last? (Search · Cart · Checkout)"} {
-		if got, why := several(c.seen.Lines, msg); why != "" || got.open != 0 {
-			t.Errorf("%q: got question %d, %q", msg, got.open, why)
+	all := several(t)
+	const on, off = "\x1b[0m\x1b[1m\x1b[7m", "\x1b[0m"
+	for name, x := range map[string]struct{ of, old, new string }{
+		"no title is marked":          {"second", on, ""},
+		"only bold":                   {"second", on, off + "\x1b[1m"},
+		"only inverse":                {"second", on, off + "\x1b[7m"},
+		"two are marked":              {"second", " Pages ", on + " Pages " + off},
+		"half of one":                 {"second", on + " Colour ", on + " Col" + off + "our "},
+		"the first, and not its text": {"second", " Pages \x1b[1C" + on + " Colour \x1b[2C" + off, on + " Pages " + off + "\x1b[1C Colour   "},
+		"its text, and not the first": {"first", on + " Pages \x1b[2C" + off + "Colour", " Pages " + on + "\x1b[1C Colour " + off},
+		"another mark":                {"chosen", "✔", "✗"},
+		"a title cut off":             {"second", "Pages", "Pag…"},
+		"no last page":                {"second", "Submit", ""},
+		"one question":                {"second", "Name\x1b[3C", ""},
+	} {
+		seen := swap(t, all[x.of].seen, x.old, x.new)
+		if name == "one question" {
+			seen = swap(t, seen, " Pages \x1b[1C", "")
 		}
+		if p := pageOf(seen); p.Refusal == "" || p.At != 0 || p.Moves || p.Part != (core.Part{}) || len(p.Steps) > 0 {
+			t.Errorf("%s: page %d of %+v, %q, %q", name, p.At, p.Steps, offered(p), p.Refusal)
+		}
+	}
+	for _, msg := range []string{"answer: Which colour? (Blue · Green)", "answer: Which page should be ready first? (Search · Cart)", "answer: Which page should be ready last? (Search · Cart · Checkout)"} {
+		seen := all["first"].seen
+		r := seen.Before[0]
+		r.Msg = msg
+		seen.Before, seen.After = []core.Record{r}, []core.Record{r}
+		if p := pageOf(seen); p.At != 0 || len(p.Answers) > 0 || p.Refusal == "" {
+			t.Errorf("the record says %q, and Lens takes it for page %d", msg, p.At)
+		}
+	}
+}
+
+// One question is refused, and the others can still be reached.
+func TestAPageThatNoCaptureShowsIsNotAnswered(t *testing.T) {
+	t.Parallel()
+	all := several(t)
+	const dim, green, off = "\x1b[38;2;168;168;168m", "\x1b[38;2;78;186;101m", "\x1b[0m"
+	for name, x := range map[string]struct{ of, old, new, want string }{
+		"a mark on another answer too":   {"first-again", "Search", "Search " + off + green + "✔", unreadable},
+		"no mark, but the title has it":  {"first-again", " " + off + green + "✔" + off, "", unreadable},
+		"a mark, but the title has none": {"second", "Green", "Green " + off + green + "✔" + off, unreadable},
+		"a label in two looks":           {"second", "Green", "Gr" + dim + "een", unreadable},
+		"a label like a description":     {"second", "Green", off + dim + "Green", unreadable},
+		"a row for a talk":               {"second", "3. Type something else", "3. Chat about this", unreadable},
+		"words in the row":               {"second", "3. Type something else", "3. " + off + "Red", typed},
+		"another box":                    {"many", "[\x1b[1C]\x1b[1CCart", "[x]\x1b[1CCart", unreadable},
+		"a tick, and no mark":            {"many", "[\x1b[1C]\x1b[1CCart", "[✔]\x1b[1CCart", unreadable},
+		"no Next":                        {"many", "Next", "Then", unreadable},
+		"a review of another question":   {"last", "Colour:", "Colours:", unreadable},
+		"an answer that is cut":          {"last", "7 roses", "7 ros…", longAnswer},
+		"no answer, but a mark":          {"last", "Blue", dim + "Not answered", unreadable},
+		"an answer, but no mark":         {"last-one", dim + "Not answered", "Blue", unreadable},
+		"another way to submit":          {"last", "Submit answers", "Submit all", unreadable},
+		"the cursor on Cancel":           {"last", "❯", " ", unreadable},
+	} {
+		p := pageOf(swap(t, all[x.of].seen, x.old, x.new))
+		if p.Refusal != x.want || len(p.Answers) > 0 || p.At != all.read(x.of).At {
+			t.Errorf("%s: page %d, %q, %q", name, p.At, offered(p), p.Refusal)
+		}
+	}
+	// An answer that goes on in a second line.
+	seen := all["last"].seen
+	seen.Lines = slices.Clone(seen.Lines)
+	i := slices.IndexFunc(seen.Lines, func(l core.Line) bool { return strings.Contains(l.Text, "7 roses") })
+	seen.Lines = slices.Insert(seen.Lines, i+1, drawn("\x1b[11Cand more"))
+	if p := pageOf(seen); p.Refusal != longAnswer || len(p.Answers) > 0 || len(p.Review) > 0 {
+		t.Errorf("a long answer: %q, %q, %q", p.Refusal, offered(p), p.Review)
+	}
+}
+
+// Whatever line of a capture is lost, doubled or from another page, Lens never says something that is not on the page.
+func TestDamagedPagesNeverMislead(t *testing.T) {
+	t.Parallel()
+	all := several(t)
+	names := []string{}
+	for name := range all {
+		if all[name].Want.At > 0 {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	offers := 0
+	check := func(name, what string, lines []core.Line) {
+		seen := all[name].seen
+		seen.Lines = lines
+		p, whole := pageOf(seen), all.read(name)
+		if len(p.Answers) == 0 {
+			return
+		}
+		offers++
+		if p.At != whole.At && !strings.HasPrefix(what, "mixed") {
+			t.Errorf("%s, %s: page %d, want %d", name, what, p.At, whole.At)
+		}
+		drawn := strings.Join(strings.Fields(texts(lines)), " ")
+		for i, a := range p.Answers {
+			if a.Key != strconv.Itoa(i+1) || !strings.Contains(drawn, a.Key+". "+a.Text) && !strings.Contains(drawn, a.Key+". [ ] "+a.Text) && !strings.Contains(drawn, a.Key+". [✔] "+a.Text) {
+				t.Errorf("%s, %s: offers %+v", name, what, a)
+			}
+		}
+		if p.Last() && (len(p.Unanswered()) > 0 || len(p.Review) != len(p.Steps)) {
+			t.Errorf("%s, %s: submits %+v with %q", name, what, p.Steps, p.Review)
+		}
+	}
+	for _, name := range names {
+		lines := all[name].seen.Lines
+		top := slices.IndexFunc(lines, func(l core.Line) bool { return l.Text != "" })
+		for i := top; i < len(lines); i++ {
+			if strings.TrimSpace(lines[i].Text) == "" {
+				continue
+			}
+			check(name, "without line "+strconv.Itoa(i), slices.Delete(slices.Clone(lines), i, i+1))
+			check(name, "twice line "+strconv.Itoa(i), slices.Insert(slices.Clone(lines), i, lines[i]))
+		}
+		for _, other := range names { // the upper part of one page and the lower part of another
+			next := all[other].seen.Lines
+			for i := top; i < min(len(lines), len(next)); i++ {
+				check(name, "mixed with "+other+" from "+strconv.Itoa(i), slices.Concat(lines[:i], next[i:]))
+			}
+		}
+	}
+	if offers < 50 {
+		t.Errorf("only %d of them were offered, so this proves little", offers)
 	}
 }

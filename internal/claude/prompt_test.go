@@ -739,7 +739,7 @@ func TestInvariant4DamagedFolderIsNotOffered(t *testing.T) {
 func TestReasonsDiffer(t *testing.T) {
 	t.Parallel()
 	seen := map[string]bool{}
-	for _, r := range []string{notAsking, twoAtOnce, changed, otherProgram, unknownKind, plan, notWhole, notLast, hidden, manyQuestions, pickMany, onFreeText, typed, mismatch, unreadable, unsafe} {
+	for _, r := range []string{notAsking, twoAtOnce, changed, otherProgram, unknownKind, plan, notWhole, notLast, hidden, manyQuestions, pickMany, whichOpen, notAll, longAnswer, onNext, onFreeText, typed, mismatch, unreadable, unsafe} {
 		if r == "" || seen[r] {
 			t.Errorf("%q is empty or stands for two reasons", r)
 		}

@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/breferrari/lens/internal/app"
+	"github.com/breferrari/lens/internal/backlog"
 	"github.com/breferrari/lens/internal/claude"
 	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/git"
@@ -186,7 +187,8 @@ func TestNothingIsLeftRunning(t *testing.T) {
 					}
 					return list, err
 				},
-				Trees: repos.Trees,
+				Trees:  repos.Trees,
+				Boards: new(backlog.Reader).Boards,
 				Pulls: func(ctx context.Context, r core.Repo) ([]core.Pull, error) { // more than Home shows at first
 					list, err := hub.Pulls(ctx, r)
 					return slices.Repeat(list, 5), err
@@ -277,6 +279,12 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		open(core.RefChanges)
 		p.shows("## ")
 		tap(screen.GoBack, screen.GoHome)
+		for !p.has(screen.OpenBoard) {
+			tap(screen.PageDown)
+		}
+		tap(screen.OpenBoard, screen.OpenColumn)
+		p.shows("from 3 worktrees", "To Do 2", "SHOP-3")
+		tap(screen.OpenTask, screen.GoBack, screen.GoHome)
 		for !slices.ContainsFunc(p.now().Taps, func(b screen.Tap) bool { return b.Do.Ref.Kind == core.RefPictures }) {
 			tap(screen.PageDown)
 		}

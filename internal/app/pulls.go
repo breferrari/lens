@@ -12,12 +12,13 @@ import (
 // repos asks for the worktrees and the pull requests of every repository that somebody works in, while they can be
 // seen. Each one is asked for itself, so that a slow one holds up nobody.
 func (l *loop) repos() {
-	seen := l.home || l.pages[l.at].ref.Kind == core.RefTrees
+	pulls := l.home || l.pages[l.at].ref.Kind == core.RefTrees
+	seen := pulls || l.board() != ""
 	if l.Repositories == nil || l.asking > 0 || !seen || !l.found.asked || !l.asked.IsZero() && time.Since(l.asked) < retree {
 		return
 	}
 	l.asking, l.asked = 1, time.Now()
-	pulls := l.pulled.IsZero() || time.Since(l.pulled) > repull-retree/2 // every second time
+	pulls = pulls && (l.pulled.IsZero() || time.Since(l.pulled) > repull-retree/2) // every second time
 	if pulls {
 		l.pulled = l.asked
 	}
@@ -30,6 +31,7 @@ func (l *loop) repos() {
 			l.asking--
 			before := l.view.Picture.Repos
 			l.calmly(func() { l.meet(repos, err) })
+			l.tasked.asked = folders
 			for _, r := range repos {
 				if l.Trees != nil {
 					ask(l, r, l.Trees, func(r *core.Repo) *core.Source[[]core.Tree] { return &r.Trees })
@@ -62,6 +64,7 @@ func ask[T any](l *loop, r core.Repo, get func(context.Context, core.Repo) (T, e
 					}
 				}
 			})
+			l.tasks()
 		}
 	})
 }

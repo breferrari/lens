@@ -1,0 +1,262 @@
+package screen
+
+import (
+	"errors"
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/breferrari/lens/internal/core"
+)
+
+func job(id, status, title string, met, of int) core.Task {
+	t := core.Task{ID: id, Title: title, Status: status, Moved: now, Updated: now}
+	for i := range of {
+		t.Criteria = append(t.Criteria, core.Check{Number: i + 1, Text: fmt.Sprintf("Criterion %d", i+1), Checked: i < met})
+	}
+	return t
+}
+
+func board(name string, branch string, list ...core.Task) core.Board {
+	return core.Join("/"+name, name, []core.Copy{
+		{Tree: core.Tree{Folder: "/" + name}, Statuses: []string{"To Do", "In Progress", "Done"}, Tasks: list},
+		{Tree: core.Tree{Folder: "/" + name + ".x", Branch: branch}, Works: []string{"/work"}, Statuses: []string{"To Do", "In Progress", "Done"}, Tasks: list},
+	})
+}
+
+func withBoards(p core.Picture, list ...core.Board) core.Picture {
+	p.Grounds = []core.Ground{{Name: "shop"}}
+	p.Grounds[0].Boards.Set(list, nil, now)
+	return p
+}
+
+var web = board("web", "web-12-basket",
+	job("WEB-1", "To Do", "Weigh a parcel", 0, 0), job("WEB-2", "Done", "Print a label", 1, 1),
+	job("WEB-12", "In Progress", "Keep the basket when somebody signs in on another device", 2, 3), job("WEB-15", "In Progress", "Show it", 0, 0))
+
+func does1(t *testing.T, f *Frame, text string) Action {
+	t.Helper()
+	for y, l := range strings.Split(f.String(), "\n") {
+		if i := strings.Index(l, text); i >= 0 {
+			if a := f.At(len([]rune(l[:i])), y); a != nil {
+				return a.Do
+			}
+			return Action{}
+		}
+	}
+	t.Fatalf("%q is not on the screen:\n%s", text, f)
+	return Action{}
+}
+
+func TestHomeHasTheTasksOfEachProject(t *testing.T) {
+	t.Parallel()
+	x := works
+	x.Folder = "/work"
+	api := board("api", "x", job("API-1", "To Do", "One", 0, 0))
+	for _, w := range []int{46, 50, 95, 104} {
+		v := View{Picture: withBoards(picture(x), web, api), Beat: 0}
+		f := Draw(v, w, 60)
+		has(t, f, "TASKS  ─", " 2 in progress", "│ web ", "1 to do · 2 in progress · 1 done", "│ api ", "1 to do · 0 in progress · 0 done",
+			"◐ WEB-12 Keep the basket", "2 of 3 checked · session docs", "○ WEB-15 Show it")
+		if n := strings.Count(f.String(), "board ›"); n != 2 {
+			t.Errorf("%d buttons lead to a board", n)
+		}
+		for text, want := range map[string]Action{
+			"web ": openBoard(web), "2 in progress · 1 done": openBoard(web), "WEB-12": openTask(web, web.Tasks[2]), "2 of 3 checked": openTask(web, web.Tasks[2]),
+			"WEB-15": openTask(web, web.Tasks[3]), "api ": openBoard(api),
+		} {
+			if got := does1(t, f, text); got != want {
+				t.Errorf("at %d columns %q does %+v, want %+v", w, text, got, want)
+			}
+		}
+		if text := f.String(); strings.Index(text, "SESSIONS") > strings.Index(text, "TASKS") {
+			t.Errorf("the tasks are not below the sessions:\n%s", text)
+		}
+	}
+	// The mark says who waits, and stands still when nobody works.
+	for state, mark := range map[core.State]string{core.Asking: "●", core.AtRest: "○"} {
+		x.State = state
+		has(t, Draw(View{Picture: withBoards(picture(x), web)}, 50, 60), mark+" WEB-12")
+	}
+}
+
+func TestHomeSaysNothingAboutTasksWithoutBacklog(t *testing.T) {
+	t.Parallel()
+	for _, h := range []int{12, 40} {
+		plain, with := picture(asks, works), picture(asks, works)
+		with.Grounds = []core.Ground{{Name: "shop"}, {Name: "docs", Boards: core.Source[[]core.Board]{At: now}}}
+		if a, b := Draw(View{Picture: plain}, 50, h).String(), Draw(View{Picture: with}, 50, h).String(); a != b {
+			t.Errorf("got\n%s\nwant\n%s", b, a)
+		}
+	}
+}
+
+// Invariant 8: what of the tasks could not be read is on Home, with the reason, at every size.
+func TestInvariant8HomeSaysWhichTasksAreMissing(t *testing.T) {
+	t.Parallel()
+	b := web
+	b.Unread = []core.Unread{{Name: "web-3 - x.md", Err: errors.New("it has a merge conflict")}}
+	p := withBoards(picture(), b, core.Board{Dir: "/odd", Name: "odd", Err: errors.New("backlog/config.yml: odd")})
+	p.Grounds = append(p.Grounds, core.Ground{Name: "far", Boards: core.Source[[]core.Board]{Err: errors.New("it took too long"), At: now}})
+	for _, h := range []int{17, 60} {
+		f := Draw(View{Picture: p}, 80, h)
+		has(t, f, "web: web-3 - x.md: it has a merge conflict", "odd: backlog/config.yml: odd", "Tasks of far not read since 10:00: it took too long", "not read")
+		if strings.Contains(f.String(), "0 to do") {
+			t.Errorf("a board that could not be read has numbers:\n%s", f)
+		}
+	}
+}
+
+func TestAPaneOfAFewRowsHasOneRowForEachProject(t *testing.T) {
+	t.Parallel()
+	f := Draw(View{Picture: withBoards(picture(), web)}, 60, 12)
+	has(t, f, "web: 1 to do · 2 in progress · 1 done")
+	i := slices.IndexFunc(f.Taps, func(a Tap) bool { return a.Do == openBoard(web) })
+	if i < 0 || f.Taps[i].H != 1 {
+		t.Errorf("it does not open: %+v", f.Taps)
+	}
+}
+
+func onBoard(b core.Board, column int) View {
+	x := works
+	x.Folder = "/work"
+	return View{Picture: withBoards(picture(x), b), Doc: &core.Document{Title: b.Name, Sub: "from 2 worktrees · updates by itself", Board: &b, Column: column}, Back: true}
+}
+
+func onTask(b core.Board, t core.Task) View {
+	v := onBoard(b, 0)
+	v.Doc = &core.Document{Title: t.Title, Sub: t.ID + " · " + t.Status, Board: &b, Task: &t, Text: []core.Paragraph{
+		{Spans: []core.Span{{Text: "waits for WEB-15 Show it"}}, Indent: 2, Open: b.TaskRef(b.Tasks[3])},
+	}}
+	for i := range 40 {
+		v.Doc.Text = append(v.Doc.Text, core.Paragraph{Spans: []core.Span{{Text: fmt.Sprintf("Line %d of it", i)}}})
+	}
+	return v
+}
+
+func TestABoardShowsOneColumn(t *testing.T) {
+	t.Parallel()
+	b := board("web", "web-12-basket", web.Tasks...)
+	for i, k := range b.Tasks {
+		if k.ID == "WEB-15" {
+			b.Tasks[i].Needs, b.Tasks[i].Priority = []string{"WEB-12", "WEB-2", "WEB-1"}, "high"
+		}
+	}
+	for _, w := range []int{40, 46, 50, 95, 104} {
+		f := Draw(onBoard(b, 1), w, 40)
+		has(t, f, "To Do 1", "In Progress 2", "Done 1", "◐ WEB-12", "Keep the basket", "session docs", "2 of 3 checked", "○ WEB-15", "high", "waits for WEB-1, WEB-12", "open ›")
+		if text := f.String(); strings.Contains(text, "Weigh") || strings.Contains(text, "Print") || strings.Contains(text, "…") {
+			t.Errorf("at %d columns there is more than one column, or something is cut:\n%s", w, text)
+		}
+		for text, want := range map[string]Action{
+			"To Do": {Kind: OpenColumn}, "Done 1": {Kind: OpenColumn, Page: 2}, "◐ WEB-12": openTask(b, b.Tasks[2]), "waits for": openTask(b, b.Tasks[3]),
+		} {
+			if got := does1(t, f, text); got != want {
+				t.Errorf("at %d columns %q does %+v, want %+v", w, text, got, want)
+			}
+		}
+	}
+}
+
+// FR-011: the buttons stay while the column scrolls. FR-006: an empty column says whether everything was read.
+func TestTheButtonsOfABoardStay(t *testing.T) {
+	t.Parallel()
+	var list []core.Task
+	for i := range 20 {
+		list = append(list, job(fmt.Sprintf("A-%d", i), "To Do", "A task", 0, 1))
+	}
+	for _, h := range []int{12, 30} {
+		v := onBoard(board("a", "x", list...), 0)
+		v.Scroll = 30
+		f := Draw(v, 46, h)
+		has(t, f, "To Do 20", "In Progress 0", "Done 0")
+		if !f.Up {
+			t.Errorf("it did not scroll:\n%s", f)
+		}
+	}
+	v := onBoard(board("a", "x", list...), 1)
+	has(t, Draw(v, 46, 30), "No task has this status.")
+	v.Doc.Board.Unread = []core.Unread{{Name: "a-3 - x.md", Err: errors.New("it has a merge conflict")}}
+	has(t, Draw(v, 46, 30), "✗ a-3 - x.md: it has a merge conflict", "No task that could be read has this")
+	v.Doc = &core.Document{Title: "a", Board: &core.Board{Name: "a", Err: errors.New("backlog/config.yml: odd")}}
+	has(t, Draw(v, 46, 30), "✗ backlog/config.yml: odd")
+}
+
+// More statuses than fit in one row have two or more, and none is cut.
+func TestManyStatuses(t *testing.T) {
+	t.Parallel()
+	b := core.Join("/a", "a", []core.Copy{{Statuses: []string{"Ideas", "To Do", "In Progress", "Waiting for review", "Waiting for a customer", "Tested", "Done"},
+		Tasks: []core.Task{job("A-1", "Somewhere", "Lost", 0, 0), job("A-2", "Tested", "x", 0, 0)}}})
+	for _, size := range [][2]int{{40, 40}, {46, 40}, {46, 18}, {46, 12}, {95, 40}} {
+		v, seen := onBoard(b, 7), map[int]bool{}
+		for {
+			f := Draw(v, size[0], size[1])
+			if strings.Contains(f.String(), "…") {
+				t.Errorf("a name is cut at %v:\n%s", size, f)
+			}
+			for _, a := range f.Taps {
+				if a.Do.Kind == OpenColumn {
+					seen[a.Do.Page] = true
+				}
+			}
+			if !f.Down {
+				break
+			}
+			v.Scroll = f.Scroll + 1
+		}
+		if len(seen) != 8 {
+			t.Errorf("at %v there are %d buttons", size, len(seen))
+		}
+	}
+	has(t, Draw(onBoard(b, 7), 46, 40), "Other 1", "A-1 · Somewhere", "Lost")
+}
+
+func TestThePageOfATask(t *testing.T) {
+	t.Parallel()
+	for _, w := range []int{46, 95} {
+		f := Draw(onTask(web, web.Tasks[2]), w, 40)
+		if got, want := does1(t, f, "WEB-15"), openTask(web, web.Tasks[3]); got != want {
+			t.Errorf("the task that comes first does %+v, want %+v", got, want)
+		}
+		if got := does1(t, f, "Board"); got != openBoard(web) {
+			t.Errorf("Board does %+v", got)
+		}
+		if got := does1(t, f, "Session docs"); got != (Action{Kind: OpenSession, Session: works.ID}) {
+			t.Errorf("the session does %+v", got)
+		}
+	}
+	// A long name has several rows, and is not cut.
+	v := onTask(web, web.Tasks[2])
+	name := strings.TrimSpace(strings.Repeat("long name ", 8))
+	v.Picture.Sessions.Value = slices.Clone(v.Picture.Sessions.Value)
+	v.Picture.Sessions.Value[0].Name = name
+	text := regexp.MustCompile(`[│\s]+`).ReplaceAllString(Draw(v, 46, 40).String(), " ")
+	if !strings.Contains(text, "Session "+name) {
+		t.Errorf("the name is cut:\n%s", Draw(v, 46, 40))
+	}
+}
+
+// All that Home had before is still there, cell by cell, above and below the new section.
+func TestTheTasksChangeNothingElseOnHome(t *testing.T) {
+	t.Parallel()
+	for _, w := range []int{46, 50, 104} {
+		v := likeThePrototype()
+		plain, with := Draw(v, w, 90), Draw(View{Picture: withBoards(v.Picture, web), Home: v.Home, Can: v.Can, Earlier: v.Earlier, Follow: v.Follow, Beat: v.Beat}, w, 120)
+		row := func(f *Frame, heading string) int {
+			return slices.IndexFunc(strings.Split(f.String(), "\n"), func(l string) bool { return strings.HasPrefix(l, " "+heading+"  ─") })
+		}
+		at, next := row(with, "TASKS"), row(with, "WORKTREES")
+		if at < 0 || next < at || row(plain, "WORKTREES") != at {
+			t.Fatalf("the section is not between the sessions and the worktrees:\n%s", with)
+		}
+		rows := slices.Concat(with.Rows[:at], with.Rows[next:])
+		for y := range 80 {
+			if !slices.Equal(plain.Rows[y], rows[y]) {
+				t.Errorf("at %d columns row %d is not as before:\n%s", w, y, with)
+				break
+			}
+		}
+	}
+}

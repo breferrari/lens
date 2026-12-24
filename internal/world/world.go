@@ -461,7 +461,7 @@ func (w *World) project(p project) error {
 			}
 		}
 	}
-	return nil
+	return w.plan(p)
 }
 
 func put(file, text string) error {

@@ -133,8 +133,10 @@ func TestASessionAndItsTask(t *testing.T) {
 			t.Errorf("%s has %+v, want %s", key, got, want)
 		}
 	}
-	if got := len(p.Boards()); got != 1 {
-		t.Errorf("there are %d boards", got)
+	alone := Join("/a", "a", []Copy{{Tree: Tree{Folder: "/a"}, Works: []string{"/e"}, Statuses: usual}})
+	p.Grounds = append([]Ground{{Boards: Source[[]Board]{Value: []Board{alone}}}}, p.Grounds...)
+	if got := p.Boards(); len(got) != 1 || len(got[0].Trees) != 3 || !slices.Contains(got[0].Trees[0].Works, "/e") {
+		t.Errorf("got %+v", got)
 	}
 }
 

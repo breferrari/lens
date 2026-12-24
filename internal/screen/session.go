@@ -410,17 +410,17 @@ func apart(list []option, o option) bool {
 }
 
 // beside says whether small buttons fit next to each other with their whole names.
-func (f *Frame) beside(list []option) bool {
-	if len(list) == 0 || f.room() < 8 {
-		return false
-	}
+func (f *Frame) beside(list []option) bool { return len(list) > 0 && f.room() >= 8 && f.whole(list) }
+
+// whole says whether one row has room for the names of all of them.
+func (f *Frame) whole(list []option) bool {
 	room := 0 // for the outline
 	mark := "○ "
 	if barHeight(f.H) > 1 {
 		room, mark = 2, ""
 	}
 	for i, at := range f.columns(list) {
-		if !list[i].short || list[i].row != nil || Width(mark+list[i].title)+room > at.w {
+		if !list[i].short || list[i].row != nil || Width(mark+list[i].title)+room > at.w || at.x+at.w > f.W {
 			return false
 		}
 	}
@@ -430,7 +430,7 @@ func (f *Frame) beside(list []option) bool {
 func (f *Frame) columns(list []option) []span {
 	var lengths []int
 	for _, o := range list {
-		lengths = append(lengths, len(o.title))
+		lengths = append(lengths, Width(o.title))
 	}
 	if barHeight(f.H) == 1 {
 		return spread(len(list), f.W, lengths)
@@ -462,17 +462,7 @@ func (f *Frame) row(ps []core.Paragraph, scroll int, list []option, chosen strin
 
 func (f *Frame) small(at span, y, h int, o option, chosen string) {
 	if barHeight(f.H) > 1 {
-		edge, look := rules, strong
-		if o.on(chosen) {
-			edge, look = calm, Style{FG: calm, Bold: true}
-		}
-		if o.off {
-			look = Style{FG: offFG}
-		}
-		f.outline(at.x, y, at.w, h, edge)
-		name := clip(o.title, at.w-2)
-		f.put(at.x+(at.w-Width(name))/2, y+h/2, name, look)
-		f.Taps = append(f.Taps, Tap{X: at.x, Y: y, W: at.w, H: h, Do: o.do})
+		f.outlined(at, y, h, o, chosen)
 		return
 	}
 	bg, look := tileBG, Style{Bold: true}
@@ -487,6 +477,28 @@ func (f *Frame) small(at span, y, h int, o option, chosen string) {
 		lines[i].Style = look
 	}
 	f.block(at.x, y, at.w, h, bg, lines, true)
+	f.Taps = append(f.Taps, Tap{X: at.x, Y: y, W: at.w, H: h, Do: o.do})
+}
+
+// outlined is an outline with a name in the middle, which has as many rows as there are.
+func (f *Frame) outlined(at span, y, h int, o option, chosen string) {
+	edge, look := rules, strong
+	if o.on(chosen) {
+		edge, look = calm, Style{FG: calm, Bold: true}
+	}
+	if o.off {
+		look = Style{FG: offFG}
+	}
+	f.outline(at.x, y, at.w, h, edge)
+	names := []string{o.title}
+	if h > 3 {
+		names = wrap(o.title, at.w-2)
+		names = names[:min(len(names), h-2)]
+	}
+	for i, name := range names {
+		name = clip(name, at.w-2)
+		f.put(at.x+(at.w-Width(name))/2, y+(h-len(names)+1)/2+i, name, look)
+	}
 	f.Taps = append(f.Taps, Tap{X: at.x, Y: y, W: at.w, H: h, Do: o.do})
 }
 

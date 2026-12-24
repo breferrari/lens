@@ -12,18 +12,24 @@ import (
 	"github.com/breferrari/lens/internal/core"
 )
 
-// renew makes the page of a project again, if it is the open one, so it always shows what is known now.
+// renew makes the page of a project or of its tasks again, if it is the open one, so it always shows what is known now.
 func (l *loop) renew() {
 	p := l.pages[l.at].page
-	if p.ref.Kind != core.RefTrees {
+	d, known, err := l.known(p.ref)
+	if !known {
 		return
 	}
-	d, err := l.trees(p.ref)
 	if err != nil {
 		p.failed = err.Error()
 		return
 	}
+	if d.Board != nil && d.Task == nil {
+		d.Column = p.stands(*d.Board)
+	}
 	p.doc, p.failed = &d, ""
+	if g, there := l.ground(l.board()); there && g.Boards.Err != nil {
+		p.failed = "Not read" + since(g.Boards.At) + ": " + g.Boards.Err.Error()
+	}
 	for _, r := range l.view.Picture.Repos {
 		if r.Dir == p.ref.Name {
 			p.failed = unread(r)
@@ -31,15 +37,16 @@ func (l *loop) renew() {
 	}
 }
 
+func since(at time.Time) string {
+	if at.IsZero() {
+		return ""
+	}
+	return " since " + at.Format("15:04")
+}
+
 // unread says which source of a project did not answer, since when and why, on one line. For two there is no room to say
 // why, but Home does.
 func unread(r core.Repo) string {
-	since := func(at time.Time) string {
-		if at.IsZero() {
-			return ""
-		}
-		return " since " + at.Format("15:04")
-	}
 	trees, pulls := r.Trees.Err, r.Pulls.Err
 	switch {
 	case trees != nil && pulls != nil:

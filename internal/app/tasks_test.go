@@ -1,0 +1,327 @@
+package app_test
+
+import (
+	"context"
+	"errors"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/breferrari/lens/internal/app"
+	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/reader"
+	"github.com/breferrari/lens/internal/screen"
+	"github.com/breferrari/lens/internal/tty"
+)
+
+// disk is the boards on a disk, by the Dir of their ground, which a test changes.
+type disk struct {
+	mu    sync.Mutex
+	all   map[string][]core.Board
+	err   error
+	takes map[string]time.Duration
+	asked []core.Ground
+}
+
+func (s *disk) boards(ctx context.Context, g core.Ground) ([]core.Board, error) {
+	s.mu.Lock()
+	s.asked = append(s.asked, g)
+	list, err, takes := s.all[g.Dir], s.err, s.takes[g.Dir]
+	s.mu.Unlock()
+	select {
+	case <-time.After(takes):
+		return list, err
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func (s *disk) change(f func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f()
+}
+
+// times is how often a ground was asked for since the last call.
+func (s *disk) times(dir string) (n int) {
+	s.change(func() {
+		for _, g := range s.asked {
+			if g.Dir == dir {
+				n++
+			}
+		}
+		s.asked = nil
+	})
+	return n
+}
+
+// planned is a project in one folder, where the session of a test works.
+func planned(folder string, list ...core.Task) core.Board {
+	return core.Join(folder, filepath.Base(folder), []core.Copy{{
+		Tree: core.Tree{Folder: folder, Branch: "main"}, Works: []string{folder}, Statuses: []string{"To Do", "In Progress", "Done"}, Tasks: list,
+	}})
+}
+
+func job(id, status, title string) core.Task { return core.Task{ID: id, Status: status, Title: title} }
+
+func withTasks(t *testing.T, s *disk, test func(p *pane, a *agent, h *hub)) {
+	t.Helper()
+	h, wood := &hub{}, &woods{}
+	wood.set(nil, core.Tree{Folder: "/shop", Branch: "main", Main: true})
+	with := app.App{Repositories: h.repositories, Trees: wood.trees, Boards: s.boards, Now: func() time.Time { return time.Now().UTC() }}
+	runApp(t, with, func(p *pane, a *agent, _ *counting) { test(p, a, h) })
+}
+
+func in(folder string, s core.Session) core.Session { s.Folder = folder; return s }
+
+func TestHomeFollowsTheTasks(t *testing.T) {
+	s := &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", job("SHOP-1", "To Do", "Weigh a parcel"))}}}
+	withTasks(t, s, func(p *pane, a *agent, _ *hub) {
+		a.say(in("/shop", session("a", core.Working)))
+		p.wait(35 * time.Second)
+		p.shows("TASKS", "shop", "1 to do · 0 in progress")
+		if g := s.asked[0]; len(g.Trees) != 1 || !slices.Equal(g.Folders, []string{"/shop"}) {
+			t.Errorf("it asked before git had told the worktrees: %+v", g)
+		}
+		s.change(func() {
+			s.all["/shop/.git"] = []core.Board{planned("/shop", job("SHOP-1", "In Progress", "Weigh a parcel"))}
+		})
+		p.wait(11 * time.Second)
+		p.shows("0 to do · 1 in progress", "SHOP-1 Weigh a parcel", "session a")
+
+		// Invariant 8: what was there stays, with its age.
+		s.change(func() { s.err = errors.New("its folder does not answer") })
+		p.wait(11 * time.Second)
+		p.shows("SHOP-1 Weigh a parcel", "Tasks of shop not read since 00:0", "folder does not answer")
+		s.change(func() { s.err = nil })
+		p.wait(11 * time.Second)
+		p.hides("not read since")
+
+		// Every 10 seconds on Home, and never while nobody can see them.
+		s.times("/shop/.git")
+		p.wait(time.Minute)
+		if n := s.times("/shop/.git"); n < 5 || n > 7 {
+			t.Errorf("in a minute it read them %d times", n)
+		}
+		p.tap(openTrees("/shop/.git"))
+		p.wait(12 * time.Second)
+		s.times("")
+		p.wait(time.Minute)
+		if n := s.times("/shop/.git"); n != 0 {
+			t.Errorf("on another page it read them %d times", n)
+		}
+	})
+}
+
+func TestASlowDiskHoldsUpNoOtherProject(t *testing.T) {
+	s := &disk{takes: map[string]time.Duration{"/far/.git": time.Hour}, all: map[string][]core.Board{"/shop/.git": {planned("/shop", job("SHOP-1", "To Do", "x"))}}}
+	withTasks(t, s, func(p *pane, a *agent, _ *hub) {
+		a.say(in("/shop", session("a", core.Working)), in("/far", session("b", core.Working)))
+		p.wait(35 * time.Second)
+		p.shows("1 to do")
+		p.wait(16 * time.Second)
+		p.shows("Tasks of far not read: it took too long")
+	})
+}
+
+// A workspace says where else tasks are. Its projects are not among the worktrees and the pull requests, because nobody
+// works in them.
+func TestAWorkspaceLeadsToItsProjects(t *testing.T) {
+	all := planned("/all")
+	all.Projects = []string{"/all/api", "/all/web"}
+	s := &disk{all: map[string][]core.Board{
+		"/all/.git": {all}, "/all/api/.git": {planned("/all/api", job("API-1", "To Do", "x"))}, "/all/web/.git": {planned("/all/web", job("WEB-1", "Done", "x"))},
+	}}
+	withTasks(t, s, func(p *pane, a *agent, _ *hub) {
+		a.say(in("/all", session("a", core.Working)))
+		p.wait(35 * time.Second)
+		p.shows("│ api ", "│ web ", "1 to do · 0 in progress · 0 done", "0 to do · 0 in progress · 1 done")
+		if n := strings.Count(p.now().String(), "board ›"); n != 2 { // all has no tasks
+			t.Errorf("there are %d boards", n)
+		}
+		if n := strings.Count(p.now().String(), "worktree"); n != 1 {
+			t.Errorf("%d projects have worktrees:\n%s", n, p.now())
+		}
+	})
+}
+
+// Without git, and in a folder that is in no repository, the tasks are there too.
+func TestTasksOutsideARepository(t *testing.T) {
+	s := &disk{all: map[string][]core.Board{"/shop": {planned("/shop", job("SHOP-1", "To Do", "x"))}}}
+	for name, with := range map[string]app.App{
+		"no git":        {Boards: s.boards},
+		"no repository": {Boards: s.boards, Repositories: func(context.Context, []string) ([]core.Repo, error) { return nil, nil }},
+		"git fails":     {Boards: s.boards, Repositories: func(context.Context, []string) ([]core.Repo, error) { return nil, errors.New("git failed: odd") }},
+	} {
+		t.Run(name, func(t *testing.T) {
+			runApp(t, with, func(p *pane, a *agent, _ *counting) {
+				a.say(in("/shop", session("a", core.Working)))
+				p.wait(35 * time.Second)
+				p.shows("TASKS", "1 to do")
+			})
+		})
+	}
+}
+
+func openBoard(dir string) screen.Action {
+	return screen.Action{Kind: screen.OpenBoard, Ref: core.Ref{Kind: core.RefBoard, Name: dir}}
+}
+
+func openTask(dir, key string) screen.Action {
+	return screen.Action{Kind: screen.OpenTask, Ref: core.Ref{Kind: core.RefTask, Name: key, In: dir}}
+}
+
+func column(n int) screen.Action { return screen.Action{Kind: screen.OpenColumn, Page: n} }
+
+func many(status string, n int) (out []core.Task) {
+	for i := range n {
+		out = append(out, job("SHOP-"+strconv.Itoa(i+1), status, "A task"))
+	}
+	return out
+}
+
+func TestABoardAndBack(t *testing.T) {
+	s := &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", append(many("Done", 20), job("SHOP-30", "In Progress", "Now"))...)}}}
+	withTasks(t, s, func(p *pane, a *agent, _ *hub) {
+		a.say(in("/shop", session("a", core.Working)))
+		p.wait(35 * time.Second)
+		p.tap(openBoard("/shop"))
+		p.wait(time.Second)
+		p.shows("shop  from its folder · updates by itself", "To Do 0", "In Progress 1", "Done 20", "SHOP-30")
+		p.tap(column(2))
+		p.wait(time.Second)
+		p.shows("SHOP-1")
+		p.hides("SHOP-30")
+		p.key("page down")
+		p.wait(time.Second)
+		was := p.now().String()
+		p.tap(openTask("/shop", "SHOP-9"))
+		p.wait(time.Second)
+		p.shows("A task", "SHOP-9 · Done · shop", "It has no text yet.")
+		p.tap(screen.Action{Kind: screen.GoBack})
+		p.wait(time.Second)
+		if got := p.now().String(); strings.Split(got, "\n")[8] != strings.Split(was, "\n")[8] {
+			t.Errorf("it is at another place:\n%s\nand it was\n%s", got, was)
+		}
+		p.tap(openTask("/shop", "SHOP-9"))
+		p.wait(time.Second)
+		p.tap(openBoard("/shop"))
+		p.wait(time.Second)
+		p.shows("In Progress 1", "SHOP-30") // a new page, where somebody works
+		p.tap(home)
+		p.wait(time.Second)
+		p.key("page down")
+		p.wait(time.Second)
+		p.shows("shop board", "SHOP-9 A task")
+	})
+}
+
+func TestAnOpenTaskFollowsItsFile(t *testing.T) {
+	k := job("SHOP-1", "In Progress", "Weigh a parcel")
+	k.Criteria = []core.Check{{Number: 1, Text: "It says grams"}}
+	for i := range 60 {
+		k.Parts = append(k.Parts, core.Passage{Name: "Part " + strconv.Itoa(i), Text: "text"})
+	}
+	s := &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", k)}}}
+	put := func(list ...core.Task) {
+		s.change(func() { s.all["/shop/.git"] = []core.Board{planned("/shop", list...)} })
+	}
+	withTasks(t, s, func(p *pane, a *agent, _ *hub) {
+		a.say(in("/shop", session("a", core.Working)))
+		p.wait(35 * time.Second)
+		p.tap(openTask("/shop", "SHOP-1"))
+		p.wait(time.Second)
+		p.shows("Acceptance criteria · 0 of 1", "○ It says grams")
+		k.Criteria = []core.Check{{Number: 1, Text: "It says grams", Checked: true}}
+		put(k)
+		p.wait(5 * time.Second)
+		p.shows("Acceptance criteria · 1 of 1", "✓ It says grams")
+		p.key("page down")
+		p.wait(time.Second)
+		row := strings.Split(p.now().String(), "\n")[6]
+		k.Status = "Done"
+		put(k)
+		p.wait(5 * time.Second)
+		p.shows("SHOP-1 · Done")
+		if got := strings.Split(p.now().String(), "\n")[6]; got != row {
+			t.Errorf("the page moved: %q was %q", got, row)
+		}
+
+		// Only this project is read, and often.
+		s.times("")
+		p.wait(time.Minute)
+		if n := s.times("/shop/.git"); n < 25 || n > 31 {
+			t.Errorf("in a minute it read it %d times", n)
+		}
+
+		// Invariant 8: what it showed stays, and it says why it is old.
+		s.change(func() { s.err = errors.New("its folder does not answer") })
+		p.wait(5 * time.Second)
+		p.shows("Not read since 00:0", "folder does not", "Weigh a parcel")
+		s.change(func() { s.err = nil })
+		put(job("SHOP-2", "To Do", "Another"))
+		p.wait(5 * time.Second)
+		p.shows("Weigh a parcel", "it is not on the board any more")
+	})
+}
+
+// A board moves by itself. So a tap just after that does nothing, as on every page.
+func TestInvariant12ATapOnABoardThatChanged(t *testing.T) {
+	s := &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", many("In Progress", 3)...)}}}
+	withTasks(t, s, func(p *pane, a *agent, _ *hub) {
+		a.say(in("/shop", session("a", core.Working)))
+		p.wait(35 * time.Second)
+		p.tap(openBoard("/shop"))
+		p.wait(3 * time.Second)
+		x, y := p.find(openTask("/shop", "SHOP-1"))
+		s.change(func() { s.all["/shop/.git"] = []core.Board{planned("/shop", many("In Progress", 3)[1:]...)} })
+		for strings.Contains(p.now().String(), "SHOP-1") {
+			p.wait(50 * time.Millisecond)
+		}
+		p.send(at(tty.Press, x, y), at(tty.Release, x, y))
+		p.wait(100 * time.Millisecond)
+		p.shows("In Progress 2", "SHOP-2") // still the board
+	})
+}
+
+func TestWhatATaskSays(t *testing.T) {
+	k := core.Task{
+		ID: "SHOP-1", Title: "Weigh a parcel", Status: "In Progress", Priority: "high", Milestone: "m-1", Parent: "SHOP-9",
+		Assignees: []string{"@ana", "@bo"}, Labels: []string{"mail"}, Needs: []string{"SHOP-2"},
+		Criteria: []core.Check{{Number: 1, Text: "It says `grams`", Checked: true}, {Number: 2, Text: "It says kilograms, also for one that is very heavy"}}, Finishing: []core.Check{{Number: 1, Text: "The help says it"}},
+		Parts: []core.Passage{{Name: "Final Summary", Text: "All done"}, {Name: "Description", Text: "---\nNobody knows"}, {Name: "Implementation Notes", Text: "See src/a.ts"}, {Name: "Implementation Plan", Text: "1. Buy one"}, {Name: "Comments", Text: "Which one?"}, {Name: "Empty", Text: "\n"}},
+	}
+	s := &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", k, job("SHOP-2", "To Do", "Buy a scale"))}}}
+	for name, md := range map[string]func(string) []core.Paragraph{"with marks": reader.Markdown, "plain": nil} {
+		t.Run(name, func(t *testing.T) {
+			h := &hub{}
+			runApp(t, app.App{Repositories: h.repositories, Boards: s.boards, Markdown: md}, func(p *pane, a *agent, _ *counting) {
+				a.say(in("/shop", session("a", core.Working)))
+				p.wait(35 * time.Second)
+				p.resize(50, 60, 0, 0)
+				p.wait(time.Second)
+				p.tap(openTask("/shop", "SHOP-1"))
+				p.wait(time.Second)
+				text, from := p.now().String(), 0
+				for _, want := range []string{
+					"Weigh a parcel", "SHOP-1 · In Progress · high · shop", "waits for SHOP-2 Buy a scale", "for @ana, @bo · milestone m-1 · part of SHOP-9", "· labels mail", "Nobody knows",
+					"Acceptance criteria · 1 of 2", "✓ It says", "○ It says kilograms", "\n    very heavy", "Definition of done · 0 of 1", "○ The help", "Plan", "1. Buy one", "Notes", "See src/a.ts", "Summary", "All done", "Comments", "Which one?",
+				} {
+					i := strings.Index(text[from:], want)
+					if i < 0 {
+						t.Errorf("%q is not there, or not in its place:\n%s", want, text)
+					}
+					from += i + len(want)
+				}
+				p.hides("Empty")
+				p.tap(openTask("/shop", "SHOP-2"))
+				p.wait(time.Second)
+				p.shows("Buy a scale", "SHOP-2 · To Do · shop")
+			})
+		})
+	}
+}

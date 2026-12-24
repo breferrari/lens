@@ -33,6 +33,7 @@ type page struct {
 	name    string      // what whoever showed it calls it, in place of its title
 	ask     *screen.Ask // or a question of an agent
 	scroll  int
+	column  int // of a board, or -1 until it is shown
 }
 
 // visit is a page in the order the user went. The same page can be in it twice, and is at the same place in both.
@@ -108,7 +109,7 @@ func (l *loop) forget() {
 
 func (l *loop) newPage() *page {
 	l.opened++
-	return &page{number: l.opened, fresh: true, read: time.Now()}
+	return &page{number: l.opened, fresh: true, read: time.Now(), column: -1}
 }
 
 func (l *loop) session(id string) *page {
@@ -156,6 +157,12 @@ func (l *loop) read(r core.Ref) {
 		}
 		p := l.newPage()
 		p.title, p.ref, p.doc = d.Title, d.Ref, &d
+		switch d.Ref.Kind { // on Home it stands beside sessions with such names
+		case core.RefBoard:
+			p.title += " board"
+		case core.RefTask:
+			p.title = d.Task.ID + " " + d.Title
+		}
 		l.open(p)
 		l.view.Note = d.Note
 	})
@@ -230,8 +237,7 @@ func (l *loop) beside(refs []core.Ref, loud bool, then func(core.Ref, core.Docum
 func (l *loop) seek(refs []core.Ref, near string, loud bool, then func(core.Ref, core.Document, error)) {
 	var turns []func(context.Context) (core.Document, error)
 	for _, r := range refs {
-		if r.Kind == core.RefTrees { // what Lens knows already
-			d, err := l.trees(r)
+		if d, known, err := l.known(r); known {
 			then(r, d, err)
 			return
 		}
@@ -271,6 +277,19 @@ func (l *loop) seek(refs []core.Ref, near string, loud bool, then func(core.Ref,
 			})
 		}
 	})
+}
+
+// known makes the pages that need no look, because Lens has read what they show.
+func (l *loop) known(r core.Ref) (d core.Document, known bool, err error) {
+	switch r.Kind {
+	case core.RefTrees:
+		d, err = l.trees(r)
+	case core.RefBoard, core.RefTask:
+		d, err = l.planned(r)
+	default:
+		return d, false, nil
+	}
+	return d, true, err
 }
 
 // byPlace says whether a name can only be found where somebody works.
@@ -324,6 +343,9 @@ func (l *loop) folders(kind core.RefKind) (out []string) {
 	if !l.home {
 		if at := l.pages[l.at].ref; at.Kind == core.RefChanges { // the same file is in every worktree, and this one is meant
 			add(at.Name)
+		}
+		for _, d := range l.homes(l.pages[l.at].ref) {
+			add(d)
 		}
 		for _, s := range l.view.Picture.Sessions.Value {
 			if s.ID == l.pages[l.at].session {

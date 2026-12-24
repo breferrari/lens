@@ -392,6 +392,9 @@ func (p Picture) Boards() (out []Board) {
 				out = append(out, b)
 				continue
 			}
+			if len(b.Trees) > len(out[i].Trees) { // found alone, before git told of its worktrees
+				out[i], b = b, out[i]
+			}
 			out[i].Trees = slices.Clone(out[i].Trees)
 			for k := range out[i].Trees {
 				at := &out[i].Trees[k]

@@ -880,7 +880,7 @@ func TestNoPictureIsLeft(t *testing.T) {
 				l.send("\x1b[6~")
 				time.Sleep(300 * time.Millisecond)
 			}
-			l.opens("Snow", func() int { return l.rowOf("1 worktree ", "9 pictures") }) // the button is the last thing
+			l.opens("Snow", func() int { return l.rowOf("WEB-15", "1 worktree ", "9 pictures") }) // the button is the last thing
 			l.waitFor("a=T")
 			end(l)
 			_ = l.Wait() // how it ended is told by TestThePaneIsUsableAgain

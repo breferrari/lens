@@ -75,9 +75,10 @@ type Frame struct {
 	Step     int  // rows that a key moves
 	Up, Down bool // whether there is more
 
-	taken int // rows of the page that the foot needs
-	top   int // the first row that scrolls
-	end   int // the row after the last one of a page that shows all it has, or 0
+	taken int      // rows of the page that the foot needs
+	note  []string // what stands above the bar, in rows
+	top   int      // the first row that scrolls
+	end   int      // the row after the last one of a page that shows all it has, or 0
 }
 
 // At is what a tap there would do, or nil.

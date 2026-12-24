@@ -39,7 +39,7 @@ type View struct {
 	Follow      bool
 	Deaf        string // why Lens cannot hear what is copied elsewhere at the moment
 	Heard       string // what kind of text was copied elsewhere last, and how long it is
-	Note        string // one line above the bar
+	Note        string // what Lens says above the bar
 
 	// What moves. All of it is counted in frames, so that a screen can be drawn without a clock.
 	Moves    bool                 // whether there is motion at all
@@ -68,6 +68,7 @@ const (
 // Draw draws what is open, with the bar below it.
 func Draw(v View, w, h int) *Frame {
 	f := blank(w, h)
+	look := f.tell(v)
 	below, there := f.footOf(v)
 	switch {
 	case there:
@@ -89,13 +90,61 @@ func Draw(v View, w, h int) *Frame {
 	if there {
 		below.draw(f, v)
 	}
-	f.slide(v.Slide, h-barHeight(h)-1)
-	f.bar(v)
+	f.slide(v.Slide, f.floor())
+	f.bar(v, look)
 	if v.Quitting {
 		f.askQuit(v)
 	}
 	return f
 }
+
+// floor is the first row below the page: the one with the note.
+func (f *Frame) floor() int { return f.H - barHeight(f.H) - max(1, len(f.note)) }
+
+// tell breaks what Lens has to say into the rows above the bar, and says how it looks. It may name a cause, or what to
+// do about it, so it is never cut: the page is shorter instead. Only a pane of a few rows keeps some of them for the page.
+func (f *Frame) tell(v View) Style {
+	who := cmp.Or(v.Session, v.For)
+	s, _ := v.Picture.Session(who)
+	small, look, note := barHeight(f.H) == 1, noteLook, v.Note
+	if v.Looking {
+		note = "looking…"
+	}
+	if v.Writing != nil {
+		if _, _, _, all := f.written(v); !all {
+			note = cmp.Or(note, "too long to show here in full")
+		}
+		note = cmp.Or(note, v.NotYet, "Enter sends it. Back keeps it for later")
+	}
+	if v.Chosen != "" && (!small || f.message(v)) {
+		note = cmp.Or(note, v.NotYet)
+	}
+	if note == "" && v.Which != nil {
+		note = "choose the session"
+	}
+	if note == "" && v.Follow && v.Deaf != "" {
+		note = "Follow: not listening, " + oneLine(v.Deaf)
+	}
+	if note == "" && !v.toasts() && v.Session != "" && s.State == core.Working && s.MayType() {
+		note, look = "working: it reads what you write when it can", dim
+	}
+	if note == "" {
+		return look
+	}
+	f.note = wrap(oneLine(note), f.W-2)
+	if most := max(1, f.H-barHeight(f.H)-bodyTop-least); len(f.note) > most {
+		f.note = append(f.note[:most-1:most-1], clip(strings.Join(f.note[most-1:], " "), f.W-2))
+	}
+	return look
+}
+
+// message says whether the bar itself has the button that sends, for want of room above it.
+func (f *Frame) message(v View) bool {
+	s, _ := v.Picture.Session(cmp.Or(v.Session, v.For))
+	return barHeight(f.H) == 1 && v.Writing == nil && v.Chosen != "" && (v.Ask != nil || v.Doc != nil || s.State != core.Asking)
+}
+
+func (v View) toasts() bool { return v.Toast != "" && v.Beat-v.Toasted < ToastBeats }
 
 func barHeight(h int) int {
 	if h < 18 {
@@ -153,16 +202,12 @@ const backWide = 8 // columns of Back beside a button that needs the rest
 
 var noteLook = Style{FG: Color{Kind: Palette, R: 3}}
 
-func (f *Frame) bar(v View) {
+func (f *Frame) bar(v View, look Style) {
 	h := barHeight(f.H)
 	y := f.H - h
-	note := v.Note
-	if v.Looking {
-		note = "looking…"
-	}
 	who := cmp.Or(v.Session, v.For)
 	s, _ := v.Picture.Session(who)
-	message := h == 1 && v.Writing == nil && v.Chosen != "" && (v.Ask != nil || v.Doc != nil || s.State != core.Asking)
+	message := f.message(v)
 	send := button{"➤", "Send it", Action{Kind: Confirm, Session: who, Answer: v.Chosen}, !v.Sending, true, signSend}
 	typeIt := button{"✎", "Put in box", Action{Kind: TypeOnly, Session: who, Answer: v.Chosen}, !v.Sending, false, signType}
 	var two bool  // the button that sends needs two lines
@@ -191,54 +236,31 @@ func (f *Frame) bar(v View) {
 		words := wrap("types: "+oneLine(v.Chosen), f.W-2)
 		switch {
 		case v.NotYet != "":
-			note, send.on, typeIt.on = cmp.Or(note, v.NotYet), false, false
+			send.on, typeIt.on = false, false
 		case v.Sending:
 		case wide && need > most, len(words) > max(2, f.room()/2), len(words) == 2 && h == 1:
-			note, send.on, typeIt.on = "this pane is too narrow to show the words", false, false
+			f.note, send.on, typeIt.on = []string{clip("this pane is too narrow to show the words", f.W-2)}, false, false
 		default:
-			if note != "" { // it came by itself, and must not hide what a tap would send
-				words = slices.Insert(words, 0, clip(note, f.W-2))
+			// what came by itself must not hide what a tap would send
+			if f.note = append(f.note, words...); len(f.note) > 1 {
+				f.over(y-len(f.note), len(f.note)-1)
 			}
-			last := len(words) - 1
-			f.over(y-1-last, last)
-			for i, l := range words[:last] {
-				f.put(1, y-1-last+i, l, noteLook)
-			}
-			note = words[last]
 		}
 	}
-	if v.Writing != nil {
-		if _, _, _, all := f.written(v); !all {
-			note = cmp.Or(note, "too long to show here in full")
-		}
-		note = cmp.Or(note, v.NotYet, "Enter sends it. Back keeps it for later")
+	x := 1
+	if h > 1 && !slices.ContainsFunc(f.note, func(l string) bool { return Width(l) > f.W-4 }) {
+		x = 2 // the margin of the page, but not at the cost of a word
 	}
-	if h == 4 && v.Chosen != "" {
-		note = cmp.Or(note, v.NotYet)
-	}
-	if note == "" && v.Which != nil {
-		note = "choose the session"
-	}
-	if note == "" && v.Follow && v.Deaf != "" {
-		note = "Follow: not listening, " + oneLine(v.Deaf)
-	}
-	above := func(text string, look Style) {
-		x := 1
-		if h > 1 && Width(text) <= f.W-4 { // the margin of the page, but not at the cost of a word
-			x = 2
-		}
-		f.put(x, y-1, clip(text, f.W-2), look)
+	for i, l := range f.note {
+		f.put(x, y-len(f.note)+i, l, look)
 	}
 	switch faded := float64(v.Beat-v.Toasted) / ToastBeats; {
-	case note != "":
-		above(note, noteLook)
-	case v.Toast != "" && faded < 1:
+	case len(f.note) > 0:
+	case v.toasts():
 		text := clip("✓ "+v.Toast, f.W-2)
 		f.put((f.W-Width(text))/2, y-1, text, Style{FG: mix(good, ink, faded*faded)})
-	case v.Session != "" && s.State == core.Working && s.MayType():
-		above("working: it reads what you write when it can", dim)
 	case v.Heard != "":
-		above("last heard: "+v.Heard, dim)
+		f.put(1, y-1, clip("last heard: "+v.Heard, f.W-2), dim)
 	}
 
 	f.cues(y - 1)

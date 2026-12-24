@@ -194,6 +194,9 @@ func TestAPageSaysThatThereIsMore(t *testing.T) {
 				if got := strings.HasSuffix(row(f.top), "↑"); got != f.Up {
 					t.Fatalf("%d rows, scrolled by %d: up %v\n%s", h, v.Scroll, f.Up, f)
 				}
+				if at := []rune(row(f.top)); f.Up && strings.Contains(string(at), "──") && !strings.ContainsRune(" ─╮│", at[len(at)-2]) {
+					t.Fatalf("the arrow is tight against a heading: %s", string(at))
+				}
 				if got := strings.HasSuffix(row(h-barHeight(h)-1), "↓"); got != f.Down || got && note == "" && !strings.Contains(f.String(), "more ↓") {
 					t.Fatalf("%d rows, scrolled by %d, note %q: down %v\n%s", h, v.Scroll, note, f.Down, f)
 				}
@@ -206,4 +209,28 @@ func TestAPageSaysThatThereIsMore(t *testing.T) {
 			}
 		}
 	})
+}
+
+// What Lens says may name a cause or what to do about it. It is there whole on every page, below what can be tapped.
+func TestWhatLensSaysIsNeverCut(t *testing.T) {
+	t.Parallel()
+	const says = "not shown: the Rex app on this device did not let Lens change the tab. Turn on Remote Control in its settings, under General, then tap again"
+	pages := scrolling()
+	pages["write"] = View{Session: "s", Writing: &Field{Before: strings.Repeat("some words ", 12)}, Picture: core.Picture{Sessions: core.Source[[]core.Session]{Value: []core.Session{{ID: "s", Name: "shop", State: core.AtRest}}}}}
+	for name, v := range pages {
+		for _, w := range []int{40, 44, 46, 50} {
+			for _, h := range []int{18, 24, 40} {
+				v.Note = says
+				f := Draw(v, w, h)
+				if got := strings.Join(strings.Fields(f.String()), " "); !strings.Contains(got, says) {
+					t.Errorf("%s at %d×%d: it is not there whole\n%s", name, w, h, f)
+				}
+				for _, a := range f.Taps {
+					if a.Y < h-barHeight(h) && a.Y+a.H > f.floor() {
+						t.Errorf("%s at %d×%d: %+v is under it", name, w, h, a)
+					}
+				}
+			}
+		}
+	}
 }

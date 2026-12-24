@@ -465,11 +465,11 @@ func TestInvariant13NoMessageWhileItWorks(t *testing.T) {
 	})
 }
 
-// A tap on Go to pane that shows nothing says why, in full at 50 columns.
+// A tap on Go to pane that shows nothing says why.
 func TestGoToPaneSaysWhyNothingIsSeen(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		p := &pane{t: t, w: 50, h: 40}
-		term, a := &asking{id: "1", state: core.Asking, lost: errors.New("is Remote Control on in the Rex app?")}, &colours{}
+		term, a := &asking{id: "1", state: core.Asking, lost: errors.New("the Rex app did not answer")}, &colours{}
 		a.say(session("a", core.Asking))
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
@@ -479,7 +479,7 @@ func TestGoToPaneSaysWhyNothingIsSeen(t *testing.T) {
 		time.Sleep(time.Second)
 		p.tap(p.button(screen.GoToPane, ""))
 		time.Sleep(time.Second)
-		p.shows("not shown: is Remote Control on in the Rex app?")
+		p.shows("not shown: the Rex app did not answer")
 		stop()
 		if err := <-ended; err != nil {
 			t.Error(err)

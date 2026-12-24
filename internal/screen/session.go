@@ -190,7 +190,7 @@ func (f *Frame) inside(v View) bool {
 	text, list := f.offer(p, s, f.only(v, s, goTo), write, goTo)
 	_, all := f.tall(list)
 	button := foot{name: []string{""}}.rows(f.H)
-	return under(f.titled(s.Name, where(v, s)))+len(f.lay(plain(text)))+1+all+button+barHeight(f.H)+1 <= f.H
+	return under(f.titled(s.Name, where(v, s)))+len(f.lay(plain(text)))+1+all+button <= f.floor()
 }
 
 // flush moves a text to the left edge without changing how its lines stand to each other.

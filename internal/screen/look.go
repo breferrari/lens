@@ -305,7 +305,11 @@ func (s *sheet) heading(name string, count int, right string) {
 
 func (s *sheet) warnings(list []string) {
 	for _, text := range list {
-		for i, l := range inTwo(text, s.W-6) {
+		rows := wrap(oneLine(text), s.W-6) // it names a cause, so all of it
+		if s.low || s.W < 40 {             // but there it would hide who waits
+			rows = inTwo(text, s.W-6)
+		}
+		for i, l := range rows {
 			mark := "✗ "
 			if i > 0 {
 				mark = "  "
@@ -324,6 +328,15 @@ func (f *Frame) show(s *sheet, from, end int) {
 	}}, s.v.Scroll, room, room-4)
 	for y := first; y < last; y++ {
 		copy(f.Rows[from+y-first], s.Rows[y])
+	}
+	if f.Up && first < last && s.headings[first] { // its rule gives a column, so that a time does not touch the arrow
+		r := f.Rows[from]
+		for x := f.W - 2; x > 0; x-- {
+			if r[x].Text == "─" {
+				copy(r[x:], r[x+1:])
+				break
+			}
+		}
 	}
 	for _, t := range s.Taps {
 		top, end := max(first, t.Y), min(last, t.Y+t.H)

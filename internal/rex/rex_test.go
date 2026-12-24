@@ -278,11 +278,13 @@ func TestInvariant5ReportsAreCleaned(t *testing.T) {
 
 var _ core.Terminal = rex.Terminal{}
 
-// An app that does not show the pane is an error with a reason that fits above the bar.
+// An app that does not show the pane is an error that says why, and what to do about it.
 func TestFocusSaysWhyNothingIsSeen(t *testing.T) {
 	for why, want := range map[string]string{
 		"nobody": "no Rex app shows Lens",
-		"client.perform: declined (status=403 code=refused)":    "is Remote Control on in the Rex app?",
+		"client.perform: declined (status=403 code=refused)": "the Rex app on this device did not let Lens change the tab. Turn on Remote Control in its settings, under General, then tap again",
+		"front":  "it is in front already, says Rex",
+		"behind": "the pane did not come to the front",
 		"rex 1.0.1 did not answer within 5s (code=timeout)":     "the Rex app did not answer",
 		"it is reconnecting (code=client_unavailable)":          "the Rex app did not answer",
 		"session.select is unknown (code=not_supported)\x1b[2J": "session.select is unknown (code=not_supported)",

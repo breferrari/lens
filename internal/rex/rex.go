@@ -348,7 +348,12 @@ func (t Terminal) Focus(ctx context.Context, from, to core.PaneID) error {
 	case why == "nobody":
 		return errors.New("no Rex app shows Lens")
 	case strings.Contains(why, "refused"):
-		return errors.New("is Remote Control on in the Rex app?") // it is off at first
+		// It is off at first, on a phone too. Without it nothing makes an app show another tab.
+		return errors.New("the Rex app on this device did not let Lens change the tab. Turn on Remote Control in its settings, under General, then tap again")
+	case why == "front":
+		return errors.New("it is in front already, says Rex")
+	case why == "behind":
+		return errors.New("the pane did not come to the front")
 	case strings.Contains(why, "timeout"), strings.Contains(why, "client_unavailable"):
 		return errors.New("the Rex app did not answer")
 	default:

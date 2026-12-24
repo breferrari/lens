@@ -75,7 +75,7 @@ func (f *Frame) written(v View) (rows []string, y, x int, all bool) {
 		w, other = f.W-6, 13
 	}
 	rows, y, x = v.Writing.lay(w)
-	most := max(1, f.H-bodyTop-barHeight(f.H)-other)
+	most := max(1, f.floor()+1-bodyTop-other)
 	if len(rows) <= most {
 		return rows, y, x, true
 	}
@@ -86,7 +86,7 @@ func (f *Frame) written(v View) (rows []string, y, x int, all bool) {
 // field draws what the user writes, above the line above the bar.
 func (f *Frame) field(v View) (all bool) {
 	rows, y, x, all := f.written(v)
-	top := f.H - barHeight(f.H) - 1 - len(rows)
+	top := f.floor() - len(rows)
 	for i, r := range rows {
 		f.block(1, top+i, f.W-2, 1, tileBG, nil, false)
 		f.put(2, top+i, r, Style{BG: tileBG})

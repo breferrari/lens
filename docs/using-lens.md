@@ -22,7 +22,7 @@ Build again, then run `./lens reload`. The new version starts in the same pane w
 - **Sessions and worktrees.** What each session said last, and what has changed in each worktree. **Browse the files** opens a project.
 - **Mentioned in your other panes.** Issues, files, commits and notes named in the other panes become buttons.
 - **Follow.** While it is on, copying text in another pane opens what it refers to. It never replaces a question that you are answering.
-- **Go to pane.** Shows the pane of a session. It can switch the tab in your Rex app only if that app allows it: turn on Remote Control in its settings, under General, on each device.
+- **Go to pane.** Shows the pane of a session. It can switch the tab in your Rex app only if that app allows it: turn on Remote Control in its settings, under General, on each device, also on a phone. If nothing changed on your screen, Lens says why above the bar.
 
 ## Use it from a script
 

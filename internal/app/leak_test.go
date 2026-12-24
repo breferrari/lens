@@ -294,7 +294,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		first("open a session at rest", func(a screen.Action) bool { return a.Session == "storefront-0000" })
 		tap(screen.Choose, screen.TypeOnly)
 		time.Sleep(3 * time.Second)
-		p.shows("typed into the prompt, not sent")
+		p.shows("put in its box, not sent")
 		tap(screen.GoHome)
 		requests <- core.Request{Show: filepath.Join(album, "01 Morning.png"), Title: "From an agent"}
 		time.Sleep(3 * time.Second)

@@ -213,7 +213,7 @@ func (l *loop) typed(ctx context.Context, s core.Session, words string, enter bo
 	case o == core.Sent && enter:
 		return "sent", true
 	case o == core.Sent:
-		return "typed into the prompt, not sent", true
+		return "put in its box, not sent", true
 	case err != nil:
 		return err.Error(), false
 	}

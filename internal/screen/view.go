@@ -119,7 +119,7 @@ func (f *Frame) bar(v View) {
 	s, _ := v.Picture.Session(who)
 	message := v.Chosen != "" && (v.Ask != nil || v.Doc != nil || s.State != core.Asking)
 	send := button{"➤", "Send it", Action{Kind: Confirm, Session: who, Answer: v.Chosen}, !v.Sending, true}
-	typeIt := button{"✎", "Type it", Action{Kind: TypeOnly, Session: who, Answer: v.Chosen}, !v.Sending, false}
+	typeIt := button{"✎", "Put in box", Action{Kind: TypeOnly, Session: who, Answer: v.Chosen}, !v.Sending, false}
 	var wide bool // the button that sends needs more room than its share
 	if message {
 		if v.Doc != nil && v.Doc.Pull != nil { // it says what and where, because nothing else on the page does

@@ -35,7 +35,7 @@
 |---|---|
 | Back, Home, Up, Down, Full, Follow, Go to pane | Kept |
 | "Choose it" and "Send it" as the second tap | Kept |
-| "Type it": types an answer to `lens ask` without sending it | Kept, with the same checks as sending |
+| "Type it": types an answer to `lens ask` without sending it | Kept, with the same checks as sending. It is called "Put in box", because "Type it" sounds like a field for your own words |
 | Scroll with a finger or the wheel | Kept |
 | Tap a reference inside a text, or just beside it | Kept |
 | A tap just after the list moved does nothing | Kept |

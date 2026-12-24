@@ -89,7 +89,7 @@ func TestAnAgentGetsItsAnswerAfterTwoTaps(t *testing.T) {
 		send(sign(w))
 		p.shows("Which sign should we use?", "storefront asks · tap one, then send it", "○ Open", "○ Welcome, come in", "would fit on one line of a narrow pane")
 		p.tap(p.button(screen.Choose, welcome))
-		p.shows("● Welcome, come in", "types: "+welcome, "Type it", "Send it")
+		p.shows("● Welcome, come in", "types: "+welcome, "Put in box", "Send it")
 		time.Sleep(3 * time.Second)
 		if got := all(w); got != "" {
 			t.Errorf("one tap typed %q", got)
@@ -117,7 +117,7 @@ func TestAnAgentGetsItsAnswerAfterTwoTaps(t *testing.T) {
 		if got := typed(w); got != welcome {
 			t.Errorf("typed %q, want it without Enter", got)
 		}
-		p.shows("typed into the prompt, not sent")
+		p.shows("put in its box, not sent")
 	})
 }
 

@@ -39,8 +39,8 @@ var web = board("web", "web-12-basket",
 func does1(t *testing.T, f *Frame, text string) Action {
 	t.Helper()
 	for y, l := range strings.Split(f.String(), "\n") {
-		if i := strings.Index(l, text); i >= 0 {
-			if a := f.At(len([]rune(l[:i])), y); a != nil {
+		if before, _, ok := strings.Cut(l, text); ok {
+			if a := f.At(len([]rune(before)), y); a != nil {
 				return a.Do
 			}
 			return Action{}

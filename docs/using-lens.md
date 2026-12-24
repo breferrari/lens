@@ -28,6 +28,7 @@ The first line says which Lens and which terminal it was. A line `pane` often fo
 - **Write to a session.** **Write** opens a field for a message. A session that works reads it when it can. For one at rest there are buttons for **Yes**, **No** and **Status?** too. All of them show what will be typed before you send it.
 - **Pull requests.** The checks of each open one. **Merge #42** does not merge anything itself: it asks the session working in that repository to do it. **What's left?** asks what is missing.
 - **Sessions and worktrees.** What each session said last, and what has changed in each worktree. **Browse the files** opens a project.
+- **Tasks.** For each project with a [Backlog.md](https://github.com/MrLesk/Backlog.md) folder that a session or a pane is in: how much is to do, in progress and done, and each task in progress. Tap the project for its board, one status at a time, or a task to read all of it. Its session and the task lead to each other. Lens reads the files in every worktree, so what an agent just checked is there. It does not look at branches without a worktree, and it changes no task.
 - **Mentioned in your other panes.** Issues, files, commits and notes named in the other panes become buttons.
 - **Follow.** While it is on, copying text in another pane opens what it refers to. It never replaces a question that you are answering.
 - **Zoom.** Fills the window with Lens. The button then says **Restore** and is lit, also if you zoomed Lens with Rex itself. Going to another pane in the same window ends the zoom.
@@ -73,7 +74,7 @@ Every action has a button. These are quicker with a keyboard: `1` to `9` choose 
 
 ## How it works
 
-1. **It looks.** Claude Code keeps a small status file for each session. Git knows the worktrees, `gh` knows the pull requests, and Rex can read the text in the other panes.
+1. **It looks.** Claude Code keeps a small status file for each session. Git knows the worktrees, Backlog.md keeps the tasks in files, `gh` knows the pull requests, and Rex can read the text in the other panes.
 2. **It draws.** Cards, with what needs you first. What moves is drawn 30 times a second, and only what changed is sent to the terminal.
 3. **It listens.** A tap or a click reaches it as a position on the screen, and it knows which button it drew there.
 4. **It checks, then types.** Just before your answer goes into that session's pane, it looks again whether the same question is still open. If anything changed, it types nothing and says so.

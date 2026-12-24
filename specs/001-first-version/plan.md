@@ -63,6 +63,7 @@ internal/
 ├── claude/          the agent: finds sessions, what they last said, reads a prompt and the message box
 ├── git/             worktrees, changes, commits
 ├── github/          pull requests and issues, through gh
+├── backlog/         the tasks of a project: finds the files of Backlog.md and reads them
 ├── reader/          turns a reference into a document: files, folders, pictures, colours
 ├── notes/           notes by name, and full text search
 ├── screen/          a picture and a size in; cells, tap areas and images out
@@ -80,7 +81,7 @@ internal/
 | Part | May import |
 |---|---|
 | `core` | nothing of Lens |
-| `rex`, `claude`, `git`, `github`, `reader`, `notes`, `screen` | `core` |
+| `rex`, `claude`, `git`, `github`, `backlog`, `reader`, `notes`, `screen` | `core` |
 | `tty` | `screen`, for the cells it draws |
 | `control` | `core` |
 | `app` | `core`, `screen`, `tty`, `control` |
@@ -105,7 +106,8 @@ So a new terminal is one package and one line in `main.go`, and a new agent is t
 |---|---|
 | Who is waiting | when Rex reports a change, at most twice a second; a look at the session files every 2 seconds, without starting a command |
 | Text of the other panes | every 20 seconds, only while Home is open; at the next look when the user comes back to Home after 5 seconds or more |
-| Worktrees | every 30 seconds, only on Home or their own screen |
+| Worktrees | every 30 seconds, only on Home, their own screen, or that of a board or a task |
+| Tasks | every 10 seconds on Home, every 2 seconds for the project whose board or task is open. A file that did not change is not read again |
 | Pull requests | every 60 seconds, the same |
 
 **Answering a prompt:**

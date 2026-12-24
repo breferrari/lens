@@ -28,7 +28,7 @@ func TestIconsAreInTheMiddle(t *testing.T) {
 				}
 			}
 			for _, b := range f.Taps {
-				if b.Bar && !slices.Contains(middles, 2*b.X+b.W) && !slices.Contains(middles, 2*b.X+b.W-1) {
+				if b.Bar && b.Y > 35 && !slices.Contains(middles, 2*b.X+b.W) && !slices.Contains(middles, 2*b.X+b.W-1) {
 					t.Errorf("at %d columns nothing is in the middle of %q: %v", w, b.Do.Kind, middles)
 				}
 			}

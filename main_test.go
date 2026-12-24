@@ -588,7 +588,7 @@ func TestSettings(t *testing.T) {
 
 	l.rowOf("#42", "#81") // they come later and move the list
 	l.tap(l.rowOf("● storefront"))
-	l.rowOf("○ Yes")
+	l.rowOf("Go to pane")
 	time.Sleep(400 * time.Millisecond)
 	l.send("1")
 	l.rowOf("types: yes")

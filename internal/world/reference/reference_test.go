@@ -218,25 +218,44 @@ type failures struct {
 func (f *failures) Helper()                   {}
 func (f *failures) Errorf(s string, a ...any) { f.said = append(f.said, fmt.Sprintf(s, a...)) }
 
-func TestCheckUsesTheReferenceOfThatWidth(t *testing.T) {
+func TestSaysUsesTheReferenceOfThatWidth(t *testing.T) {
 	t.Parallel()
 	for _, cols := range Widths {
 		s, err := Load("home", cols)
 		if err != nil {
 			t.Fatal(err)
 		}
-		Check(t, "home", s)
-		s.Cells[2][4].Text = "X"
+		Says(t, "home", s)
+		for y := range s.Cells {
+			for x := range s.Cells[y] {
+				if s.Cells[y][x].Text == "S" { // of SESSIONS
+					s.Cells[y][x].Text = "X"
+				}
+			}
+		}
 		f := &failures{TB: t}
-		Check(f, "home", s)
-		if len(f.said) != 1 || !strings.Contains(f.said[0], fmt.Sprintf("home at %d columns: row 3, column 5", cols)) {
+		Says(f, "home", s)
+		if len(f.said) != 1 || !strings.Contains(f.said[0], fmt.Sprintf("home at %d columns: ", cols)) || !strings.Contains(f.said[0], "SESSIONS") {
 			t.Errorf("got %q", f.said)
 		}
 	}
 	f := &failures{TB: t}
-	Check(f, "no such screen", Screen{Cells: [][]Cell{make([]Cell, 50)}})
-	Check(f, "home", Screen{})
+	Says(f, "no such screen", Screen{Cells: [][]Cell{make([]Cell, 50)}})
+	Says(f, "home", Screen{})
 	if len(f.said) != 2 {
 		t.Errorf("an unknown screen and an empty one: got %q", f.said)
+	}
+}
+
+func TestLostWordsAreFound(t *testing.T) {
+	want := screen(t, 24, 2, "the cart is saved\r\na very long na…")
+	if l := Lost(screen(t, 24, 3, "a very long name\r\nthe  cart\r\nis saved"), want); len(l) != 0 {
+		t.Errorf("%q is there", l)
+	}
+	if l := Lost(screen(t, 24, 1, "a very long name cart is"), want); len(l) != 2 || l[0] != "the" || l[1] != "saved" {
+		t.Errorf("got %q", l)
+	}
+	if l := Lost(screen(t, 24, 1, "a very long name"), want, Area{Row: 1, Col: 1, Rows: 1, Cols: 24}); len(l) != 0 {
+		t.Errorf("%q was left out", l)
 	}
 }

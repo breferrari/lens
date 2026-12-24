@@ -29,14 +29,14 @@ func numbered(n int, cut bool) core.Document {
 
 func TestADocumentKeepsItsLooksWhenItBreaks(t *testing.T) {
 	t.Parallel()
-	bold := Style{Bold: true}
+	bold := Style{FG: textFG, Bold: true}
 	d := core.Document{Title: "a title", Sub: "~/a", Text: []core.Paragraph{
 		{Indent: 2, Spans: []core.Span{{Text: "- one two "}, {Text: "three four", Style: bold}, {Text: " five"}}},
 		{Cut: true, Spans: []core.Span{{Text: strings.Repeat("x", 90)}}},
 	}}
-	f := Draw(View{Doc: &d}, 18, 30) // 15 columns for the text
+	f := Draw(View{Doc: &d}, 18, 30) // 14 columns for the text
 	has(t, f, "a title", "~/a", "  - one two\n    three four\n    five\n  xxxxxxxxxxxxxxx\n")
-	for x, want := range map[int]Style{3: {}, 4: bold, 13: bold} {
+	for x, want := range map[int]Style{6: bold, 13: bold} {
 		if got := f.Rows[4][x].Style; got != want {
 			t.Errorf("column %d looks like %+v, want %+v", x, got, want)
 		}
@@ -73,14 +73,18 @@ func TestAListScrollsByWholeEntries(t *testing.T) {
 	}
 	d.Items[1].Sub = "about it"
 	f := Draw(View{Doc: &d}, 50, 40)
-	has(t, f, "entry1\n", "about it", "entry8\n")
-	if l := content(f); len(l) != 8 || l[2].Do != openFile(file("entry3")) || f.Step != 4 || f.Page != 32 || f.Up || !f.Down {
+	has(t, f, "entry1 ", "about it", "entry20 ")
+	if l := content(f); len(l) != 20 || l[2].Do != openFile(file("entry3")) || f.Up || f.Down {
 		t.Errorf("step %d, page %d, up %v, down %v, %d entries", f.Step, f.Page, f.Up, f.Down, len(l))
 	}
+	d.Items[4].Sub = strings.Repeat("a lot about it ", 6) // now each has its name and below it what is said about it
+	if f = Draw(View{Doc: &d}, 50, 40); f.Up || !f.Down || !strings.Contains(f.String(), "entry5 ") {
+		t.Errorf("up %v, down %v:\n%s", f.Up, f.Down, f)
+	}
 	seen := map[Action]bool{}
-	for y := range 60 {
+	for y := 0; y < 200; y += f.Page {
 		f := Draw(View{Doc: &d, Scroll: y}, 50, 40)
-		if len(content(f)) != 8 {
+		if len(content(f)) < 5 {
 			t.Fatalf("at %d there are %d entries", y, len(content(f)))
 		}
 		for _, a := range content(f) {

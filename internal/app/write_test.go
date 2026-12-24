@@ -119,7 +119,7 @@ func openAnswer(p *pane) {
 	p.t.Helper()
 	p.tap(p.button(screen.Write, "4"))
 	time.Sleep(time.Second)
-	p.shows("write your answer", "What should the empty cart show?", "Their last order")
+	p.shows("write it here", "What should the empty cart show?", "Their last order")
 }
 
 // Invariant 1: the 2 is part of the words and chooses nothing.
@@ -137,6 +137,23 @@ func TestInvariant1OwnWordsAnswerAQuestion(t *testing.T) {
 			t.Errorf("typed %q", got)
 		}
 		p.shows(": 2 of them, please")
+	})
+}
+
+// Another answer can be tapped while the user writes. That puts the words away, and they are not sent with it.
+func TestAnotherAnswerPutsTheWordsAway(t *testing.T) {
+	inWorld(t, world.RealQuestion, func(p *pane, w *world.World) {
+		openAnswer(p)
+		p.types("both")
+		time.Sleep(time.Second)
+		p.tap(p.button(screen.Choose, "2"))
+		time.Sleep(time.Second)
+		p.shows("● Their last order", "○ Type something else")
+		p.tap(p.button(screen.Confirm, "2"))
+		time.Sleep(5 * time.Second)
+		if got := typed(w); got != "2" {
+			t.Errorf("typed %q", got)
+		}
 	})
 }
 

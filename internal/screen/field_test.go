@@ -55,7 +55,7 @@ func TestInvariant13WhatIsSentCanBeRead(t *testing.T) {
 		for _, w := range []int{20, 34, 50, 104} {
 			for _, h := range []int{12, 16, 24, 40} {
 				f, can := writes(words, w, h)
-				screenful := strings.Join(strings.Fields(f.String()), "")
+				screenful := strings.Join(strings.Fields(strings.ReplaceAll(f.String(), "│", "")), "")
 				whole := strings.Contains(screenful, strings.Join(strings.Fields(words), ""))
 				if can && !whole {
 					t.Errorf("%dx%d: %.20q can be sent without being seen:\n%s", w, h, words, f)

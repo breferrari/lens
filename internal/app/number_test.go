@@ -252,7 +252,7 @@ func TestInvariant5AnIssueCannotReachTheTerminal(t *testing.T) {
 	if err := ttytest.Print(out, screen.Draw(screen.View{Doc: &d}, 50, 40)); err != nil {
 		t.Error(err)
 	}
-	if got := out.Screen().Lines(); !strings.HasPrefix(got[0], " #7 onetwo") || !strings.HasPrefix(got[6], "  onetwo") {
+	if got := out.Screen().Lines(); !strings.HasPrefix(got[0], "  #7 onetwo") || !strings.HasPrefix(got[6], "  onetwo") {
 		t.Errorf("the text is gone: %q", got)
 	}
 }

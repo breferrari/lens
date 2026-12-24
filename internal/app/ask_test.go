@@ -86,7 +86,7 @@ func sign(w *world.World) core.Request {
 func TestAnAgentGetsItsAnswerAfterTwoTaps(t *testing.T) {
 	agentAsks(t, world.RealRest, func(p *pane, w *world.World, send func(core.Request)) {
 		send(sign(w))
-		p.shows("Which sign should we use?", "storefront asks · tap one, then send it", "○ Open", "○ Welcome, come in", "would fit on one line of a narrow pane")
+		p.shows("Which sign should we use?", "storefront  has a question", "pick one, then send it", "○ Open", "○ Welcome, come in", "would fit on one line of a narrow pane")
 		p.tap(p.button(screen.Choose, welcome))
 		p.shows("● Welcome, come in", "types: "+welcome, "Put in box", "Send it")
 		time.Sleep(3 * time.Second)
@@ -165,7 +165,7 @@ func TestInvariant2And3AnAnswerGoesNowhereElse(t *testing.T) {
 			r := sign(w)
 			r.Pane = from
 			send(r)
-			p.shows("an agent asks")
+			p.shows("an agent  has a question")
 			p.tap(p.button(screen.Choose, welcome))
 			p.shows("the session that asked is not there")
 			if p.has(screen.Confirm) {

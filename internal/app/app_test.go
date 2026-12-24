@@ -71,3 +71,22 @@ func TestHomeOfTheInventedWorld(t *testing.T) {
 		t.Errorf("without Status, %d sessions give the reason, want 2:\n%s", n, text)
 	}
 }
+
+// The command invent starts Lens as a process of its own, which then has to know its pane, or it reads no mentions.
+func TestLensKnowsItsPaneInTheInventedWorld(t *testing.T) {
+	w, err := world.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	if err := w.LensIs(4242); err != nil {
+		t.Fatal(err)
+	}
+	panes, err := rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()}.Panes(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if own := core.PaneOf(4242, panes); own == "" {
+		t.Errorf("no pane has it: %+v", panes)
+	}
+}

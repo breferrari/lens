@@ -1,6 +1,7 @@
 package screen
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/breferrari/lens/internal/core"
@@ -26,8 +27,60 @@ const (
 	near    = 4   // columns that a tap may be beside a name; a row counts for two
 )
 
+// titled is the rows at the top of a page: the title, and the place beside it if both fit on one row. Nothing is cut
+// while there is room for it on the page.
+func (f *Frame) titled(title, sub string) (titles, subs []string, beside bool) {
+	title, sub = oneLine(title), oneLine(sub)
+	if Width(title)+2+Width(sub) <= f.W-4 {
+		return []string{title}, []string{sub}, true
+	}
+	most := min(6, f.H/4) // the page needs the rest
+	titles = wrap(title, f.W-4)
+	if sub != "" {
+		subs = wrap(sub, f.W-4)
+	}
+	cut := func(rows []string, n int) []string {
+		if len(rows) > n {
+			rows = append(rows[:n-1:n-1], clip(strings.Join(rows[n-1:], " "), f.W-4))
+		}
+		return rows
+	}
+	titles = cut(titles, max(1, most-min(len(subs), most/2)))
+	return titles, cut(subs, max(1, most-len(titles))), false
+}
+
+// under is the first row below such a title, its rule and a row of air.
+func under(titles, subs []string, beside bool) int {
+	if beside {
+		return bodyTop
+	}
+	return len(titles) + len(subs) + 2
+}
+
 // head draws what every page has at the top.
 func (f *Frame) head(title, sub, failed string) {
+	if barHeight(f.H) > 1 {
+		look := soft
+		if failed != "" {
+			sub, look = failed, Style{FG: bad}
+		}
+		titles, subs, beside := f.titled(title, sub)
+		x, y := 2, 0
+		for ; y < len(titles); y++ {
+			x = f.put(2, y, titles[y], strong)
+		}
+		if beside {
+			x, y = x+2, 0
+		} else {
+			x = 2
+		}
+		for i, l := range subs {
+			f.put(x, y+i, l, look)
+		}
+		f.top = under(titles, subs, beside)
+		f.put(1, f.top-2, strings.Repeat("─", max(0, f.W-2)), Style{FG: rules})
+		return
+	}
 	f.put(1, 0, oneLine(title), Style{Bold: true})
 	look := dim
 	if failed != "" {
@@ -37,18 +90,36 @@ func (f *Frame) head(title, sub, failed string) {
 	f.put(0, 2, strings.Repeat("─", f.W), dim)
 }
 
+// line is how wide a text may be, with the same margin on both sides.
+func (f *Frame) line() int {
+	if barHeight(f.H) > 1 {
+		return f.W - 4
+	}
+	return f.W - 3
+}
+
 // room is how many rows a page has for what is in it.
-func (f *Frame) room() int { return max(0, f.H-bodyTop-barHeight(f.H)-2-f.taken) }
+func (f *Frame) room() int { return max(0, f.H-f.top-barHeight(f.H)-2-f.taken) }
 
 func (f *Frame) document(v View) {
 	d := v.Doc
 	f.head(d.Title, about(v), v.Failed)
+	if d.Pull != nil && v.Failed == "" && barHeight(f.H) > 1 { // where it stands has the colour that it has on Home
+		for y := range f.top - 2 {
+			for x := range max(0, f.W-Width(d.Pull.State)) {
+				if at := f.Rows[y][x:]; at[0].FG == quiet && said1(at, d.Pull.State) {
+					f.put(x, y, d.Pull.State, tone(d.Pull.Stage))
+					break
+				}
+			}
+		}
+	}
 	switch {
 	case d.Gallery:
 		f.gallery(v)
 		return
 	case d.Image != nil:
-		f.place(v, d.Image, 1, bodyTop, f.W-2, f.room())
+		f.place(v, d.Image, 1, f.top, f.W-2, f.room())
 		return
 	case len(d.Items) > 0:
 		f.list(d.Items, v.Scroll)
@@ -71,12 +142,28 @@ func (f *Frame) document(v View) {
 	f.text(d.Text, d.Mark, start, v.Scroll)
 }
 
+// said1 says whether a row begins with a text.
+func said1(row []Cell, text string) bool {
+	for _, c := range row {
+		rest, ok := strings.CutPrefix(text, c.Text)
+		if !ok || text == "" {
+			break
+		}
+		text = rest
+	}
+	return text == ""
+}
+
 // list draws the entries that fit whole.
 func (f *Frame) list(items []core.Item, scroll int) {
+	if barHeight(f.H) > 1 {
+		f.card(items, scroll)
+		return
+	}
 	fit := max(1, (f.room()+1)/entry)
 	first := f.steps(scroll, len(items), fit, entry)
 	for i, it := range items[first:min(first+fit, len(items))] {
-		y := bodyTop + i*entry
+		y := f.top + i*entry
 		if y+entry-1 > f.H-barHeight(f.H) {
 			return
 		}
@@ -85,6 +172,55 @@ func (f *Frame) list(items []core.Item, scroll int) {
 			lines = append(lines, line{it.Sub, dim})
 		}
 		f.tile(1, y, f.W-2, entry-1, tileBG, lines, Action{Kind: OpenRef, Ref: it.Open})
+	}
+}
+
+// card draws the entries in one card. Each has one row, or its name, all that is said about it and a gap, if one of them
+// needs that.
+func (f *Frame) card(items []core.Item, scroll int) {
+	w, room := f.W-6, f.room()-2
+	subs, each := make([][]string, len(items)), make([]int, len(items))
+	one := !slices.ContainsFunc(items, func(it core.Item) bool {
+		return it.Sub != "" && Width(oneLine(it.Title))+2+Width(oneLine(it.Sub)) > w
+	})
+	high, gap := 1, 0
+	for i, it := range items {
+		if each[i] = 1; !one {
+			subs[i], gap = wrap(oneLine(it.Sub), w), 1
+			subs[i] = subs[i][:min(len(subs[i]), max(1, room-1))]
+			each[i] = 2 + len(subs[i])
+		}
+		high = max(high, each[i])
+	}
+	fit, rows := 0, -gap // as many as the end of the list has room for
+	for i := len(items) - 1; i >= 0 && rows+each[i] <= room; i-- {
+		rows, fit = rows+each[i], fit+1
+	}
+	if fit == 0 {
+		return
+	}
+	first := f.steps(scroll, len(items), fit, high)
+	f.Page = min(f.Page, max(1, (room+gap)/high)*high) // no entry is passed over
+	last, tall := first, -gap
+	for ; last < len(items) && tall+each[last] <= room; last++ {
+		tall += each[last]
+	}
+	f.outline(1, f.top, f.W-2, tall+2, rules)
+	y := f.top + 1
+	for i, it := range items[:last] {
+		if i < first {
+			continue
+		}
+		x := f.put(3, y, clip(oneLine(it.Title), w), strong)
+		if one {
+			sub := oneLine(it.Sub)
+			f.put(max(x+2, 3+w-Width(sub)), y, sub, soft)
+		}
+		for k, l := range subs[i] {
+			f.put(3, y+1+k, l, soft)
+		}
+		f.Taps = append(f.Taps, Tap{X: 1, Y: y, W: f.W - 2, H: each[i] - gap, Do: Action{Kind: OpenRef, Ref: it.Open}})
+		y += each[i]
 	}
 }
 
@@ -107,7 +243,7 @@ func (f *Frame) text(list []core.Paragraph, mark, start, scroll int) {
 
 // lay breaks paragraphs into rows.
 func (f *Frame) lay(list []core.Paragraph) (rows []piece) {
-	w := f.W - 3
+	w := f.line()
 	if w < 1 {
 		return nil
 	}
@@ -126,7 +262,7 @@ func (f *Frame) lay(list []core.Paragraph) (rows []piece) {
 
 // paint draws the rows that there is room for, from one on.
 func (f *Frame) paint(list []core.Paragraph, rows []piece, mark, from, room int) {
-	w := f.W - 3
+	w := f.line()
 	wrapped := min(w, reading)
 	last := min(from+room, len(rows))
 	for first := from; first < last; {
@@ -136,12 +272,12 @@ func (f *Frame) paint(list []core.Paragraph, rows []piece, mark, from, room int)
 			end++
 		}
 		if p.Cut {
-			rows[first].to = cutAt(text, w)
+			rows[first].to = cutAt(text, f.W-3)              // each column of code counts
 			text = text[:min(len(text), rows[first].to+256)] // a name may go on after the edge, but a line can be very long
 		}
 		found := core.FindRefs(text)
 		for i := first; i < end; i++ {
-			r, y, x := rows[i], bodyTop+i-from, 2
+			r, y, x := rows[i], f.top+i-from, 2
 			if r.from > 0 {
 				x += indent(p, wrapped)
 			}
@@ -184,12 +320,23 @@ func (f *Frame) spans(x, y int, list []core.Span, from, to int) {
 	at := 0
 	for _, s := range list {
 		if a, b := max(from-at, 0), min(to-at, len(s.Text)); a < b {
-			x = f.put(x, y, s.Text[a:b], s.Style)
+			x = f.put(x, y, s.Text[a:b], f.ours(s.Style))
 		}
 		if at += len(s.Text); at >= to {
 			return
 		}
 	}
+}
+
+// ours is the look of a text that has none of its own: in a pane with room for the look of Lens, it has the colours of it.
+func (f *Frame) ours(s Style) Style {
+	if barHeight(f.H) > 1 && s.FG.Kind == Default {
+		s.FG = textFG
+		if s.Dim {
+			s.FG, s.Dim = quiet, false
+		}
+	}
+	return s
 }
 
 // cutAt is how many bytes of a text fit in some columns.

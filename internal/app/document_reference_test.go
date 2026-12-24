@@ -52,10 +52,8 @@ func below(h, w int) reference.Area {
 	return reference.Area{Row: h - rows + 1, Col: 1, Rows: rows, Cols: w}
 }
 
-// drawn is a page as high as in the first prototype, whose bar had a row less in a wide pane.
-func drawn(v screen.View, w, h int) *screen.Frame {
-	return cut(screen.Draw(v, w, taller(w, h)), h)
-}
+// drawn is a page with room for all that the first prototype shows in a pane of this size.
+func drawn(v screen.View, w, h int) *screen.Frame { return screen.Draw(v, w, h+16) }
 
 func taller(w, h int) int {
 	if w >= 70 {
@@ -73,13 +71,20 @@ func cut(f *screen.Frame, h int) *screen.Frame {
 // The size of a cell that the stand-in for the terminal gave the prototype.
 const cellW, cellH = 9, 19
 
+// check says what is missing of a saved screen.
 func check(t *testing.T, name string, f *screen.Frame, leaveOut ...reference.Area) {
 	t.Helper()
 	out := reference.NewTerminal(f.W, f.H)
 	if err := ttytest.Print(out, f); err != nil {
 		t.Fatal(err)
 	}
-	reference.Check(t, name, out.Screen(), append(leaveOut, below(f.H, f.W))...)
+	h := 0
+	for _, l := range reference.Screens {
+		if l.Name == name {
+			h = l.Rows(f.W)
+		}
+	}
+	reference.Says(t, name, out.Screen(), append(leaveOut, below(h, f.W))...)
 }
 
 func TestDocumentsLookLikeThePrototype(t *testing.T) {

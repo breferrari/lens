@@ -3,6 +3,7 @@ package screen
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -111,6 +112,73 @@ func TestHomeIsAsInThePrototype(t *testing.T) {
 				t.Errorf("there are %d icons", len(f.Pictures))
 			}
 		})
+	}
+}
+
+// asking is the question that the prototype shows.
+func asking() View {
+	v := likeThePrototype()
+	r := []core.Record{{ID: "1", State: core.Asking, PID: 1}}
+	s := v.Picture.Sessions.Value[0]
+	s.Folder, s.PID = "/h/dev/storefront", 1
+	v.Can = core.Abilities{core.Status: "", core.Send: "", core.Focus: "", core.Zoom: "", core.Follow: ""}
+	v.Picture.Sessions.Value = append(core.Place([]core.Session{s}, []core.Pane{{ID: "p", PIDs: []int{1}, Records: r}}, v.Can), v.Picture.Sessions.Value[1:]...)
+	q := core.Prompt{
+		Request: "What should the empty cart show?",
+		Answers: []core.Answer{{Key: "1", Text: "Products they might like", More: "Based on what they looked at last"}, {Key: "2", Text: "Their last order", More: "One tap to buy it again"}, {Key: "3", Text: "A friendly message", More: "Quickest to build"}},
+		ByHand:  []string{"Type something else"}, Blank: core.Blank{Name: "Type something else", Key: "4"},
+	}
+	q.Seen.Before, q.Seen.After = r, r
+	v.Picture.Prompts = map[string]core.Prompt{"a": q}
+	v.Session, v.Home, v.Back = "a", "/h", true
+	return v
+}
+
+func TestAQuestionIsAsInThePrototype(t *testing.T) {
+	t.Parallel()
+	for _, size := range [][2]int{{50, 66}, {66, 66}, {95, 50}} {
+		w, h := size[0], size[1]
+		v := asking()
+		v.Can[core.Focus] = "not here" // the prototype has no button that goes to the pane
+		v.Chosen, v.Beat = "2", 0
+		f, want := Draw(v, w, h), prototype(t, fmt.Sprintf("question-%d", w), w, h)
+		for x, c := range f.Rows[h-3] {
+			if c.Text == "2" { // how many wait stays beside Home here, which the prototype shows nowhere
+				want.Cells[h-3][x] = cellOf(c)
+			}
+		}
+		same(t, f, want, 0, 0, w, h)
+	}
+}
+
+// The user writes in the card of the question, and sees all of the question and of the words.
+func TestWritingIsInTheCard(t *testing.T) {
+	t.Parallel()
+	v := asking()
+	q := v.Picture.Prompts["a"]
+	v.Answers, v.Writing = &q, &Field{Before: "both of them"}
+	f := Draw(v, 50, 44)
+	for _, want := range []string{"○ Their last order", "● Type something else", "both of them", "➤  Choose it"} {
+		if !strings.Contains(f.String(), want) {
+			t.Errorf("%q is not there:\n%s", want, f)
+		}
+	}
+	if !slices.ContainsFunc(f.Taps, func(a Tap) bool {
+		return a.Do.Kind == Confirm && a.Do.Answer == "both of them" && a.Do.Prompt == q.ID()
+	}) {
+		t.Errorf("it cannot be sent: %+v", f.Taps)
+	}
+	if v.Writing.Before = strings.Repeat("many words ", 60); strings.Contains(Draw(v, 50, 30).String(), "● Type") {
+		t.Error("the card does not fit, so the field has to be below")
+	}
+}
+
+func TestANoteIsNotCutToKeepItsMargin(t *testing.T) {
+	t.Parallel()
+	v := likeThePrototype()
+	v.Note = strings.Repeat("x", 48)
+	if f := Draw(v, 50, 44); !strings.Contains(f.String(), v.Note) {
+		t.Errorf("it is cut:\n%s", f)
 	}
 }
 
@@ -280,4 +348,39 @@ func TestATextUsesTheHeightOfItsCard(t *testing.T) {
 		}
 	}
 	t.Fatalf("no card:\n%s", f)
+}
+
+func TestGoToPaneIsNoAnswer(t *testing.T) {
+	t.Parallel()
+	for _, w := range []int{30, 50, 95} {
+		f := Draw(asking(), w, 50)
+		var last, pane Tap
+		for _, a := range f.Taps {
+			switch a.Do.Kind {
+			case Choose, Write:
+				last = a
+			case GoToPane:
+				pane = a
+			}
+		}
+		if pane.W == 0 || pane.W >= last.W || pane.Y != last.Y+last.H+1 {
+			t.Errorf("at %d columns it is at %+v, and the last answer at %+v", w, pane, last)
+		}
+	}
+}
+
+// A header takes the rows it needs, and leaves the page the rest.
+func TestAHeaderIsNotCut(t *testing.T) {
+	t.Parallel()
+	d := core.Document{Title: "A title with more words than one row has", Sub: "its place, which is long too · and what is known about it", Text: says("the text").Text}
+	f := Draw(View{Doc: &d}, 34, 40)
+	if got := strings.Join(strings.Fields(f.String()), " "); !strings.Contains(got, d.Title+" "+d.Sub) || !strings.Contains(got, "the text") {
+		t.Errorf("it is cut:\n%s", f)
+	}
+	d.Title = strings.Repeat("words ", 200)
+	for h := 18; h < 50; h++ {
+		if f := Draw(View{Doc: &d}, 34, h); !strings.Contains(f.String(), "the text") {
+			t.Fatalf("at %d rows there is only the title:\n%s", h, f)
+		}
+	}
 }

@@ -118,7 +118,7 @@ func (w *World) build() error {
 	if err := w.projects(); err != nil {
 		return err
 	}
-	if err := w.store.Put(rextest.Pane{ID: lensPane, Name: "lens", CWD: filepath.Join(w.Home, "dev", names[0]), PID: os.Getpid()}); err != nil {
+	if err := w.LensIs(os.Getpid()); err != nil {
 		return err
 	}
 	for _, name := range names {
@@ -132,6 +132,11 @@ func (w *World) build() error {
 		}
 	}
 	return nil
+}
+
+// LensIs says which process is the Lens in the pane that the world has for it. At first it is the one that made the world.
+func (w *World) LensIs(pid int) error {
+	return w.store.Put(rextest.Pane{ID: lensPane, Name: "lens", CWD: filepath.Join(w.Home, "dev", names[0]), PID: pid})
 }
 
 // start runs a process that stands for a session, because Lens finds a session's pane through its process.

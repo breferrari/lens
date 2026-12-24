@@ -310,9 +310,9 @@ func TestATerminalWithoutStatusGetsNoAnswers(t *testing.T) {
 
 func TestAMessageIsSentWithTwoTaps(t *testing.T) {
 	inWorld(t, world.RealRest, func(p *pane, w *world.World) {
-		p.shows("Should I open a pull request?", "○ Yes", "○ No")
+		p.shows("Should I open a pull request?", "Yes", "No")
 		p.tap(p.button(screen.Choose, "yes"))
-		p.shows("● Yes", "types: yes", "Send it")
+		p.shows("Yes", "types: yes", "Send it")
 		if p.has(screen.TypeOnly) {
 			t.Error("the words can go into its box unsent, which is only for lens ask")
 		}

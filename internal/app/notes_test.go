@@ -76,7 +76,7 @@ func TestANameThatIsNoNoteListsTheNotesAsInThePrototype(t *testing.T) {
 		}
 		p.tap(openRef(filepath.Join(home, "notes/Guest carts.md")))
 		p.wait(time.Second)
-		p.shows("Guest carts\n ~/notes/Guest carts.md", "They live in the browser.")
+		p.shows("Guest carts  ~/notes/Guest carts.md", "They live in the browser.")
 		p.key("left")
 		p.wait(time.Second)
 		p.shows("in your notes")
@@ -97,7 +97,7 @@ func TestANameInATextOpensTheNote(t *testing.T) {
 	said(t, with(f, all), "See [[shelf/cart.ts]] and [[~/shelf/cart.ts]].", func(p *pane) {
 		p.tap(openThis(note("~/shelf/cart.ts")))
 		p.wait(time.Second)
-		p.shows("cart.ts\n ~/shelf/cart.ts")
+		p.shows("cart.ts  ~/shelf/cart.ts")
 	})
 }
 
@@ -216,7 +216,7 @@ func TestInvariant5ANoteCannotReachTheTerminal(t *testing.T) {
 		p.prints() // fails on every code that Lens does not write itself
 		p.key("1")
 		p.wait(time.Second)
-		p.shows("onetwo\n ~/notes/")
+		p.shows("onetwo  ~/notes/")
 		p.prints()
 	})
 }

@@ -172,3 +172,31 @@ func TestLensAsksBeforeItEnds(t *testing.T) {
 		})
 	}
 }
+
+// The button that sends keeps moving, and stops with what it belongs to.
+func TestTheButtonThatSendsPulses(t *testing.T) {
+	runMoving(t, app.App{}, func(p *pane, a *agent, c *counting) {
+		s := session("a", core.AtRest)
+		s.PID = 1
+		c.mu.Lock()
+		c.List = append(c.List, core.Pane{ID: "p", PIDs: []int{1}, Records: []core.Record{{ID: "1", State: s.State, PID: 1}}})
+		c.mu.Unlock()
+		a.say(s)
+		time.Sleep(5 * time.Second)
+		p.tap(openA)
+		time.Sleep(2 * time.Second)
+		before := p.worked()
+		p.steps(screen.Beats)
+		if n := p.worked() - before; n > 5 {
+			t.Errorf("nothing moves on this page, but it was drawn %d times", n)
+		}
+		p.tap(p.button(screen.Write, ""))
+		p.send(tty.Event{Kind: tty.Paste, Name: "go on"})
+		time.Sleep(time.Second)
+		before = p.worked()
+		p.steps(screen.Beats)
+		if n := p.worked() - before; n < screen.Beats/2 {
+			t.Errorf("the button was drawn only %d times in a second", n)
+		}
+	})
+}

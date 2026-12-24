@@ -112,6 +112,11 @@ Claude Code can ask two to four questions in one dialog. Measured on 2026-12-24 
 - an answer on the last page that is longer than its line
 - a question that takes several answers in a narrow pane, where the last line does not name the keys
 - "Chat about this", answers with a preview, and plan mode
+- a question, answer or description that ends with "…", from the second question on: nobody else says how it goes on
+
+**Two titles are read wrongly, and both are refused:** one with three spaces in it looks like two, and one that ends in `✔` looks answered.
+
+**A listed answer in place of own words:** no capture shows whether the old words stay in their row. If they do, that question is answered in its pane, and the way to the others stays open.
 
 **Not seen, and checked after the key instead:** the arrows on a question that takes several answers, and whether the mark behind the title goes with the last tick. If the dialog does something else, Lens says so and types nothing more.
 

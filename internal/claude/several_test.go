@@ -156,6 +156,30 @@ func TestOwnWordsInADialog(t *testing.T) {
 	}
 }
 
+// The record names the first question only. From the second on, nobody else says how a line goes on that is cut.
+func TestALineThatIsCutIsNotWhole(t *testing.T) {
+	t.Parallel()
+	all := several(t)
+	for old, with := range map[string]string{"Green": "Green with a lo…", "colour?": "colour, if…", "natural green theme.": "natural…"} {
+		if p := pageOf(swap(t, all["second"].seen, old, with)); p.Refusal != unreadable || len(p.Answers) > 0 || p.At != 2 || !p.Moves {
+			t.Errorf("%q: at %d, refused with %q, offers %+v", with, p.At, p.Refusal, p.Answers)
+		}
+	}
+}
+
+// The colours say which question is open, and the record has to agree, also while the cursor is in the row for own words.
+func TestInvariant1TheRecordIsComparedInTheRowForOwnWordsToo(t *testing.T) {
+	t.Parallel()
+	seen := several(t)["own-row"].seen
+	seen.Before, seen.After = slices.Clone(seen.Before), slices.Clone(seen.After)
+	for _, r := range [][]core.Record{seen.Before, seen.After} {
+		r[0].Msg = "answer: What should the shop be called? (Garden · Little shop)"
+	}
+	if p := pageOf(seen); p.Refusal != whichOpen || p.Blank.Name != "" || p.Moves {
+		t.Errorf("the record names the third question as the first, and it is refused with %q, %+v", p.Refusal, p.Blank)
+	}
+}
+
 // swap changes one line of a capture, in its text and in what the terminal gave.
 func swap(t *testing.T, seen core.Seen, old, with string) core.Seen {
 	t.Helper()

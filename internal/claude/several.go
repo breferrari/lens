@@ -42,8 +42,13 @@ func (d dialog) page(seen core.Seen, msg string) (p core.Prompt, why string) {
 		return p, why
 	}
 	if why = d.one(&p, seen, text, rows); why != "" {
-		if why == typed || why == onFreeText || why == onNext { // an arrow would move in the text there
+		if why == typed && d.keys == toggles || why == onFreeText || why == onNext { // an arrow would move in the text there
 			p.Moves = false
+		}
+		if why == onFreeText {
+			if _, first := match(msg, text, d.rows[:len(d.rows)-1]); first != (p.At == 1) {
+				return core.Prompt{}, whichOpen
+			}
 		}
 		return p, why
 	}
@@ -148,6 +153,9 @@ func (d dialog) one(p *core.Prompt, seen core.Seen, asks []string, rows []core.L
 		}
 		return unreadable
 	}
+	if p.At > 1 && slices.ContainsFunc(asks, cut) { // the record has the first question whole, and nobody has the others
+		return unreadable
+	}
 	given := 0
 	for i, r := range d.rows {
 		from := len("  > 1. ")
@@ -172,7 +180,7 @@ func (d dialog) one(p *core.Prompt, seen core.Seen, asks []string, rows []core.L
 		case !ok:
 			return unreadable
 		case i < n:
-			if label == "" || chosen && many {
+			if label == "" || chosen && many || p.At > 1 && (cut(label) || slices.ContainsFunc(r.lines, cut)) {
 				return unreadable
 			}
 			if chosen || ticked {

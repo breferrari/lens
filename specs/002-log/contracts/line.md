@@ -2,13 +2,50 @@
 
 One line for each thing that happened. First the time, to the millisecond, then the word for what happened, then facts as `name=value`. An empty value, or one with a space, a quote, `=`, a backslash or a sign that cannot be printed, is in quotes, as Go writes them. The same facts always come in the same order. One that has nothing to say is left out where the table has it in brackets.
 
+These lines are from a run in the invented world, made by `go test -run TestTheLogSaysWhatHappened -v .`. The program of that test is built without a version, so `lens` and `commit` say little here. Somebody opens a session that asks something, taps "Go to pane", which the app refuses, goes back, and chooses the second answer. The sign of its text is the same in both taps and in `typed`, so what was tapped is what was sent.
+
 ```text
-21:30:58.204 start date=2026-12-24 lens=v0.3.0 commit=1f24a9624900ac6877f694391d062420d355c0e8 terminal=Rex terminal-version=1.0.2 goes-on=no cols=46 rows=40 colours="16 million" pictures=no app="not known" app-version=unknown
-21:30:58.911 pane cols=46 rows=40 colours="16 million" pictures=yes app="Rex for iOS" app-version=1.0.2
-21:31:04.512 tap what="go to its pane" page=session session=3f9a1c20 x=12 y=30
-21:31:04.871 rex script=focus ms=355 result="not shown" why="client.perform: declined (status=403 code=refused)"
-21:31:04.872 said what="not shown, the Rex app on this device did not let Lens change the tab. Turn on Remote Control in its settings, under General, then tap again"
-21:31:11.340 stop by="the end of Lens"
+22:08:16.702 start date=2026-12-24 lens=(devel) commit=unknown terminal=Rex terminal-version=unknown goes-on=no cols=50 rows=40 colours="16 million" pictures=no app="not known" app-version=unknown
+22:08:16.703 opened page=home about=none
+22:08:16.703 said what="debug: Lens writes down what it does in" rest=29:2cf0557b
+22:08:16.722 pane cols=50 rows=40 colours="16 million" pictures=yes app="not known" app-version=unknown
+22:08:16.731 rex script=look ms=15 result=ok
+22:08:16.747 rex script=look ms=16 result=ok
+22:08:16.747 saw session=54e8ae9f pane=yes records=1 each="at rest no kind without id" counts=first state="at rest"
+22:08:16.747 saw session=89e31bd9 pane=yes records=1 each="asks permission without id" counts=first state=asks
+22:08:16.747 prompt session=89e31bd9 prompt=c3ac07d8 answers=0 rows=40 above=0 no-answers="Lens does not know this kind of question"
+22:08:16.747 saw session=876b4f01 pane=yes records=1 each="asks question without id" counts=first state=asks
+22:08:16.747 prompt session=876b4f01 prompt=05451f5d answers=3 rows=40 above=0
+22:08:16.761 rex script=text ms=13 result=ok
+22:08:17.158 tap what=nothing page=home why="the page moved just then" x=4 y=14
+22:08:17.158 said what="the list moved just then, tap again"
+22:08:18.560 tap what="open session" page=home session=876b4f01 x=4 y=14
+22:08:18.586 opened page=session about=876b4f01
+22:08:18.714 pane cols=50 rows=40 colours="16 million" pictures=yes app="Rex for macOS" app-version=1.0.2
+22:08:18.719 rex script=look ms=16 result=ok
+22:08:19.118 tap what="go to its pane" page=session session=876b4f01 x=4 y=25
+22:08:19.141 rex script=focus ms=23 result="not shown" why="client.perform: declined (status=403 code=refused)"
+22:08:19.142 said what="not shown, the Rex app on this device did not let Lens change the tab. Turn on Remote Control in its settings, under General, then tap again"
+22:08:19.172 key what=home page=session
+22:08:19.189 opened page=home about=none
+22:08:19.594 tap what="open session" page=home session=876b4f01 x=4 y=14
+22:08:19.617 opened page=session about=876b4f01
+22:08:20.181 tap what=choose page=session session=876b4f01 prompt=05451f5d text=1:c52d2a86 x=4 y=12
+22:08:20.592 tap what=confirm page=session session=876b4f01 prompt=05451f5d text=1:c52d2a86 x=4 y=29
+22:08:20.592 said what=sending…
+22:08:20.608 rex script=send ms=15 result=ok
+22:08:20.608 typed text=1:c52d2a86 enter=no working=no dry=no outcome=sent stopped-by=nothing
+22:08:20.648 rex script=look ms=14 result=ok
+22:08:20.649 saw session=876b4f01 pane=yes records=1 each="works no kind without id" counts=first state=works
+22:08:20.721 rex script=look ms=16 result=ok
+22:08:20.825 rex script=look ms=15 result=ok
+22:08:20.830 copied how=copy length=15
+22:08:20.830 opened page=home about=none
+22:08:20.830 said what="nothing found for that" rest=20:394d832d
+22:08:20.846 key what=quit page=home
+22:08:20.846 opened page=quit? about=none
+22:08:20.848 key what=quit page=quit?
+22:08:20.853 stop by="the end of Lens"
 ```
 
 The date is only in `start`. A file can hold several recordings, one after the other, and each begins with its own `start`.
@@ -36,19 +73,20 @@ The date is only in `start`. A file can hold several recordings, one after the o
 
 **`page`** is `home`, `session`, `document`, `pull request`, `question of an agent` or `quit?`. `about` is a sign for the session or for the title of the document, and `none` if there is neither.
 
-**`said`** has every sentence that Lens puts above the bar for something that happened, if it is not the one that stands there already. `what` is made of the fixed sentences of Lens. If it goes on with something else, such as a name, that is `rest`, as length and sign. A sentence that the log does not know is `something else`. What Lens shows there about a state, such as why the button for sending is off, is not a line.
+**`said`** has every sentence that Lens puts above the bar for something that happened. `what` is made of the fixed sentences of Lens. If it goes on with something else, such as a name, that is `rest`, as length and sign. A sentence that the log does not know is `something else`. What Lens shows there about a state, such as why the button for sending is off, is not a line.
 
 **`saw`.** `pane` says whether the pane of the session is certain. `records` is how many the terminal has for its program. `each` has the state, the kind and `with id` or `without id` of every one, and `counts` says which one Lens goes by: `first`, `second` and so on, or `none` if it is not certain. `no-typing` is why nothing can be typed there.
 
 **`prompt`.** `answers` is how many answers Lens offers, `rows` how many rows it read, and `above` how many of them were above what the pane shows. `no-answers` is why it offers none.
 
-**`rex`.** The scripts are `panes`, `look`, `text`, `send`, `focus` and `device`, and the only command is `zoom`. `ms` is how long it took. `result` is one of these:
+**`rex`.** The scripts are `panes`, `look`, `text`, `send`, `focus` and `device`, and the commands are `zoom` and `events`, which listens for as long as Lens runs and has a line only when it breaks off. `ms` is how long it took. `result` is one of these:
 
 | `result` | What it means |
 |---|---|
 | `ok` | It ran to its end. For `send` that is not yet that something was typed: `typed` says so |
 | `failed` | Rex gave an error, or did not answer in time |
 | `not shown` | Only `focus`: the app does not show the pane. `why` has the words of the app, or a word of the script: `nobody` (no app shows Lens), `front` (it was in front already) or `behind` (it did not come to the front) |
+| `not all` | Only `text`: some panes could not be read. `why` has the first reason |
 | `stopped` | Only `send`: an error or a check ended it. `why` says which |
 
 `panes` and `device` run all the time, so they are written only if they failed or took a second or longer. What they found is in `saw` and `pane`.

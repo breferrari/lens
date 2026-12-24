@@ -67,12 +67,12 @@ When Lens starts to record, it says so once above the bar, with the place of the
 - **FR-001**: Lens MUST record only if it was started with `lens --debug`, and then from its first line to its end. Started without it, Lens MUST record nothing, make no file and show nothing of a log. Nothing inside Lens switches it on or off.
 - **FR-002**: While it records, every page MUST show that with a red dot in the first column of its first row. The dot takes no row and moves nothing.
 - **FR-003**: It MUST record these, one line each:
-  - a tap, key or scroll and what it became: which button, on which page, or why it did nothing;
+  - a tap, a key or a finger that drags the page, and what it became: which button, on which page, or why it did nothing;
   - a command or script of the terminal: its name, how long it took, and its result or its error in the terminal's own words;
-  - a script that types: what it checked and which check stopped it;
+  - a script that types: how it ended, and which check stopped it;
   - a refusal of Lens, with its reason;
   - what Lens saw of a session, each time that changed: how many records there were, their kinds and states, whether each has an id, and which one counted;
-  - in the first line of a recording: the version and commit of Lens, the terminal and its version, the size of the pane, the app that shows it with its version, the depth of colour, and whether pictures are drawn;
+  - at the beginning of a recording: the version and commit of Lens, the terminal and its version, the size of the pane, the app that shows it with its version, the depth of colour, and whether pictures are drawn. What Lens learns only a moment after its start may be in a second line;
   - each change of the pane's size or of the app that shows it, because one recording can go from the phone to the computer.
 - **FR-004**: It MUST have room for every step of a dialog with several questions: how many there are and how each was recognised, which is open, which answer was tapped for which question, each key or text sent with the check before it, what the dialog showed after it, and how the submit ended. From these lines alone it MUST be possible to show that what was tapped is what was sent.
 - **FR-005**: A line MUST be written where the thing happens, after its result is known. A line MUST NOT say that something was done when it was not, or when Lens cannot tell.

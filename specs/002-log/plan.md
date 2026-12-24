@@ -57,7 +57,7 @@ Lines are written at once, without a buffer, so the last one is there when somet
 
 ## On the screen
 
-- **A red dot** in the first column of the first row, drawn last on every page. No page uses that column, so the dot takes no row and moves nothing, and the header stays as it is. Only the question before quitting, in a narrow pane of five rows or fewer, loses a letter to it.
+- **A red dot** in the first column of the first row, drawn last on every page. No page uses that column, so the dot takes no row and moves nothing, and the header stays as it is. Only the question before quitting, in a narrow pane of five rows or fewer, needs it, and there the dot is left out.
 - **One sentence at the start**, above the bar: "debug: Lens writes down what it does in ~/Library/Logs/Lens/lens.log". It goes with the next tap, like all that Lens says there. If Lens has something else to say at its start, that comes first, in the same place.
 
 The dot is drawn only while the file is open, so it goes when a line cannot be written.

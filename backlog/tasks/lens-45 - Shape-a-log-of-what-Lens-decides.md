@@ -4,10 +4,10 @@ title: Shape a log of what Lens decides
 status: In Progress
 assignee: []
 created_date: '2026-12-24T21:09:12Z'
-updated_date: '2026-12-24T22:03:05Z'
+updated_date: '2026-12-24T22:08:42Z'
 field_updated_at:
   status: '2026-12-24T21:39:20.572Z'
-  content: '2026-12-24T22:03:05.244Z'
+  content: '2026-12-24T22:08:42.817Z'
 labels: []
 dependencies: []
 references:
@@ -22,6 +22,8 @@ workflow_history:
     checked: {ac: [2, 3, 4]}
   - at: '2026-12-24T22:03:05Z'
     checked: {ac: [4]}
+  - at: '2026-12-24T22:08:42Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -32,7 +34,7 @@ A log for those who develop Lens, so that what goes wrong while testing can be l
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The spec and the plan say what a line looks like, with twenty real lines from the invented world
+- [x] #1 The spec and the plan say what a line looks like, with twenty real lines from the invented world
 - [x] #2 The plan says that no text of a session, prompt, answer, message or file is recorded, and which test proves it
 - [x] #3 The plan says where the file is, that only the user can read it, and what happens when it is full
 - [x] #4 The plan says how recording is switched on, how every page shows it, and how the user learns where the file is

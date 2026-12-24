@@ -2,7 +2,7 @@
 
 **Branch**: `shape-backlog-view` | **Date**: 2026-12-24 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Draft
+**Status**: Approved by the maintainer on 2026-12-24
 
 ## Summary
 
@@ -40,7 +40,7 @@ A session is in a worktree by its folder, as for pull requests.
 
 ## On the screen
 
-Pictures at 46 and 95 columns were made with the drawing code of Lens and go to the maintainer with this plan.
+The maintainer chose these from pictures at 46 and 95 columns, made with the drawing code of Lens. Home has one section with a card for each project.
 
 - **Home, "TASKS":** a card for each project. Its head is the name with "board ›" and the counts. Below it each task in progress has up to two rows of title and one for what is known about it. All rows of a task can be tapped, so a finger has at least two. In a wide pane there are two cards in a row, and the shorter one is filled up at its end. The mark before the id turns while a session works there, is warm and full when one waits for the user, and is an empty circle otherwise.
 - **The board:** a row of buttons like those below a session, three rows high, with the open one in cyan. Below are cards, two in a row from 90 columns on. A title is never cut there. What does not fit beside "open ›" has a row of its own.

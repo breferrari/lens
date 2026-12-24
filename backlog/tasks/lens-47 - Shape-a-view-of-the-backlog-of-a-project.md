@@ -1,15 +1,15 @@
 ---
 id: LENS-47
 title: Shape a view of the backlog of a project
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-24T21:09:19Z'
-updated_date: '2026-12-24T22:03:16Z'
+updated_date: '2026-12-24T22:21:37Z'
 field_updated_at:
-  content: '2026-12-24T22:03:16.833Z'
-  status: '2026-12-24T22:03:16.833Z'
+  status: '2026-12-24T22:21:37.327Z'
   assignee: '2026-12-24T22:03:16.833Z'
+  content: '2026-12-24T22:21:31.086Z'
 labels: []
 dependencies:
   - LENS-46
@@ -21,6 +21,9 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3, 4]}
+  - at: '2026-12-24T22:21:37Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -40,5 +43,5 @@ A project with a Backlog.md folder gets a tile on Home with its counts and the t
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-The spec and the plan are in specs/004-backlog-view and wait for the maintainer, with three questions.
+The spec and the plan are in specs/004-backlog-view. The maintainer approved both on 2026-12-24 and answered the three questions; the answers are in the spec.
 <!-- SECTION:NOTES:END -->

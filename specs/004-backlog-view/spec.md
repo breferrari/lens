@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Approved by the maintainer on 2026-12-24
 
 **Input**: "Show the boards of Backlog.md in Lens: a tile for each project with its counts and what is in progress, a board for a narrow pane, a page for each task, and one list of everything in progress in all projects."
 
@@ -161,8 +161,8 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 - The id of a task in the text of a session is not a button in the first cut. Names like "UTF-8" look the same.
 - The number of done tasks can fall when somebody moves them off the board. That is how Backlog.md counts too.
 
-## Waiting for the maintainer
+## Decided by the maintainer on 2026-12-24
 
-1. **Home: one section or two?** Recommended: one, as in FR-008. A card is the tile of a project, and all cards together are the list. With two sections, a list of tasks and then the boards, the list has no gaps between projects, but Home gets longer and names each project twice.
-2. **Are worktrees enough, or should branches without one count too?** Recommended: worktrees only. Reading the other branches takes several calls of git for each look, and mostly finds work that nobody does at the moment. The board says where it looked. It can be added later without changing a screen.
-3. **Should a workspace only find boards, as in FR-005, or also group them?** Recommended: only find. Home already has all projects in one list, and a group would be one more level on a phone.
+1. **Home has one section, "TASKS",** with a card for each project (FR-008). A card has the counts, a button to the board, and the tasks in progress. A list of tasks and a second section with the boards would make Home longer and name each project twice.
+2. **Worktrees only.** A branch without one is not read, and the board says where it looked (FR-003, FR-004). It can be added later without changing a screen.
+3. **A workspace only finds projects** (FR-005). It does not group them, because that would be one more level on a phone.

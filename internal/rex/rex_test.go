@@ -75,6 +75,11 @@ func TestInvariant1RexSendsOnlyIfNothingChanged(t *testing.T) {
 	terminaltest.Invariant1(t, invented(t))
 }
 
+func TestInvariant1RexChecksTheLinesAboveToo(t *testing.T) {
+	t.Parallel()
+	terminaltest.InvariantAbove(t, invented(t))
+}
+
 func TestDry(t *testing.T) {
 	t.Parallel()
 	dry(t, invented(t))
@@ -101,7 +106,7 @@ func dry(t *testing.T, c terminaltest.Case) {
 	term := c.Terminal.(rex.Terminal)
 	term.Dry = filepath.Join(t.TempDir(), "typed")
 	id := paneOf(t, c)
-	seen, err := term.Look(t.Context(), id)
+	seen, err := term.Look(t.Context(), id, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +126,7 @@ func dry(t *testing.T, c terminaltest.Case) {
 	}
 	c.Program.Ask("something else")
 	for end := time.Now().Add(10 * time.Second); ; time.Sleep(5 * time.Millisecond) {
-		s, err := term.Look(t.Context(), id)
+		s, err := term.Look(t.Context(), id, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -170,14 +175,14 @@ func TestAnswersToSendThatAreNotClear(t *testing.T) {
 
 func TestLookFillsTheCellsThatRexSkips(t *testing.T) {
 	t.Parallel()
-	s, err := command(t, `printf '%s' '{"lines":["a\u001b[3Cb\u001b[Cc\u001b[44m\u001b[2X\u001b[2C\u001b[0md"]}'`).Look(t.Context(), "s/p")
+	s, err := command(t, `printf '%s' '{"lines":["a\u001b[3Cb\u001b[Cc\u001b[44m\u001b[2X\u001b[2C\u001b[0md"]}'`).Look(t.Context(), "s/p", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := s.Lines[0].Text; got != "a   b c  d" {
 		t.Errorf("got %q", got)
 	}
-	if s, err := command(t, "echo '{}'").Look(t.Context(), "s/p"); err == nil {
+	if s, err := command(t, "echo '{}'").Look(t.Context(), "s/p", 0); err == nil {
 		t.Errorf("no lines at all: got %+v and no error", s)
 	}
 }

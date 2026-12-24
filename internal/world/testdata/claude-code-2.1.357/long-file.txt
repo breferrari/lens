@@ -1,0 +1,132 @@
+
+[0m[38;2;177;185;249m──────────────────────────────────────────────────[0m
+ [0m[1m[38;2;177;185;249mCreate file[0m
+ [0m[38;2;168;168;168mplants.md[0m
+
+[0m[38;2;80;80;80m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌[0m
+ [0m[2m  1 [0m# Plants
+ [0m[2m  2[0m
+ [0m[2m  3 [0m1. Ferns unfurl fronds from tightly coiled t
+ [0m[2m    [0mips.
+ [0m[2m  4 [0m2. Mosses carpet damp rocks and forest floor
+ [0m[2m    [0ms.
+ [0m[2m  5 [0m3. Cacti store water in thick green stems.
+ [0m[2m  6 [0m4. Orchids grow on tree bark in humid forest
+ [0m[2m    [0ms.
+ [0m[2m  7 [0m5. Bamboo is a grass that can grow very fast
+ [0m[2m    [0m.
+ [0m[2m  8 [0m6. Sunflowers turn their heads to follow lig
+ [0m[2m    [0mht.
+ [0m[2m  9 [0m7. Lilies bloom in ponds with broad floating
+ [0m[2m     [0mpads.
+ [0m[2m 10 [0m8. Roses have thorns along their woody stems
+ [0m[2m    [0m.
+ [0m[2m 11 [0m9. Tulips rise from bulbs buried in cold soi
+ [0m[2m    [0ml.
+ [0m[2m 12 [0m10. Daisies open wide when the sun is shinin
+ [0m[2m    [0mg.
+ [0m[2m 13 [0m11. Lavender scents the air across summer fi
+ [0m[2m    [0melds.
+ [0m[2m 14 [0m12. Mint spreads quickly through rich garden
+ [0m[2m     [0mbeds.
+ [0m[2m 15 [0m13. Basil leaves are sweet and perfect for p
+ [0m[2m    [0mesto.
+ [0m[2m 16 [0m14. Rosemary needles stay green through the
+ [0m[2m    [0mwinter.
+ [0m[2m 17 [0m15. Thyme grows low and fragrant between sto
+ [0m[2m    [0mnes.
+ [0m[2m 18 [0m16. Garlic plants form bulbs underground.
+ [0m[2m 19 [0m17. Carrots store sugar in long orange roots
+ [0m[2m    [0m.
+ [0m[2m 20 [0m18. Potatoes grow as tubers beneath the surf
+ [0m[2m    [0mace.
+ [0m[2m 21 [0m19. Tomatoes climb stakes and ripen in warm
+ [0m[2m    [0msun.
+ [0m[2m 22 [0m20. Peas twine their tendrils around nearby
+ [0m[2m    [0msupports.
+ [0m[2m 23 [0m21. Beans fix nitrogen in the soil through t
+ [0m[2m    [0mheir roots.
+ [0m[2m 24 [0m22. Lettuce bolts quickly when temperatures
+ [0m[2m    [0mclimb high.
+ [0m[2m 25 [0m23. Spinach leaves are rich in iron and vita
+ [0m[2m    [0mmins.
+ [0m[2m 26 [0m24. Corn produces tassels at the top of each
+ [0m[2m     [0mstalk.
+ [0m[2m 27 [0m25. Wheat grains are harvested to make flour
+ [0m[2m    [0m.
+ [0m[2m 28 [0m26. Rice grows in flooded paddies across Asi
+ [0m[2m    [0ma.
+ [0m[2m 29 [0m27. Oats thrive in cool and damp climates.
+ [0m[2m 30 [0m28. Barley tolerates poor soil and harsh win
+ [0m[2m    [0mters.
+ [0m[2m 31 [0m29. Sugarcane stalks hold sweet juice inside
+ [0m[2m    [0m.
+ [0m[2m 32 [0m30. Cotton plants produce soft fibers in the
+ [0m[2m    [0mir bolls.
+ [0m[2m 33 [0m31. Flax seeds yield oil and strong linen th
+ [0m[2m    [0mread.
+ [0m[2m 34 [0m32. Hemp is grown for fiber, seed, and grain
+ [0m[2m    [0m.
+ [0m[2m 35 [0m33. Ivy climbs walls by clinging with small
+ [0m[2m    [0mroots.
+ [0m[2m 36 [0m34. Vines reach toward light by wrapping aro
+ [0m[2m    [0mund poles.
+ [0m[2m 37 [0m35. Moss spores spread on wind and damp air.
+ [0m[2m 38 [0m36. Algae float freely in ponds and slow str
+ [0m[2m    [0meams.
+ [0m[2m 39 [0m37. Seaweed anchors itself to rocks along co
+ [0m[2m    [0masts.
+ [0m[2m 40 [0m38. Kelp forms underwater forests in cold se
+ [0m[2m    [0mas.
+ [0m[2m 41 [0m39. Lichens are partnerships between fungi a
+ [0m[2m    [0mnd algae.
+ [0m[2m 42 [0m40. Water lilies anchor their roots in muddy
+ [0m[2m     [0mbanks.
+ [0m[2m 43 [0m41. Reeds sway in the wind along marsh edges
+ [0m[2m    [0m.
+ [0m[2m 44 [0m42. Cattails stand tall in shallow wetland w
+ [0m[2m    [0mater.
+ [0m[2m 45 [0m43. Succulents hold water in fleshy leaves.
+ [0m[2m 46 [0m44. Aloe gel has long been used to soothe sk
+ [0m[2m    [0min.
+ [0m[2m 47 [0m45. Ginger rhizomes spread underground in cl
+ [0m[2m    [0mumps.
+ [0m[2m 48 [0m46. Turmeric roots stain food a bright golde
+ [0m[2m    [0mn yellow.
+ [0m[2m 49 [0m47. Vanilla comes from the pods of a climbin
+ [0m[2m    [0mg orchid.
+ [0m[2m 50 [0m48. Coffee plants produce red berries with s
+ [0m[2m    [0meeds inside.
+ [0m[2m 51 [0m49. Tea leaves come from a shrub with glossy
+ [0m[2m     [0mfoliage.
+ [0m[2m 52 [0m50. Cacao trees grow pods directly on their
+ [0m[2m    [0mtrunks.
+ [0m[2m 53 [0m51. Dandelions send seeds away on tiny feath
+ [0m[2m    [0mery parachutes.
+ [0m[2m 54 [0m52. Clover leaves often have three neat leaf
+ [0m[2m    [0mlets.
+ [0m[2m 55 [0m53. Violets bloom low in shady woodland clea
+ [0m[2m    [0mrings.
+ [0m[2m 56 [0m54. Poppies bloom bright red in open fields.
+ [0m[2m 57 [0m55. Foxgloves stand tall with bell shaped fl
+ [0m[2m    [0mowers.
+ [0m[2m 58 [0m56. Snapdragons open when a bee presses them
+ [0m[2m    [0m.
+ [0m[2m 59 [0m57. Irises have sword shaped leaves and bold
+ [0m[2m     [0mpetals.
+ [0m[2m 60 [0m58. Hydrangeas change colors with the acidit
+ [0m[2m    [0my of soil.
+ [0m[2m 61 [0m59. Peonies bloom heavy and full in late spr
+ [0m[2m    [0ming.
+ [0m[2m 62 [0m60. Marigolds release a scent that repels so
+ [0m[2m    [0mme pests.
+[0m[38;2;80;80;80m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌[0m
+
+ Do you want to create [0m[1mplants.md[0m?
+ [0m[38;2;177;185;249m❯ [0m[38;2;168;168;168m1. [0m[38;2;177;185;249mYes[0m
+   [0m[38;2;168;168;168m2. [0mYes, and switch to [0m[1maccept edits[0m
+      [0m[1m(auto-approve file edits and common file[0m
+      [0m[1mcommands) [0mfor this session [0m[1m(shift+tab)[0m
+   [0m[38;2;168;168;168m3. [0mNo
+[0m[38;2;255;193;7m ↑ 87 more lines[0m
+ [0m[38;2;168;168;168mtab to amend · esc to cancel[0m

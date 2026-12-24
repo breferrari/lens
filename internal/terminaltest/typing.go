@@ -40,7 +40,7 @@ func looks(t *testing.T, c Case) {
 	t.Run("a pane that is gone is an error", func(t *testing.T) {
 		id := pane(t, c)
 		for _, gone := range []core.PaneID{"", "nowhere", id + "0", "0" + id} {
-			if s, err := c.Terminal.Look(t.Context(), gone); err == nil {
+			if s, err := c.Terminal.Look(t.Context(), gone, 0); err == nil {
 				t.Errorf("%q: got %d lines and no error", gone, len(s.Lines))
 			}
 		}
@@ -49,7 +49,7 @@ func looks(t *testing.T, c Case) {
 		id := pane(t, c)
 		for name, term := range map[string]core.Terminal{"broken": c.Broken, "hangs": c.Hangs} {
 			start := time.Now()
-			if _, err := term.Look(t.Context(), id); err == nil || time.Since(start) > 5*time.Second {
+			if _, err := term.Look(t.Context(), id, 0); err == nil || time.Since(start) > 5*time.Second {
 				t.Errorf("%s: ended after %v with error %v", name, time.Since(start), err)
 			}
 		}
@@ -60,7 +60,7 @@ func looks(t *testing.T, c Case) {
 func neverTypes(t *testing.T, c Case) {
 	t.Run("a missing ability does nothing", func(t *testing.T) {
 		id := pane(t, c)
-		seen, err := c.Terminal.Look(t.Context(), id)
+		seen, err := c.Terminal.Look(t.Context(), id, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -93,7 +93,7 @@ func until(t *testing.T, what string, ok func() bool) {
 
 func (c typing) look(t *testing.T) core.Seen {
 	t.Helper()
-	s, err := c.Terminal.Look(t.Context(), c.id)
+	s, err := c.Terminal.Look(t.Context(), c.id, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,6 +186,79 @@ func (c typing) after(n int, f func()) (wait func()) {
 }
 
 const screen = above + marked + below
+
+// long has marked lines that begin above the visible ones.
+func long(line30 string) string {
+	var b strings.Builder
+	b.WriteString("before\n== Which one?\n")
+	for i := range 90 {
+		if i == 30 {
+			b.WriteString(line30 + "\n")
+			continue
+		}
+		fmt.Fprintf(&b, "\x1b[36mline %d\x1b[0m\n", i)
+	}
+	return b.String() + "1. Yes"
+}
+
+// InvariantAbove is rule 1 for a question that begins above the visible lines.
+func InvariantAbove(t *testing.T, whole Case) {
+	c := typing{whole, pane(t, whole)}
+	// Of the 93 lines the first is not part of it. How many are visible is up to the terminal.
+	seen := func(t *testing.T, line30, old string) (s core.Seen) {
+		until(t, "all of it is drawn", func() bool {
+			look := c.look(t)
+			visible, end := len(look.Lines), len(look.Lines)
+			for end > 0 && look.Lines[end-1].Text == "" {
+				end--
+			}
+			var err error
+			if s, err = c.Terminal.Look(t.Context(), c.id, 92-end); err != nil {
+				t.Fatal(err)
+			}
+			r, ok := s.Record()
+			return ok && r.ID != old && s.Above == 92-end && len(s.Lines) == visible+s.Above && s.Lines[0].Text == "== Which one?" && s.Lines[31].Text == line30 && s.Lines[91].Text == "1. Yes"
+		})
+		return s
+	}
+	for _, x := range []struct {
+		name, line30 string
+		again        bool
+		want         core.Outcome
+	}{
+		{"nothing changed", "line 30", false, core.Sent},
+		{"a line that is not visible changed", "line 31", false, core.Changed},
+		{"the same was asked again", "line 30", true, core.Changed},
+	} {
+		t.Run(x.name, func(t *testing.T) {
+			old, _ := c.look(t).Record()
+			c.Program.Ask(long("line 30"))
+			s, n := seen(t, "line 30", old.ID), len(c.Program.Typed())
+			r, _ := s.Record()
+			if x.again {
+				c.Program.Ask(long(x.line30))
+				seen(t, x.line30, r.ID)
+			} else if x.want == core.Changed {
+				c.Program.Draw(long(x.line30))
+				seen(t, x.line30, "")
+			}
+			o, err := c.Terminal.SendIf(t.Context(), c.id, s, core.Part{From: 0, To: 92}, core.Input{Text: "1"})
+			if o != x.want || err != nil {
+				t.Errorf("got %v, %v, want %v", o, err, x.want)
+			}
+			want := ""
+			if x.want == core.Sent {
+				want = "1"
+			}
+			if got := c.arrived(t, n); got != want {
+				t.Errorf("%q was typed, want %q", got, want)
+			}
+		})
+	}
+	if s, err := c.Terminal.Look(t.Context(), c.id, 1<<20); err != nil || s.Above == 0 || s.Above > 1<<19 {
+		t.Errorf("asked for more than there is, it gave %d lines above, %v", s.Above, err)
+	}
+}
 
 // Invariant1 is rule 1 of the contract. Each terminal calls it from a test that is named after the invariant.
 func Invariant1(t *testing.T, whole Case) {

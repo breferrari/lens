@@ -196,7 +196,7 @@ func (l *loop) typed(ctx context.Context, s core.Session, words string, enter bo
 	if !same(list[i], s) {
 		return saidMore, false
 	}
-	seen, err := l.Terminal.Look(ctx, s.Pane)
+	seen, err := l.Terminal.Look(ctx, s.Pane, 0)
 	if err != nil {
 		return "nothing was typed: " + err.Error(), false
 	}
@@ -243,7 +243,7 @@ func (l *loop) became(ctx context.Context, at core.PaneID, p core.Prompt, done s
 		case <-ctx.Done():
 			return note, false
 		}
-		seen, err := l.Terminal.Look(ctx, at)
+		seen, err := l.Terminal.Look(ctx, at, 0)
 		r, sure := seen.Record()
 		switch {
 		case err != nil || !sure:

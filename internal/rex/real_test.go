@@ -124,6 +124,11 @@ func TestInvariant1RealRexSendsOnlyIfNothingChanged(t *testing.T) {
 	terminaltest.Invariant1(t, realCase(t))
 }
 
+func TestInvariant1RealRexChecksTheLinesAboveToo(t *testing.T) {
+	t.Parallel()
+	terminaltest.InvariantAbove(t, realCase(t))
+}
+
 func TestRealRexDry(t *testing.T) {
 	t.Parallel()
 	dry(t, realCase(t))
@@ -158,7 +163,7 @@ func TestRealRexFindsTheVisibleRowsBelowALongScrollback(t *testing.T) {
 		var s core.Seen
 		for stop := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
 			var err error
-			if s, err = c.Terminal.Look(t.Context(), id); err != nil {
+			if s, err = c.Terminal.Look(t.Context(), id, 0); err != nil {
 				t.Fatal(err)
 			}
 			if slices.ContainsFunc(s.Lines, func(l core.Line) bool { return l.Text == end }) {

@@ -82,7 +82,7 @@ type Terminal interface {
 	Abilities() Abilities
 	Panes(context.Context) ([]Pane, error)
 	// Look reads a pane once. A pane that is gone is an error, not an empty screen.
-	Look(context.Context, PaneID) (Seen, error)
+	Look(ctx context.Context, pane PaneID, above int) (Seen, error) // with so many lines of the scrollback, or as many as there are
 	// Read gives the end of what several panes hold, with what has scrolled out of sight, in their order. It changes
 	// nothing in them.
 	Read(context.Context, []PaneID) ([]Text, error)

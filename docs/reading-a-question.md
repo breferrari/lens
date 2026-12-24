@@ -44,7 +44,16 @@ A new Claude Code version that draws prompts differently breaks rule 2 or 3, so 
 
 Damage to what is on screen only cannot always be seen. Lens refuses if the line numbers of a file have a gap or a repeat. It cannot notice a line that is gone from a tool's arguments or a description, the last lines of a file, or a gap between removed and added lines.
 
-A request longer than the pane is refused, because Claude Code marks lines as hidden. The hidden lines are still in the scrollback, so Lens could show them later.
+## A prompt longer than the pane
+
+Measured on 2026-12-24 with Claude Code 2.1.358, in throwaway sessions, mostly at 50×45. The captures are `long-file`, `long-change`, `long-command` and `long-file-resized`.
+
+- **The hidden lines are in the scrollback, in order.** Below the answers Claude Code says how many there are: "↑ 87 more lines". Counted back from the first visible line, that is exactly the empty line above the prompt. So Lens reads that many lines more, and offers answers only if the prompt begins right there.
+- **After a change of the pane's size** while the prompt is open, the scrollback has lines of both sizes, and the count leads somewhere else. Lens then offers nothing and says why. Opening the pane in an app changes its size too.
+- **Before the key is typed**, the hidden lines are compared as well.
+- **The session's own log is no replacement:** it had a new file at once, but a change was not there after 6 seconds.
+- **A long command is still refused.** The record then says only "permission prompt", and not which command it is.
+- A question longer than its pane is refused too. None was captured.
 
 ## Own words as the answer
 
@@ -72,7 +81,7 @@ Measured on 2026-12-24 with Claude Code 2.1.358, in a throwaway session, at 100 
 | Multi-select, or several questions in one | Refuses |
 | Free text row | Offers no answers while the cursor is there, because a digit is typed as text. For own words see [below](#own-words-as-the-answer) |
 | Plan to approve | Refuses. The record says only "approve plan" |
-| Pane too small to show it all | Refuses at 50×20, 40×12, 100×10 and 30×8. Works at 50×40 |
+| Pane too small to show it all | Refused at 50×20, 40×12, 100×10 and 30×8, worked at 50×40. Files are now read [with the scrollback](#a-prompt-longer-than-the-pane) |
 | Ordinary numbered list | Refuses: nothing is blocked |
 | Unsent draft | Seen. It is plain text after `❯`, and Claude Code's own suggestion is faint |
 | Claude Code ended or killed | Refuses. Rex drops the record at once, though the killed session's file still says "waiting" |

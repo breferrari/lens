@@ -198,7 +198,7 @@ func (a *asking) Panes(context.Context) ([]core.Pane, error) {
 	return []core.Pane{{ID: "p", PIDs: []int{1}, Records: a.records()}}, nil
 }
 
-func (a *asking) Look(context.Context, core.PaneID) (core.Seen, error) {
+func (a *asking) Look(context.Context, core.PaneID, int) (core.Seen, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return core.Seen{Pane: "p", Before: a.records(), After: a.records(), Lines: []core.Line{{Text: "Colour?", Raw: "Colour?"}}}, nil

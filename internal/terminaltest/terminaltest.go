@@ -174,7 +174,7 @@ func (p Plain) Panes(ctx context.Context) ([]core.Pane, error) {
 }
 
 // Look has the screen and no records.
-func (p Plain) Look(ctx context.Context, id core.PaneID) (core.Seen, error) {
+func (p Plain) Look(ctx context.Context, id core.PaneID, _ int) (core.Seen, error) {
 	if err := p.wait(ctx); err != nil {
 		return core.Seen{}, err
 	}

@@ -26,6 +26,7 @@ const (
 	notWhole      = "the question is not on screen from its first line to its last"
 	notLast       = "something else is on screen below the question"
 	hidden        = "part of the question is hidden, or the pane is too small for it"
+	doesNotFit    = "part of it is hidden, and what is above does not fit: the pane may have changed its size"
 	manyQuestions = "it asks several questions in one"
 	pickMany      = "it takes several answers at once"
 	onFreeText    = "the cursor is on a row for typing, where a key would be typed as text"
@@ -39,7 +40,7 @@ const (
 func (Agent) Prompt(s core.Session, seen core.Seen) core.Prompt {
 	p, why := prompt(s, seen)
 	if why != "" {
-		p = core.Prompt{Refusal: why, Blank: p.Blank}
+		p = core.Prompt{Refusal: why, Blank: p.Blank, Above: p.Above}
 	}
 	p.Seen, p.Short = seen, short(seen)
 	return p
@@ -63,7 +64,20 @@ func prompt(s core.Session, seen core.Seen) (core.Prompt, string) {
 	default:
 		return core.Prompt{}, unknownKind
 	}
-	d, why := find(seen.Lines, r.Kind == "question")
+	screen, above := seen.Lines, 0
+	if r.Kind == "permission" {
+		screen, above = unfold(seen.Lines)
+	}
+	if above != seen.Above {
+		if seen.Above == 0 && above <= most {
+			return core.Prompt{Above: above}, hidden
+		}
+		return core.Prompt{}, doesNotFit
+	}
+	d, why := find(screen, r.Kind == "question")
+	if above > 0 && (why == notWhole || why == "" && (d.part.From != 1 || strings.TrimSpace(screen[0].Text) != "")) {
+		why = doesNotFit
+	}
 	if why != "" {
 		return core.Prompt{}, why
 	}
@@ -134,6 +148,31 @@ const (
 	last   = "esc to cancel" // how the last line of every prompt ends
 	around = 4               // how many lines of a status line may follow. More than that is something else
 )
+
+// most is how many lines above the visible ones are read. A longer prompt has to be read in its own pane.
+const most = 2000
+
+var hiddenAbove = regexp.MustCompile(`^ ↑ ([1-9][0-9]{0,5}) more lines?$`)
+
+// unfold finds the line that says how many lines of a prompt are above the visible ones. It stands where an empty line is
+// otherwise, below the answers, so that is what it becomes. The count begins at the empty line above the prompt. If the
+// pane changed its size, the scrollback has the lines of both sizes and the count leads somewhere else.
+func unfold(screen []core.Line) ([]core.Line, int) {
+	for i, l := range slices.Backward(screen) {
+		m := hiddenAbove.FindStringSubmatch(strings.TrimRight(l.Text, " "))
+		if m == nil {
+			continue
+		}
+		n, err := strconv.Atoi(m[1])
+		if err != nil {
+			return screen, 0
+		}
+		screen = slices.Clone(screen)
+		screen[i].Text = ""
+		return screen, n
+	}
+	return screen, 0
+}
 
 // find takes the lowest prompt on screen. An older one can stand above it, also a complete one.
 func find(screen []core.Line, question bool) (d dialog, why string) {

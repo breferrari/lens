@@ -205,7 +205,7 @@ func (l *loop) replied(ctx context.Context, s core.Session, p core.Prompt, words
 
 // blank looks again, and says why the words cannot be typed if it is not the same question with an empty row.
 func (l *loop) blank(ctx context.Context, s core.Session, p core.Prompt) (now core.Prompt, why string) {
-	seen, err := l.Terminal.Look(ctx, s.Pane)
+	seen, err := l.Terminal.Look(ctx, s.Pane, 0)
 	if err != nil {
 		return now, "your words were not sent: " + err.Error()
 	}

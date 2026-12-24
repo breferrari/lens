@@ -119,7 +119,7 @@ func TestLensListensAgainAfterThatEnded(t *testing.T) {
 	runTelling(t, func(p *pane, a *agent, s *telling) {
 		s.fail <- errors.New("no server")
 		a.say(session("a", core.Asking))
-		time.Sleep(2 * time.Second)
+		time.Sleep(1500 * time.Millisecond)
 		p.shows("1 waiting on you") // found by looking
 		if s.starts.Load() != 1 {
 			t.Errorf("listened again at once, %d times", s.starts.Load())

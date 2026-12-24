@@ -5,6 +5,7 @@ package app
 import (
 	"context"
 	"reflect"
+	"slices"
 	"sync"
 	"time"
 
@@ -17,14 +18,20 @@ type Found struct {
 	Panes      []core.Pane
 	NoSessions error // why the agent did not answer, or not in full
 	NoPanes    error
+	Before     []core.Pane            // the last list that the terminal gave: where to look for things, never where to type
 	Prompts    map[string]core.Prompt // by the id of the session
 	asked      bool
 }
 
 // Look asks again. The agent's files cost nothing to read, but the terminal takes a command. So the terminal is asked
 // only if a session changed since the last time, or if all is set.
-func Look(ctx context.Context, term core.Terminal, agent core.Agent, last Found, all bool) Found {
-	now := Found{Panes: last.Panes, NoPanes: last.NoPanes, asked: true}
+func Look(ctx context.Context, term core.Terminal, agent core.Agent, last Found, all bool) (now Found) {
+	now = Found{Panes: last.Panes, NoPanes: last.NoPanes, Before: last.Before, asked: true}
+	defer func() {
+		if now.NoPanes == nil {
+			now.Before = now.Panes
+		}
+	}()
 	if all || !last.asked {
 		var both sync.WaitGroup
 		both.Go(func() { now.Panes, now.NoPanes = term.Panes(ctx) })
@@ -61,6 +68,18 @@ func prompts(ctx context.Context, term core.Terminal, agent core.Agent, now Foun
 		out[s.ID] = p
 	}
 	return out
+}
+
+// places is the panes to look for things in, and which of them is Lens. If the terminal does not answer, they are those
+// from before.
+func (l *loop) places() ([]core.Pane, core.PaneID) {
+	return l.found.Before, core.PaneOf(l.PID, l.found.Before)
+}
+
+// nowhere says that the terminal did not answer and that no pane is known to go by.
+func (l *loop) nowhere() bool {
+	panes, own := l.places()
+	return l.found.NoPanes != nil && !slices.ContainsFunc(panes, func(p core.Pane) bool { return p.ID != own })
 }
 
 // Update puts what was found into the picture. What failed is in it with its reason.

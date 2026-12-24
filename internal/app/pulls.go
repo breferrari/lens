@@ -87,8 +87,9 @@ func (l *loop) works() (out []string) {
 	for _, s := range l.view.Picture.Sessions.Value {
 		out = append(out, s.Folder)
 	}
-	for _, p := range l.found.Panes {
-		if p.ID != l.view.Picture.Own {
+	panes, own := l.places()
+	for _, p := range panes {
+		if p.ID != own {
 			out = append(out, p.Folder)
 		}
 	}

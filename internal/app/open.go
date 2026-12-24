@@ -239,7 +239,7 @@ func (l *loop) seek(refs []core.Ref, near string, loud bool, then func(core.Ref,
 	}
 	stopped, stop := context.WithCancel(context.Background())
 	l.opening.stop, l.opening.loud = stop, loud
-	number := l.opening.number
+	number, nowhere := l.opening.number, l.nowhere()
 	l.start(func(ctx context.Context) func() {
 		ctx, end := context.WithTimeout(ctx, patience)
 		defer end()
@@ -251,6 +251,9 @@ func (l *loop) seek(refs []core.Ref, near string, loud bool, then func(core.Ref,
 				break
 			}
 		}
+		if i := slices.IndexFunc(refs, func(r core.Ref) bool { return nowhere && byPlace(r) }); i >= 0 && errors.Is(err, fs.ErrNotExist) {
+			asked, err = refs[i], errors.New("the terminal did not answer")
+		}
 		return func() {
 			l.calmly(func() {
 				if l.opening.number == number {
@@ -260,6 +263,19 @@ func (l *loop) seek(refs []core.Ref, near string, loud bool, then func(core.Ref,
 			})
 		}
 	})
+}
+
+// byPlace says whether a name can only be found where somebody works.
+func byPlace(r core.Ref) bool {
+	switch r.Kind {
+	case core.RefFile:
+		return !filepath.IsAbs(r.Name) && !strings.HasPrefix(r.Name, "~/")
+	case core.RefIssue:
+		return r.In == "" && !strings.Contains(r.Name, "/")
+	case core.RefCommit:
+		return r.In == ""
+	}
+	return false
 }
 
 func failed(r core.Ref, err error) string {
@@ -307,9 +323,10 @@ func (l *loop) folders(kind core.RefKind) (out []string) {
 			}
 		}
 	}
-	beside, _ := core.Beside(l.found.Panes, l.view.Picture.Own, l.Watch) // without them the order is that of the terminal
-	for _, p := range slices.Concat(beside, l.found.Panes) {
-		if p.ID != l.view.Picture.Own {
+	panes, own := l.places()
+	beside, _ := core.Beside(panes, own, l.Watch) // without them the order is that of the terminal
+	for _, p := range slices.Concat(beside, panes) {
+		if p.ID != own {
 			add(p.Folder)
 		}
 	}

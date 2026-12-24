@@ -43,7 +43,8 @@ func (t Terminal) Events(ctx context.Context, to func(core.Event)) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	return fmt.Errorf("rex stopped telling what happens: %s: %w", core.Clean(strings.TrimSpace(said.String())), cmp.Or(err, io.EOF))
+	first, _, _ := strings.Cut(strings.TrimPrefix(strings.TrimSpace(core.Readable(said.String())), "Error: "), "\n")
+	return fmt.Errorf("%s: %w", cmp.Or(first, "rex stopped"), cmp.Or(err, io.EOF)) // the reason first: there is little room
 }
 
 // tell reads the lines of rex and passes on those that are news.

@@ -62,7 +62,7 @@ func mentionFailures(p core.Picture) []string {
 	if p.Mentions.Err == nil {
 		return nil
 	}
-	return []string{"Not all read: " + p.Mentions.Err.Error()}
+	return []string{"Not all read" + since(p.Mentions.At) + ": " + p.Mentions.Err.Error()}
 }
 
 // mentionRows lists what the other panes mention. As in the prototype the place for it has one height, so what is below
@@ -71,7 +71,7 @@ func mentionRows(v View, w, h int) []row {
 	p := v.Picture
 	rows := []row{heading("MENTIONED IN YOUR OTHER PANES")}
 	for _, text := range mentionFailures(p) {
-		rows = append(rows, note(text, bad))
+		rows = append(rows, note(text, w, bad))
 	}
 	most := 1
 	if h >= 36 && w < 120 {

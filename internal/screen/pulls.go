@@ -96,7 +96,7 @@ func pullRows(v View, w int) (rows []row) {
 	}
 	rows = []row{heading(name)}
 	for _, text := range failed {
-		rows = append(rows, note(text, bad))
+		rows = append(rows, note(text, w, bad))
 	}
 	if len(list) == 0 && len(failed) == 0 {
 		rows[0].h = 2

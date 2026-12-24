@@ -22,7 +22,8 @@ const (
 	again    = 2 * time.Second        // between looks at the sessions
 	allPane  = 20 * time.Second       // between looks at the terminal when no session changed
 	gap      = 500 * time.Millisecond // the least between two looks at the terminal, however much it tells
-	relisten = 10 * time.Second       // before listening to the terminal again after that ended
+	relisten = 10 * time.Second       // before listening to the terminal again after that failed twice
+	hears    = 12 * time.Second       // listening for so long means that the terminal is there: Rex gives up after 10
 	retree   = 30 * time.Second       // between looks at the worktrees
 	repull   = 60 * time.Second       // between looks at the pull requests
 	recount  = 30 * time.Second       // between looks into the folder of pictures
@@ -113,6 +114,7 @@ type loop struct {
 	said    said
 	named   mentions
 	heard   heard
+	tries   int  // to listen to the terminal
 	sending bool // an answer is on its way
 	trying  bool // the installed version is being tried
 	reload  bool // it can start, and does when nothing is being sent
@@ -167,7 +169,7 @@ func (a App) Run(ctx context.Context) error {
 	changed := make(chan core.Event)
 	l.view.Follow = l.can.Why(core.Follow) == ""
 	if l.view.Follow || l.can.Why(core.Status) == "" {
-		l.listen(changed)
+		l.listen(changed, 0)
 	}
 	requests := make(chan core.Request)
 	l.serve(requests)
@@ -190,6 +192,7 @@ func (a App) Run(ctx context.Context) error {
 		case r := <-requests:
 			l.calmly(func() { l.take(r) })
 		case e := <-changed:
+			l.view.Deaf = ""
 			if e.Kind != core.StatusChanged {
 				l.calmly(func() { l.follow(e) })
 				break
@@ -262,25 +265,51 @@ func (l *loop) catchUp() {
 	}
 }
 
-// listen lets the terminal say when something changed. Without that Lens still looks every 2 seconds, so a failure
-// is not shown: if the terminal is gone, the look says so.
-func (l *loop) listen(changed chan<- core.Event) {
+// listen lets the terminal say what happens. Without that Lens still looks every 2 seconds, but it hears of no copy. So
+// it says when it does not listen, but not for one break: the first try after that comes soon. failed is how many tries
+// failed since it heard anything.
+func (l *loop) listen(changed chan<- core.Event, failed int) {
+	l.tries++
+	try, began := l.tries, time.Now()
 	l.start(func(ctx context.Context) func() {
-		_ = l.Terminal.Events(ctx, func(e core.Event) {
+		err := l.Terminal.Events(ctx, func(e core.Event) {
 			select {
 			case changed <- e:
 			case <-ctx.Done():
 			}
 		})
+		held := time.Since(began) >= hears
+		return func() {
+			wait := relisten
+			if failed++; held || failed == 1 {
+				failed, wait = 1, again
+			} else if err != nil {
+				l.view.Deaf = err.Error()
+			}
+			l.after(wait, func() {
+				l.listen(changed, failed)
+				l.news = true // nobody told what changed in between
+				l.catchUp()
+			})
+		}
+	})
+	if failed > 0 {
+		l.after(hears, func() {
+			if l.tries == try {
+				l.view.Deaf = ""
+			}
+		})
+	}
+}
+
+// after does something later, unless Lens has ended by then.
+func (l *loop) after(wait time.Duration, do func()) {
+	l.start(func(ctx context.Context) func() {
 		select {
-		case <-time.After(relisten):
+		case <-time.After(wait):
 		case <-ctx.Done():
 		}
-		return func() {
-			l.listen(changed)
-			l.news = true // nobody told what changed in between
-			l.catchUp()
-		}
+		return do
 	})
 }
 

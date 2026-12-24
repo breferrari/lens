@@ -202,7 +202,7 @@ func TestInvariant8APaneThatCannotBeReadIsNotEmpty(t *testing.T) {
 		c.Texts["0"], c.Texts["1"], c.Texts["2"] = core.Text{Err: errors.New("made up")}, core.Text{Err: core.ErrGone}, core.Text{Text: "#14"}
 		c.mu.Unlock()
 		p.wait(22 * time.Second)
-		p.shows("Not all read: made up")
+		p.shows("Not all read since ", ": made up")
 		if got := names(p); got != "issue:#11, issue:#14" {
 			t.Errorf("got %q", got)
 		}
@@ -210,7 +210,7 @@ func TestInvariant8APaneThatCannotBeReadIsNotEmpty(t *testing.T) {
 		c.Texts["0"], c.Err = core.Text{}, errors.New("no server")
 		c.mu.Unlock()
 		p.wait(22 * time.Second)
-		p.shows("Not all read: no server", "#11")
+		p.shows("Not all read since ", ": no server", "#11")
 		c.mu.Lock()
 		c.Err = nil
 		c.mu.Unlock()
@@ -222,7 +222,7 @@ func TestInvariant8APaneThatCannotBeReadIsNotEmpty(t *testing.T) {
 			t.Fatal(err)
 		}
 		p.wait(22 * time.Second)
-		p.shows("Not all read: the notes: LENS_NOTES: no folder", "#14")
+		p.shows("Not all read since ", ": the notes:", "LENS_NOTES: no folder", "#14") // in two rows
 	})
 }
 

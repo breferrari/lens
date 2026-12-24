@@ -29,7 +29,7 @@ type heard struct {
 // follow opens what was copied, selected or clicked in another pane. Nothing of the text is ever shown or put into an
 // error: it could be a password. The line above the bar says only what kind it was and how long it is.
 func (l *loop) follow(e core.Event) {
-	panes, own := l.found.Panes, l.view.Picture.Own
+	panes, own := l.places()
 	group, err := core.GroupOf(panes, own, l.Watch)
 	text := e.Text.Text()
 	if err != nil || e.Group != group || e.Pane == own || text == "" {
@@ -101,7 +101,9 @@ func (l *loop) toggleFollow() {
 		return
 	}
 	l.view.Note = "Follow is on: what you copy elsewhere opens here"
-	if _, err := core.GroupOf(l.found.Panes, l.view.Picture.Own, l.Watch); err != nil {
+	if panes, own := l.places(); l.view.Deaf != "" {
+		l.view.Note = "" // the line about that is there again
+	} else if _, err := core.GroupOf(panes, own, l.Watch); err != nil {
 		l.view.Note = "Follow: " + err.Error()
 	}
 }

@@ -35,6 +35,7 @@ type View struct {
 	Back        bool // whether there is something to go back to
 	Next        bool
 	Follow      bool
+	Deaf        string // why Lens cannot hear what is copied elsewhere at the moment
 	Heard       string // what kind of text was copied elsewhere last, and how long it is
 	Note        string // one line above the bar
 }
@@ -156,6 +157,9 @@ func (f *Frame) bar(v View) {
 	if note == "" && v.Which != nil {
 		note = "choose the session"
 	}
+	if note == "" && v.Follow && v.Deaf != "" {
+		note = "Follow: not listening, " + oneLine(v.Deaf)
+	}
 	if note == "" && v.Session != "" && s.State == core.Working && v.Can.Why(core.Send) == "" {
 		f.put(1, y-1, clip(s.NoMessage(), f.W-2), dim)
 	} else if note == "" && v.Heard != "" {
@@ -186,7 +190,7 @@ func (f *Frame) bar(v View) {
 		{"▲", "Up", Action{Kind: PageUp}, f.Up, false},
 		{"▼", "Down", Action{Kind: PageDown}, f.Down, false},
 		{"⤢", "Full", Action{Kind: FillWindow}, v.Can.Why(core.Zoom) == "", false},
-		{"○", "Follow", Action{Kind: ToggleFollow}, v.Can.Why(core.Follow) == "", v.Follow},
+		{"○", "Follow", Action{Kind: ToggleFollow}, v.Can.Why(core.Follow) == "", v.Follow && v.Deaf == ""},
 	}
 	if v.Follow {
 		list[6].icon = "●"

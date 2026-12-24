@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/record"
 )
 
@@ -92,13 +93,27 @@ func TestTheLogKnowsWhatLensSays(t *testing.T) {
 	}
 }
 
+// The kind of a page is a word of Lens, and what it is about is not.
+func TestTheLogNamesTheKindOfAPage(t *testing.T) {
+	for want, d := range map[string]*core.Document{
+		"home": nil, "document": {}, "pull request": {Pull: &core.Pull{}}, "board": {Board: &core.Board{}}, "task": {Board: &core.Board{}, Task: &core.Task{}},
+	} {
+		l := new(loop)
+		l.view.Doc = d
+		if got := record.Same([]record.Fact{l.where()}); got != "page="+want+"\n" {
+			t.Errorf("%s is %q", want, got)
+		}
+	}
+}
+
 func TestAReasonLeavesOutWhatIsFromOutside(t *testing.T) {
 	for text, want := range map[string]string{
-		"could not open zanzibar: it is gone":  "what=could not open\nrest=21:",
-		"could not open Follow-up.md":          "what=could not open\nrest=13:",
-		"could not search the notes: zanzibar": "what=could not search the notes\nrest=8:",
-		"not shown: no Rex app shows Lens":     "what=not shown, no Rex app shows Lens\n",
-		"zanzibar asks something":              "what=something else\nrest=23:",
+		"could not open zanzibar: it is gone":                         "what=could not open\nrest=21:",
+		"could not open Follow-up.md":                                 "what=could not open\nrest=13:",
+		"could not search the notes: zanzibar":                        "what=could not search the notes\nrest=8:",
+		"not shown: no Rex app shows Lens":                            "what=not shown, no Rex app shows Lens\n",
+		"could not open task SHOP-1: it is not on the board any more": "what=could not open\n",
+		"zanzibar asks something":                                     "what=something else\nrest=23:",
 	} {
 		if got := record.Same(reason("what", text)); !strings.HasPrefix(got, want) || strings.Contains(got, "zanzibar") {
 			t.Errorf("%q gives %q", text, got)

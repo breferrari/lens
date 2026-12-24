@@ -174,7 +174,8 @@ When the user goes anywhere else, what is being opened is given up. So a late re
 
 LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 
-- **Next, a seventh button in the bar,** beside Back. The prototype goes forward only by key. At 50 columns each button is then 6 columns wide instead of 7.
+- **Next, a seventh button in the bar,** beside Back. The prototype goes forward only by key. At 50 columns there are then seven buttons instead of six.
+- **The names in the bar have no signs above them below 70 columns.** One sign cannot stand in the middle of a name with an even number of letters: it is half a column off. So each button has its name only, and a width that puts it exactly in the middle. How many wait stands in the upper corner of Home, and is 9+ from ten on. Follow is filled while it is on. The button that sends to a session names the action and the session in one line, or in two with the sign if they do not fit in one.
 - **Why code has no colours,** in the line above the bar, when `bat` is missing or fails. The prototype says nothing, but the spec asks for the reason when a helper is missing.
 - **The checks of a pull request:** "1 check running", where the prototype says "1 checks". A check that waits for somebody to act counts as failing, as in the prototype's own list of pull requests; its page said "checks green". The page counts what runs beside what fails, as the list does.
 - **A cancelled check is not green.** It says "1 check cancelled" and stands with the failing ones, because it did not pass and somebody has to start it again. The prototype's page said "checks green", and its list "blocked by the repository rules". If GitHub says that it can be merged all the same, it says both.

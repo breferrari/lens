@@ -1,6 +1,7 @@
 package screen
 
 import (
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -40,6 +41,65 @@ func TestBar(t *testing.T) {
 	x := f.Taps[len(f.Taps)-1]
 	if bg := f.Rows[x.Y+1][x.X].BG; bg != offBG {
 		t.Errorf("Follow looks as if it worked: %+v", bg)
+	}
+}
+
+// In a narrow pane each button has only its name, exactly in the middle, and nothing moves when somebody begins to wait.
+func TestNamesAreInTheMiddle(t *testing.T) {
+	t.Parallel()
+	can := core.Abilities{core.Zoom: "", core.Follow: ""}
+	for w := 29; w < 70; w++ {
+		var before []Tap
+		for _, waiting := range []int{0, 1, 9, 10, 99} {
+			l := []core.Session{works}
+			for i := range waiting {
+				s := asks
+				s.ID = fmt.Sprint("w", i)
+				l = append(l, s)
+			}
+			for _, chosen := range []string{"", "2"} {
+				v := View{Picture: picture(l...), Can: can, Session: "b", Back: true, Next: true}
+				if chosen != "" {
+					v.Session, v.Chosen = "w0", chosen
+				}
+				if waiting == 0 && chosen != "" {
+					continue
+				}
+				f := Draw(v, w, 40)
+				var bar []Tap
+				for _, b := range f.Taps {
+					if !b.Bar {
+						continue
+					}
+					bar = append(bar, Tap{X: b.X, W: b.W})
+					row := func(y int) (text string) {
+						for _, c := range f.Rows[y][b.X : b.X+b.W] {
+							text += c.Text
+						}
+						return text
+					}
+					badge := ""
+					if b.Do.Kind == GoHome && waiting > 0 {
+						badge = map[int]string{1: "1", 9: "9", 10: "9+", 99: "9+"}[waiting] + " "
+					}
+					if got := row(b.Y + 1); strings.TrimLeft(got, " ") != badge {
+						t.Errorf("at %d columns with %d waiting: %q is above the name, want %q", w, waiting, got, badge)
+					}
+					text := row(b.Y + 2)
+					left, right := len(text)-len(strings.TrimLeft(text, " ")), len(text)-len(strings.TrimRight(text, " "))
+					if left != right || strings.TrimSpace(text) == "" {
+						t.Errorf("at %d columns with %d waiting: %q is not in the middle", w, waiting, text)
+					}
+				}
+				if chosen != "" {
+					continue
+				}
+				if before != nil && !reflect.DeepEqual(before, bar) {
+					t.Errorf("at %d columns with %d waiting the buttons moved: %v, before %v", w, waiting, bar, before)
+				}
+				before = bar
+			}
+		}
 	}
 }
 

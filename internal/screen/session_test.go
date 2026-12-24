@@ -65,7 +65,7 @@ func TestQuestionsLookLikeThePrototype(t *testing.T) {
 				t.Fatal(err)
 			}
 			var bar []reference.Area
-			if v.Chosen == "" { // Lens has a button more: Next
+			if v.Chosen == "" || w < 70 { // Lens has a button more: Next. In a narrow pane the buttons have no signs
 				bar = []reference.Area{{Row: h - 3, Col: 1, Rows: 4, Cols: w}}
 			}
 			reference.Check(t, name, out.Screen(), bar...)

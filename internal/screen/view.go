@@ -126,6 +126,7 @@ func (f *Frame) bar(v View) {
 	message := v.Writing == nil && v.Chosen != "" && (v.Ask != nil || v.Doc != nil || s.State != core.Asking)
 	send := button{"➤", "Send it", Action{Kind: Confirm, Session: who, Answer: v.Chosen}, !v.Sending, true}
 	typeIt := button{"✎", "Put in box", Action{Kind: TypeOnly, Session: who, Answer: v.Chosen}, !v.Sending, false}
+	var two bool  // the button that sends needs two lines
 	var wide bool // the button that sends needs more room than its share
 	if message {
 		if v.Doc != nil && v.Doc.Pull != nil { // it says what and where, because nothing else on the page does
@@ -137,7 +138,11 @@ func (f *Frame) bar(v View) {
 			}
 		}
 		need := max(Width(send.icon), Width(send.name))
-		if h != 4 {
+		if one := strings.TrimPrefix(send.icon, "➤ ") + " " + send.name; h == 4 && v.Doc != nil && v.Doc.Pull != nil && Width(one)+2 <= f.W-backWide-3 {
+			send.name, need = one, Width(one)
+		} else if h == 4 {
+			two = v.Doc != nil && v.Doc.Pull != nil
+		} else {
 			need = Width(send.icon + " " + send.name)
 		}
 		wide = v.Doc != nil && need > (f.W-4)/3
@@ -195,11 +200,17 @@ func (f *Frame) bar(v View) {
 			n++
 		}
 	}
+	var badge string // how many wait, in the corner of Home
 	if home.on && n > 0 {
 		home.hot = true
-		if narrow {
+		switch {
+		case h == 4 && n < 10:
+			badge = fmt.Sprint(n)
+		case h == 4:
+			badge = "9+"
+		case narrow:
 			home.icon = fmt.Sprintf("⌂ %d", n)
-		} else {
+		default:
 			home.name = fmt.Sprintf("Home %d", n)
 		}
 	}
@@ -231,6 +242,9 @@ func (f *Frame) bar(v View) {
 		}
 	} else if f.W < 50 { // the least a finger can hit is 5 columns, so what is needed least goes: Follow, Next, Full, Up
 		most := []ActionKind{GoBack, GoHome, PageDown, PageUp, FillWindow, GoNext}
+		if h == 4 { // six columns each and one between them, but four for Up
+			most = most[:max(0, min(len(most), max(f.W/7, min(3, (f.W-1)/6))))]
+		}
 		most = most[:max(0, min(len(most), (f.W-1)/6))]
 		var kept []button
 		for _, b := range list {
@@ -245,8 +259,14 @@ func (f *Frame) bar(v View) {
 		lengths = append(lengths, len(b.name))
 	}
 	places := spread(len(list), f.W, lengths)
+	if h == 4 && !two {
+		places = middled(list, f.W)
+	}
 	if wide {
 		places = []span{{1, backWide}, {backWide + 2, max(0, f.W-backWide-3)}}
+		if h == 4 && !two && (places[1].w-Width(send.name))%2 != 0 {
+			places[1].w--
+		}
 	}
 	for i, at := range places {
 		b := list[i]
@@ -264,10 +284,17 @@ func (f *Frame) bar(v View) {
 				lines[0].text = b.icon
 			}
 		}
-		if h == 4 {
-			lines = []line{{b.icon, icon}, {b.name, name}}
+		switch {
+		case h == 4 && two:
+			f.block(at.x, y, at.w, h, bg, []line{{b.icon, icon}, {b.name, name}}, true)
+		case h == 4: // the row above it is empty, and takes a tap too
+			f.block(at.x, y+1, at.w, h-1, bg, []line{{b.name, icon}}, true)
+			if b.do.Kind == GoHome && badge != "" {
+				f.put(at.x+at.w-1-Width(badge), y+1, badge, Style{BG: bg, Bold: true})
+			}
+		default:
+			f.block(at.x, y, at.w, h, bg, lines, true)
 		}
-		f.block(at.x, y, at.w, h, bg, lines, true)
 		// A missing ability still answers a tap, with the reason. The others have nothing to say.
 		if b.on || b.do.Kind == FillWindow || b.do.Kind == ToggleFollow {
 			f.Taps = append(f.Taps, Tap{X: at.x, Y: y, W: at.w, H: h, Do: b.do, Bar: true})
@@ -276,6 +303,37 @@ func (f *Frame) bar(v View) {
 }
 
 type span struct{ x, w int }
+
+// middled gives each button a width that has its name exactly in the middle: even for an even number of letters, and odd
+// for an odd one. What is left goes to the narrowest, two columns at a time. A last single column stays free at the edge.
+func middled(list []button, w int) []span {
+	out, left := make([]span, len(list)), w-2-(len(list)-1)
+	for i, b := range list {
+		out[i].w = Width(b.name) + 2
+		left -= out[i].w
+	}
+	for ; left >= 2 && len(out) > 0; left -= 2 {
+		out[slices.Index(out, slices.MinFunc(out, func(a, b span) int { return a.w - b.w }))].w += 2
+	}
+	for ; left < 0 && len(out) > 0; left += 2 { // narrower than anybody uses. The last one gives way before Back and Home
+		i := 0
+		for k := range out {
+			if out[k].w >= out[i].w {
+				i = k
+			}
+		}
+		if out[i].w <= 2 {
+			break
+		}
+		out[i].w -= 2
+	}
+	x := 1
+	for i := range out {
+		out[i].x = x
+		x += out[i].w + 1
+	}
+	return out
+}
 
 // spread gives n columns from margin to margin. Spare columns go to the longest names.
 func spread(n, w int, lengths []int) []span {

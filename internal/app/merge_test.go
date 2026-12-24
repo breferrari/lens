@@ -118,7 +118,7 @@ func TestInvariant4MergeNamesNumberAndSession(t *testing.T) {
 	merging(t, world.RealRest, []string{"storefront"}, func(p *pane, w *world.World, _ *one) {
 		p.shows("○ Merge #42", "○ What's left?", "○ Go to pane")
 		p.tap(p.button(screen.Choose, "Merge #42."))
-		p.shows("● Merge #42", "types: Merge #42.", "➤ Merge #42", "in storefront")
+		p.shows("● Merge #42", "types: Merge #42.", "Merge #42 in storefront")
 		time.Sleep(3 * time.Second)
 		if got := all(w); got != "" {
 			t.Errorf("one tap typed %q", got)
@@ -133,7 +133,7 @@ func TestInvariant4MergeNamesNumberAndSession(t *testing.T) {
 	merging(t, world.RealRest, []string{"storefront"}, func(p *pane, w *world.World, _ *one) {
 		p.key("2")
 		time.Sleep(time.Second)
-		p.shows("types: What is left before #42 can merge? Short", "answer.", "➤ Send it", "to storefront") // whole, at phone width
+		p.shows("types: What is left before #42 can merge? Short", "answer.", "Send it to storefront") // whole, at phone width
 		p.key("enter")
 		time.Sleep(3 * time.Second)
 		if got := typed(w); got != whatIsLeft+"\r" {
@@ -171,10 +171,10 @@ func TestWithTwoSessionsTheUserChooses(t *testing.T) {
 		p.tap(p.button(screen.Which, "Merge #42."))
 		time.Sleep(time.Second)
 		p.tap(p.action(screen.Choose, "Merge #42.", "shop-api-0000"))
-		p.shows("● shop-api", "○ storefront", "types: Merge #42.", "➤ Merge #42", "in shop-api")
+		p.shows("● shop-api", "○ storefront", "types: Merge #42.", "Merge #42 in shop-api")
 		time.Sleep(time.Second)
 		p.tap(p.action(screen.Choose, "Merge #42.", asker)) // or the other one
-		p.shows("○ shop-api", "● storefront", "in storefront")
+		p.shows("○ shop-api", "● storefront", "Merge #42 in storefront")
 		time.Sleep(time.Second)
 		p.tap(p.action(screen.Confirm, "Merge #42.", asker))
 		time.Sleep(3 * time.Second)
@@ -253,7 +253,8 @@ func TestInvariant4ALongNameIsNotCut(t *testing.T) {
 		for _, size := range [][2]int{{30, 30}, {50, 40}, {50, 16}, {104, 44}} {
 			f := screen.Draw(screen.View{Picture: p, Can: able{}.Abilities(), Doc: &core.Document{Ref: q.Ref, Pull: &q}, Chosen: "Merge #12345.", For: "a"}, size[0], size[1])
 			can := slices.ContainsFunc(f.Taps, func(b screen.Tap) bool { return b.Do.Kind == screen.Confirm })
-			if whole := strings.Contains(f.String(), "in "+s.Name) && strings.Contains(f.String(), "➤ Merge #12345"); can != whole {
+			whole := strings.Contains(f.String(), "Merge #12345 in "+s.Name) || strings.Contains(f.String(), "in "+s.Name) && strings.Contains(f.String(), "➤ Merge #12345")
+			if can != whole {
 				t.Fatalf("a name of %d letters at %v: it can be sent: %v, it is whole: %v\n%s", n, size, can, whole, f)
 			}
 			if !can && n <= 20 && size[0] >= 50 {

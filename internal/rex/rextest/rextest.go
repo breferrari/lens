@@ -64,7 +64,8 @@ type state struct {
 	Keys   []Key
 	Turn   int // counts what was asked or said, so that every record is a new one
 	Copies []copied
-	Looks  int // counts the scripts that ran: each one attaches to the session, and the real Rex tells that too
+	Unseen string // why the app does not show a pane that Lens goes to, in the words of the script
+	Looks  int    // counts the scripts that ran: each one attaches to the session, and the real Rex tells that too
 }
 
 // copied is a text that left a pane, in the words of Rex.
@@ -208,6 +209,14 @@ func (s Store) Draw(id, screen string, r *Record) error {
 func (s Store) Copy(id, name, text string) error {
 	return s.with(true, func(st *state) error {
 		st.Copies = append(st.Copies, copied{id, name, text})
+		return nil
+	})
+}
+
+// Unseen makes the app refuse to show another pane, with a reason. Without one it shows it.
+func (s Store) Unseen(why string) error {
+	return s.with(true, func(st *state) error {
+		st.Unseen = why
 		return nil
 	})
 }
@@ -389,8 +398,8 @@ func (s Store) answer(args []string) error {
 		return typed("<" + words[1] + ">")
 	case call == "zoom":
 		return nil
-	case call == "do" && strings.HasPrefix(at["-e"], "-- focus:"): // it has one tab, so nothing has to be shown
-		return say(map[string]string{})
+	case call == "do" && strings.HasPrefix(at["-e"], "-- focus:"):
+		return s.with(false, func(st *state) error { return say(map[string]string{"why": st.Unseen}) })
 	case call == "events" && at["--all"] != "":
 		return s.events(say)
 	case call == "events":

@@ -104,7 +104,7 @@ func (foot) pad(h int) int {
 
 // draw puts the foot below what the page has, or at the end of the page if that is full.
 func (t foot) draw(f *Frame, v View) {
-	y := f.H - barHeight(f.H) - 1 - t.rows(f.H) + 1
+	y := f.floor() - t.rows(f.H) + 1
 	if f.end > 0 {
 		y = min(y, f.end+1)
 	}

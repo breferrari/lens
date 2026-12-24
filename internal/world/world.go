@@ -207,6 +207,13 @@ type Program struct {
 	id, name string
 }
 
+// Unseen makes the app of the terminal refuse to show another pane, with a reason in the words of the script.
+func (w *World) Unseen(why string) {
+	if err := w.store.Unseen(why); err != nil {
+		panic(err)
+	}
+}
+
 // Program is the one in the pane of a session.
 func (w *World) Program(name string) Program { return Program{w.store, w.Block(name), name} }
 

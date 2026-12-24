@@ -88,7 +88,7 @@ func (f *Frame) home(v View) {
 		}
 		others = append(others, s)
 	}
-	end := max(0, f.H-barHeight(f.H)-1)
+	end := max(0, f.floor())
 	s := &sheet{Frame: *blank(f.W, 0), v: v, low: f.H < 18}
 	s.header(len(waiting), working)
 	if s.low { // so short that a card would hide who else waits, and the header stays where it is

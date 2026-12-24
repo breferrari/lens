@@ -395,6 +395,43 @@ func TestAFileOpensInThePane(t *testing.T) {
 	}
 }
 
+// "Go to pane" that shows nothing says why, and what to do about it. All of that can be read in a narrow pane.
+func TestGoToPaneIsNeverSilent(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	l := start(t, w, "yes")
+	l.rowOf("#42", "#81")
+	l.opens("Go to pane", func() int { return l.rowOf("● storefront") })
+	for why, want := range map[string]string{
+		"client.perform: declined (status=403 code=refused)": "not shown: the Rex app on this device did not let Lens change the tab. Turn on Remote Control in its settings, under General, then tap again",
+		"nobody":       "not shown: no Rex app shows Lens",
+		"front":        "not shown: it is in front already, says Rex",
+		"behind":       "not shown: the pane did not come to the front",
+		"code=timeout": "not shown: the Rex app did not answer",
+	} {
+		w.Unseen(why)
+		words := strings.Fields(want)
+		time.Sleep(400 * time.Millisecond)
+		l.tap(l.rowOf("Go to pane"))
+		l.rowOf(words[len(words)-1])
+		for limit := time.After(patient); ; {
+			if got := strings.Join(strings.Fields(strings.Join(l.screen.Screen().Lines(), " ")), " "); strings.Contains(got, want) {
+				break
+			}
+			select {
+			case s := <-l.got:
+				l.take(s)
+			case <-limit:
+				t.Fatalf("%q did not come. There is:\n%s", want, strings.Join(l.screen.Screen().Lines(), "\n"))
+			}
+		}
+	}
+	l.send("qq")
+	if err := l.Wait(); err != nil {
+		t.Errorf("%v: %s", err, l.said)
+	}
+}
+
 // Home has a button for the folder in LENS_PICTURES. It opens the gallery, and however Lens ends then, the pane has no
 // picture any more and there is no file that was not there before.
 func TestNoPictureIsLeft(t *testing.T) {

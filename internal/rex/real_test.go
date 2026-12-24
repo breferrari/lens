@@ -28,7 +28,9 @@ type shell struct {
 	pid int
 }
 
-const steered = `cd "$0" && stty raw -echo && mkfifo pipe && { while [ -p pipe ]; do cat pipe; done & } && echo $$ > pid && exec cat > keys`
+// steered draws what comes through its pipe. It has that open for writing too, so that it does not end after each text:
+// the next one could come just then, and be lost.
+const steered = `cd "$0" && stty raw -echo && mkfifo pipe && { cat <> pipe & } && echo $$ > pid && exec cat > keys`
 
 func start(t *testing.T) shell {
 	t.Helper()
@@ -221,6 +223,16 @@ func TestRealRexGoesToAPaneInAnotherTab(t *testing.T) {
 	}
 	if err := c.Terminal.Focus(t.Context(), to, to); err != nil {
 		t.Errorf("in the tab that is there already, it gave %v", err)
+	}
+	beside := core.PaneID(at + "/" + strings.TrimSpace(out("split", "-s", at, "-b", made.Blocks[0], "--focus=false", "--", "sleep", "60")))
+	if err := c.Terminal.Zoom(t.Context(), to); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Terminal.Focus(t.Context(), to, beside); err != nil || strings.Contains(out("session", "inspect", at, "--json"), "zoomed_block_id") {
+		t.Errorf("beside a pane that fills the tab, it gave %v, and the zoom must be gone", err)
+	}
+	if err := c.Terminal.Focus(t.Context(), to, beside); err == nil || err.Error() != "it is in front already, says Rex" {
+		t.Errorf("a second time it gave %v", err)
 	}
 
 	owner := exec.Command("rex", "do", "-e", `local a = rex.args

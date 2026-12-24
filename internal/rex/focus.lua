@@ -6,17 +6,21 @@ local function call(method, args)
 	if not r then error(method .. ": " .. tostring(e), 0) end
 	return r
 end
-local function window(at) -- the tab that a pane is in
+local function window(at) -- the tab that a pane is in, and whether the pane is in front there
 	if at.session == "" then return end
-	for _, w in ipairs(call("session.attach", { session_id = at.session }).view.windows or {}) do
+	local view = call("session.attach", { session_id = at.session }).view
+	for _, w in ipairs(view.windows or {}) do
 		for _, l in ipairs(w.layers) do
 			for _, b in ipairs(l.blocks) do
-				if b.block_id == at.block then return w.window_id end
+				if b.block_id == at.block then
+					return w.window_id, w.window_id == view.active_window_id and w.focused_block_id == at.block
+				end
 			end
 		end
 	end
 end
-local there, here = window(to), window(from)
+local there, front = window(to)
+local here = window(from)
 if not there then error("the pane is gone", 0) end
 local why
 if there ~= here then
@@ -33,5 +37,11 @@ if there ~= here then
 		why = "nobody"
 	end
 end
+-- This also ends the zoom of another pane in that tab. It changes nothing if the pane is in front already.
 call("session.focus_block", { session_id = to.session, block_id = to.block })
+if not why and front and there == here and to.block ~= from.block then
+	why = "front"
+elseif not why and not select(2, window(to)) then
+	why = "behind"
+end
 return { why = why }

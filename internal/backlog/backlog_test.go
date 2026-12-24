@@ -275,7 +275,7 @@ func TestWhereTheFolderIs(t *testing.T) {
 func TestInvariant8AFolderThatCannotBeRead(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	write(t, dir, map[string]string{"backlog/config.yml": "", "backlog/tasks": "no folder", "b/backlog/config.yml": "", "b/backlog/tasks/odd-1.md": strings.Repeat("x", limit+1)})
+	write(t, dir, map[string]string{"backlog/config.yml": "", "backlog/tasks": "no folder", "b/backlog/config.yml": "", "b/backlog/tasks/odd-1.md": "no header"})
 	if p, _ := load(dir); p.Err == nil {
 		t.Errorf("got %+v and no error", p)
 	}

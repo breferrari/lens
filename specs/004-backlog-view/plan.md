@@ -60,7 +60,7 @@ New in `core.Ref` are a board and a task. Both name the project and the task, no
 | Calm | A mark turns only while a session works. A change does not scroll the page |
 | Never guesses | Two rules for whose task it is, and none that reads what a session says |
 | Phone width | One column at a time, at 46 columns |
-| 5 outside text | Cleaned where it enters. The reader refuses pipes, devices and files over 2 MB |
+| 5 outside text | Cleaned where it enters. The reader leaves out pipes and devices |
 | 8 failed sources | Files, folders and settings that cannot be read are named with the reason |
 | 9 modules | None. The reader has its own small part of YAML |
 | 12 a tap after a move | The same rule as on every page |

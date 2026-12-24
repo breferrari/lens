@@ -14,8 +14,6 @@ import (
 	"strings"
 )
 
-const limit = 2_000_000 // bytes of a file that is read, as for every text
-
 // Config is what the settings of a project say about its tasks.
 type Config struct {
 	Name     string
@@ -68,11 +66,7 @@ func read(path string) (_ []byte, err error) {
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, f.Close()) }()
-	b, err := io.ReadAll(io.LimitReader(f, limit+1))
-	if err == nil && len(b) > limit {
-		return nil, errors.New("it is larger than 2 MB")
-	}
-	return b, err
+	return io.ReadAll(f)
 }
 
 // ParseConfig reads the settings. Without statuses it gives those that Backlog.md begins with.

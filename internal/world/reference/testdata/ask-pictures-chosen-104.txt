@@ -1,0 +1,102 @@
+104 columns, 44 rows
+picture at row 5, column 3: 31 columns, 10 rows, from 320x200 pixels
+picture at row 5, column 37: 31 columns, 23 rows, from 200x300 pixels
+picture at row 5, column 71: 31 columns, 6 rows, from 400x150 pixels
+
+  1 | Which picture fits best?                                                                               |
+    |.aaaaa.aaaaaaa.aaaa.aaaaa...............................................................................|
+  2 | Tap one, then send it                                                                                  |
+    |.bbb.bbbb.bbbb.bbbb.bb..................................................................................|
+  3 |────────────────────────────────────────────────────────────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |  ○ 01 Morning                      ● 03 Evening                      ○ 05 Sea                          |
+    |.cdcddcdddddddcccccccccccccccccccc.efeffefffffffeeeeeeeeeeeeeeeeeeee.cdcddcdddcccccccccccccccccccccccc..|
+  5 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+  6 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+  7 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+  8 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+  9 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 10 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 11 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 12 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 13 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 14 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 15 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 16 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 17 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 18 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 19 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 20 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 21 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 22 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 23 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 24 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 25 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 26 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 27 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 28 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 29 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 30 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 31 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 32 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 33 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 34 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 35 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 36 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 37 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 38 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 39 |                                                                                                        |
+    |.ggggggggggggggggggggggggggggggggg.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.ggggggggggggggggggggggggggggggggg..|
+ 40 |                                                                                                        |
+    |........................................................................................................|
+ 41 |                                                                                                        |
+    |........................................................................................................|
+ 42 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.cccccccccccccccccccccccccccccccccc.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 43 |              ‹ Back                           ✎ Type it                          ➤ Send it             |
+    |.cccccccccccccdcddddcccccccccccccc.ccccccccccccdcddddcddccccccccccccc.eeeeeeeeeeeefeffffeffeeeeeeeeeeee.|
+ 44 |                                                                                                        |
+    |.ccccccccccccccccccccccccccccccccc.cccccccccccccccccccccccccccccccccc.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+
+styles
+a bold
+b dim
+c bg=#3a3c54
+d bg=#3a3c54 bold
+e bg=#31568c
+f bg=#31568c bold
+g bg=#2a2b3c

@@ -1,0 +1,104 @@
+50 columns, 40 rows
+picture at row 4, column 2: 20 columns, 6 rows, from 320x200 pixels
+picture at row 4, column 26: 19 columns, 6 rows, from 300x200 pixels
+picture at row 12, column 2: 8 columns, 6 rows, from 200x300 pixels
+picture at row 12, column 26: 12 columns, 6 rows, from 240x240 pixels
+picture at row 20, column 2: 23 columns, 5 rows, from 400x150 pixels
+picture at row 20, column 26: 18 columns, 6 rows, from 310x210 pixels
+picture at row 28, column 2: 19 columns, 6 rows, from 330x220 pixels
+picture at row 28, column 26: 18 columns, 6 rows, from 340x230 pixels
+
+  1 | Pictures                                         |
+    |.aaaaaaaa.........................................|
+  2 | ~/pictures                                       |
+    |.bbbbbbbbbb.......................................|
+  3 |──────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+  5 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+  6 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+  7 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+  8 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+  9 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 10 |  Morning                 Noon                    |
+    |.deeeeeeeddddddddddddddd.deeeedddddddddddddddddd..|
+ 11 |                                                  |
+    |..................................................|
+ 12 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 13 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 14 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 15 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 16 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 17 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 18 |  Evening                 Night                   |
+    |.deeeeeeeddddddddddddddd.deeeeeddddddddddddddddd..|
+ 19 |                                                  |
+    |..................................................|
+ 20 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 21 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 22 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 23 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 24 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 25 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 26 |  Sea                     Forest                  |
+    |.deeeddddddddddddddddddd.deeeeeedddddddddddddddd..|
+ 27 |                                                  |
+    |..................................................|
+ 28 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 29 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 30 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 31 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 32 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 33 |                                                  |
+    |.ccccccccccccccccccccccc.ccccccccccccccccccccccc..|
+ 34 |  Desert                  Snow                    |
+    |.deeeeeedddddddddddddddd.deeeedddddddddddddddddd..|
+ 35 |                                                  |
+    |..................................................|
+ 36 |                                                  |
+    |..................................................|
+ 37 | ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄ |
+    |.fffffff.ggggggg.hhhhhhh.fffffff.fffffff.gggggggg.|
+ 38 |    ‹      ⌂ 2      ▲       ▼       ⤢       ●     |
+    |.dddeddd.iijijii.kkklkkk.dddeddd.dddeddd.iiijiiii.|
+ 39 |  Back    Home     Up     Down    Full    Follow  |
+    |.ddddddd.iiiiiii.kkllkkk.ddddddd.ddddddd.iiiiiiii.|
+ 40 | ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀ |
+    |.fffffff.ggggggg.hhhhhhh.fffffff.fffffff.gggggggg.|
+
+styles
+a bold
+b dim
+c bg=#2a2b3c
+d bg=#3a3c54
+e bg=#3a3c54 bold
+f fg=#3a3c54
+g fg=#31568c
+h fg=#1e1f2c
+i bg=#31568c
+j bg=#31568c bold
+k bg=#1e1f2c
+l bg=#1e1f2c dim

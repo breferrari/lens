@@ -1,0 +1,158 @@
+# Can Lens tell which question is open?
+
+The result of LENS-4 and LENS-7, measured on 2026-12-23 with Claude Code 2.1.357 and Rex 1.0.1, in throwaway sessions.
+
+**Every session ran in safe mode:** without a status line, hooks, plugins or the user's own settings, and with one small model. Real sessions can draw more around a prompt, and a status line can change by itself. What that does is in [Real sessions](#real-sessions).
+
+**Yes, for questions with one answer and for permission prompts, if Lens answers only when Rex and the screen agree.** Everything else has to be answered in its own pane for now. One small risk cannot be removed: see [The gap](#the-gap).
+
+## The rule
+
+Neither source is enough alone:
+
+- **Rex's `blocked` record** holds the question with its answers, or what the permission is for. But when one prompt holds several questions, it keeps naming the first. It says nothing about which answers are visible, or where the cursor is.
+- **The screen** shows the prompt as it is now. But it still shows it after Claude Code was killed, and an ordinary numbered list can look like a prompt.
+
+So Lens offers an answer only when all of this is true, and refuses otherwise:
+
+1. The record says `blocked`, and its process is the one in the session file.
+2. The prompt is whole: its top line and its last line are on screen, and no "more lines" mark is.
+3. What the record names is the same on screen, letter for letter apart from spaces. See [Permission prompts](#permission-prompts) for what it names.
+4. The cursor is on an answer, not on the free text row, and nothing has been typed there.
+
+**Which question it is** comes from the record's `updated_at`. It did not change when the cursor moved, the pane was resized or time passed. It did change when the same command was asked again, three times in a row.
+
+A new Claude Code version that draws prompts differently breaks rule 2 or 3, so Lens stops offering answers. It should then say that it cannot read the prompt.
+
+## Permission prompts
+
+| For | The record says | On screen only | Answers besides yes and no |
+|---|---|---|---|
+| A shell command | `approve Bash:` and the command | | Always allow the folder. Switch to auto mode |
+| A new or replaced file | `approve Write:` and the path | The content | Accept all edits this session |
+| A change to a file | `approve Update:` and the path | The change | Accept all edits this session |
+| A page | `approve Fetch:` and the address | The prompt | Don't ask again for that site |
+| A file outside the project | `approve Read:` and the path | | Allow reading that folder this session |
+| A web search | `approve Web Search` | What is searched | Don't ask again for this tool |
+| An MCP tool | `approve SERVER - TOOL (MCP)` | The arguments | Don't ask again for this tool |
+
+**Every answer in the last column grants more than the one request, so all of them are lasting permissions under invariant 4.** Lens can show the answer's whole text. For a web search or an MCP tool it says "this tool", so the button has to add the tool's name.
+
+**The folder of a shell permission stands only on the screen,** so a damaged one would name another folder. In every capture it is the folder the session works in. Lens offers that answer only then, and otherwise leaves it to the pane.
+
+**When part of the request is on screen only,** Lens must know that the screen and the record belong together: it reads the record, then the screen, then the record again, and refuses if `updated_at` changed. In ten prompts that came one right after another, the screen matched the record from the first look, eight looks each.
+
+Damage to what is on screen only cannot always be seen. Lens refuses if the line numbers of a file have a gap or a repeat. It cannot notice a line that is gone from a tool's arguments or a description, the last lines of a file, or a gap between removed and added lines.
+
+## A prompt longer than the pane
+
+Measured on 2026-12-24 with Claude Code 2.1.358, in throwaway sessions, mostly at 50×45. The captures are `long-file`, `long-change`, `long-command` and `long-file-resized`.
+
+- **The hidden lines are in the scrollback, in order.** Below the answers Claude Code says how many there are: "↑ 87 more lines". Counted back from the first visible line, that is exactly the first line of the prompt. So Lens reads that many lines more, and offers answers only if the prompt begins right there.
+- **After a change of the pane's size** while the prompt is open, the scrollback has lines of both sizes, and the count leads somewhere else. Lens then offers nothing and says why. Opening the pane in an app changes its size too.
+- **Before the key is typed**, the hidden lines are compared as well.
+- **The session's own log is no replacement:** it had a new file at once, but a change was not there after 6 seconds.
+- **A long command is still refused.** The record then says only "permission prompt", and not which command it is.
+- A question longer than its pane is refused too. None was captured.
+
+## Own words as the answer
+
+Measured on 2026-12-24 with Claude Code 2.1.358, in a throwaway session, at 100 and 50 columns. The captures are in `own-words`.
+
+- **The digit of the row "Type something else" only moves the cursor there.** In the row every digit is text, also the first one. So Lens presses that digit, waits until it sees the cursor in the empty row, and only then types.
+- **The row is empty** if its hint is faint and the cursor stands right behind the number. The same words typed by somebody are not faint.
+- **The record stays the same** while the cursor moves and while text is typed.
+- **Before Enter** the whole question must be on screen with exactly these words in the row. When a text is so long that the question scrolls, Lens does not press Enter and says so.
+- `2`, `/help`, `see @empty`, a text over three lines and Chinese signs stayed as they were typed. The first three and two sentences that begin with a digit were sent, and arrived letter for letter.
+- **A `\` at the end** makes Enter start a new line, here and in the message box. Lens does not send such a text.
+- A text of 1000 letters stays as it is here. In the message box 700 letters did too, but 900 became "[Pasted text]".
+- At 50 columns the last line breaks inside "esc to cancel".
+
+**Not tried:** a question with "Chat about this" below that row. Lens leaves its own-words row to the pane.
+
+## What was tried
+
+| Case | Result |
+|---|---|
+| Question with one answer | Works, also with long text, accents, quotes and numbers inside |
+| Shell command to approve | Works, also from a subagent, in a resumed session, and with numbered lines in the command |
+| Permission for a file, a page, a search or an MCP tool | Works |
+| The same command asked again | Told apart |
+| Multi-select, or several questions in one | Refuses |
+| Free text row | Offers no answers while the cursor is there, because a digit is typed as text. For own words see [below](#own-words-as-the-answer) |
+| Plan to approve | Refuses. The record says only "approve plan" |
+| Pane too small to show it all | Refused at 50×20, 40×12, 100×10 and 30×8, worked at 50×40. Files are now read [with the scrollback](#a-prompt-longer-than-the-pane) |
+| Ordinary numbered list | Refuses: nothing is blocked |
+| Unsent draft | Seen. It is plain text after `❯`, and Claude Code's own suggestion is faint |
+| Claude Code ended or killed | Refuses. Rex drops the record at once, though the killed session's file still says "waiting" |
+
+**Wrong answers sent: 0 of 73**, each compared with what Claude Code recorded. They were fresh prompts at 100 and 50 columns, and the answers were picked at random:
+
+| Questions | Shell | Edit | Write | Fetch | Read | MCP tool | Search |
+|---|---|---|---|---|---|---|---|
+| 20 | 20 | 14 | 3 | 6 | 6 | 2 | 2 |
+
+Only yes and no were sent to permission prompts, never a lasting permission. **Refused: 1 of 74**, a long question the reader did not know yet; after that was fixed it refused none. These panes were tall enough and the requests short, so this is not how often it would refuse in daily use.
+
+The prototype's reader offers an answer in ten of LENS-4's captures where this one refuses, among them the free text row, the second of two questions and the plan.
+
+## The gap
+
+Lens checks, then sends, and Rex has no way to send only if nothing changed. The key arrives about 33 ms after the last check. **Claude Code accepts a key the moment a new prompt opens**, so if the question changes in that gap:
+
+- another prompt opened: the key answers it. `1` usually means yes.
+- no prompt opened: the digit lands in the message box, unsent, in front of whatever is typed next.
+
+This needs someone to answer in the pane itself in the same 33 ms, or Claude Code to close the prompt by itself then. **Lens can make it about a hundred times smaller,** by checking and sending inside one Rex script. The key then follows the check after about 0.3 ms. The [research for the first version](../specs/001-first-version/research.md) compares both ways. Lens can also notice afterwards, because the record changes, and say so. It cannot take the key back.
+
+## Real sessions
+
+On 2026-12-23 and 24 a test looked at the maintainer's own sessions for some hours, with their setup. It could only read, and it kept counts and reasons, never a text. It ran an early version of the reader. It saw five prompts:
+
+| Prompts | What the reader did |
+|---|---|
+| 3 permissions | Offered from the first look to the last |
+| 1 permission | Refused at first, because it was not whole on the screen, and offered later |
+| 1 question | Refused every time: drawn in a way that the reader did not know |
+
+- **The setup did not disturb a prompt.** In three of the five, lines outside the prompt changed by themselves while it was open. The prompt itself never did. No full line stood below one, and never more than four lines.
+- **Four offered a lasting answer,** with its whole rule. One had an answer that only its own pane can take.
+- **Why the one question was refused is not known,** because no text was kept. The reader has since learned one more form, a question asked in plan mode. Whether it was that is a guess.
+- **Missed by this look:** Lens could type into no session that has a name, because the name stands in the line above the message box. The throwaway sessions had none, and the look counted lines but never asked whether the box could be read. The maintainer found it on their first try. Fixed since.
+- **A session at rest** has one or three lines below its message box. In 19 of 147 looks, something moved within two seconds.
+- **"Its state is not known yet"** came up at more than 6,000 looks. A session with several agents has a record for each, and none of them asks. On Home it shows as working, and nothing can be typed into it then anyway.
+
+**Five prompts are too few to say how often Lens refuses.** That takes the 100 prompts of LENS-31. No rule for reading a prompt had to change. One for the message box did: see [typing at rest](typing-at-rest.md).
+
+To look again, after asking whoever uses the sessions: `go test -tags realsessions -run TestRealSessions -watch 1h -timeout 2h -v .`
+
+## 175 fresh prompts
+
+Measured on 2026-12-24 with Claude Code 2.1.358 for LENS-31. Lens itself ran, with taps and keys, beside throwaway sessions with one small model. The panes had 142×85, 104×50 and 50×45 characters. The first is what the maintainer uses on the computer. The other two are guesses for the phone, unfolded and folded, because nobody has measured those.
+
+**Wrong answers sent: 0 of 157.** For 156, what Claude Code recorded is what was chosen. For one web search the session was closed before it recorded anything. The answers were picked at random, among them "No" and the user's own words, and never a lasting permission.
+
+**Refused in the first round: 16 of 115.** Most of it was the fault of the reader:
+
+| Prompt | Refused | Why |
+|---|---|---|
+| Question | 0 of 47 | |
+| Shell command | 4 of 32 | A note such as "A variable in this command can't be checked before it runs" was not known. With it the answer for the folder can be missing |
+| New file | 8 of 12 | An empty line in the file was taken for a missing one. At 50×45 two of the files are also too long |
+| Change to a file, read, page | 0 of 19 | |
+| Web search, MCP tool | 4 of 5 | At 142 columns the lasting answer names the tool and the folder, and the line "This tool" is not there |
+
+**After the fix: 2 of 60,** both a new file that is too long for 50×45. This round had only questions and the kinds that were refused before.
+
+- **Three times Lens said "that question has changed" and sent nothing,** although nobody had touched the prompt. Why is not known. It did not happen again in 36 more prompts, and in 642 looks at three open prompts nothing on them changed.
+- **"Sent, but it has another question open now"** came up in about one of ten answers, when the next prompt opened at once. The answer was right each time.
+- An answer such as "don't ask again for: python3 *" is not offered. It stays visible, as a rule that Lens does not know.
+- These sessions ran without the user's own settings, hooks and plugins.
+
+## Not tried
+
+- Permission prompts for notebooks, skills and other tools. Lens refuses what it does not know.
+- Records longer than Rex allows (2,048 bytes), other languages of Claude Code, and other versions.
+- Linux, and any terminal other than Rex.
+
+The captures are in [`internal/world/testdata/claude-code-2.1.357`](../internal/world/testdata/claude-code-2.1.357), and `index.json` says what each should lead to. The reader used here was a throwaway and is not in the repository.

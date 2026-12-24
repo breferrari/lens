@@ -1,0 +1,223 @@
+package screen
+
+import (
+	"strings"
+
+	"github.com/breferrari/lens/internal/core"
+)
+
+// The actions of a document and of what was opened before.
+const (
+	OpenRef     ActionKind = "open what is named"
+	OpenEarlier ActionKind = "open again"
+)
+
+// Earlier is a page that Home offers to open again.
+type Earlier struct {
+	Page  int // its number, for the action
+	Title string
+	New   bool // not seen yet
+}
+
+const (
+	bodyTop = 3   // rows of the title, the line below it, and the rule
+	reading = 110 // columns: a longer line is hard to follow
+	entry   = 4   // rows of an entry in a list, with the gap below it
+	near    = 4   // columns that a tap may be beside a name; a row counts for two
+)
+
+// head draws what every page has at the top.
+func (f *Frame) head(title, sub, failed string) {
+	f.put(1, 0, oneLine(title), Style{Bold: true})
+	look := dim
+	if failed != "" {
+		sub, look = failed, Style{FG: bad}
+	}
+	f.put(1, 1, oneLine(sub), look)
+	f.put(0, 2, strings.Repeat("─", f.W), dim)
+}
+
+// room is how many rows a page has for what is in it.
+func (f *Frame) room() int { return max(0, f.H-bodyTop-barHeight(f.W, f.H)-2-f.taken) }
+
+func (f *Frame) document(v View) {
+	d := v.Doc
+	f.head(d.Title, about(v), v.Failed)
+	switch {
+	case d.Gallery:
+		f.gallery(v)
+		return
+	case d.Image != nil:
+		f.place(v, d.Image, 1, bodyTop, f.W-2, f.room())
+		return
+	case len(d.Items) > 0:
+		f.list(d.Items, v.Scroll)
+		return
+	}
+	if d.Pull != nil {
+		if list := f.asks(v); len(list) > 0 {
+			chosen := v.Chosen
+			if v.Which != nil {
+				chosen = "" // all of them would say it, so the session is what is marked
+			}
+			f.choices(d.Text, v.Scroll, list, chosen)
+			return
+		}
+	}
+	start := -1
+	if v.Fresh {
+		start = d.Start
+	}
+	f.text(d.Text, d.Mark, start, v.Scroll)
+}
+
+// list draws the entries that fit whole.
+func (f *Frame) list(items []core.Item, scroll int) {
+	fit := max(1, (f.room()+1)/entry)
+	first := f.steps(scroll, len(items), fit, entry)
+	for i, it := range items[first:min(first+fit, len(items))] {
+		y := bodyTop + i*entry
+		if y+entry-1 > f.H-barHeight(f.W, f.H) {
+			return
+		}
+		lines := []line{{it.Title, Style{Bold: true}}}
+		if it.Sub != "" {
+			lines = append(lines, line{it.Sub, dim})
+		}
+		f.tile(1, y, f.W-2, entry-1, tileBG, lines, Action{Kind: OpenRef, Ref: it.Open})
+	}
+}
+
+// piece is one row of a paragraph: which bytes of it stand there.
+type piece struct{ in, from, to int }
+
+// text draws the paragraphs from a row on, or from the start of one of them if that is not negative.
+func (f *Frame) text(list []core.Paragraph, mark, start, scroll int) {
+	rows, room := f.lay(list), f.room()
+	if start >= 0 {
+		for i, r := range rows {
+			if r.in == start {
+				scroll = i
+				break
+			}
+		}
+	}
+	f.paint(list, rows, mark, f.scrolled(scroll, len(rows), room, room-2), room)
+}
+
+// lay breaks paragraphs into rows.
+func (f *Frame) lay(list []core.Paragraph) (rows []piece) {
+	w := f.W - 3
+	if w < 1 {
+		return nil
+	}
+	wrapped := min(w, reading)
+	for i, p := range list {
+		if p.Cut {
+			rows = append(rows, piece{in: i})
+			continue
+		}
+		for _, b := range breaks(joined(p), wrapped-indent(p, wrapped)) {
+			rows = append(rows, piece{i, b[0], b[1]})
+		}
+	}
+	return rows
+}
+
+// paint draws the rows that there is room for, from one on.
+func (f *Frame) paint(list []core.Paragraph, rows []piece, mark, from, room int) {
+	w := f.W - 3
+	wrapped := min(w, reading)
+	last := min(from+room, len(rows))
+	for first := from; first < last; {
+		p := list[rows[first].in]
+		text, end := joined(p), first+1
+		for end < last && rows[end].in == rows[first].in {
+			end++
+		}
+		if p.Cut {
+			rows[first].to = cutAt(text, w)
+			text = text[:min(len(text), rows[first].to+256)] // a name may go on after the edge, but a line can be very long
+		}
+		found := core.FindRefs(text)
+		for i := first; i < end; i++ {
+			r, y, x := rows[i], bodyTop+i-from, 2
+			if r.from > 0 {
+				x += indent(p, wrapped)
+			}
+			if r.from == 0 && mark == r.in+1 {
+				f.put(1, y, "▌", Style{FG: Color{Kind: Palette, R: 3}})
+			}
+			f.spans(x, y, p.Spans, r.from, r.to)
+			for _, n := range found {
+				a, b := max(n.From, r.from), min(n.To, r.to)
+				if a >= b {
+					continue
+				}
+				t := Tap{X: x + Width(text[r.from:a]), Y: y, W: Width(text[a:b]), H: 1, Text: true}
+				if n.Kind != core.NoRef {
+					t.Do = Action{Kind: OpenRef, Ref: n.Ref}
+				}
+				f.Taps = append(f.Taps, t)
+			}
+		}
+		first = end
+	}
+}
+
+// indent leaves room for a few letters, however far a line is moved in.
+func indent(p core.Paragraph, w int) int { return max(0, min(p.Indent, w-8)) }
+
+func joined(p core.Paragraph) string {
+	if len(p.Spans) == 1 {
+		return p.Spans[0].Text
+	}
+	var b strings.Builder
+	for _, s := range p.Spans {
+		b.WriteString(s.Text)
+	}
+	return b.String()
+}
+
+// spans draws the bytes of a paragraph between two places.
+func (f *Frame) spans(x, y int, list []core.Span, from, to int) {
+	at := 0
+	for _, s := range list {
+		if a, b := max(from-at, 0), min(to-at, len(s.Text)); a < b {
+			x = f.put(x, y, s.Text[a:b], s.Style)
+		}
+		if at += len(s.Text); at >= to {
+			return
+		}
+	}
+}
+
+// cutAt is how many bytes of a text fit in some columns.
+func cutAt(s string, w int) int {
+	n, end := 0, 0
+	for p, c := range parts(s) {
+		if n += c; n > w {
+			break
+		}
+		end += len(p)
+	}
+	return end
+}
+
+// name finds the name in a text that a tap on or beside it means. A finger is not exact, so the nearest one wins.
+func (f *Frame) name(x, y int) *Tap {
+	var best *Tap
+	least := near + 1
+	for i := range f.Taps {
+		t := &f.Taps[i]
+		if rows := max(t.Y-y, y-t.Y); t.Text && rows <= 1 {
+			if d := max(t.X-x, x-(t.X+t.W-1), 0) + rows*2; d < least {
+				best, least = t, d
+			}
+		}
+	}
+	if best == nil || best.Do == (Action{}) {
+		return nil
+	}
+	return best
+}

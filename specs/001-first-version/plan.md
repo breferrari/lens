@@ -1,0 +1,260 @@
+# Implementation Plan: The first version
+
+**Branch**: `plan-001-first-version` | **Date**: 2026-12-23 | **Spec**: [spec.md](./spec.md)
+
+**Status**: Approved by the maintainer on 2026-12-23
+
+## Summary
+
+Lens becomes one Go program made of parts that meet only in the middle. A terminal part knows Rex, an agent part knows Claude Code, a work part knows git and GitHub. The core joins what they report into one picture and holds the safety rules, without naming any of them. Screens turn that picture into cells and tap areas, and do nothing else.
+
+The most important finding of the research: **Lens can check and send inside one Rex script.** The key then follows the last check after about 0.3 ms instead of 33. In a stress test where the question changed every 80 ms, checking first and sending after hit the wrong question 40 times in 150, and one script did it 2 times in 746. See [research.md](./research.md).
+
+## Technical Context
+
+**Language/Version**: Go 1.27
+
+**Primary Dependencies**: none outside Go's own library (invariant 9)
+
+**Storage**: none. Lens keeps its state in memory. A control socket lives in the user's cache folder. Pictures are never written to a file
+
+**Testing**: `go test`, the invented world, the captures in `internal/world/testdata`, saved screens of the prototype, and `tools/check`
+
+**Target Platform**: macOS, inside Rex 1.0.1 or later
+
+**Project Type**: terminal program with a few commands
+
+**Performance Goals**: a waiting session on Home within 2 seconds; a tap answered on the next frame
+
+**Constraints**: works at 50 columns; no command without a time limit; one goroutine owns the screen
+
+**Scale/Scope**: about 20 panes, 10 sessions and 10 repositories at once. Eight kinds of screen
+
+**Commands it runs**: `rex`, `git`, `gh`; and, when present, `bat`, `magick`, `rsvg-convert`, `qmd`
+
+## Constitution Check
+
+Checked before the research and again after the design. No violation.
+
+| Rule | How the plan meets it |
+|---|---|
+| 1 same question | `SendIf` sends only if the record and the prompt on screen are still what the user saw. The terminal does it in one script |
+| 2 drafts | The agent part reads the message box. "Cannot tell" is a result of its own and never means "empty" |
+| 3 certain pane | A session gets a pane only if exactly one pane runs its process |
+| 4 exact target | The core builds the button text from the target. An answer whose rule is not known in full is not offered |
+| 5 outside text | Stripped where it enters, and the output drops control characters again as the last step |
+| 6 copied text | A type of its own that prints only its length. Searching the notes for it works as in the prototype |
+| 7 control socket | A private folder, and a lock held while Lens runs |
+| 8 failed sources | Every source is a value with an age and an error. A screen cannot draw the list without them |
+| 9 no modules | A test reads `go.mod` |
+| 10 only `internal/rex` talks to Rex | The test exists and grows into the import test below |
+| 12 a tap after a move | The loop keeps the time of the last move and drops such taps |
+| 13 two taps | Only the loop can confirm, and only what was chosen before |
+
+## The parts
+
+```text
+main.go              reads the command line and connects the parts: the only place that names them all
+internal/
+├── core/            sessions, prompts, sources, abilities, and the safety rules. Imports no other part
+├── rex/             the terminal: panes, text, status, SendIf, focus, zoom, events
+│   ├── rextest/     the stand-in for the rex command (exists)
+│   └── *.lua        short scripts: list the panes, look, read what they hold, and send if nothing changed
+├── claude/          the agent: finds sessions, what they last said, reads a prompt and the message box
+├── git/             worktrees, changes, commits
+├── github/          pull requests and issues, through gh
+├── reader/          turns a reference into a document: files, folders, pictures, colours
+├── notes/           notes by name, and full text search
+├── screen/          a picture and a size in; cells, tap areas and images out
+├── tty/             raw mode, drawing only what changed, keys and taps
+├── control/         the socket behind show, ask and reload
+├── app/             the loop: where the user is, what is chosen, when to look again
+├── terminaltest/    the tests every terminal has to pass, and an invented terminal with fewer abilities
+└── world/           the invented world (exists)
+```
+
+**Structure Decision**: small packages named after what they provide. The interfaces for a terminal, an agent and a source of work sit in `core`, where they are used. Contracts: [terminal](./contracts/terminal.md), [agent](./contracts/agent.md), [commands](./contracts/commands.md).
+
+**Who may import whom.** A test reads the imports and fails on anything else:
+
+| Part | May import |
+|---|---|
+| `core` | nothing of Lens |
+| `rex`, `claude`, `git`, `github`, `reader`, `notes`, `screen` | `core` |
+| `tty` | `screen`, for the cells it draws |
+| `control` | `core` |
+| `app` | `core`, `screen`, `tty`, `control` |
+| `main` | every part of Lens, but none of the three below |
+| `rextest` | nothing of Lens |
+| `terminaltest` | `core` |
+| `world` | `rextest` |
+
+The last three are for tests and for `invent`. No part of Lens may import them, except in its own tests.
+
+So a new terminal is one package and one line in `main.go`, and a new agent is the same.
+
+## How it works
+
+**The loop.** One goroutine owns all state. Everything else sends it messages: a tap, a key, a change in Rex, a finished command. It updates the state, asks `screen` for a frame, and hands that to `tty`, which writes only the cells that differ. Slow work runs beside it with a time limit and comes back as a message.
+
+**A tap area holds what to do as data,** such as "choose answer 2 of prompt X", not as code. So a test can read what every button on a screen does, and a tap on an old frame can be refused.
+
+**When it looks again:**
+
+| What | When |
+|---|---|
+| Who is waiting | when Rex reports a change, at most twice a second; a look at the session files every 2 seconds, without starting a command |
+| Text of the other panes | every 20 seconds, only while Home is open; at the next look when the user comes back to Home after 5 seconds or more |
+| Worktrees | every 30 seconds, only on Home or their own screen |
+| Pull requests | every 60 seconds, the same |
+
+**Answering a prompt:**
+
+1. *Look:* one script returns the record, the screen and the record again.
+2. *Read:* the agent part turns that into a prompt, or a reason why not.
+3. *Choose, then confirm:* the first tap marks the answer, the second sends it.
+4. *Send if:* one script compares the record, and the prompt on screen, with what was read in step 1. It types only if both are the same.
+5. *Look again,* and say what happened. Never send twice.
+
+A message to a session at rest takes the same path, with the message box in place of the prompt. It is for what the session had said when the user chose it: if the session has said anything since, even the same words again, the choice is dropped and nothing is sent. A message about a pull request needs that to be as it was instead. The state must be "at rest" and the box empty. Just before Enter, the box must hold exactly the text that Lens typed, because somebody may have typed in the pane meanwhile. If not, Enter is not pressed, and Lens says so. [What was measured](../../docs/typing-at-rest.md) says how an empty box looks. It needs a terminal with `Status` too, in this version.
+
+**What "the same" covers.** The agent part marks the lines that matter, and only those are compared, with their colours:
+
+- *a prompt:* from its top line to its last line, so also the cursor, every answer and any "more lines" mark
+- *the message box:* from the line above it to the line below it
+
+Lines outside, such as a status line, may change. The marked lines must be there once and whole. If they are missing, cut off or there twice, nothing is sent.
+
+**Opening something to read.** Three parts meet in one type, `core.Document`: a title, a line that says where it is, and then either lines with their looks or a list whose entries each name what they open. It holds no codes, no widths and no functions.
+
+- *What to open* is a `core.Ref`: a kind, a name and perhaps a line. It is data that can be compared, so it can sit in a tap area.
+- *Who opens it:* `main.go` gives the loop one `core.Opener` for each kind. It runs beside the loop with a time limit.
+- *Who draws it:* `screen` breaks the lines for the width, and makes tap areas of the entries and of the names in the text.
+
+A new kind of thing to read is a new kind of `Ref`, the place in `core.FindRefs` that recognises it, an opener, and one line in `main.go`. The loop and the screen stay as they are, unless it draws something new, such as a picture.
+
+When the user goes anywhere else, what is being opened is given up. So a late result never pulls anyone away. A page keeps its place, shows at once when the user comes back, and is read again beside that. If this fails, it keeps what it had and says so in its second line. Pages far back drop their text and keep their place.
+
+**The worktrees of a project.** Git names them and counts what changed in each. It is asked every 30 seconds, on Home and on the page of a project. That page is made again from what is known each time it is drawn, so it updates by itself. A repository without files of its own is no worktree. Looking runs no diff command, pager or file watcher that the settings of a repository name. A file named in the changes of a worktree is looked for there first, because every worktree has one by that name. A pull request belongs to a worktree if it is from the same branch, but not if it is from a fork whose branch is called like the one it goes into.
+
+**The list of pull requests.** Git says which repository each folder of a session or a pane belongs to, and `gh` lists the open pull requests of each. Every repository is a source of its own, asked beside the others, so a slow one holds up nobody and a failed one keeps its last list. The age in the heading is that of the oldest answer. A repository without a remote on GitHub has none, and that is no failure. One that GitHub does not show to the signed-in user is.
+
+**Pictures.** `magick` draws every format but SVG, and `rsvg-convert` draws SVG. A `core.Image` is the PNG that comes out, at most 1600 pixels wide and high, or 480 in a gallery.
+
+- *No file is written.* The picture goes in and out through pipes, and `magick` may not write temporary files. So none is left, also when Lens is killed. See [research.md](./research.md).
+- *The first bytes say what a file is,* not its name, and only the prototype's formats reach `magick`. It also reads formats that are small programs.
+- *A name cannot become an option or a pattern:* `magick` gets the open file and never sees its name. `rsvg-convert` gets the whole path, which begins with a slash, because an SVG can show pictures that lie beside it.
+- *A picture has limits of its own.* By FR-022, text may be 2 MB and a picture 100, because a photo is often larger. It may take 10 seconds and use 1 GB of memory. The other limits of a gallery are 40 pictures, and 10 seconds for all of them together. One that is late or broken says so in its place, and the others show.
+- *`tty` alone writes the codes.* It gives each picture a number, removes what is not in the new frame before it writes anything else, and sends only what the terminal does not have. The icons of the bar stay with the terminal, so moving one costs no more than text. On a new size everything is removed and sent again, and when Lens ends or crashes everything is removed.
+- *The button on Home* counts what is in the folder every 30 seconds, only while Home is open, and starts no command for it.
+
+**Where a name in a text is looked for,** in this order: as a full path or from the home folder, in the folders of the other panes, in `LENS_NOTES` and `LENS_CODE`, and beside the file that names it. In what a session said, the folder of that session comes first. The rule about the file itself and the one about sessions are new; the rest is the prototype's. A name may lead out of the project. It opens, because only a tap opens it and it is only shown, and the second line has its whole path.
+
+**Notes.** `[[a name]]` is the note with that name in `LENS_NOTES`, in capitals or not, and folders may stand before it. If several have the name, the one nearest to the top opens. The folder is read each time, so a new note is found.
+
+**What is nothing to open is searched for in the notes,** as in the prototype: a name in brackets, a file, a number or a commit that is not there, and an address that is not on GitHub. `qmd search` looks for the words and uses no model. It gets letters, digits, dots and underscores only, so a text cannot become an option. It names a note by its first heading and by its path. Lens goes by the path: the prototype went by the heading, and lost every note where that is not the name of the file. When the notes cannot be read or searched, the line above the bar says so in place of "nothing found". An index that does not exist looks to Lens like one that has nothing, because `qmd` makes an empty one and answers "nothing". A page that is gone when the user comes back to it is not searched for.
+
+**What the other panes mention.** One script reads the last 120 lines of each pane in the terminal's session that Lens is in, or in the one that `LENS_WATCH` names by its id or name. It only looks. The panes in the window of Lens come first, and in each pane the newest line. A name becomes a button only if it is there: a file in a folder where it is looked for, that of its own pane first; a commit in a repository of these panes; a note by its whole name. Git is asked once for each folder, and only when there is a new hash. A number is not checked, because that takes a server. As in the prototype a number alone needs two digits, and a note without brackets a space and eight letters. If a pane cannot be read, what it named before stays, and a line says so. One that was closed names nothing.
+
+**When a source fails, what it said before is used with care.** If the terminal does not answer, Lens looks for files, numbers and projects where the panes were before, but it types into none of them. If it knows of no other pane, it says that the terminal did not answer, and not "nothing found". What is late shows since when: for what other panes mention that is the last look in which all of them could be read. A reason that is too long for one row of Home takes two, except on a very small pane.
+
+**When Lens cannot hear the terminal,** it tries again after 2 seconds, and then every 10. From the second failure on, the line above the bar says "Follow: not listening" and why, and Follow is not lit. That goes away with the next thing that Lens hears, or once it has listened for 12 seconds, because Rex gives up on a server after 10.
+
+**What a copied text means.** Only a pane in the terminal's session of Lens counts, or in the one that `LENS_WATCH` names. The text is tried as in the prototype: an issue or pull request, a file, a commit, a note by its name, and at last a search in the notes. The folder of its pane comes first. Only an issue is asked for outside this machine, by its number and repository. In a longer text it has to stand alone, so that a piece of a password is not taken for one. Nothing of a text that led to nothing is on the screen, and if a look failed, Lens says who gave no answer and leaves the error out. While the user answers something, what was found waits on Home, as with `lens show`.
+
+**What counts as being answered.** A prompt that is open in a session, a question from `lens ask` that has no answer yet, and anything where something is already chosen or on its way. Neither a copy nor an agent replaces these. The page of a session at rest that ends in a question, with Yes and No, may be replaced until one of them is tapped. The maintainer decided this, and it can change once it has been used.
+
+**Which repository a number means.** A text can say it, as `acme/shop-api#42`, as a link, or with the name of a project in `LENS_CODE`. Then only that one is asked: the prototype went on to other repositories, and could open another `#42` than the one named. On the page of an issue or pull request, its own repository comes first. Otherwise every repository of the other panes is asked, once each, and if several have the number the user chooses. `gh` has no code for "not there", so Lens knows it by its words, and takes everything else for a failure. If only some of them fail, what the others have opens, with a line that says which one was left out.
+
+**A commit in a text** is 7 to 40 digits and letters from a to f, with both among them, and not a part of a longer name. The prototype knew commits only on Home and in copied text, but the spec asks for them in texts too. Opening one runs no command from the settings of its repository, and asks no server for what is missing.
+
+**Restart in place.** `lens reload` first starts the new program once with `lens version`. If that works, Lens restores the terminal and replaces itself, so the pane and its settings stay. If not, it says why and goes on. An answer on its way is finished first. The lock of the control socket passes from one to the other, so no other Lens can start in between. What was open is not kept, as in the prototype: Lens starts on Home, and a question from `lens ask` that has no answer yet is gone.
+
+## Where it differs from the prototype's screens
+
+LENS-5 saves the prototype's screens first. Every other difference is a mistake.
+
+- **Next, a seventh button in the bar,** beside Back. The prototype goes forward only by key. At 50 columns there are then seven buttons instead of six.
+- **Below 70 columns the bar is one strip.** Only what is lit has a colour of its own: Home while somebody waits, and Follow while it is on. Each button has a width that puts its name exactly in the middle. The icon above it is a small picture, two or three columns wide, because a sign of one column would be half a column off. A terminal that does not say how many pixels a cell has gets two characters instead. How many wait stands beside the icon of Home, and is 9+ from ten on. The button that sends to a session names the action and the session in one line, or in two with the sign if they do not fit in one.
+- **Why code has no colours,** in the line above the bar, when `bat` is missing or fails. The prototype says nothing, but the spec asks for the reason when a helper is missing.
+- **The checks of a pull request:** "1 check running", where the prototype says "1 checks". A check that waits for somebody to act counts as failing, as in the prototype's own list of pull requests; its page said "checks green". The page counts what runs beside what fails, as the list does.
+- **A cancelled check is not green.** It says "1 check cancelled" and stands with the failing ones, because it did not pass and somebody has to start it again. The prototype's page said "checks green", and its list "blocked by the repository rules". If GitHub says that it can be merged all the same, it says both.
+- **The second line of a pull request** says where it stands, which sessions are open for it, and its repository, in that order, because the end is cut at 50 columns. The prototype leaves out the repository if a session is open, and the state if none is.
+- **Which repository GitHub did not answer for,** since when and why, in a row below the heading of the pull requests. The prototype says only that one did not. At 50 columns the heading then has no time, because the prototype's is cut in the middle.
+- **Pull requests that never came** have a heading that says so, and the summary gives no number before the first answer. The prototype shows nothing and says "0 ready to merge".
+- **What git and GitHub could not say about a project.** Its tile and its page say what was not read, since when and why. If both did not answer, the page says that, and Home says why. On the page the prototype says "folder is missing" for every failure, and on Home it leaves a new project out.
+- **The changes of a repository without a commit** are shown as well. The prototype says that there are none.
+- **"Only the beginning"** in the second line of changes that are too long, as for a commit.
+- **"3 more pull requests",** a button after the first eight. The prototype leaves the others out and does not say so.
+- **"Only the beginning"** in the second line of a commit that is too long to draw whole. The prototype cuts it at the same place and does not say so.
+- **Why a picture cannot be drawn,** in the place of the picture. The prototype leaves the place empty.
+- **How many entries a gallery leaves out,** in its second line, when there are more than 40 pictures or other files beside them. The prototype says nothing.
+- **"Follow: not listening, ...",** when copies cannot be heard. The prototype says nothing.
+- **"Follow is off: what you copy opens nothing here":** the prototype's line does not fit at 50 columns.
+- **"GitHub gave no answer: copy, 3 characters",** and the same for git, files and notes. The prototype says "nothing found". "That copy can be opened: it waits on Home" is new, because the prototype replaces what is open.
+- **"5 more", a button for what other panes mention** and that has no room in its one or two rows. It shows all of it. The prototype leaves out what does not fit, and everything after the 14th.
+- **Why the other panes could not all be read,** below the heading of what they mention, and "Not looked yet." before the first time. The prototype says "Nothing recognisable" in each case.
+- **More is recognised in the other panes:** a pull request or issue by its address on GitHub or as `acme/shop-api#42`, with its repository on the button, and a note in brackets.
+- **Why the notes could not be searched,** in the line above the bar, for example because `qmd` is not installed. The prototype says "nothing found". The same line says how many of the notes that `qmd` found are not in the folder.
+- **The name of the file on the entry of a note.** The prototype shows its first heading, and only the notes where both are the same. So the saved screen has no difference.
+- **"Quit Lens" at the end of Home,** not in the bar, so nobody hits it by accident.
+- "Merge #42" with the session's name, and the whole rule on a button that grants something lasting. A long rule makes the button taller.
+- **Several sessions in the repository of a pull request:** after "Merge #42", "What's left?" or "Go to pane" they are a list to choose from. The prototype picks one, by its name.
+- **What is said about a pull request** is dim while its session works or has a question open, like "Status?". If the pull request cannot be merged any more, a chosen "Merge #42" is taken back. The open page asks GitHub again every 60 seconds.
+- **A question of an agent** says who asks. An option is there whole, where the prototype cuts it, and what will be typed stands above the bar. With many pictures the page scrolls, because less than eight rows show nothing.
+- **What an agent sends while something is being answered** waits on Home, as "waits for you", and a line says so. The prototype opens it over the question. A question that has its answer cannot be answered again.
+- **`lens show` of a file that is not there** fails for the agent. The prototype opens nothing and says nothing.
+- The exact words before the confirming tap, and the choice between two sessions of one repository.
+- The reasons for not answering, and "late" or "failed" for each source.
+- **Below 50 columns the bar loses buttons,** in this order: Follow, Next, Full, Up. Back, Home and Down are there down to 20 columns. In a bar of one row, a button without room for both shows its name and not its sign, and Home shows its number.
+- **When not all who wait fit into a short pane, or a tile does not fit at all,** Home has one row for each session. Headings, the last message, the time and the reason for not answering are left out first. All of them are one tap away. A source that failed keeps a row.
+- **Answers in a short pane** stay below each other and scroll with the question. The prototype puts them side by side and cuts their names. If one is taller than the pane, there are none, with the reason.
+- **An answer is never cut.** A long one takes more rows, and a lasting permission says all that it grants, with the name of the tool in place of "this tool".
+- **What cannot be answered** shows the screen of its pane and the reason in one line, and starts at the end. The prototype shows its own reading of the question.
+- **The tile of a permission on Home** begins with what is asked for, as the terminal's record says it.
+- **The words of a message** stand above the bar once it is chosen, as "types: ...". The prototype sends "Where are we? Short answer." for "Status?" without showing it.
+- **"Status?" is dim while a session works.** The line above the bar says why, and that it comes back. The prototype types it then too, and a question could open under it.
+- **What is left out of a folder or of changes** is said before the path, not after it. A long path would hide it.
+- **"Go to pane" also switches the tab in the app.** `rex focus`, which the prototype runs, only moves the focus on the server, and the app stays where it is. Lens asks the app that owns its own pane, because that one gives the pane its size, so it is the one in use. If it refuses, Lens says so. If none owns it, Lens asks no other: that could change the screen of another device.
+- **"Write" opens a field for your own words.** The prototype has none, so they had to be typed in the pane of the session. "Put in box" is only for `lens ask` now, because it meant going to that pane too.
+- **"Type it" is called "Put in box".** Afterwards Lens says "put in its box, not sent".
+- **A session outside this terminal** says "not in a pane here". The prototype names Rex.
+- **A question that opens just after an answer was sent** is named, but Lens does not claim that the answer was taken: the key may have reached the new one.
+- **Wide characters** take the columns that Rex gives them. The prototype counts `✅` as one column and a joined emoji as several.
+
+## Order of work
+
+Each step leaves Lens working. `/split-plan` cuts them into tasks.
+
+1. **The reference:** save the prototype's screens (LENS-5).
+2. **A thin slice through every part:** one real session shown on Home, with the import test, the terminal tests and the invented second terminal. The borders are tested before there is much behind them.
+3. **The loop:** taps, keys, the bar, redrawing, quitting, one Lens at a time. Brings DRAFT-2. **The maintainer tries the seven buttons on the phone before anything is built on them.** If they are too narrow, Next moves elsewhere.
+4. **See who needs me:** all of Home for sessions, and every source with its age or failure.
+5. **Answer a prompt:** the reader, with DRAFT-1, and `SendIf`. Then try the reading rules on sessions with the maintainer's own setup, before two taps can send anything.
+6. **Read things:** documents, references, Back and Next, pictures, notes by name.
+7. **Pull requests and worktrees.**
+8. **Tell a session something:** first captures of the real message box (FR-015), then Yes, No, Status?, "Merge #42" and "What's left?".
+9. **Follow with the search in the notes, `lens show`, `lens ask`, `lens reload`, `LENS_DRY`.**
+10. **Before the release:** 100 fresh prompts, how often it refuses in real layouts, three days of use.
+
+Steps 6 and 7 do not wait for step 5.
+
+## Waiting for a decision
+
+- **Looking at the maintainer's real sessions,** in step 5. It sends nothing, but it reads their screens. Only counts and reasons are kept, never a capture.
+- **The maintainer's quota,** before the captures of step 8 and the prompts of step 10.
+
+## Risks
+
+- **Rex changes its scripts or its record.** The scripts are short and use documented calls. A test against the real Rex, in a scratch pane without an agent, runs before each release and after each update of Rex. CI has no Rex.
+- **The stand-in for Rex cannot run Lua.** It copies what the scripts do. The same test runs against both, so a difference shows.
+- **All captures come from sessions without the user's own setup.** In [a look at real sessions](../../docs/reading-a-question.md#real-sessions), what a setup draws changed only outside the prompt. There were only five prompts, so LENS-31 has to show how often Lens refuses.
+- **The message box may change by itself,** for example its grey suggestion. `SendIf` then refuses although nothing is wrong. It did not happen in [the measurement](../../docs/typing-at-rest.md).
+- **Claude Code changes its prompts.** Lens refuses and says so. New captures show what changed.
+
+## Complexity Tracking
+
+| More than the minimum | Why | Simpler way not taken |
+|---|---|---|
+| An interface for terminals with one real terminal | The spec asks for it (story 9), and the tests use a second one | Calling Rex directly: adding a terminal would then touch everything |
+| Lua scripts | The gap before sending shrinks from about 33 ms to 0.3 | Separate `rex` commands: 40 wrong in 150 under stress |

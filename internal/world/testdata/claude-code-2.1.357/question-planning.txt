@@ -1,0 +1,19 @@
+⏺ OK
+
+────────────────────────────────────────────────────────────────────────────────
+  Planning: /invented/home/.claude/plans/where-are-we-short-made-up-name-of-3e
+  a6ad3e-0000-4000-8000-000000000000.md
+
+  Ask · Drink
+
+  Tea or coffee?
+  ❯ 1. Tea
+       hot
+    2. Coffee
+       strong
+    3. Water
+       cold
+    4. Type something else
+
+  ↑/↓ to navigate · enter to select · esc to cancel
+

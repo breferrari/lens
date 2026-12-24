@@ -1,0 +1,342 @@
+// Package core joins what a terminal and an agent report into one picture, and holds the safety rules.
+// It names no terminal, no agent and no host.
+package core
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+)
+
+// Source is something Lens asks again and again. A failure never looks like an empty answer.
+type Source[T any] struct {
+	Value T
+	At    time.Time // when Value came
+	Err   error     // why the last try failed
+}
+
+// Set records one try. A failure keeps the last value.
+func (s *Source[T]) Set(v T, err error, at time.Time) {
+	if s.Err = err; err == nil {
+		s.Value, s.At = v, at
+	}
+}
+
+// Known says whether it ever answered.
+func (s Source[T]) Known() bool { return !s.At.IsZero() }
+
+// Ability is something a terminal may or may not be able to do.
+type Ability string
+
+const (
+	Status Ability = "status" // say which question is open, and when it changed
+	Send   Ability = "send"
+	Focus  Ability = "focus"
+	Zoom   Ability = "zoom"
+	Follow Ability = "follow" // report copies and clicks
+)
+
+// Abilities holds "" for what a terminal can do, and the reason for what it cannot.
+type Abilities map[Ability]string
+
+// Why gives the reason an ability is missing, or "" if it is there.
+func (a Abilities) Why(x Ability) string {
+	why, said := a[x]
+	if !said {
+		return "this terminal does not say whether it can do that"
+	}
+	return why
+}
+
+// PaneID names a pane. Only its terminal knows what is in it.
+type PaneID string
+
+// Record is what a program told its terminal about itself.
+type Record struct {
+	ID        string // changes each time something is asked
+	State     State  // Unknown if the terminal has no word of ours for it
+	Kind, Msg string
+	PID       int
+}
+
+// Pane is one pane, with the numbers of the processes that run in it.
+type Pane struct {
+	Inside  string // what the programs in it are told that it is called
+	ID      PaneID
+	Folder  string
+	PIDs    []int
+	Records []Record
+	Err     error // why its records could not be read; the other panes are not affected
+
+	Group, Label string // the session of the terminal it is in, and the name of that
+	Window       string
+}
+
+// Terminal is where panes live. It grows with each task that needs more of the contract.
+type Terminal interface {
+	Abilities() Abilities
+	Panes(context.Context) ([]Pane, error)
+	// Look reads a pane once. A pane that is gone is an error, not an empty screen.
+	Look(ctx context.Context, pane PaneID, above int) (Seen, error) // with so many lines of the scrollback, or as many as there are
+	// Read gives the end of what several panes hold, with what has scrolled out of sight, in their order. It changes
+	// nothing in them.
+	Read(context.Context, []PaneID) ([]Text, error)
+	// SendIf types, once, if the pane still has the record of Seen and still shows its Part.
+	SendIf(context.Context, PaneID, Seen, Part, Input) (Outcome, error)
+	Zoom(context.Context, PaneID) error // fill the window with a pane, or put it back
+	// Focus goes to the second pane and shows it where the first one is seen, which is Lens.
+	Focus(ctx context.Context, from, to PaneID) error
+	// Events tells what happens until the context ends, or until it cannot, and then says why. It needs
+	// Status or Follow.
+	Events(context.Context, func(Event)) error
+}
+
+// LinesRead is how many lines of each pane Read gives at most.
+const LinesRead = 120
+
+// Text is what a pane holds, safe to show, or why it could not be read. The other panes are not affected.
+type Text struct {
+	Text string
+	Err  error // ErrGone if there is no such pane any more
+}
+
+// ErrGone says that a pane was closed.
+var ErrGone = errors.New("the pane is gone")
+
+// Agent is a kind of coding agent. It never talks to a terminal.
+type Agent interface {
+	Sessions(context.Context) ([]Session, error)
+	Prompt(Session, Seen) Prompt
+	Box(Session, Seen) Box // the message box of a session at rest
+}
+
+// State is what a session is doing. It decides what is shown, and is never enough for typing.
+type State string
+
+const (
+	Unknown State = ""
+	Asking  State = "asking"
+	Working State = "working"
+	AtRest  State = "at rest"
+)
+
+// Session is one running agent.
+type Session struct {
+	ID, Name, Folder string
+	PID              int
+	State            State
+	Want             string // what it asks for, in words
+	Last             string // what it last said
+	Since            time.Time
+	Pane             PaneID // empty unless it is certain
+	NoTyping         string // why nothing may be typed there
+	placed           bool
+}
+
+// MayType says whether the pane and the state are certain. The question itself is checked again before sending.
+func (s Session) MayType() bool { return s.placed && s.Pane != "" && s.NoTyping == "" }
+
+// Waiting says whether it needs the user.
+func (s Session) Waiting() bool { return s.State == Asking || s.Question() != "" }
+
+// Question is the last paragraph of what a session at rest said, if it ends in a question, or "". It is only shown:
+// nothing may be typed because of it.
+func (s Session) Question() string {
+	text := strings.TrimSpace(s.Last)
+	said := strings.TrimRightFunc(text, func(r rune) bool { return unicode.IsSpace(r) || strings.ContainsRune(`*_)"”`, r) })
+	if s.State != AtRest || !strings.HasSuffix(said, "?") {
+		return ""
+	}
+	from := len(text)
+	for {
+		line := strings.LastIndexByte(text[:from], '\n')
+		if strings.TrimSpace(text[line+1:from]) == "" { // an empty line is above the paragraph
+			break
+		}
+		if from = line; line < 0 {
+			return text
+		}
+	}
+	if from >= len(said) { // the question is in the paragraph before
+		return ""
+	}
+	return text[from+1:]
+}
+
+// Message is something that can be said to a session at rest.
+type Message struct {
+	Name, Words string
+	Target      string // what it is about, by its exact name, if it cannot be undone
+}
+
+// Messages are those Lens offers.
+func (s Session) Messages() []Message {
+	if s.Question() != "" {
+		return []Message{{Name: "Yes", Words: "yes"}, {Name: "No", Words: "no"}}
+	}
+	return []Message{{Name: "Status?", Words: "Where are we? Short answer."}}
+}
+
+// NoMessage is why nothing can be said to a session now, or "". Its message box is looked at just before typing.
+func (s Session) NoMessage() string {
+	switch {
+	case s.State == Working:
+		return "working: this comes back when it is at rest"
+	case s.State == Asking:
+		return "it has a question open: answer that first"
+	case !s.MayType():
+		return cmp.Or(s.NoTyping, "its pane is not certain")
+	case s.State != AtRest:
+		return "its state is not known yet"
+	}
+	return ""
+}
+
+// NoMessageTo is NoMessage of the session with this id.
+func (p Picture) NoMessageTo(id string) string {
+	s, there := p.Session(id)
+	if !there {
+		return "this session has ended"
+	}
+	return s.NoMessage()
+}
+
+// Picture is everything the screens show.
+type Picture struct {
+	Now      time.Time
+	Sessions Source[[]Session]
+	Prompts  map[string]Prompt // what each session that asks has open, by the id of the session
+	Pictures Source[int]       // how many the folder of pictures holds
+	Repos    []Repo            // where somebody works
+	Mentions Source[[]Mention] // what the panes beside Lens name. With a value and an error, some could not be read
+	NoRepos  error             // why some of them may be missing
+	Panes    error             // why the terminal did not answer
+	Own      PaneID            // the pane Lens is in, or empty if that is not certain
+}
+
+// Session finds one by its id.
+func (p Picture) Session(id string) (Session, bool) {
+	for _, s := range p.Sessions.Value {
+		if s.ID == id {
+			return s, true
+		}
+	}
+	return Session{}, false
+}
+
+// Asked is what a session asks, and why it cannot be answered here. Only without a reason may an answer be offered or
+// sent. What was read is there in both cases, to be shown.
+func (p Picture) Asked(s Session) (Prompt, string) {
+	q, read := p.Prompts[s.ID]
+	switch {
+	case !s.MayType():
+		return q, cmp.Or(s.NoTyping, "its pane is not certain")
+	case !read:
+		return q, "Lens has not read it yet"
+	case q.Refusal == "" && (q.ID() == "" || len(q.Answers) == 0):
+		return q, "Lens found no answers in it"
+	}
+	return q, q.Refusal
+}
+
+// PaneOf is the pane a process runs in, or empty unless it is exactly one.
+func PaneOf(pid int, panes []Pane) (at PaneID) {
+	for _, p := range panes {
+		if slices.Contains(p.PIDs, pid) {
+			if at != "" {
+				return ""
+			}
+			at = p.ID
+		}
+	}
+	return at
+}
+
+// Place finds the pane of each session and decides whether anything may be typed there. Who waits comes first.
+func Place(sessions []Session, panes []Pane, can Abilities) []Session {
+	out := slices.Clone(sessions)
+	for i := range out {
+		place(&out[i], panes, can)
+	}
+	slices.SortStableFunc(out, func(a, b Session) int {
+		if a.Waiting() != b.Waiting() {
+			if a.Waiting() {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Compare(a.Name, b.Name)
+	})
+	return out
+}
+
+// NoPane is why nothing may be typed into a session that runs somewhere else.
+const NoPane = "it is not in a pane here"
+
+func place(s *Session, panes []Pane, can Abilities) {
+	s.placed, s.Pane, s.NoTyping = true, "", ""
+	var at []Pane
+	for _, p := range panes {
+		if s.PID > 0 && slices.Contains(p.PIDs, s.PID) {
+			at = append(at, p)
+		}
+	}
+	if len(at) != 1 {
+		s.NoTyping = "its pane is not certain"
+		if len(at) == 0 && len(panes) > 0 {
+			s.NoTyping = NoPane
+		}
+		return
+	}
+	s.Pane = at[0].ID
+	if why := can.Why(Status); why != "" {
+		s.NoTyping = why
+		return
+	}
+	if at[0].Err != nil {
+		s.NoTyping = "its state could not be read"
+		return
+	}
+	var own []Record
+	for _, r := range at[0].Records {
+		if r.PID == s.PID {
+			own = append(own, r)
+		}
+	}
+	state := Unknown
+	if r, ok := open(own); ok {
+		state = r.State
+	}
+	switch {
+	case state == Unknown:
+		s.NoTyping = "its state is not known yet"
+	case state != s.State:
+		s.State, s.NoTyping = state, "its state just changed"
+	default:
+		s.NoTyping = can.Why(Send)
+	}
+}
+
+// strings that a terminal would act on: OSC, DCS, APC, PM and SOS up to their end, then CSI, then the rest.
+var control = regexp.MustCompile(`\x1b[\]PX^_][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b\[[0-?]*[ -/]*[@-~]?|\x1b[ -/]*[0-~]?`)
+
+// Clean takes everything out of a text from outside that a terminal would act on. Only line ends stay.
+func Clean(s string) string {
+	s = strings.ToValidUTF8(s, "\ufffd")
+	s = control.ReplaceAllString(s, "")
+	s = strings.NewReplacer("\r\n", "\n", "\t", "    ").Replace(s)
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\n':
+			return r
+		case r < 0x20, r >= 0x7f && r <= 0x9f, r >= 0x202a && r <= 0x202e, r >= 0x2066 && r <= 0x2069:
+			return -1
+		}
+		return r
+	}, s)
+}

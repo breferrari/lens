@@ -1,0 +1,99 @@
+50 columns, 40 rows
+
+  1 | Plan for the cart                                |
+    |.aaaa.aaa.aaa.aaaa................................|
+  2 | ~/shelf/Plan for the cart.md                     |
+    |.bbbbbbbbbbbb.bbb.bbb.bbbbbbb.....................|
+  3 |──────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |                                                  |
+    |..................................................|
+  5 |  Plan for the cart                               |
+    |..cccc.ccc.ccc.cccc...............................|
+  6 |                                                  |
+    |..................................................|
+  7 |  A guest cart is merged into the account's cart  |
+    |..................aaaaaa..........................|
+  8 |  when somebody signs in. The newer quantity      |
+    |..................................................|
+  9 |  wins, see #42 and [[how long carts are kept]].  |
+    |............ddd.....ddddd.dddd.ddddd.ddd.dddddd...|
+ 10 |                                                  |
+    |..................................................|
+ 11 |                                                  |
+    |..................................................|
+ 12 |  Steps                                           |
+    |..ccccc...........................................|
+ 13 |                                                  |
+    |..................................................|
+ 14 |  - Read both carts with readCart, which never    |
+    |.........................eeeeeeee.................|
+ 15 |    fails for an empty one                        |
+    |..................................................|
+ 16 |  - Merge them, item by item                      |
+    |..................................................|
+ 17 |    - The same item in both carts is counted      |
+    |..................................................|
+ 18 |      once, and this line is long enough to be    |
+    |..................................................|
+ 19 |      wrapped                                     |
+    |..................................................|
+ 20 |  - Save the result                               |
+    |..................................................|
+ 21 |                                                  |
+    |..................................................|
+ 22 |  1. First for shop-api                           |
+    |..................................................|
+ 23 |  2. Then for storefront                          |
+    |..................................................|
+ 24 |                                                  |
+    |..................................................|
+ 25 |  > A cart belongs to a person, not to a          |
+    |..................................................|
+ 26 |    browser.                                      |
+    |..................................................|
+ 27 |                                                  |
+    |..................................................|
+ 28 |    const cart = merge(guest, account)            |
+    |....fffff.ffff.f.ffffffffffff.ffffffff............|
+ 29 |    save(cart)                                    |
+    |....ffffffffff....................................|
+ 30 |                                                  |
+    |..................................................|
+ 31 |                                                  |
+    |..................................................|
+ 32 |  What can go wrong                               |
+    |..cccc.ccc.cc.ccccc...............................|
+ 33 |                                                  |
+    |..................................................|
+ 34 |  Two tabs may sign in at once. The second one    |
+    |..................................................|
+ 35 |                                                  |
+    |..................................................|
+ 36 |                                                  |
+    |..................................................|
+ 37 | ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄ |
+    |.ggggggg.hhhhhhh.iiiiiii.ggggggg.ggggggg.hhhhhhhh.|
+ 38 |    ‹      ⌂ 2      ▲       ▼       ⤢       ●     |
+    |.jjjkjjj.llmlmll.nnnonnn.jjjkjjj.jjjkjjj.lllmllll.|
+ 39 |  Back    Home     Up     Down    Full    Follow  |
+    |.jjjjjjj.lllllll.nnoonnn.jjjjjjj.jjjjjjj.llllllll.|
+ 40 | ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀ |
+    |.ggggggg.hhhhhhh.iiiiiii.ggggggg.ggggggg.hhhhhhhh.|
+
+styles
+a bold
+b dim
+c fg=cyan bold
+d fg=cyan
+e fg=yellow
+f fg=green
+g fg=#3a3c54
+h fg=#31568c
+i fg=#1e1f2c
+j bg=#3a3c54
+k bg=#3a3c54 bold
+l bg=#31568c
+m bg=#31568c bold
+n bg=#1e1f2c
+o bg=#1e1f2c dim

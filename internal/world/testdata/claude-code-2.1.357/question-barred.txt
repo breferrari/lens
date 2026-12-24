@@ -1,0 +1,39 @@
+
+           Claude Code v2.1.357
+ ▐▛███▛█   Haiku 5.5 with medium effort
+▝▜██████▀  Claude    
+ ▝▝   ▝▝   /…/made-up-folder-made-up
+
+⚠ Safe mode: all customizations are off 
+  (CLAUDE.md, skills, plugins, hooks, MCP, agents,
+  and more)
+  Restart without --safe-mode to turn 
+  customizations back on
+
+❯ Test of the question tool. Make 14 separate     
+  AskUserQuestion calls, one question each,       
+  single-select, each call only after the last    
+  was answered. Vary them widely: 2 to 4 options, 
+  short and very long questions (some over 200    
+  characters), long option labels, quotes,        
+  parentheses, middle dots, numbers like "1."     
+  inside the text, accents and emoji. Invented    
+  topics only. If one is declined go on with the  
+  next. Do not comment between them. End with OK. 
+
+
+──────────────────────────────────────────────────
+  Ask · Snack
+
+  │ Which snack should the imaginary team bring
+  │ to the Friday offsite?
+  ❯ 1. Dried mango
+       Chewy and sweet.
+    2. Pão de queijo
+       Warm cheese bread from the bakery down 
+       the street.
+    3. Trail mix (nuts · seeds · dark chocolate)
+       Packed in single-serving bags.
+    4. Type something else
+
+  enter to select · esc to cancel

@@ -1,0 +1,600 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"runtime/debug"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/screen"
+	"github.com/breferrari/lens/internal/tty"
+)
+
+const (
+	settle   = 350 * time.Millisecond // how long a finger may still be on its way to what was there before
+	again    = 2 * time.Second        // between looks at the sessions
+	allPane  = 20 * time.Second       // between looks at the terminal when no session changed
+	gap      = 500 * time.Millisecond // the least between two looks at the terminal, however much it tells
+	relisten = 10 * time.Second       // before listening to the terminal again after that failed twice
+	hears    = 12 * time.Second       // listening for so long means that the terminal is there: Rex gives up after 10
+	retree   = 30 * time.Second       // between looks at the worktrees
+	repull   = 60 * time.Second       // between looks at the pull requests
+	recount  = 30 * time.Second       // between looks into the folder of pictures
+	lost     = 10 * time.Second       // a finger that is silent for so long was lifted where nobody saw it
+	keep     = 60                     // pages to go back to
+)
+
+// Pane is where Lens is drawn.
+type Pane interface {
+	Size() (w, h int, err error)
+	Cell() (w, h int) // the size of a cell in pixels, or 0 if the terminal does not say
+	Draw(*screen.Frame) error
+	Forget()
+	Read(context.Context, func(tty.Event)) error
+}
+
+// App is Lens in its pane.
+type App struct {
+	Terminal core.Terminal
+	Agent    core.Agent
+	Pane     Pane
+	Resized  <-chan os.Signal
+	Openers  map[core.RefKind]core.Opener       // what opens each kind of thing that a text or a list names
+	Pictures func(context.Context) (int, error) // counts those in the folder of pictures; nil if there is none
+	// Requests hands over what agents send, until the context ends; nil if they cannot.
+	// Try starts the installed version once and ends it, to see whether it can start. nil means that Lens cannot restart.
+	Try      func(context.Context) error
+	Note     string // to say at the start
+	Requests func(ctx context.Context, take func(core.Request) error) error
+	// Repositories tells which repository each folder belongs to. Pulls gives the open pull requests of one, and Trees its
+	// worktrees. nil if nobody can.
+	Repositories func(ctx context.Context, folders []string) ([]core.Repo, error)
+	Pulls        func(context.Context, core.Repo) ([]core.Pull, error)
+	Trees        func(context.Context, core.Repo) ([]core.Tree, error)
+	Known        Known                         // what tells whether something is there that another pane names
+	Watch        string                        // the session of the terminal whose panes are read; "" means the one Lens is in
+	Folders      []string                      // where a name is looked for after the folders of the panes
+	Markdown     func(string) []core.Paragraph // draws what a session said; nil means as plain text
+	Home         string                        // the home folder, to shorten names
+	PID          int                           // of Lens, to know its own pane
+	Now          func() time.Time              // what the screens call now; nil means the clock
+}
+
+// finger is one that is down.
+type finger struct {
+	y0, y   int
+	do      *screen.Tap // what it is on, or nil
+	tooSoon bool
+	drag    bool
+	at      time.Time // last seen
+}
+
+// old is a frame that something has moved on from.
+type old struct {
+	frame *screen.Frame
+	until time.Time
+}
+
+// loop is all the state there is. Only the goroutine of Run touches it.
+type loop struct {
+	App
+	can     core.Abilities
+	view    screen.View
+	pages   []visit
+	earlier []*page // for Home, the newest first
+	opened  int     // pages so far, for their numbers
+	opening opening
+	at      int // the open page, or the one that Next opens from Home
+	home    bool
+	homeTop int
+	frame   *screen.Frame
+	before  []old
+	down    *finger
+	later   []func() // what came while a finger was down
+	found   Found
+	looking bool
+	full    time.Time   // when the terminal was asked last
+	news    bool        // something changed since then
+	soon    *time.Timer // to look at the news when it came too early
+	quit    bool
+	counted time.Time // when the pictures were counted last
+	counts  bool      // it is being done
+	pulled  time.Time // when the pull requests were asked for last
+	asked   time.Time // and the repositories
+	asking  int       // how much of that still runs
+	chosen  *choice
+	which   *string // set while the user chooses a session: what to say to it, or "" to go there
+	said    said
+	named   mentions
+	heard   heard
+	tries   int  // to listen to the terminal
+	sending bool // an answer is on its way
+	writing *writing
+	drafts  map[string]screen.Field // what was written and not sent, by the id of the session
+	trying  bool                    // the installed version is being tried
+	reload  bool                    // it can start, and does when nothing is being sent
+	start   func(func(context.Context) func())
+}
+
+// ErrReload is how Run ends when the installed version is to take its place.
+var ErrReload = errors.New("start again")
+
+// Run shows Lens until the user quits, the context ends, or the pane is gone.
+func (a App) Run(ctx context.Context) error {
+	ctx, stop := context.WithCancel(ctx)
+	var running sync.WaitGroup
+	defer running.Wait()
+	defer stop()
+
+	results := make(chan func())
+	start := func(work func(context.Context) func()) {
+		running.Go(func() {
+			done := guard(ctx, work)
+			select {
+			case results <- done:
+			case <-ctx.Done():
+			}
+		})
+	}
+	events := make(chan tty.Event)
+	l := &loop{App: a, can: a.Terminal.Abilities(), home: true, start: start, soon: time.NewTimer(again)}
+	defer l.soon.Stop()
+	l.view.Note = a.Note
+	if l.Now == nil {
+		l.Now = time.Now
+	}
+	var ended error
+	start(func(ctx context.Context) func() {
+		err := a.Pane.Read(ctx, func(e tty.Event) {
+			select {
+			case events <- e:
+			case <-ctx.Done():
+			}
+		})
+		return func() {
+			l.quit = true
+			if !errors.Is(err, io.EOF) {
+				ended = err
+			}
+		}
+	})
+	tick := time.NewTicker(again)
+	defer tick.Stop()
+
+	changed := make(chan core.Event)
+	l.view.Follow = l.can.Why(core.Follow) == ""
+	if l.view.Follow || l.can.Why(core.Status) == "" {
+		l.listen(changed, 0)
+	}
+	requests := make(chan core.Request)
+	l.serve(requests)
+	l.look()
+	l.count()
+	for !l.quit {
+		if l.reload && !l.sending && l.writing == nil {
+			return ErrReload
+		}
+		if err := l.draw(); err != nil {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case e := <-events:
+			l.input(e)
+		case f := <-results:
+			f()
+		case r := <-requests:
+			l.calmly(func() { l.take(r) })
+		case e := <-changed:
+			l.view.Deaf = ""
+			if e.Kind != core.StatusChanged {
+				l.calmly(func() { l.follow(e) })
+				break
+			}
+			l.news = true
+			l.catchUp()
+		case <-l.soon.C:
+			l.catchUp()
+		case <-a.Resized:
+			a.Pane.Forget()
+		case <-tick.C:
+			if l.down != nil && time.Since(l.down.at) > lost {
+				l.lift()
+			}
+			l.look()
+			l.count()
+			l.repos()
+			l.reread()
+			l.mentioned()
+		}
+	}
+	return ended
+}
+
+// guard turns a crash beside the loop into one inside it, where the pane is given back first.
+func guard(ctx context.Context, work func(context.Context) func()) (done func()) {
+	defer func() {
+		if r := recover(); r != nil {
+			text := fmt.Sprintf("%v\n\n%s", r, debug.Stack())
+			done = func() { panic(text) }
+		}
+	}()
+	return work(ctx)
+}
+
+// look asks what changed, one look at a time.
+func (l *loop) look() {
+	if l.looking {
+		return
+	}
+	l.looking = true
+	last, all := l.found, l.news || time.Since(l.full) >= allPane
+	if all {
+		l.full, l.news = time.Now(), false
+	}
+	l.start(func(ctx context.Context) func() {
+		found := Look(ctx, l.Terminal, l.Agent, last, all)
+		return func() {
+			l.looking, l.found = false, found
+			l.calmly(func() {
+				Update(&l.view.Picture, found, l.can, l.PID, l.Now())
+				l.recheck()
+			})
+			l.repos()
+			l.mentioned()
+			l.catchUp()
+		}
+	})
+}
+
+// catchUp looks at what the terminal told, at once if the last look was not just now. A look that still runs comes back
+// here when it ends.
+func (l *loop) catchUp() {
+	switch wait := gap - time.Since(l.full); {
+	case !l.news:
+	case wait > 0:
+		l.soon.Reset(wait)
+	default:
+		l.look()
+	}
+}
+
+// listen lets the terminal say what happens. Without that Lens still looks every 2 seconds, but it hears of no copy. So
+// it says when it does not listen, but not for one break: the first try after that comes soon. failed is how many tries
+// failed since it heard anything.
+func (l *loop) listen(changed chan<- core.Event, failed int) {
+	l.tries++
+	try, began := l.tries, time.Now()
+	l.start(func(ctx context.Context) func() {
+		err := l.Terminal.Events(ctx, func(e core.Event) {
+			select {
+			case changed <- e:
+			case <-ctx.Done():
+			}
+		})
+		held := time.Since(began) >= hears
+		return func() {
+			wait := relisten
+			if failed++; held || failed == 1 {
+				failed, wait = 1, again
+			} else if err != nil {
+				l.view.Deaf = err.Error()
+			}
+			l.after(wait, func() {
+				l.listen(changed, failed)
+				l.news = true // nobody told what changed in between
+				l.catchUp()
+			})
+		}
+	})
+	if failed > 0 {
+		l.after(hears, func() {
+			if l.tries == try {
+				l.view.Deaf = ""
+			}
+		})
+	}
+}
+
+// after does something later, unless Lens has ended by then.
+func (l *loop) after(wait time.Duration, do func()) {
+	l.start(func(ctx context.Context) func() {
+		select {
+		case <-time.After(wait):
+		case <-ctx.Done():
+		}
+		return do
+	})
+}
+
+// count asks how many pictures there are, while Home can be seen. It only reads a folder and starts no command.
+func (l *loop) count() {
+	if l.Pictures == nil || l.counts || !l.home || !l.counted.IsZero() && time.Since(l.counted) < recount {
+		return
+	}
+	l.counts, l.counted = true, time.Now()
+	l.start(func(ctx context.Context) func() {
+		ctx, end := context.WithTimeout(ctx, patience)
+		defer end()
+		n, err := l.Pictures(ctx)
+		if err != nil {
+			err = errors.New(why(err))
+		}
+		return func() {
+			l.counts = false
+			l.calmly(func() { l.view.Picture.Pictures.Set(n, err, l.Now()) })
+		}
+	})
+}
+
+// calmly changes what is shown, but not under a finger.
+func (l *loop) calmly(change func()) {
+	if l.down != nil {
+		l.later = append(l.later, change)
+		return
+	}
+	change()
+}
+
+func (l *loop) lift() {
+	l.down = nil
+	for _, f := range l.later {
+		f()
+	}
+	l.later = nil
+}
+
+func (l *loop) draw() error {
+	w, h, err := l.Pane.Size()
+	if err != nil {
+		return err
+	}
+	v := &l.view
+	v.CellW, v.CellH = l.Pane.Cell()
+	v.Can, v.Back, v.Next = l.can, !l.home, len(l.pages) > 0
+	if !l.home {
+		v.Next = l.at < len(l.pages)-1
+	}
+	l.show()
+	v.Home, v.Chosen, v.For, v.Which, v.Sending = l.Home, "", "", l.which, l.sending
+	v.NotYet = ""
+	if l.chosen != nil {
+		v.Chosen, v.For = l.chosen.key, l.chosen.session
+		if v.Ask != nil {
+			v.NotYet = l.unready(v.Ask, l.chosen.session)
+		}
+	}
+	v.Writing, v.Answers = nil, nil
+	if w := l.writing; w != nil {
+		if v.Writing, v.NotYet = &w.text, l.unwritten(w); w.prompt != nil {
+			v.Answers = w.prompt
+		}
+	}
+	f := screen.Draw(*v, w, h)
+	l.shown(f.Scroll)
+	now := time.Now()
+	l.before = slices.DeleteFunc(l.before, func(o old) bool { return !now.Before(o.until) })
+	if l.frame != nil && !slices.Equal(l.frame.Taps, f.Taps) {
+		l.before = append(l.before, old{l.frame, now.Add(settle)})
+	}
+	l.frame = f
+	return l.Pane.Draw(f)
+}
+
+func (l *loop) scroll() *int {
+	if l.home {
+		return &l.homeTop
+	}
+	return &l.pages[l.at].scroll
+}
+
+// tooSoon says whether a tap may be meant for what was there a moment ago. The bar stays in its place,
+// so there only a button that became another one counts.
+func (l *loop) tooSoon(x, y int) bool {
+	now, at := time.Now(), l.frame.At(x, y)
+	for _, o := range l.before {
+		if !now.Before(o.until) {
+			continue
+		}
+		was := o.frame.At(x, y)
+		if at != nil && at.Bar && o.frame.H == l.frame.H && o.frame.W == l.frame.W {
+			if was != nil && was.Do != at.Do {
+				return true
+			}
+		} else if !slices.Equal(content(o.frame), content(l.frame)) || o.frame.H != l.frame.H || o.frame.W != l.frame.W {
+			return true
+		}
+	}
+	return false
+}
+
+func content(f *screen.Frame) []screen.Tap {
+	return slices.DeleteFunc(slices.Clone(f.Taps), func(t screen.Tap) bool { return t.Bar })
+}
+
+func (l *loop) input(e tty.Event) {
+	switch e.Kind {
+	case tty.Press:
+		l.lift()
+		l.down = &finger{y0: e.Y, y: e.Y, do: l.frame.At(e.X, e.Y), tooSoon: l.tooSoon(e.X, e.Y), at: time.Now()}
+	case tty.Drag:
+		if d := l.down; d != nil {
+			d.at = time.Now()
+			d.drag = d.drag || max(e.Y-d.y0, d.y0-e.Y) > 1
+			if d.drag {
+				*l.scroll() += d.y - e.Y
+				d.y = e.Y
+			}
+		}
+	case tty.Release:
+		d := l.down
+		if d == nil {
+			return
+		}
+		l.down = nil
+		defer l.lift() // the tap was meant for what was there before that
+		switch {
+		case d.drag:
+		case d.tooSoon:
+			l.view.Note = "the list moved just then, tap again"
+		case d.do != nil:
+			l.do(d.do.Do)
+		}
+	case tty.Wheel:
+		*l.scroll() += e.By
+	case tty.Key:
+		if l.writing != nil {
+			l.edit(e.Name)
+			return
+		}
+		l.key(e.Name)
+	case tty.Paste: // anywhere else it could hold a "1" and an Enter
+		l.paste(e.Name)
+	}
+}
+
+func (l *loop) key(name string) {
+	switch name {
+	case "enter":
+		l.press(func(a screen.Action) bool { return a.Kind == screen.Confirm })
+	case "h":
+		l.do(screen.Action{Kind: screen.GoHome})
+	case "left", "backspace":
+		l.do(screen.Action{Kind: screen.GoBack})
+	case "right":
+		l.do(screen.Action{Kind: screen.GoNext})
+	case "page up":
+		l.do(screen.Action{Kind: screen.PageUp})
+	case "page down", "space":
+		l.do(screen.Action{Kind: screen.PageDown})
+	case "w":
+		l.press(func(a screen.Action) bool { return a.Kind == screen.Write })
+	case "p":
+		l.do(screen.Action{Kind: screen.ToggleFollow})
+	case "q", "ctrl-c":
+		l.do(screen.Action{Kind: screen.Quit})
+	case "up", "k":
+		*l.scroll() -= l.frame.Step
+	case "down", "j":
+		*l.scroll() += l.frame.Step
+	default:
+		if name >= "1" && name <= "9" && len(name) == 1 {
+			n := int(name[0] - '0')
+			if !l.press(func(a screen.Action) bool {
+				if l.question() != nil { // by its own number, because not all of them may be on the screen
+					return a.Kind == screen.Choose && strings.HasPrefix(a.Answer, name+". ")
+				}
+				if a.Kind == screen.Choose && a.Prompt == "" || a.Kind == screen.Which { // a message has no key of its own, so they are counted
+					n--
+					return n == 0
+				}
+				return (a.Kind == screen.Choose || a.Kind == screen.Write) && a.Answer == name
+			}) {
+				l.entry(int(name[0] - '1'))
+			}
+		}
+	}
+}
+
+func (l *loop) do(a screen.Action) {
+	l.view.Note = ""
+	switch a.Kind {
+	case screen.OpenSession:
+		l.leave()
+		l.open(l.session(a.Session))
+	case screen.Choose:
+		l.choose(a)
+	case screen.Write:
+		l.write(a)
+	case screen.Confirm, screen.TypeOnly:
+		if l.writing != nil {
+			l.sendWritten(a)
+			return
+		}
+		l.confirm(a)
+	case screen.Which:
+		if !l.sending {
+			l.which = &a.Answer
+		}
+	case screen.GoToPane:
+		if !l.sending {
+			l.which = nil
+		}
+		l.goToPane(a.Session)
+	case screen.OpenRef:
+		l.leave()
+		l.read(a.Ref)
+	case screen.OpenEarlier:
+		l.leave()
+		l.again(a.Page)
+	case screen.GoHome:
+		l.leave()
+		l.home, l.homeTop, l.view.AllPulls, l.view.AllMentions = true, 0, false, false
+	case screen.AllMentions:
+		l.view.AllMentions = true
+	case screen.AllPulls:
+		l.view.AllPulls = true
+	case screen.GoBack:
+		if l.writing != nil {
+			l.putAway()
+			return
+		}
+		if l.which != nil && !l.sending {
+			l.which, l.chosen = nil, nil
+			return
+		}
+		l.leave()
+		if !l.home && l.at > 0 && !l.pages[l.at].entry {
+			l.at--
+		} else {
+			l.home = true
+		}
+		l.refresh()
+	case screen.GoNext:
+		l.leave()
+		if l.home {
+			l.home = len(l.pages) == 0
+		} else if l.at < len(l.pages)-1 {
+			l.at++
+		}
+		l.refresh()
+	case screen.PageUp:
+		*l.scroll() -= l.frame.Page
+	case screen.PageDown:
+		*l.scroll() += l.frame.Page
+	case screen.FillWindow:
+		l.zoom()
+	case screen.ToggleFollow:
+		l.toggleFollow()
+	case screen.Quit:
+		l.quit = true
+	}
+}
+
+func (l *loop) zoom() {
+	own := l.view.Picture.Own
+	if why := l.can.Why(core.Zoom); why != "" {
+		l.view.Note = "Full: " + why
+		return
+	}
+	if own == "" {
+		l.view.Note = "Full: Lens cannot tell which pane it is in."
+		return
+	}
+	l.start(func(ctx context.Context) func() {
+		err := l.Terminal.Zoom(ctx, own)
+		return func() {
+			if err != nil {
+				l.view.Note = "Full: " + err.Error()
+			}
+		}
+	})
+}

@@ -1,0 +1,21 @@
+{
+ "empty": "empty",
+ "rested": "empty",
+ "narrow": "empty",
+ "stashed": "empty",
+ "draft": "draft",
+ "one-space": "draft",
+ "rested-one-space": "draft",
+ "draft-lines": "draft",
+ "blank-lines": "draft",
+ "pasted": "draft",
+ "narrow-draft": "draft",
+ "slash-menu": "draft",
+ "scrolled": "draft",
+ "shell-mode": "unclear",
+ "help-open": "empty",
+ "transcript": "unclear",
+ "menu-model": "unclear",
+ "text-over-permission": "unclear",
+ "text-over-question": "unclear"
+}

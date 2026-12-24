@@ -1,0 +1,48 @@
+---
+id: LENS-32
+title: Replace the prototype on main
+status: In Progress
+assignee: []
+created_date: '2026-12-23T17:05:29Z'
+updated_date: '2026-12-24T14:45:22Z'
+field_updated_at:
+  status: '2026-12-24T14:45:22.772Z'
+  content: '2026-12-24T14:45:22.772Z'
+labels: []
+milestone: m-0
+dependencies:
+  - LENS-31
+references:
+  - specs/001-first-version/spec.md
+  - specs/001-first-version/plan.md
+priority: high
+type: task
+ordinal: 30000
+workflow_history:
+  - at: '2026-12-23T17:05:31Z'
+    status: To Do
+  - at: '2026-12-24T14:45:22Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [2, 4]}
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+SC-009.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The maintainer used Lens for three working days, on the computer and the phone, without going back
+- [x] #2 The README describes the Go version and lists every command it runs
+- [ ] #3 Every row in the tables of the spec was checked in the running program
+- [x] #4 The maintainer said yes to the switch
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The maintainer decided on 2026-12-24 to switch now, before the three working days of criterion 1 were over. Criterion 3 is not done as a whole yet. The pictures in the README are new, drawn by the Go version in the invented world.
+<!-- SECTION:NOTES:END -->

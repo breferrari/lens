@@ -1,0 +1,102 @@
+104 columns, 44 rows
+
+  1 | shelf/                                                                                                 |
+    |.aaaaaa.................................................................................................|
+  2 | ~/shelf                                                                                                |
+    |.bbbbbbb................................................................................................|
+  3 |────────────────────────────────────────────────────────────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  5 |  Links.md                                                                                              |
+    |.cddddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  6 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  7 |                                                                                                        |
+    |........................................................................................................|
+  8 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  9 |  Plan for the cart.md                                                                                  |
+    |.cddddcdddcdddcdddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 10 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 11 |                                                                                                        |
+    |........................................................................................................|
+ 12 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 13 |  addresses.txt                                                                                         |
+    |.cdddddddddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 14 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 15 |                                                                                                        |
+    |........................................................................................................|
+ 16 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 17 |  cart.ts                                                                                               |
+    |.cdddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 18 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 19 |                                                                                                        |
+    |........................................................................................................|
+ 20 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 21 |  checkout.ts                                                                                           |
+    |.cdddddddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 22 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 23 |                                                                                                        |
+    |........................................................................................................|
+ 24 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 25 |  data.bin                                                                                              |
+    |.cddddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 26 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 27 |                                                                                                        |
+    |........................................................................................................|
+ 28 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 29 |  delivery.ts                                                                                           |
+    |.cdddddddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 30 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 31 |                                                                                                        |
+    |........................................................................................................|
+ 32 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 33 |  large.txt                                                                                             |
+    |.cdddddddddcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 34 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 35 |                                                                                                        |
+    |........................................................................................................|
+ 36 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 37 |  orders.sql                                                                                            |
+    |.cddddddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 38 |                                                                                                        |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 39 |                                                                                                        |
+    |........................................................................................................|
+ 40 |                                                                                                        |
+    |........................................................................................................|
+ 41 |                                                                                                        |
+    |........................................................................................................|
+ 42 |                                                                                                        |
+    |.eeeeeeeeeeeeeeee.fffffffffffffffff.gggggggggggggggg.eeeeeeeeeeeeeeee.eeeeeeeeeeeeeeee.ffffffffffffffff.|
+ 43 |      ‹ Back          ⌂ Home 2            ▲ Up            ▼ Down           ⤢ Full          ● Follow     |
+    |.eeeeehehhhheeeee.ffffifiiiififffff.ggggggjgjjgggggg.eeeeehehhhheeeee.eeeeehehhhheeeee.ffffifiiiiiiffff.|
+ 44 |                                                                                                        |
+    |.eeeeeeeeeeeeeeee.fffffffffffffffff.gggggggggggggggg.eeeeeeeeeeeeeeee.eeeeeeeeeeeeeeee.ffffffffffffffff.|
+
+styles
+a bold
+b dim
+c bg=#2a2b3c
+d bg=#2a2b3c bold
+e bg=#3a3c54
+f bg=#31568c
+g bg=#1e1f2c
+h bg=#3a3c54 bold
+i bg=#31568c bold
+j bg=#1e1f2c dim

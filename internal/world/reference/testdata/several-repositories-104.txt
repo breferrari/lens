@@ -1,0 +1,104 @@
+104 columns, 44 rows
+
+  1 | #39                                                                                                    |
+    |.aaa....................................................................................................|
+  2 | exists in several repos open here                                                                      |
+    |.bbbbbb.bb.bbbbbbb.bbbbb.bbbb.bbbb......................................................................|
+  3 |────────────────────────────────────────────────────────────────────────────────────────────────────────|
+    |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
+  4 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  5 |  #39 The cart is empty after signing in                                                                |
+    |.deeedeeedeeeedeedeeeeedeeeeedeeeeeeedeeddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+  6 |  acme/shop-api issue                                                                                   |
+    |.dfffffffffffffdfffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+  7 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  8 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  9 |  #39 The cart is empty after signing in                                                                |
+    |.deeedeeedeeeedeedeeeeedeeeeedeeeeeeedeeddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 10 |  acme/storefront issue                                                                                 |
+    |.dfffffffffffffffdfffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 11 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 12 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 13 |  #39 The cart is empty after signing in                                                                |
+    |.deeedeeedeeeedeedeeeeedeeeeedeeeeeeedeeddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 14 |  acme/docs-site issue                                                                                  |
+    |.dffffffffffffffdfffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.|
+ 15 | ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 16 |                                                                                                        |
+    |........................................................................................................|
+ 17 |                                                                                                        |
+    |........................................................................................................|
+ 18 |                                                                                                        |
+    |........................................................................................................|
+ 19 |                                                                                                        |
+    |........................................................................................................|
+ 20 |                                                                                                        |
+    |........................................................................................................|
+ 21 |                                                                                                        |
+    |........................................................................................................|
+ 22 |                                                                                                        |
+    |........................................................................................................|
+ 23 |                                                                                                        |
+    |........................................................................................................|
+ 24 |                                                                                                        |
+    |........................................................................................................|
+ 25 |                                                                                                        |
+    |........................................................................................................|
+ 26 |                                                                                                        |
+    |........................................................................................................|
+ 27 |                                                                                                        |
+    |........................................................................................................|
+ 28 |                                                                                                        |
+    |........................................................................................................|
+ 29 |                                                                                                        |
+    |........................................................................................................|
+ 30 |                                                                                                        |
+    |........................................................................................................|
+ 31 |                                                                                                        |
+    |........................................................................................................|
+ 32 |                                                                                                        |
+    |........................................................................................................|
+ 33 |                                                                                                        |
+    |........................................................................................................|
+ 34 |                                                                                                        |
+    |........................................................................................................|
+ 35 |                                                                                                        |
+    |........................................................................................................|
+ 36 |                                                                                                        |
+    |........................................................................................................|
+ 37 |                                                                                                        |
+    |........................................................................................................|
+ 38 |                                                                                                        |
+    |........................................................................................................|
+ 39 |                                                                                                        |
+    |........................................................................................................|
+ 40 |                                                                                                        |
+    |........................................................................................................|
+ 41 |                                                                                                        |
+    |........................................................................................................|
+ 42 |                                                                                                        |
+    |.gggggggggggggggg.hhhhhhhhhhhhhhhhh.iiiiiiiiiiiiiiii.iiiiiiiiiiiiiiii.gggggggggggggggg.hhhhhhhhhhhhhhhh.|
+ 43 |      ‹ Back          ⌂ Home 2            ▲ Up            ▼ Down           ⤢ Full          ● Follow     |
+    |.gggggjgjjjjggggg.hhhhkhkkkkhkhhhhh.iiiiiililliiiiii.iiiiililllliiiii.gggggjgjjjjggggg.hhhhkhkkkkkkhhhh.|
+ 44 |                                                                                                        |
+    |.gggggggggggggggg.hhhhhhhhhhhhhhhhh.iiiiiiiiiiiiiiii.iiiiiiiiiiiiiiii.gggggggggggggggg.hhhhhhhhhhhhhhhh.|
+
+styles
+a bold
+b dim
+c fg=#2a2b3c
+d bg=#2a2b3c
+e bg=#2a2b3c bold
+f bg=#2a2b3c dim
+g bg=#3a3c54
+h bg=#31568c
+i bg=#1e1f2c
+j bg=#3a3c54 bold
+k bg=#31568c bold
+l bg=#1e1f2c dim

@@ -1,2 +1,25 @@
+# Go: binaries, tests, coverage, profiles, local workspaces
+/lens
+/invent
+/dist/
+*.exe
+*.test
+*.out
+coverage.*
+*.prof
+*.pprof
+__debug_bin*
+go.work
+go.work.sum
+
+# The running prototype's socket
 .lens.sock
+
+# Words that must never be published from this checkout, one per line (see .claude/scripts/guard.mjs)
+.private-words
+
+# Editors and systems
+.idea/
+.vscode/
+*.swp
 .DS_Store

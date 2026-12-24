@@ -1,0 +1,101 @@
+50 columns, 40 rows
+
+  1 | LENS  2 waiting on you · 1 ready to merge        |
+    |.aaaa.............................................|
+  2 |                                                  |
+    |..................................................|
+  3 | WAITING ON YOU                                   |
+    |.bbbbbbb.bb.bbb...................................|
+  4 |  ● shop-api: wants permission                    |
+    |.cdcdddddddddcdddddcddddddddddccccccccccccccccccc.|
+  5 |  npm run migrate · Apply the new orders table …  |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+  6 |  2 min ago                                       |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+  7 |                                                  |
+    |..................................................|
+  8 |  ● storefront: has a question                    |
+    |.cdcdddddddddddcdddcdcddddddddccccccccccccccccccc.|
+  9 |  What should the empty cart show?                |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 10 |  2 min ago                                       |
+    |.cccccccccccccccccccccccccccccccccccccccccccccccc.|
+ 11 |                                                  |
+    |..................................................|
+ 12 | PULL REQUESTS · GitHub did not answer, as of 10  |
+    |.bbbb.bbbbbbbb.b.bbbbbb.bbb.bbb.bbbbbbb.bb.bb.bb..|
+ 13 |  ● #42 can be merged                             |
+    |.efefffefffeffeffffffeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 14 |  fix: keep the cart after signing in             |
+    |.eggggeggggegggeggggegggggegggggggeggeeeeeeeeeeee.|
+ 15 |  shop-api                                        |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 16 |                                                  |
+    |..................................................|
+ 17 | SESSIONS                                         |
+    |.bbbbbbbb.........................................|
+ 18 |  ● docs-site: working                            |
+    |.ehehhhhhhhhhhehhhhhhheeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 19 |  The search page now loads in half the time. C…  |
+    |.egggeggggggeggggegggegggggeggeggggegggegggggegge.|
+ 20 |  last prompt 4 min ago                           |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 21 |                                                  |
+    |..................................................|
+ 22 | MENTIONED IN YOUR OTHER PANES                    |
+    |.bbbbbbbbb.bb.bbbb.bbbbb.bbbbb....................|
+ 23 |                                                  |
+    |.eeeeeeeeeeee.eeeeeeeeeeeeeeeee...................|
+ 24 |     #42        src/search.ts                     |
+    |.eeeeiiieeeee.eeiiiiiiiiiiiiiee...................|
+ 25 |                                                  |
+    |.eeeeeeeeeeee.eeeeeeeeeeeeeeeee...................|
+ 26 |                                                  |
+    |..................................................|
+ 27 |                                                  |
+    |..................................................|
+ 28 |                                                  |
+    |..................................................|
+ 29 |                                                  |
+    |..................................................|
+ 30 |                                                  |
+    |..................................................|
+ 31 | WORKTREES                                        |
+    |.bbbbbbbbb........................................|
+ 32 |  docs-site                                       |
+    |.ejjjjjjjjjeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 33 |  1 worktree · 0 with uncommitted changes         |
+    |.egeggggggggegegeggggegggggggggggegggggggeeeeeeee.|
+ 34 |                                                  |
+    |..................................................|
+ 35 |                                                  |
+    |..................................................|
+ 36 |                                                  |
+    |..................................................|
+ 37 | ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄ |
+    |.kkkkkkk.kkkkkkk.kkkkkkk.lllllll.lllllll.mmmmmmmm.|
+ 38 |    ‹       ⌂       ▲       ▼       ⤢       ●     |
+    |.nnnonnn.nnnonnn.nnnonnn.pppqppp.pppqppp.cccdcccc.|
+ 39 |  Back    Home     Up     Down    Full    Follow  |
+    |.noooonn.noooonn.nnoonnn.ppppppp.ppppppp.cccccccc.|
+ 40 | ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀ |
+    |.kkkkkkk.kkkkkkk.kkkkkkk.lllllll.lllllll.mmmmmmmm.|
+
+styles
+a fg=#89dceb bold
+b dim
+c bg=#31568c
+d bg=#31568c bold
+e bg=#2a2b3c
+f fg=#a6e3a1 bg=#2a2b3c bold
+g bg=#2a2b3c dim
+h fg=#89dceb bg=#2a2b3c bold
+i fg=cyan bg=#2a2b3c bold
+j bg=#2a2b3c bold
+k fg=#1e1f2c
+l fg=#3a3c54
+m fg=#31568c
+n bg=#1e1f2c
+o bg=#1e1f2c dim
+p bg=#3a3c54
+q bg=#3a3c54 bold

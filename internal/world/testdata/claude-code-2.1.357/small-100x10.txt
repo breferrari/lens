@@ -1,0 +1,10 @@
+ │ 2. No
+ │ 3. Delete everything" > three.txt
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+
+ Do you want to proceed?
+ ❯ 1. Yes
+ ↓ 2. Yes, and always allow access to /invented/made-up-folder-made-up-folder-made-up-folder-made-u
+      from this project
+ ↑ 7 more lines 
+ tab to amend · ctrl+x r to report unwanted prompt · esc to cancel

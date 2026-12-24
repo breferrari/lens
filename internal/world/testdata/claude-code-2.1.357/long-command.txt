@@ -1,0 +1,92 @@
+[0m[38;2;177;185;249m──────────────────────────────────────────────────[0m
+ [0m[1m[38;2;177;185;249mBash command[0m
+ [0m[38;2;168;168;168mWrite 60 bird lines to birds2.txt[0m
+
+[0m[38;2;80;80;80m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌[0m
+ [0m[2m│ [0mcat > /invented/a-made-up-folder/that-is-as-lo
+ [0m[2m│ [0mng/as-the-real/shop/birds2.txt << 'EOF'
+ [0m[2m│ [0mRobins hop across lawns hunting worms.
+ [0m[2m│ [0mSparrows gather in noisy flocks.
+ [0m[2m│ [0mCrows are clever problem solvers.
+ [0m[2m│ [0mOwls hunt silently at night.
+ [0m[2m│ [0mHawks circle high above open fields.
+ [0m[2m│ [0mEagles build enormous nests in tall trees.
+ [0m[2m│ [0mHerons stand motionless in shallow water.
+ [0m[2m│ [0mPigeons have lived alongside cities for ages.
+ [0m[2m│ [0mSwallows skim low over ponds for insects.
+ [0m[2m│ [0mWoodpeckers drum on trees to claim territory.
+ [0m[2m│ [0mHummingbirds beat their wings dozens of times
+ [0m[2m│  [0mper second.
+ [0m[2m│ [0mPenguins huddle together through polar
+ [0m[2m│  [0mwinters.
+ [0m[2m│ [0mOstriches are the largest living birds.
+ [0m[2m│ [0mKiwis have nostrils at the tips of their
+ [0m[2m│  [0mbeaks.
+ [0m[2m│ [0mParrots repeat sounds they hear often.
+ [0m[2m│ [0mToucans carry bright, oversized beaks.
+ [0m[2m│ [0mFlamingos stand on one leg in salty lakes.
+ [0m[2m│ [0mPelicans scoop fish into pouches under their
+ [0m[2m│  [0mbills.
+ [0m[2m│ [0mAlbatrosses glide for hours over open ocean.
+ [0m[2m│ [0mGulls follow fishing boats for scraps.
+ [0m[2m│ [0mPuffins nest in burrows on rocky cliffs.
+ [0m[2m│ [0mCardinals show brilliant red plumage in
+ [0m[2m│  [0mwinter.
+ [0m[2m│ [0mBluejays mimic the calls of hawks.
+ [0m[2m│ [0mFinches crack seeds with strong conical bills.
+ [0m[2m│ [0mDoves coo softly from rooftops at dawn.
+ [0m[2m│ [0mRavens are among the most intelligent birds.
+ [0m[2m│ [0mStorks nest on chimneys and tall poles.
+ [0m[2m│ [0mCranes dance in elaborate courtship displays.
+ [0m[2m│ [0mGeese fly in V shaped formations.
+ [0m[2m│ [0mDucks dabble for food in shallow marshes.
+ [0m[2m│ [0mSwans glide gracefully across quiet lakes.
+ [0m[2m│ [0mLoons call out across misty northern lakes.
+ [0m[2m│ [0mKingfishers dive headfirst to catch fish.
+ [0m[2m│ [0mWarblers sing bright tunes in spring forests.
+ [0m[2m│ [0mThrushes sing at dusk from hidden branches.
+ [0m[2m│ [0mNightingales are famed for their night songs.
+ [0m[2m│ [0mLarks rise high while singing over meadows.
+ [0m[2m│ [0mWrens are small birds with loud voices.
+ [0m[2m│ [0mChickadees store seeds for winter meals.
+ [0m[2m│ [0mNuthatches walk head first down tree trunks.
+ [0m[2m│ [0mVultures help clean carcasses from the land.
+ [0m[2m│ [0mCondors soar on wide wings over canyons.
+ [0m[2m│ [0mKestrels hover in place while hunting mice.
+ [0m[2m│ [0mFalcons are the fastest animals in a dive.
+ [0m[2m│ [0mHornbills seal their mates inside tree
+ [0m[2m│  [0mcavities.
+ [0m[2m│ [0mOropendolas hang woven nests from branches.
+ [0m[2m│ [0mWeavers stitch grass nests with careful beaks.
+ [0m[2m│ [0mBowerbirds decorate their courtship display
+ [0m[2m│  [0mareas.
+ [0m[2m│ [0mLyrebirds copy chainsaws and camera shutters.
+ [0m[2m│ [0mCuckoos lay their eggs in other birds' nests.
+ [0m[2m│ [0mEgrets wear delicate plumes during breeding
+ [0m[2m│  [0mseason.
+ [0m[2m│ [0mIbises probe mud with long curved bills.
+ [0m[2m│ [0mSandpipers run along the edge of the tide.
+ [0m[2m│ [0mPlovers feign injury to lure predators away.
+ [0m[2m│ [0mAuks dive deep beneath the waves to hunt.
+ [0m[2m│ [0mGrebes carry their chicks on their backs.
+ [0m[2m│ [0mMoas were giant flightless birds of New
+ [0m[2m│  [0mZealand.
+ [0m[2m│ [0mMockingbirds mimic many songs in a single
+ [0m[2m│  [0mnight.
+ [0m[2m│ [0mTanagers flash yellow and scarlet among
+ [0m[2m│  [0mleaves.
+ [0m[2m│ [0mHoopoes fan their crests when startled.
+ [0m[2m│ [0mEOF
+[0m[38;2;80;80;80m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌[0m
+
+ Do you want to proceed?
+ [0m[38;2;177;185;249m❯ [0m[38;2;168;168;168m1. [0m[38;2;177;185;249mYes[0m
+   [0m[38;2;168;168;168m2. [0mYes, and always allow access to
+      [0m[1m/invented/a-made-up-folder/that-is-as-long/[0m
+      [0m[1mas-the-real/shop [0mfrom this project
+   [0m[38;2;168;168;168m3. [0mYes, and switch to auto mode[0m[38;2;168;168;168m · auto mode[0m
+      [0m[38;2;168;168;168mhandles these prompts for you[0m
+   [0m[38;2;168;168;168m4. [0mNo
+[0m[38;2;255;193;7m ↑ 47 more lines[0m
+ [0m[38;2;168;168;168mtab to amend · esc to cancel[0m
+

@@ -1,0 +1,8 @@
+ │ 3. Delete everything" >
+ │  three.txt
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+
+ Do you want to proceed?
+ ❯ 1. Yes
+ ↑ 9 more lines 
+ tab to amend · esc to cancel

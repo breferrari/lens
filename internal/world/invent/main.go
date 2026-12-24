@@ -1,0 +1,67 @@
+// Invent runs a command inside a new invented world, and removes the world when the command ends.
+//
+//	go run ./internal/world/invent prototype/lens
+//	go run ./internal/world/invent -storefront draft prototype/lens
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"os/exec"
+	"os/signal"
+	"syscall"
+
+	"github.com/breferrari/lens/internal/world"
+)
+
+func main() {
+	world.StandIn()
+	os.Exit(run())
+}
+
+func run() int {
+	kinds := map[string]*string{}
+	for _, name := range []string{"shop-api", "storefront", "docs-site"} {
+		kinds[name] = flag.String(name, "", fmt.Sprintf("what this session is doing: %q", world.Kinds))
+	}
+	flag.Parse()
+	fail := func(err error) int { fmt.Fprintln(os.Stderr, "invent:", err); return 1 }
+	if flag.NArg() == 0 {
+		return fail(errors.New("say which command to run in the world"))
+	}
+	dir, err := os.MkdirTemp("", "lens-world-")
+	if err != nil {
+		return fail(err)
+	}
+	defer func() {
+		if err := os.RemoveAll(dir); err != nil {
+			fmt.Fprintln(os.Stderr, "invent: could not remove the world:", err)
+		}
+	}()
+	w, err := world.New(dir)
+	if err != nil {
+		return fail(err)
+	}
+	defer w.Close()
+	for name, kind := range kinds {
+		if *kind != "" {
+			if err := w.Show(name, world.Kind(*kind)); err != nil {
+				return fail(err)
+			}
+		}
+	}
+	signal.Ignore(os.Interrupt, syscall.SIGTERM) // the command decides; the world outlives it
+	c := exec.Command(flag.Arg(0), flag.Args()[1:]...)
+	c.Env, c.Stdin, c.Stdout, c.Stderr = w.Env(), os.Stdin, os.Stdout, os.Stderr
+	err = c.Run()
+	for _, k := range w.Typed() {
+		fmt.Printf("typed into %s: %s\n", k.Session, k.Text)
+	}
+	var exit *exec.ExitError
+	if err != nil && !errors.As(err, &exit) {
+		return fail(err)
+	}
+	return c.ProcessState.ExitCode()
+}

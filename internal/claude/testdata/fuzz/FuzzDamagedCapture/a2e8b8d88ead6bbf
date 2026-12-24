@@ -1,0 +1,4 @@
+go test fuzz v1
+byte('\x14')
+byte('.')
+[]byte("y80")

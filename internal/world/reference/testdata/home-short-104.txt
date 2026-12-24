@@ -1,0 +1,48 @@
+104 columns, 16 rows
+
+  1 | LENS  2 waiting on you · 1 ready to merge                                                              |
+    |.aaaa...................................................................................................|
+  2 |                                                                                                        |
+    |........................................................................................................|
+  3 | WAITING ON YOU                                                                                         |
+    |.bbbbbbb.bb.bbb.........................................................................................|
+  4 |  ● shop-api: wants permission                        ● storefront: has a question                      |
+    |.cdcdddddddddcdddddcddddddddddcccccccccccccccccccccc.cdcdddddddddddcdddcdcddddddddccccccccccccccccccccc.|
+  5 |  npm run migrate · Apply the new orders table · B…   What should the empty cart show?                  |
+    |.ccccccccccccccccccccccccccccccccccccccccccccccccccc.cccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  6 |  2 min ago                                           2 min ago                                         |
+    |.ccccccccccccccccccccccccccccccccccccccccccccccccccc.cccccccccccccccccccccccccccccccccccccccccccccccccc.|
+  7 |                                                                                                        |
+    |........................................................................................................|
+  8 | PULL REQUESTS · as of 10:00                                                                            |
+    |.bbbb.bbbbbbbb.b.bb.bb.bbbbb............................................................................|
+  9 |  ● #42 can be merged                                 ● #87 2 checks running                            |
+    |.efefffefffeffeffffffeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.egegggegeggggggegggggggeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 10 |  fix: keep the cart after signing in                 feat: show delivery dates at checkout             |
+    |.ehhhhehhhhehhhehhhhehhhhhehhhhhhhehheeeeeeeeeeeeeee.ehhhhhehhhhehhhhhhhhehhhhhehhehhhhhhhheeeeeeeeeeee.|
+ 11 |  shop-api                                            storefront                                        |
+    |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
+ 12 |                                                                                                        |
+    |........................................................................................................|
+ 13 |                                                                                                        |
+    |........................................................................................................|
+ 14 |                                                                                                        |
+    |........................................................................................................|
+ 15 |                                                                                                        |
+    |........................................................................................................|
+ 16 |      ‹ Back           ⌂ Home            ▲ Up            ▼ Down           ⤢ Full          ● Follow      |
+    |.iiiiijijjjjiiiii.iiiiijijjjjiiiii.iiiiiijijjiiiiii.kkkkklkllllkkkkk.kkkkklkllllkkkkk.ccccdcddddddccccc.|
+
+styles
+a fg=#89dceb bold
+b dim
+c bg=#31568c
+d bg=#31568c bold
+e bg=#2a2b3c
+f fg=#a6e3a1 bg=#2a2b3c bold
+g fg=#f9e2af bg=#2a2b3c bold
+h bg=#2a2b3c dim
+i bg=#1e1f2c
+j bg=#1e1f2c dim
+k bg=#3a3c54
+l bg=#3a3c54 bold

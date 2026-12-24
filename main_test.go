@@ -143,6 +143,31 @@ func (l *started) tap(row int) {
 	l.send(fmt.Sprintf("\x1b[<0;5;%dM\x1b[<0;5;%dm", row, row))
 }
 
+// opens taps until the screen has a text that only the page behind that tap has. Lens refuses a tap while the page still
+// moves, as it does for longer on a busy computer, and says "tap again". So this does.
+func (l *started) opens(text string, row func() int) {
+	l.t.Helper()
+	on := func(x string) bool { return strings.Contains(strings.Join(l.screen.Screen().Lines(), "\n"), x) }
+	limit := time.After(patient)
+	for {
+		l.tap(row())
+		answered := time.After(time.Second) // a second refusal draws nothing new, so the screen is what counts
+		for waiting := true; waiting || !on("tap again"); {
+			if on(text) {
+				return
+			}
+			select {
+			case s := <-l.got:
+				l.take(s)
+			case <-answered:
+				waiting = false
+			case <-limit:
+				l.t.Fatalf("%q did not come. There is:\n%s", text, strings.Join(l.screen.Screen().Lines(), "\n"))
+			}
+		}
+	}
+}
+
 // rowOf waits until some texts are on the screen, and gives the row of the last one. What is drawn arrives in pieces.
 func (l *started) rowOf(texts ...string) (row int) {
 	l.t.Helper()
@@ -357,14 +382,10 @@ func TestAFileOpensInThePane(t *testing.T) {
 		}
 	}
 	l := start(t, w, "yes")
-	l.rowOf("#42", "#87") // they come later and move the session
-	l.send("\x1b[6~")     // its card is not there whole yet
-	row := l.rowOf("only-here")
-	l.seen = ""
-	l.tap(row)
-	l.waitFor("is new.")
-	l.tap(4)
-	l.waitFor("found it")
+	l.rowOf("#42", "#87")                                                  // they come later and move the session
+	l.send("\x1b[6~")                                                      // its card is not there whole yet
+	l.opens("~/dev/docs-site", func() int { return l.rowOf("only-here") }) // Home has the text too, but not the folder
+	l.opens("found it", func() int { return l.rowOf("only-here") })
 	l.send("qq")
 	if err := l.Wait(); err != nil {
 		t.Errorf("%v: %s", err, l.said)
@@ -406,8 +427,7 @@ func TestNoPictureIsLeft(t *testing.T) {
 				l.send("\x1b[6~")
 				time.Sleep(300 * time.Millisecond)
 			}
-			l.tap(l.rowOf("1 worktree ", "9 pictures")) // the button is the last thing
-			l.waitFor("Snow")
+			l.opens("Snow", func() int { return l.rowOf("1 worktree ", "9 pictures") }) // the button is the last thing
 			l.waitFor("a=T")
 			end(l)
 			_ = l.Wait() // how it ended is told by TestThePaneIsUsableAgain
@@ -589,8 +609,7 @@ func TestSettings(t *testing.T) {
 	}
 
 	l.rowOf("#42", "#81") // they come later and move the list
-	l.tap(l.rowOf("● storefront"))
-	l.rowOf("Go to pane")
+	l.opens("Go to pane", func() int { return l.rowOf("● storefront") })
 	time.Sleep(400 * time.Millisecond)
 	l.send("1")
 	l.rowOf("types: yes")

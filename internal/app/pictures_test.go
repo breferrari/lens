@@ -148,7 +148,7 @@ func TestTheShapeOfACellReachesTheScreen(t *testing.T) {
 		p.resize(50, 40, 10, 10)
 		p.tap(openPictures)
 		p.wait(time.Second)
-		if q := p.now().Pictures; len(q) != 2 || q[0].W != 18 || q[0].H != 12 {
+		if q := p.now().Pictures; len(q) < 2 || q[0].W != 18 || q[0].H != 12 || !q[len(q)-1].Stays {
 			t.Errorf("got %+v", q)
 		}
 	})

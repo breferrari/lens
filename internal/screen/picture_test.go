@@ -32,7 +32,7 @@ func TestAPictureKeepsItsShape(t *testing.T) {
 	} {
 		m := &core.Image{W: c.w, H: c.h}
 		f := Draw(View{Doc: &core.Document{Title: "a", Image: m}, CellW: c.cellW, CellH: c.cellH}, 50, 40)
-		if want := (Placed{1, 3, c.cols, c.rows, m}); len(f.Pictures) != 1 || f.Pictures[0] != want {
+		if want := (Placed{X: 1, Y: 3, W: c.cols, H: c.rows, Image: m}); len(f.Pictures) < 1 || f.Pictures[0] != want {
 			t.Errorf("%s: got %+v, want %+v", name, f.Pictures, want)
 		}
 	}

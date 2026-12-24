@@ -97,7 +97,7 @@ type button struct {
 	icon, name string
 	do         Action
 	on, hot    bool
-	pair       string // the icon in two columns, for above the name: one column cannot stand in the middle of an even number of letters
+	sign       *sign // for a narrow pane
 }
 
 // bar holds a button for every key, big enough for a thumb.
@@ -125,8 +125,8 @@ func (f *Frame) bar(v View) {
 	who := cmp.Or(v.Session, v.For)
 	s, _ := v.Picture.Session(who)
 	message := v.Writing == nil && v.Chosen != "" && (v.Ask != nil || v.Doc != nil || s.State != core.Asking)
-	send := button{"➤", "Send it", Action{Kind: Confirm, Session: who, Answer: v.Chosen}, !v.Sending, true, "─➤"}
-	typeIt := button{"✎", "Put in box", Action{Kind: TypeOnly, Session: who, Answer: v.Chosen}, !v.Sending, false, "✎_"}
+	send := button{"➤", "Send it", Action{Kind: Confirm, Session: who, Answer: v.Chosen}, !v.Sending, true, signSend}
+	typeIt := button{"✎", "Put in box", Action{Kind: TypeOnly, Session: who, Answer: v.Chosen}, !v.Sending, false, signType}
 	var two bool  // the button that sends needs two lines
 	var wide bool // the button that sends needs more room than its share
 	if message {
@@ -197,7 +197,7 @@ func (f *Frame) bar(v View) {
 		send.on = f.field(v) && v.NotYet == "" && !v.Sending && send.do.Answer != ""
 	}
 
-	home := button{"⌂", "Home", Action{Kind: GoHome}, v.Session != "" || v.Doc != nil || v.Ask != nil, false, "▟▙"}
+	home := button{"⌂", "Home", Action{Kind: GoHome}, v.Session != "" || v.Doc != nil || v.Ask != nil, false, signHome}
 	n := 0
 	for _, s := range v.Picture.Sessions.Value {
 		if s.Waiting() {
@@ -219,16 +219,16 @@ func (f *Frame) bar(v View) {
 		}
 	}
 	list := []button{
-		{"‹", "Back", Action{Kind: GoBack}, v.Back, false, "◄─"},
-		{"›", "Next", Action{Kind: GoNext}, v.Next, false, "─►"},
+		{"‹", "Back", Action{Kind: GoBack}, v.Back, false, signBack},
+		{"›", "Next", Action{Kind: GoNext}, v.Next, false, signNext},
 		home,
-		{"▲", "Up", Action{Kind: PageUp}, f.Up, false, "◢◣"},
-		{"▼", "Down", Action{Kind: PageDown}, f.Down, false, "◥◤"},
-		{"⤢", "Full", Action{Kind: FillWindow}, v.Can.Why(core.Zoom) == "", false, "◤◢"},
-		{"○", "Follow", Action{Kind: ToggleFollow}, v.Can.Why(core.Follow) == "", v.Follow && v.Deaf == "", "◖◗"},
+		{"▲", "Up", Action{Kind: PageUp}, f.Up, false, signUp},
+		{"▼", "Down", Action{Kind: PageDown}, f.Down, false, signDown},
+		{"⤢", "Full", Action{Kind: FillWindow}, v.Can.Why(core.Zoom) == "", false, signFull},
+		{"○", "Follow", Action{Kind: ToggleFollow}, v.Can.Why(core.Follow) == "", v.Follow && v.Deaf == "", signIdle},
 	}
 	if v.Follow {
-		list[6].icon = "●"
+		list[6].icon, list[6].sign = "●", signFollow
 	}
 	if v.Writing != nil {
 		list = []button{list[0], send}
@@ -272,7 +272,7 @@ func (f *Frame) bar(v View) {
 		default:
 			places = middled(list, f.W)
 		}
-		f.strip(list, places, badge, two)
+		f.strip(v, list, places, badge, two)
 		return
 	}
 	var lengths []int
@@ -312,17 +312,9 @@ func (f *Frame) reach(b button, at span, y, h int) {
 	}
 }
 
-// above is the icon over the name in a narrow pane.
-func (b button) above() string {
-	if Width(b.name)%2 == 1 {
-		return b.icon
-	}
-	return b.pair
-}
-
 // strip draws the bar of a narrow pane: one surface, and on it an icon over each name, both exactly in the middle.
 // Only what is lit has a colour of its own.
-func (f *Frame) strip(list []button, places []span, badge string, two bool) {
+func (f *Frame) strip(v View, list []button, places []span, badge string, two bool) {
 	const h = 4
 	y := f.H - h
 	for i, at := range places {
@@ -334,9 +326,18 @@ func (f *Frame) strip(list []button, places []span, badge string, two bool) {
 				bg = hotBG
 			}
 		}
-		above := b.above()
-		if two && b.do.Kind == Confirm { // what it does, and where on the next line
+		var above string
+		odd := Width(b.name) % 2
+		switch {
+		case two && b.do.Kind == Confirm: // what it does, and where on the next line
 			above, icon = b.icon, name
+		case v.CellW > 0 && v.CellH > 0 && at.w >= 2+odd: // a terminal that does not know its pixels draws no pictures
+			d := drawn{b.sign, b.on, 2 + odd, v.CellW, v.CellH}
+			f.Pictures = append(f.Pictures, Placed{X: at.x + (at.w-d.cells)/2, Y: y + 1, W: d.cells, H: 1, Image: d.image(), Stays: true})
+		case odd == 1:
+			above = b.icon
+		default:
+			above = b.sign.pair
 		}
 		f.block(at.x, y, at.w, h, bg, []line{{above, icon}, {b.name, name}}, true)
 		if b.do.Kind == GoHome && badge != "" { // away from the icon, unless the button is too narrow for that

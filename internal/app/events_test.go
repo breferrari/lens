@@ -10,6 +10,7 @@ import (
 
 	"github.com/breferrari/lens/internal/app"
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/screen"
 )
 
 // telling is a terminal with Status that tells what the test wants.
@@ -55,9 +56,10 @@ func runTelling(t *testing.T, test func(p *pane, a *agent, s *telling)) {
 		p, a := &pane{t: t, w: 50, h: 40}, &agent{}
 		a.say(session("a", core.Working))
 		s := &telling{news: make(chan core.Event), fail: make(chan error)}
+		s.List = []core.Pane{{ID: "mine", PIDs: []int{99}, Group: "s1"}}
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
-		go func() { ended <- app.App{Terminal: s, Agent: a, Options: p.options(), Still: true}.Run(ctx) }()
+		go func() { ended <- app.App{Terminal: s, Agent: a, Options: p.options(), Still: true, PID: 99}.Run(ctx) }()
 		time.Sleep(time.Second)
 		synctest.Wait()
 		test(p, a, s)
@@ -132,5 +134,64 @@ func TestLensListensAgainAfterThatEnded(t *testing.T) {
 		time.Sleep(time.Second)
 		s.tell()
 		p.shows("nothing waiting")
+	})
+}
+
+// Whoever zooms Lens or restores the layout, and wherever, the button says what is true.
+func TestAZoomFromElsewhereIsShownAtOnce(t *testing.T) {
+	runTelling(t, func(p *pane, _ *agent, s *telling) {
+		set := func(on bool, group string) {
+			s.mu.Lock()
+			s.List = []core.Pane{{ID: "mine", PIDs: []int{99}, Group: "s1", Zoomed: on}, {ID: "beside", Group: "s1", Zoomed: !on}}
+			s.mu.Unlock()
+			s.news <- core.Event{Kind: core.LayoutChanged, Group: group}
+			synctest.Wait()
+		}
+		p.shows("Zoom")
+		p.hides("Restore")
+		set(true, "s2")
+		p.hides("Restore") // that was about another session
+		set(true, "s1")
+		p.shows("Restore")
+		p.hides("Zoom")
+
+		s.mu.Lock()
+		s.Err = errors.New("no server")
+		s.mu.Unlock()
+		s.tell()
+		p.wait(time.Second)
+		p.shows("Restore") // nobody said otherwise
+
+		s.mu.Lock()
+		s.Err = nil
+		s.mu.Unlock()
+		p.wait(time.Second)
+		set(false, "s1")
+		p.shows("Zoom")
+		p.hides("Restore")
+	})
+}
+
+// The tap goes where the button says, also when somebody else was faster.
+func TestATapRestoresOnlyWhenTheButtonSaysSo(t *testing.T) {
+	runTelling(t, func(p *pane, _ *agent, s *telling) {
+		zoomed := func() bool {
+			synctest.Wait()
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			return s.List[0].Zoomed
+		}
+		s.mu.Lock()
+		s.List[0].Zoomed = true // and nothing told it
+		s.mu.Unlock()
+		p.tap(screen.Action{Kind: screen.FillWindow})
+		if !zoomed() {
+			t.Error("a tap on Zoom restored the layout")
+		}
+		p.wait(time.Second)
+		p.tap(screen.Action{Kind: screen.Restore})
+		if zoomed() {
+			t.Error("a tap on Restore did not restore the layout")
+		}
 	})
 }

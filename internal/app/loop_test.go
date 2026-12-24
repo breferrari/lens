@@ -79,11 +79,11 @@ func (c *counting) times() int {
 	return c.asked
 }
 
-func (c *counting) Zoom(ctx context.Context, p core.PaneID) error {
+func (c *counting) Zoom(ctx context.Context, p core.PaneID, on bool) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.zoomed = append(c.zoomed, p)
-	return c.Plain.Zoom(ctx, p)
+	return c.Plain.Zoom(ctx, p, on)
 }
 
 // pane is one that a test touches and looks at.
@@ -252,14 +252,16 @@ func TestEveryButtonOfTheBar(t *testing.T) {
 		p.tap(screen.Action{Kind: screen.FillWindow})
 		p.now()
 		if len(c.zoomed) != 1 || c.zoomed[0] != "mine" {
-			t.Errorf("Full went to %v, want its own pane", c.zoomed)
+			t.Errorf("Zoom went to %v, want its own pane", c.zoomed)
 		}
 		p.wait(2 * time.Second)
-		p.shows("Full: this pane is as large as before")
-		p.tap(screen.Action{Kind: screen.FillWindow})
+		p.shows("Zoom: this pane is as large as before", "Restore")
+		p.tap(screen.Action{Kind: screen.Restore})
 		p.resize(60, 40, 0, 0)
 		p.wait(2 * time.Second)
 		p.hides("as large as before")
+		p.hides("Restore")
+		p.shows("Zoom")
 		p.tap(screen.Action{Kind: screen.ToggleFollow})
 		p.shows("Follow:")
 	})

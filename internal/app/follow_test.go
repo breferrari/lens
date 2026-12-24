@@ -157,7 +157,7 @@ func TestOnlyPanesOfTheSameSessionAreFollowed(t *testing.T) {
 func TestFollowCanBeTurnedOff(t *testing.T) {
 	toggle := screen.Action{Kind: screen.ToggleFollow}
 	follows(t, nil, func(p *pane, o *other, _ *agent, _ *world.World) {
-		lit := func() bool { // it does not look like Full, which can only be tapped
+		lit := func() bool { // it does not look like Zoom, which is off
 			f := p.now()
 			i := slices.IndexFunc(f.Taps, func(b screen.Tap) bool { return b.Do == toggle })
 			full := slices.IndexFunc(f.Taps, func(b screen.Tap) bool { return b.Do.Kind == screen.FillWindow })

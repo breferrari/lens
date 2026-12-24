@@ -76,6 +76,8 @@ type Told struct {
 	Change    func() error // makes a program ask something new
 	Listening func() int   // how many processes run for Events
 
+	Zoom func(on bool) error // fills the window with a pane, or restores the layout, not through Lens. For a terminal with Zoom
+
 	Copy func(text string) error // copies a text out of a pane, for a terminal with Follow
 }
 
@@ -103,6 +105,32 @@ func Events(t *testing.T, c Told) {
 		l.quiet(t, "a look")
 		l.change(t, c)
 	})
+	if c.Zoom != nil {
+		t.Run("tells when a pane was zoomed or restored elsewhere", func(t *testing.T) {
+			l := listen(t, c.Terminal)
+			l.change(t, c)
+			for _, on := range []bool{true, false} {
+				if err := c.Zoom(on); err != nil {
+					t.Fatal(err)
+				}
+				var e core.Event
+				for late := time.After(10 * time.Second); e.Kind != core.LayoutChanged; {
+					select {
+					case e = <-l.events:
+					case <-late:
+						t.Fatalf("zoom %v, and it told nothing", on)
+					}
+				}
+				panes, err := c.Terminal.Panes(t.Context())
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got := slices.ContainsFunc(panes, func(p core.Pane) bool { return p.Zoomed && p.Group == e.Group }); got != on {
+					t.Errorf("zoom %v, and in the session %q that it told of a pane is zoomed: %v", on, e.Group, got)
+				}
+			}
+		})
+	}
 	if (c.Copy != nil) != (c.Terminal.Abilities().Why(core.Follow) == "") {
 		t.Error("whether it tells what is copied is not what it says")
 	}

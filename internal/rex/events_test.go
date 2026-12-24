@@ -45,7 +45,11 @@ func TestRexTellsWhatChanged(t *testing.T) {
 		Terminal: term, Broken: command(t, "echo no server >&2; exit 1"), Hangs: hangs(t),
 		Change:    func() error { return w.Show("storefront", world.Question) },
 		Listening: listening(t, term.Command),
-		Copy:      func(text string) error { w.Program("shop-api").Copy("selection_copied", text); return nil },
+		Zoom: func(on bool) error {
+			w.Zoom(map[bool]string{true: "storefront"}[on])
+			return nil
+		},
+		Copy: func(text string) error { w.Program("shop-api").Copy("selection_copied", text); return nil },
 	})
 }
 
@@ -77,6 +81,7 @@ func TestWhichEventsOfRexCount(t *testing.T) {
 		"text that was copied":      {[]string{wrapped("selection_copied", `{"text":"program_status_changed"}`)}, 1},
 		"what a newer Rex may send": {[]string{`{"type":"new"}`, `[]`, `not JSON, program_status_changed`, ``, status("idle")}, 1},
 		"a text that is very long":  {[]string{wrapped("selection_copied", `{"text":"`+strings.Repeat("x", 300_000)+`"}`), status("idle")}, 2},
+		"another layout":            {[]string{`{"type":"session_event","payload":{"session_id":"s","event":{"type":"session_view_changed","payload":{"revision":3}}}}`}, 1},
 		"nothing was copied":        {[]string{wrapped("clipboard_written", `{"text":""}`), wrapped("selection_copied", `{}`)}, 0},
 	} {
 		t.Run(name, func(t *testing.T) {

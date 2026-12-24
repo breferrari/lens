@@ -4,13 +4,13 @@ What `core` asks of a terminal. Rex is the first.
 
 | Call | Gives | Ability |
 |---|---|---|
-| `Panes` | every pane with its id, folder, processes and records, the terminal's session (with its name) and window it is in, and what a program inside is told that it is called. Without the last, `lens ask` cannot be answered | required |
+| `Panes` | every pane with its id, folder, processes and records, the terminal's session (with its name) and window it is in, and what a program inside is told that it is called. With `Zoom`, also whether it fills its window. Without the name inside, `lens ask` cannot be answered | required |
 | `Look(pane)` | a `Seen`: record, screen with colours and cursor, record | required. The records are empty without `Status` |
 | `Read(panes)` | the last 120 lines of each pane, with what has scrolled out of sight, as plain text; or for one pane why not | required |
 | `SendIf(pane, seen, part, input)` | sent; changed: nothing was typed; failed: nothing was typed, with the reason; or unclear: it is not known whether it arrived, with the reason. `part` is the lines that must be the same | `Send` |
 | `Focus(from, to)` | nothing, or why the pane `to` is not seen where `from` is, which is Lens | `Focus` |
-| `Zoom(pane)` | | `Zoom` |
-| `Events` | status changed; text copied, text selected or link clicked, with the pane, its session and the text | `Status` for the first, `Follow` for the others |
+| `Zoom(pane, on)` | nothing, or why not. `on` fills the window with the pane, and otherwise its layout is restored. If it is so already, nothing changes | `Zoom` |
+| `Events` | status changed; layout changed, with the session; text copied, text selected or link clicked, with the pane, its session and the text | `Status` for the first, `Zoom` for the second, `Follow` for the others |
 
 - **`Status`** is the ability to say which question is open and when it changed. Answering a prompt needs `Status` and `Send`. So does a message to a session, in this version.
 - An ability that is missing carries a short reason for the user.
@@ -33,6 +33,7 @@ The tests in `internal/terminaltest` check this for each one:
 12. `Read` gives the panes in the order they were asked for. One that is gone or cannot be read takes nothing from the others, and it changes nothing in any of them.
 13. With `Follow`, `Events` gives a copied text as it was, with the pane it came from, as `Panes` names it. The text is in no error.
 14. For a message to a session that works, the id of its record may differ from `seen`. Instead `SendIf` types nothing if any record in the pane asks, or if the session's own record is missing, there twice, of another process, or in a state that Lens does not know. It checks this again before Enter. Rule 11 holds too.
+15. With `Zoom`, `Panes` says whether a pane is zoomed, whoever did it. If the terminal has events, `Events` tells it when a pane is zoomed or restored, also by an app or another program.
 
 ## The invented second terminal
 

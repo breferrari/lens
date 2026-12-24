@@ -214,6 +214,17 @@ func (w *World) Unseen(why string) {
 	}
 }
 
+// Zoom fills the window with the pane of a session, as an app of the terminal does by itself. No name restores the layout.
+func (w *World) Zoom(name string) {
+	id := ""
+	if name != "" {
+		id = w.Block(name)
+	}
+	if err := w.store.Zoom(id); err != nil {
+		panic(err)
+	}
+}
+
 // Program is the one in the pane of a session.
 func (w *World) Program(name string) Program { return Program{w.store, w.Block(name), name} }
 

@@ -198,12 +198,15 @@ func (l *loop) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		l.calmly(func() { l.take(m) })
 	case core.Event:
 		l.view.Deaf = ""
-		if m.Kind != core.StatusChanged {
+		switch panes, own := l.places(); {
+		case m.Kind == core.LayoutChanged && !slices.ContainsFunc(panes, func(p core.Pane) bool { return p.ID == own && p.Group == m.Group }):
+			// whether Lens is zoomed is only told in its own session
+		case m.Kind == core.StatusChanged, m.Kind == core.LayoutChanged:
+			l.news = true
+			l.catchUp()
+		default:
 			l.calmly(func() { l.follow(m) })
-			break
 		}
-		l.news = true
-		l.catchUp()
 	case tty.Event:
 		l.input(m)
 	default:
@@ -592,8 +595,8 @@ func (l *loop) do(a screen.Action) {
 		*l.scroll() -= l.frame.Back
 	case screen.PageDown:
 		*l.scroll() += l.frame.Page
-	case screen.FillWindow:
-		l.zoom()
+	case screen.FillWindow, screen.Restore:
+		l.zoom(a.Kind == screen.FillWindow)
 	case screen.ToggleFollow:
 		l.toggleFollow()
 	case screen.Quit: // the first time it asks
@@ -609,32 +612,35 @@ func (l *loop) do(a screen.Action) {
 
 const resized = time.Second // the longest that a terminal takes to give a pane its new size
 
-func (l *loop) zoom() {
-	own := l.view.Picture.Own
+// zoom fills the window with Lens, or restores the layout. What the button says next comes from the terminal.
+func (l *loop) zoom(on bool) {
+	own, name := l.view.Picture.Own, "Restore: "
+	if on {
+		name = "Zoom: "
+	}
 	if why := l.can.Why(core.Zoom); why != "" {
-		l.view.Note = "Full: " + why
+		l.view.Note = name + why
 		return
 	}
 	if own == "" {
-		l.view.Note = "Full: Lens cannot tell which pane it is in."
+		l.view.Note = name + "Lens cannot tell which pane it is in."
 		return
 	}
 	w, h := l.w, l.h
 	l.start(func(ctx context.Context) func() {
-		err := l.Terminal.Zoom(ctx, own)
-		if err == nil {
-			select { // the new size comes by itself, a little later
-			case <-time.After(resized):
-			case <-ctx.Done():
-			}
-		}
+		err := l.Terminal.Zoom(ctx, own, on)
 		return func() {
-			switch {
-			case err != nil:
-				l.view.Note = "Full: " + err.Error()
-			case l.w == w && l.h == h:
-				l.view.Note = "Full: this pane is as large as before"
+			if err != nil {
+				l.view.Note = name + err.Error()
+				return
 			}
+			l.news = true // not every terminal tells it
+			l.catchUp()
+			l.after(resized, func() { // the new size comes by itself, a little later
+				if l.w == w && l.h == h {
+					l.view.Note = name + "this pane is as large as before"
+				}
+			})
 		}
 	})
 }

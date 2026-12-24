@@ -17,8 +17,8 @@ import (
 	"github.com/breferrari/lens/internal/core"
 )
 
-// Events tells when a program in any session is in another state or asks something new, and what is copied, selected or
-// clicked in any pane. One command hears all sessions,
+// Events tells when a program in any session is in another state or asks something new, when the layout of a session
+// changes, and what is copied, selected or clicked in any pane. One command hears all sessions,
 // also those that start later. It has no time limit, because it is meant to run as long as Lens does.
 func (t Terminal) Events(ctx context.Context, to func(core.Event)) error {
 	c := exec.CommandContext(ctx, cmp.Or(t.Command, "rex"), "events", "--all", "--json")
@@ -71,9 +71,9 @@ var copies = map[string]core.EventKind{
 }
 
 // told says whether a line can be news, before all of it is read. Most are about other things.
-var told = regexp.MustCompile(`"(?:program_status_|clipboard_written"|selection_copied"|url_clicked")`)
+var told = regexp.MustCompile(`"(?:program_status_|session_view_changed"|clipboard_written"|selection_copied"|url_clicked")`)
 
-// news is what a line tells: another state, a new question, or a text that was copied. Rex also tells that a client
+// news is what a line tells: another state, a new question, another layout, or a text that was copied. Rex also tells that a client
 // came or left, which every look of Lens causes. No error here may hold a piece of the line: it could be a password.
 func news(line []byte, last map[string]string) (none core.Event, ok bool) {
 	if !told.Match(line) {
@@ -91,11 +91,17 @@ func news(line []byte, last map[string]string) (none core.Event, ok bool) {
 	var e struct {
 		Payload struct {
 			Session string `json:"session_id"`
-			Event   struct{ Payload block }
+			Event   struct {
+				Type    string
+				Payload block
+			}
 		}
 	}
 	if json.Unmarshal(line, &e) != nil {
 		return none, false
+	}
+	if e.Payload.Event.Type == "session_view_changed" { // a zoom from anywhere is one, but a look of Lens is not
+		return core.Event{Kind: core.LayoutChanged, Group: e.Payload.Session}, true
 	}
 	b := e.Payload.Event.Payload
 	changed := core.Event{Kind: core.StatusChanged}

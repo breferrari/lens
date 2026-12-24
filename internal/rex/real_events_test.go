@@ -89,6 +89,9 @@ func TestRealRexTellsWhatChanged(t *testing.T) {
 			return s.run("send-key", "-s", names[turn%2], "Enter")
 		},
 		Listening: listening(t, "rex"),
+		Zoom: func(on bool) error { // as another program does. The app itself is not tried here
+			return s.run("zoom", "-s", "one", map[bool]string{true: "--on", false: "--off"}[on])
+		},
 		Copy: func(text string) error { // as a program copies
 			return errors.Join(s.run("send", "-s", "one", base64.StdEncoding.EncodeToString([]byte(text))), s.run("send-key", "-s", "one", "Enter"))
 		},

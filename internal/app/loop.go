@@ -36,6 +36,7 @@ type App struct {
 	Terminal core.Terminal
 	Agent    core.Agent
 	Options  []tea.ProgramOption                // for Bubble Tea: where the keys come from
+	Still    bool                               // nothing moves, so that a test sees what comes of a tap at once
 	Openers  map[core.RefKind]core.Opener       // what opens each kind of thing that a text or a list names
 	Pictures func(context.Context) (int, error) // counts those in the folder of pictures; nil if there is none
 	// Requests hands over what agents send, until the context ends; nil if they cannot.
@@ -115,6 +116,7 @@ type loop struct {
 	start   func(func(context.Context) func())
 	tell    func(tea.Msg) // from beside the loop
 	drawn   tty.Pictures
+	motion  motion
 }
 
 // ErrReload is how Run ends when the installed version is to take its place.
@@ -132,7 +134,7 @@ func (a App) Run(ctx context.Context) error {
 	defer stop()
 
 	l := &loop{App: a, can: a.Terminal.Abilities(), home: true}
-	l.view.Note = a.Note
+	l.view.Note, l.view.Beat = a.Note, 1
 	if l.Now == nil {
 		l.Now = time.Now
 	}
@@ -157,6 +159,7 @@ func (l *loop) Init() tea.Cmd {
 	l.look()
 	l.count()
 	l.tick()
+	l.keepMoving()
 	return tea.RequestImageSupport
 }
 
@@ -216,6 +219,7 @@ func (l *loop) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if l.quit {
 		return l, tea.Quit
 	}
+	l.keepMoving()
 	return l, nil
 }
 
@@ -367,6 +371,7 @@ func (l *loop) lift() {
 }
 
 func (l *loop) draw() {
+	l.comeIn()
 	v := &l.view
 	v.Can, v.Back, v.Next = l.can, !l.home, len(l.pages) > 0
 	if !l.home {
@@ -429,6 +434,12 @@ func content(f *screen.Frame) []screen.Tap {
 }
 
 func (l *loop) input(e tty.Event) {
+	if l.view.Quitting && e.Kind != tty.Press && e.Kind != tty.Release {
+		if e.Kind == tty.Key {
+			l.asksToQuit(e.Name)
+		}
+		return
+	}
 	switch e.Kind {
 	case tty.Press:
 		l.lift()
@@ -487,8 +498,10 @@ func (l *loop) key(name string) {
 		l.press(func(a screen.Action) bool { return a.Kind == screen.Write })
 	case "p":
 		l.do(screen.Action{Kind: screen.ToggleFollow})
-	case "q", "ctrl-c":
+	case "q":
 		l.do(screen.Action{Kind: screen.Quit})
+	case "ctrl-c":
+		l.quit = true
 	case "up", "k":
 		*l.scroll() -= l.frame.Step
 	case "down", "j":
@@ -562,6 +575,7 @@ func (l *loop) do(a screen.Action) {
 		l.leave()
 		if !l.home && l.at > 0 && !l.pages[l.at].entry {
 			l.at--
+			l.motion.back = true
 		} else {
 			l.home = true
 		}
@@ -582,8 +596,14 @@ func (l *loop) do(a screen.Action) {
 		l.zoom()
 	case screen.ToggleFollow:
 		l.toggleFollow()
-	case screen.Quit:
+	case screen.Quit: // the first time it asks
+		if !l.view.Quitting {
+			l.view.Quitting, l.view.QuitAt = true, l.view.Beat
+			return
+		}
 		l.quit = true
+	case screen.Stay:
+		l.view.Quitting = false
 	}
 }
 

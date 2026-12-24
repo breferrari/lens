@@ -15,25 +15,25 @@ import (
 // letters, so it is a small picture as wide as it needs to be. Where the terminal draws none it is two characters.
 type sign struct {
 	pair  string
-	shape func(x, y float64) float64 // how far a point is from it, or below 0 inside. It fills a square from 6 to 58
+	shape func(x, y float64) float64 // how far a point is from it, or below 0 inside. It fills a square from 8 to 56
 }
 
 var (
 	signBack   = &sign{"◄─", stroke(7, 40, 14, 22, 32, 40, 50)}
 	signNext   = &sign{"─►", stroke(7, 24, 14, 42, 32, 24, 50)}
-	signHome   = &sign{"▟▙", either(stroke(6, 10, 32, 32, 12, 54, 32), stroke(6, 17, 28, 17, 52, 47, 52, 47, 28))}
+	signHome   = &sign{"▟▙", either(stroke(5.6, 12, 31.5, 32, 12.5, 52, 31.5), stroke(6, 17, 28, 17, 52, 47, 52, 47, 28))}
 	signUp     = &sign{"◢◣", filled(32, 14, 52, 48, 12, 48)}
 	signDown   = &sign{"◥◤", filled(32, 50, 52, 16, 12, 16)}
 	signFull   = &sign{"◤◢", either(stroke(6, 36, 12, 52, 12, 52, 28), stroke(6, 52, 12, 36, 28), stroke(6, 28, 52, 12, 52, 12, 36), stroke(6, 12, 52, 28, 36))}
-	signFollow = &sign{"◖◗", func(x, y float64) float64 { return math.Hypot(x-32, y-32) - 18 }}
+	signFollow = &sign{"◖◗", func(x, y float64) float64 { return math.Hypot(x-32, y-32) - 14.5 }}
 	signIdle   = &sign{"()", func(x, y float64) float64 { return math.Abs(math.Hypot(x-32, y-32)-15) - 3 }}
 	signSend   = &sign{"─➤", filled(13, 12, 54, 32, 13, 52, 23, 32)}
-	signType   = &sign{"✎_", either(stroke(10, 20, 38, 44, 14), stroke(5, 12, 53, 52, 53))}
+	signType   = &sign{"✎_", either(stroke(10, 20, 38, 44, 14), stroke(5, 12, 52.5, 52, 52.5))}
 )
 
 type drawn struct {
 	of          *sign
-	on          bool
+	colour      Color
 	cells, w, h int // columns it fills, and the size of one cell in pixels
 }
 
@@ -60,11 +60,8 @@ func (d drawn) image() *core.Image {
 func (d drawn) draw() *core.Image {
 	const fine = 4 // a terminal may count in points, of which a sharp screen has several pixels
 	w, h := d.cells*min(d.w, 64)*fine, min(d.h, 128)*fine
-	c := faint
-	if d.on {
-		c = calm
-	}
-	pixels, unit := image.NewNRGBA(image.Rect(0, 0, w, h)), 52/float64(min(w, h))
+	c := d.colour
+	pixels, unit := image.NewNRGBA(image.Rect(0, 0, w, h)), 48/float64(min(w, h))
 	for y := range h {
 		for x := range w {
 			far := d.of.shape(32+(float64(x)+0.5-float64(w)/2)*unit, 32+(float64(y)+0.5-float64(h)/2)*unit)

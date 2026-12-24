@@ -161,6 +161,9 @@ func (l *loop) reply(s core.Session, p core.Prompt, words string) {
 					l.writing = nil
 				}
 				l.sending, l.view.Note, l.news = false, note, true
+				if answered {
+					l.sent(s, words)
+				}
 				if answered && !l.home && l.pages[l.at].session == s.ID {
 					l.leave()
 					l.home, l.homeTop = true, 0
@@ -199,7 +202,7 @@ func (l *loop) replied(ctx context.Context, s core.Session, p core.Prompt, words
 	if why := l.typeFor(ctx, s.Pane, now, core.Input{Text: words, Enter: true, Shows: now.Blank.Before + words + now.Blank.After}); why != "" {
 		return why, false, false
 	}
-	note, answered = l.became(ctx, s.Pane, p, "answered: "+words)
+	note, answered = l.became(ctx, s.Pane, p)
 	return note, true, answered
 }
 

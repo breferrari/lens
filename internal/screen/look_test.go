@@ -1,0 +1,283 @@
+package screen
+
+import (
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/world/reference"
+)
+
+// likeThePrototype is what the prototype on the branch prototype/look shows, at the same moment of its motion.
+func likeThePrototype() View {
+	var p core.Picture
+	at := time.Date(2026, 1, 1, 15, 41, 0, 0, time.UTC)
+	p.Now = at
+	p.Sessions.Set([]core.Session{
+		{ID: "a", Name: "storefront", State: core.Asking, Want: "has a question", Last: "What should the empty cart show?", Since: at.Add(-2 * time.Minute)},
+		{ID: "b", Name: "shop-api", State: core.Asking, Want: "wants permission", Last: "npm run migrate", Since: at.Add(-2 * time.Minute)},
+		{ID: "c", Name: "docs-site", State: core.Working, Last: "The search page now loads in half the time.", Since: at.Add(-4 * time.Minute)},
+	}, nil, at)
+	for _, r := range []struct {
+		name           string
+		trees, changed int
+		pulls          []core.Pull
+	}{
+		{"docs-site", 1, 0, nil},
+		{"shop-api", 3, 1, []core.Pull{{Ref: core.Ref{Kind: core.RefIssue, Name: "acme/shop-api#42"}, Number: 42, Title: "fix: keep the cart after signing in", Stage: core.Ready, State: "can be merged"}}},
+		{"storefront", 4, 1, []core.Pull{
+			{Ref: core.Ref{Kind: core.RefIssue, Name: "acme/storefront#87"}, Number: 87, Title: "feat: show delivery dates at checkout", Stage: core.Running, State: "2 checks running", Checks: 6, Done: 5},
+			{Ref: core.Ref{Kind: core.RefIssue, Name: "acme/storefront#81"}, Number: 81, Title: "chore: update the icon set", Stage: core.Failing, State: "1 check failing"}}},
+	} {
+		x := core.Repo{Name: r.name, Dir: r.name}
+		trees := make([]core.Tree, r.trees)
+		for i := range r.changed {
+			trees[i].Changed = 1
+		}
+		x.Trees.Set(trees, nil, at)
+		x.Pulls.Set(r.pulls, nil, at)
+		p.Repos = append(p.Repos, x)
+	}
+	p.Mentions.Set([]core.Mention{
+		{Text: "#42", Ref: core.Ref{Kind: core.RefIssue, Name: "#42"}}, {Text: "#81", Ref: core.Ref{Kind: core.RefIssue, Name: "#81"}},
+		{Text: "cart/empty.tsx:18", Ref: core.Ref{Kind: core.RefFile, Name: "cart/empty.tsx", Line: 18}}, {Text: "checkout.md", Ref: core.Ref{Kind: core.RefFile, Name: "checkout.md"}},
+	}, nil, at)
+	return View{Picture: p, Can: core.Abilities{core.Zoom: "", core.Follow: ""}, Follow: true, CellW: 8, CellH: 16, Beat: 200}
+}
+
+// prototype reads a saved frame of the prototype.
+func prototype(t *testing.T, name string, w, h int) reference.Screen {
+	t.Helper()
+	b, err := os.ReadFile("testdata/look/" + name + ".ansi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	term := reference.NewTerminal(w, h)
+	if _, err := term.Write([]byte(strings.ReplaceAll(strings.TrimRight(string(b), "\n"), "\n", "\r\n"))); err != nil {
+		t.Fatal(err)
+	}
+	return term.Screen()
+}
+
+func cellOf(c Cell) reference.Cell {
+	hex := func(c Color) string {
+		if c.Kind == Default {
+			return ""
+		}
+		return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B)
+	}
+	return reference.Cell{Text: c.Text, FG: hex(c.FG), BG: hex(c.BG), Bold: c.Bold, Dim: c.Dim, Italic: c.Italic, Underline: c.Underline}
+}
+
+// same compares an area cell by cell. The looks of an empty cell are only its background.
+func same(t *testing.T, f *Frame, want reference.Screen, x0, y0, x1, y1 int) {
+	t.Helper()
+	wrong := 0
+	for y := y0; y < y1; y++ {
+		for x := x0; x < x1; x++ {
+			got, w := cellOf(f.Rows[y][x]), want.Cells[y][x]
+			for _, c := range []*reference.Cell{&got, &w} {
+				if c.Text == "" {
+					c.Text = " "
+				}
+				if c.Text == " " {
+					c.Style = reference.Style{BG: c.BG}
+				}
+			}
+			if got != w {
+				if wrong++; wrong <= 12 {
+					t.Errorf("row %d, column %d: got %+v, want %+v", y, x, got, w)
+				}
+			}
+		}
+	}
+	if wrong > 0 {
+		t.Errorf("%d cells differ. Lens draws\n%s", wrong, f)
+	}
+}
+
+func TestHomeIsAsInThePrototype(t *testing.T) {
+	t.Parallel()
+	for _, size := range [][2]int{{50, 66}, {66, 66}, {95, 50}} {
+		t.Run(fmt.Sprint(size[0]), func(t *testing.T) {
+			t.Parallel()
+			w, h := size[0], size[1]
+			f := Draw(likeThePrototype(), w, h)
+			same(t, f, prototype(t, fmt.Sprintf("home-%d", w), w, h), 0, 0, w, h)
+			if len(f.Pictures) != 7 {
+				t.Errorf("there are %d icons", len(f.Pictures))
+			}
+		})
+	}
+}
+
+// The question before Lens ends is the prototype's too. Around it nothing can be tapped any more.
+func TestTheQuestionBeforeQuittingIsAsInThePrototype(t *testing.T) {
+	t.Parallel()
+	for _, size := range [][2]int{{50, 66}, {95, 50}} {
+		w, h := size[0], size[1]
+		v := likeThePrototype()
+		v.Beat, v.Quitting, v.QuitAt = 30, true, 1
+		f := Draw(v, w, h)
+		x, y := (w-40)/2, (h-10)/2
+		same(t, f, prototype(t, fmt.Sprintf("quit-%d", w), w, h), x, y, x+40, y+10)
+		if len(f.Taps) != 2 || f.Taps[0].Do.Kind != Stay || f.Taps[1].Do.Kind != Quit || len(f.Pictures) != 0 {
+			t.Errorf("got %d pictures and the taps %+v", len(f.Pictures), f.Taps)
+		}
+		if c := f.Rows[2][4]; c.FG != behind || c.BG != (Color{}) {
+			t.Errorf("behind it is %+v", c)
+		}
+	}
+}
+
+func TestQuittingWorksAtEverySize(t *testing.T) {
+	t.Parallel()
+	odd := asks
+	odd.Name = strings.Repeat("日本", 40)
+	for w := range 121 {
+		for h := range 30 {
+			f := Draw(View{Picture: picture(odd), Quitting: true}, w, h)
+			for y, r := range f.Rows {
+				n := 0
+				for _, c := range r {
+					n += Width(c.Text)
+				}
+				if n != w {
+					t.Fatalf("at %d×%d row %d is %d wide", w, h, y, n)
+				}
+			}
+			if w < 20 || h < 6 {
+				continue
+			}
+			if has(t, f, "Quit Lens?", "Stay", "Quit"); len(f.Taps) != 2 {
+				t.Fatalf("at %d×%d: %+v", w, h, f.Taps)
+			}
+			for _, a := range f.Taps {
+				if a.W < 5 || a.H < 1 || a.X < 0 || a.Y < 0 || a.X+a.W > w || a.Y+a.H > h {
+					t.Fatalf("at %d×%d: the button %+v", w, h, a)
+				}
+			}
+		}
+	}
+}
+
+// While something moves, a tap works where the thing is going to be, so nothing jumps away from under a finger.
+func TestWhatMovesIsTappedWhereItGoes(t *testing.T) {
+	t.Parallel()
+	still := Draw(likeThePrototype(), 50, 66)
+	var texts []string
+	for beat := 1; beat < 40; beat++ {
+		v := likeThePrototype()
+		v.Entered, v.Beat = 1, beat
+		f := Draw(v, 50, 66)
+		if fmt.Sprint(f.Taps) != fmt.Sprint(still.Taps) {
+			t.Fatalf("after %d frames the taps are elsewhere:\n%v\n%v", beat, f.Taps, still.Taps)
+		}
+		texts = append(texts, f.String())
+	}
+	if texts[0] == texts[10] || !strings.Contains(texts[0], "           ╭") {
+		t.Errorf("the cards do not come in:\n%s", texts[0])
+	}
+}
+
+func TestAPageSlidesIn(t *testing.T) {
+	t.Parallel()
+	v := View{Picture: picture(works), Session: works.ID, Back: true}
+	still := Draw(v, 50, 40)
+	v.Slide = 20
+	f := Draw(v, 50, 40)
+	if got, want := strings.Split(f.String(), "\n"), strings.Split(still.String(), "\n"); got[0] != strings.Repeat(" ", 20)+want[0] || got[37] != want[37] {
+		t.Errorf("the page is not 20 columns away, or the bar moved too:\n%s", f)
+	}
+	if fmt.Sprint(f.Taps) != fmt.Sprint(still.Taps) {
+		t.Error("the taps moved")
+	}
+	for slide := range 60 { // also with half of a wide character at the edge
+		v.Picture, v.Slide = picture(core.Session{ID: works.ID, Name: strings.Repeat("日", 40)}), slide
+		for y, r := range Draw(v, 50, 40).Rows {
+			n := 0
+			for _, c := range r {
+				n += Width(c.Text)
+			}
+			if n != 50 {
+				t.Fatalf("at %d row %d is %d wide", slide, y, n)
+			}
+		}
+	}
+}
+
+func TestAToastFades(t *testing.T) {
+	t.Parallel()
+	v := View{Picture: picture(works), Toast: "sent to shop: Yes", Toasted: 10, Beat: 10}
+	f := Draw(v, 50, 40)
+	has(t, f, "✓ sent to shop: Yes")
+	at := func(f *Frame) Color { return f.Rows[35][20].FG }
+	if v.Beat = 80; at(f) != good || at(Draw(v, 50, 40)) == good {
+		t.Errorf("it is %+v at first, and later %+v", at(f), at(Draw(v, 50, 40)))
+	}
+	if v.Beat = 10 + ToastBeats; strings.Contains(Draw(v, 50, 40).String(), "sent to") {
+		t.Error("it stays")
+	}
+	v.Beat, v.Note = 10, "what went wrong"
+	if f := Draw(v, 50, 40); strings.Contains(f.String(), "sent to") {
+		t.Errorf("it hides a note:\n%s", f)
+	}
+}
+
+func TestTheBarOfRunningChecks(t *testing.T) {
+	t.Parallel()
+	count := func(v View) (n int) {
+		full := map[Color]bool{}
+		for _, r := range Draw(v, 50, 66).Rows {
+			for _, c := range r {
+				if c.Text == "▄" && c.FG != rgb(52, 54, 76) {
+					n++
+					full[c.FG] = true
+				}
+			}
+		}
+		return n
+	}
+	v := likeThePrototype()
+	want := count(v)
+	v.Filled = map[core.Ref]float64{{Kind: core.RefIssue, Name: "acme/storefront#87"}: 0.25}
+	if got := count(v); got >= want || got == 0 {
+		t.Errorf("%d are full on its way to %d", got, want)
+	}
+}
+
+func TestTheHeaderLeavesOutWhatIsZero(t *testing.T) {
+	t.Parallel()
+	v := likeThePrototype()
+	for i := range v.Picture.Repos {
+		v.Picture.Repos[i].Pulls.Set(nil, nil, v.Picture.Now)
+	}
+	if text := Draw(v, 95, 50).String(); strings.Contains(text, "ready to merge") || !strings.Contains(text, "1 session working") {
+		t.Errorf("got\n%s", text)
+	}
+}
+
+// Of two cards beside each other the lower one shows more of its question, instead of empty rows.
+func TestATextUsesTheHeightOfItsCard(t *testing.T) {
+	t.Parallel()
+	v := likeThePrototype()
+	list := v.Picture.Sessions.Value
+	list[0].Last = strings.Repeat("What should the empty cart show to a guest? ", 6)
+	list[1].NoTyping = strings.Repeat("it is not certain which pane is its own, ", 3)
+	f := Draw(v, 95, 50)
+	lines := strings.Split(f.String(), "\n")
+	for y := range lines {
+		if strings.Contains(lines[y], "● storefront") {
+			for lines[y] = ""; !strings.Contains(lines[y], "answer ›"); y++ {
+				if r := []rune(lines[y]); len(r) > 45 && strings.Trim(string(r[2:45]), " │") == "" {
+					t.Fatalf("row %d of the card is empty:\n%s", y, f)
+				}
+			}
+			return
+		}
+	}
+	t.Fatalf("no card:\n%s", f)
+}

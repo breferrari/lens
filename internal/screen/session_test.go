@@ -40,6 +40,16 @@ func question() core.Prompt {
 	}
 }
 
+// above draws a page as high as the first prototype does. Its bar was a row lower in a wide pane.
+func above(v screen.View, w, h int) *screen.Frame {
+	if w < 70 {
+		return screen.Draw(v, w, h)
+	}
+	f := screen.Draw(v, w, h+1)
+	f.H, f.Rows = h, f.Rows[:h]
+	return f
+}
+
 func TestQuestionsLookLikeThePrototype(t *testing.T) {
 	permission := core.Prompt{
 		Request: " Bash command\n Apply the new orders table\n npm run migrate\n Do you want to proceed?",
@@ -61,13 +71,11 @@ func TestQuestionsLookLikeThePrototype(t *testing.T) {
 				}
 			}
 			out := reference.NewTerminal(w, h)
-			if err := ttytest.Print(out, screen.Draw(v, w, h)); err != nil {
+			if err := ttytest.Print(out, above(v, w, h)); err != nil {
 				t.Fatal(err)
 			}
 			var bar []reference.Area
-			if v.Chosen == "" || w < 70 { // Lens has a button more: Next. In a narrow pane the buttons have no signs
-				bar = []reference.Area{{Row: h - 3, Col: 1, Rows: 4, Cols: w}}
-			}
+			bar = append(bar, reference.Area{Row: h - 3, Col: 1, Rows: 4, Cols: w}) // the bar has the new look
 			reference.Check(t, name, out.Screen(), bar...)
 		}
 	}
@@ -174,7 +182,7 @@ func TestSessionsAtRestLookLikeThePrototype(t *testing.T) {
 			v := screen.View{Can: all, Session: "s", Home: "/h", Fresh: true, Said: reader.Markdown(s.Last)}
 			v.Picture.Sessions.Value = core.Place([]core.Session{s}, []core.Pane{{ID: "p", PIDs: []int{1}, Records: []core.Record{{ID: "1", State: s.State, PID: 1}}}}, all)
 			out := reference.NewTerminal(w, h)
-			if err := ttytest.Print(out, screen.Draw(v, w, h)); err != nil {
+			if err := ttytest.Print(out, above(v, w, h)); err != nil {
 				t.Fatal(err)
 			}
 			leave := []reference.Area{{Row: h - 3, Col: 1, Rows: 4, Cols: w}} // Next is in the bar

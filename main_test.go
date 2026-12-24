@@ -63,6 +63,15 @@ type started struct {
 	said    *strings.Builder // what it wrote to the error output
 	got     chan string      // what it drew
 	seen    string
+	screen  *reference.Terminal // the same, drawn
+	odd     error               // what it does not know
+}
+
+func (l *started) take(s string) {
+	l.seen += s
+	if l.odd == nil {
+		_, l.odd = io.WriteString(l.screen, s)
+	}
 }
 
 func start(t *testing.T, w *world.World, how string, env ...string) *started {
@@ -78,7 +87,7 @@ func start(t *testing.T, w *world.World, how string, env ...string) *started {
 func startAt(t *testing.T, w *world.World, self, how string, env ...string) *started {
 	t.Helper()
 	outside, inside := ttytest.New(t)
-	l := &started{t: t, Cmd: exec.CommandContext(t.Context(), self), outside: outside, inside: inside, before: ttytest.Settings(t, inside), said: &strings.Builder{}, got: make(chan string, 1000)}
+	l := &started{t: t, Cmd: exec.CommandContext(t.Context(), self), outside: outside, inside: inside, before: ttytest.Settings(t, inside), said: &strings.Builder{}, screen: reference.NewTerminal(50, 40), got: make(chan string, 1000)}
 	l.Env = append(append(w.Env(), "LENS_TEST_RUN="+how, "COLORTERM=truecolor", "TERM_PROGRAM=rex"), env...)
 	l.Dir = w.Home
 	l.Stdin, l.Stdout, l.Stderr = inside, inside, l.said
@@ -114,7 +123,7 @@ func (l *started) waitFor(text string) {
 	for !strings.Contains(l.seen, text) {
 		select {
 		case s := <-l.got:
-			l.seen += s
+			l.take(s)
 		case <-limit:
 			l.t.Fatalf("%q did not come. It drew %q and said %q", text, l.seen, l.said)
 		}
@@ -139,11 +148,10 @@ func (l *started) rowOf(texts ...string) (row int) {
 	l.t.Helper()
 	limit := time.After(patient)
 	for {
-		term := reference.NewTerminal(50, 40)
-		if _, err := io.WriteString(term, l.seen); err != nil {
-			l.t.Fatal(err)
+		if l.odd != nil {
+			l.t.Fatal(l.odd)
 		}
-		lines, all := term.Screen().Lines(), strings.HasSuffix(l.seen, "\x1b[?2026l")
+		lines, all := l.screen.Screen().Lines(), strings.HasSuffix(l.seen, "\x1b[?2026l")
 		for _, x := range texts {
 			row = 1 + slices.IndexFunc(lines, func(line string) bool { return strings.Contains(line, x) })
 			all = all && row > 0
@@ -153,7 +161,7 @@ func (l *started) rowOf(texts ...string) (row int) {
 		}
 		select {
 		case s := <-l.got:
-			l.seen += s
+			l.take(s)
 		case <-limit:
 			l.t.Fatalf("%q did not come. There is:\n%s", texts, strings.Join(lines, "\n"))
 		}
@@ -187,7 +195,7 @@ func TestThePaneIsUsableAgain(t *testing.T) {
 		end  func(l *started)
 		code int
 	}{
-		"after q":            {func(l *started) { l.send("q") }, 0},
+		"after q":            {func(l *started) { l.send("qq") }, 0},
 		"after Ctrl-C":       {func(l *started) { l.send("\x03") }, 0},
 		"when told to end":   {func(l *started) { _ = l.Process.Signal(syscall.SIGTERM) }, 0},
 		"when the pane goes": {func(l *started) { _ = l.Process.Signal(syscall.SIGHUP) }, 0},
@@ -245,7 +253,7 @@ func TestInvariant7ASecondLensSaysThatOneIsRunning(t *testing.T) {
 	}
 	third := start(t, w, "yes")
 	third.waitFor("shop-api")
-	third.send("q")
+	third.send("qq")
 	if err := third.Wait(); err != nil {
 		t.Errorf("%v: %s", err, third.said)
 	}
@@ -327,7 +335,7 @@ func TestAnAgentCanShowAndAsk(t *testing.T) {
 	if got := w.Program("storefront").Typed(); got != "2. Welcome, come in\r" {
 		t.Errorf("typed %q", got)
 	}
-	l.send("q")
+	l.send("qq")
 	if err := l.Wait(); err != nil {
 		t.Error(err, l.said)
 	}
@@ -355,7 +363,7 @@ func TestAFileOpensInThePane(t *testing.T) {
 	l.waitFor("is new.")
 	l.tap(4)
 	l.waitFor("found it")
-	l.send("q")
+	l.send("qq")
 	if err := l.Wait(); err != nil {
 		t.Errorf("%v: %s", err, l.said)
 	}
@@ -369,7 +377,7 @@ func TestAFileOpensInThePane(t *testing.T) {
 func TestNoPictureIsLeft(t *testing.T) {
 	t.Parallel()
 	for name, end := range map[string]func(l *started){
-		"after q":            func(l *started) { l.send("q") },
+		"after q":            func(l *started) { l.send("qq") },
 		"when told to end":   func(l *started) { _ = l.Process.Signal(syscall.SIGTERM) },
 		"when the pane goes": func(l *started) { _ = l.Process.Signal(syscall.SIGHUP) },
 		"when it is killed":  func(l *started) { _ = l.Process.Kill() },
@@ -391,9 +399,12 @@ func TestNoPictureIsLeft(t *testing.T) {
 			}
 			before := files(t, w.Home, temp)
 			l := start(t, w, "yes", "LENS_PICTURES="+album, "TMPDIR="+temp)
-			l.rowOf("#42", "#87", "Not all read") // what comes later and moves the button: Lens is not in its pane here
-			l.send("\x1b[6~")
-			l.tap(l.rowOf("1 worktree ·", "9 pictures")) // the worktrees come later too
+			l.rowOf("#42", "#87")
+			for range 8 { // to the end, also when something comes later and moves it
+				l.send("\x1b[6~")
+				time.Sleep(300 * time.Millisecond)
+			}
+			l.tap(l.rowOf("1 worktree ", "9 pictures")) // the button is the last thing
 			l.waitFor("Snow")
 			l.waitFor("a=T")
 			end(l)
@@ -539,7 +550,7 @@ exec %q "$@"
 	}
 	l.rowOf("Read after the restart.")
 	alone()
-	l.send("q")
+	l.send("qq")
 	if err := l.Wait(); err != nil {
 		t.Error(err, l.said)
 	}
@@ -599,7 +610,7 @@ func TestSettings(t *testing.T) {
 	if b, err := os.ReadFile(filepath.Join(w.Home, "searched")); err != nil || !strings.Contains(string(b), "--index my-index search made up words") {
 		t.Errorf("qmd was asked %q, %v", b, err)
 	}
-	l.send("q")
+	l.send("qq")
 	if err := l.Wait(); err != nil {
 		t.Error(err, l.said)
 	}

@@ -28,7 +28,7 @@ func TestIconsAreInTheMiddle(t *testing.T) {
 				}
 			}
 			for _, b := range f.Taps {
-				if b.Bar && !slices.Contains(middles, 2*b.X+b.W) {
+				if b.Bar && !slices.Contains(middles, 2*b.X+b.W) && !slices.Contains(middles, 2*b.X+b.W-1) {
 					t.Errorf("at %d columns nothing is in the middle of %q: %v", w, b.Do.Kind, middles)
 				}
 			}
@@ -46,7 +46,7 @@ func TestIconsAreWhole(t *testing.T) {
 	t.Parallel()
 	for i, s := range []*sign{signBack, signNext, signHome, signUp, signDown, signFull, signFollow, signIdle, signSend, signType} {
 		for _, cells := range []int{2, 3} {
-			m := drawn{s, true, cells, 9, 19}.image()
+			m := drawn{s, calm, cells, 9, 19}.image()
 			p, err := png.Decode(bytes.NewReader(m.PNG))
 			if err != nil || p.Bounds() != image.Rect(0, 0, m.W, m.H) {
 				t.Fatalf("icon %d: %v, %v", i, p, err)

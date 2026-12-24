@@ -71,7 +71,7 @@ func (f Field) lay(w int) (rows []string, y, x int) {
 // written says which rows of the field can be seen, and whether that is all of them.
 func (f *Frame) written(v View) (rows []string, y, x int, all bool) {
 	rows, y, x = v.Writing.lay(f.W - 4)
-	most := max(1, f.H-bodyTop-barHeight(f.W, f.H)-5) // three rows stay for what the session said
+	most := max(1, f.H-bodyTop-barHeight(f.H)-5) // three rows stay for what the session said
 	if len(rows) <= most {
 		return rows, y, x, true
 	}
@@ -82,7 +82,7 @@ func (f *Frame) written(v View) (rows []string, y, x int, all bool) {
 // field draws what the user writes, above the line above the bar.
 func (f *Frame) field(v View) (all bool) {
 	rows, y, x, all := f.written(v)
-	top := f.H - barHeight(f.W, f.H) - 1 - len(rows)
+	top := f.H - barHeight(f.H) - 1 - len(rows)
 	for i, r := range rows {
 		f.block(1, top+i, f.W-2, 1, tileBG, nil, false)
 		f.put(2, top+i, r, Style{BG: tileBG})

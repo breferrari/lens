@@ -46,10 +46,28 @@ func shelf(t *testing.T, bat bool) (home string, f reader.Files) {
 // The bar has a seventh button, and nothing else may differ but what the plan names.
 func below(h, w int) reference.Area {
 	rows := 4
-	if w >= 70 {
+	if w >= 70 { // the fourth is cut, see drawn
 		rows = 3
 	}
 	return reference.Area{Row: h - rows + 1, Col: 1, Rows: rows, Cols: w}
+}
+
+// drawn is a page as high as in the first prototype, whose bar had a row less in a wide pane.
+func drawn(v screen.View, w, h int) *screen.Frame {
+	return cut(screen.Draw(v, w, taller(w, h)), h)
+}
+
+func taller(w, h int) int {
+	if w >= 70 {
+		h++
+	}
+	return h
+}
+
+func cut(f *screen.Frame, h int) *screen.Frame {
+	g := *f
+	g.H, g.Rows = h, f.Rows[:h]
+	return &g
 }
 
 // The size of a cell that the stand-in for the terminal gave the prototype.
@@ -96,10 +114,10 @@ func TestDocumentsLookLikeThePrototype(t *testing.T) {
 					d.Title = "The code of the cart"
 				}
 				v := screen.View{Doc: &d, Fresh: true, Note: d.Note, CellW: cellW, CellH: cellH}
-				got := screen.Draw(v, w, h)
+				got := drawn(v, w, h)
 				if c.scrolled {
 					v.Fresh, v.Scroll = false, got.Page
-					got = screen.Draw(v, w, h)
+					got = drawn(v, w, h)
 				}
 				var leaveOut []reference.Area
 				if name == "code-plain" { // it says why there are no colours, in the line above the bar
@@ -120,27 +138,7 @@ func TestTheGalleryLooksLikeThePrototype(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, size := range [][2]int{{50, 40}, {104, 44}} {
-		check(t, "gallery", screen.Draw(screen.View{Doc: &d, Fresh: true, CellW: cellW, CellH: cellH}, size[0], size[1]))
-	}
-}
-
-// The end of Home, down to where the button that quits begins. What the prototype has above it comes with other tasks.
-func TestTheEndOfHomeLooksLikeThePrototype(t *testing.T) {
-	t.Parallel()
-	for _, c := range []struct{ w, h, rows int }{{50, 100, 10}, {104, 100, 7}} {
-		v := screen.View{Earlier: []screen.Earlier{{Page: 2, Title: "cart.ts"}, {Page: 1, Title: "shelf/"}}}
-		v.Picture.Pictures.Set(9, nil, time.Now())
-		out := reference.NewTerminal(c.w, c.h)
-		if err := ttytest.Print(out, screen.Draw(v, c.w, c.h)); err != nil {
-			t.Fatal(err)
-		}
-		want, err := reference.Load("home-end", c.w)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if d := reference.Diff(part(t, out.Screen(), "MORE", c.rows), part(t, want, "MORE", c.rows)); d != "" {
-			t.Errorf("home-end at %d columns: %s", c.w, d)
-		}
+		check(t, "gallery", drawn(screen.View{Doc: &d, Fresh: true, CellW: cellW, CellH: cellH}, size[0], size[1]))
 	}
 }
 

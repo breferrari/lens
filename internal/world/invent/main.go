@@ -21,6 +21,16 @@ func main() {
 	os.Exit(run())
 }
 
+// terminal is what the real terminal says about itself. Without it a program takes it for one with 256 colours.
+func terminal() (env []string) {
+	for _, name := range []string{"COLORTERM", "TERM_PROGRAM", "TERM_PROGRAM_VERSION"} {
+		if v, ok := os.LookupEnv(name); ok {
+			env = append(env, name+"="+v)
+		}
+	}
+	return env
+}
+
 func run() int {
 	kinds := map[string]*string{}
 	for _, name := range []string{"shop-api", "storefront", "docs-site"} {
@@ -54,7 +64,7 @@ func run() int {
 	}
 	signal.Ignore(os.Interrupt, syscall.SIGTERM) // the command decides; the world outlives it
 	c := exec.Command(flag.Arg(0), flag.Args()[1:]...)
-	c.Env, c.Stdin, c.Stdout, c.Stderr = w.Env(), os.Stdin, os.Stdout, os.Stderr
+	c.Env, c.Stdin, c.Stdout, c.Stderr = append(w.Env(), terminal()...), os.Stdin, os.Stdout, os.Stderr
 	err = c.Run()
 	for _, k := range w.Typed() {
 		fmt.Printf("typed into %s: %s\n", k.Session, k.Text)

@@ -49,7 +49,7 @@ func TestHomeOfTheInventedWorld(t *testing.T) {
 	}
 	for _, size := range [][2]int{{50, 40}, {104, 44}} {
 		text := screen.Draw(screen.View{Picture: p}, size[0], size[1]).String()
-		for _, want := range []string{"2 waiting on you", "● shop-api: wants permission", "● storefront: has a question", "2 min ago", "● docs-site: working", "The search page now loads", "last prompt 4 min ago"} {
+		for _, want := range []string{"2 waiting on you", "● shop-api  wants permission", "● storefront  has a question", "waiting 2 min", "◐ docs-site  working", "The search page now loads", "last prompt 4 min"} {
 			if !strings.Contains(text, want) {
 				t.Errorf("at %d columns, %q is not there:\n%s", size[0], want, text)
 			}
@@ -67,7 +67,7 @@ func TestHomeOfTheInventedWorld(t *testing.T) {
 		plain.List = append(plain.List, core.Pane{ID: core.PaneID(s.Name), PIDs: []int{s.PID}})
 	}
 	text := screen.Draw(screen.View{Picture: picture(t, plain, agent)}, 50, 44).String()
-	if n := strings.Count(text, "No answers: "+terminaltest.NoStatus); n != 2 || !strings.Contains(text, "2 waiting on you") {
+	if n := strings.Count(text, "No answers: "); n != 2 || !strings.Contains(text, "2 waiting on you") {
 		t.Errorf("without Status, %d sessions give the reason, want 2:\n%s", n, text)
 	}
 }

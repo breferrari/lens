@@ -95,6 +95,7 @@ type pane struct {
 	cellW, cellH int
 	mu           sync.Mutex
 	lens         interface{ Frame() *screen.Frame }
+	turns        int // how often Lens had something to do
 }
 
 // options let Bubble Tea run without a terminal.
@@ -105,6 +106,7 @@ func (p *pane) options() []tea.ProgramOption {
 		tea.WithFilter(func(m tea.Model, msg tea.Msg) tea.Msg {
 			p.mu.Lock()
 			defer p.mu.Unlock()
+			p.turns++
 			p.lens = m.(interface{ Frame() *screen.Frame })
 			if s, ok := msg.(tea.ImageSupportMsg); ok && p.cellW > 0 {
 				s.Protocol, s.CellWidth, s.CellHeight = tea.ImageProtocolKitty, p.cellW, p.cellH
@@ -199,7 +201,14 @@ func run(t *testing.T, test func(p *pane, a *agent, c *counting)) {
 	runApp(t, app.App{}, test)
 }
 
+// runApp runs Lens with nothing on the move, so that a test sees each page as it is going to be. runMoving is the other one.
 func runApp(t *testing.T, with app.App, test func(p *pane, a *agent, c *counting)) {
+	t.Helper()
+	with.Still = true
+	runMoving(t, with, test)
+}
+
+func runMoving(t *testing.T, with app.App, test func(p *pane, a *agent, c *counting)) {
 	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		p := &pane{t: t, w: 50, h: 40}
@@ -390,17 +399,22 @@ func TestTheWaysToEnd(t *testing.T) {
 		do   func(p *pane, a *agent)
 		want error
 	}{
-		"the button": {func(p *pane, _ *agent) { p.tap(screen.Action{Kind: screen.Quit}) }, nil},
-		"q":          {func(p *pane, _ *agent) { p.key("q") }, nil},
-		"Ctrl-C":     {func(p *pane, _ *agent) { p.key("ctrl-c") }, nil},
-		"a crash":    {func(_ *pane, a *agent) { a.mu.Lock(); a.crash = true; a.mu.Unlock() }, tea.ErrProgramPanic},
+		"the button": {func(p *pane, _ *agent) {
+			p.tap(screen.Action{Kind: screen.Quit})
+			time.Sleep(time.Second)
+			p.tap(screen.Action{Kind: screen.Quit})
+		}, nil},
+		"q":       {func(p *pane, _ *agent) { p.key("q"); p.key("q") }, nil},
+		"Enter":   {func(p *pane, _ *agent) { p.key("q"); p.key("enter") }, nil},
+		"Ctrl-C":  {func(p *pane, _ *agent) { p.key("ctrl-c") }, nil},
+		"a crash": {func(_ *pane, a *agent) { a.mu.Lock(); a.crash = true; a.mu.Unlock() }, tea.ErrProgramPanic},
 	} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				p, a := &pane{t: t, w: 50, h: 40}, &agent{}
 				ended := make(chan error, 1)
 				go func() {
-					ended <- app.App{Terminal: terminaltest.Plain{}, Agent: a, Options: p.options()}.Run(t.Context())
+					ended <- app.App{Terminal: terminaltest.Plain{}, Agent: a, Options: p.options(), Still: true}.Run(t.Context())
 				}()
 				time.Sleep(time.Second)
 				synctest.Wait()

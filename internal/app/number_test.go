@@ -97,7 +97,7 @@ func TestIssuesAndCommitsLookLikeThePrototype(t *testing.T) {
 			if name == "pull-request-no-session" { // it says its state too
 				leaveOut = append(leaveOut, reference.Area{Row: 2, Col: 1, Rows: 1, Cols: size[0]})
 			}
-			check(t, name, screen.Draw(screen.View{Doc: &d, Note: d.Note}, size[0], size[1]), leaveOut...)
+			check(t, name, drawn(screen.View{Doc: &d, Note: d.Note}, size[0], size[1]), leaveOut...)
 		}
 	}
 }

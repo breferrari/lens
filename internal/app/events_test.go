@@ -57,7 +57,7 @@ func runTelling(t *testing.T, test func(p *pane, a *agent, s *telling)) {
 		s := &telling{news: make(chan core.Event), fail: make(chan error)}
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
-		go func() { ended <- app.App{Terminal: s, Agent: a, Options: p.options()}.Run(ctx) }()
+		go func() { ended <- app.App{Terminal: s, Agent: a, Options: p.options(), Still: true}.Run(ctx) }()
 		time.Sleep(time.Second)
 		synctest.Wait()
 		test(p, a, s)

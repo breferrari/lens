@@ -40,6 +40,16 @@ type View struct {
 	Deaf        string // why Lens cannot hear what is copied elsewhere at the moment
 	Heard       string // what kind of text was copied elsewhere last, and how long it is
 	Note        string // one line above the bar
+
+	// What moves. All of it is counted in frames, so that a screen can be drawn without a clock.
+	Beat     int                  // the frame
+	Entered  int                  // when Home was opened, or 0 if its cards are in their places
+	Slide    int                  // how many columns the page still has to go to the left
+	Toast    string               // what went well just now
+	Toasted  int                  // since when it is seen
+	Quitting bool                 // the user is asked whether Lens ends
+	QuitAt   int                  // since when
+	Filled   map[core.Ref]float64 // how full the bar of a pull request is, while it still moves
 }
 
 // The actions of the bar and of Home. What a tile of its own does is beside OpenSession.
@@ -71,18 +81,19 @@ func Draw(v View, w, h int) *Frame {
 	default:
 		f.home(v)
 	}
+	f.slide(v.Slide, h-barHeight(h)-1)
 	f.bar(v)
+	if v.Quitting {
+		f.askQuit(v)
+	}
 	return f
 }
 
-func barHeight(w, h int) int {
-	switch {
-	case h < 18:
+func barHeight(h int) int {
+	if h < 18 {
 		return 1
-	case w < 70:
-		return 4
 	}
-	return 3
+	return 4
 }
 
 // scrolled keeps the scroll inside what there is, and says where one can still go.
@@ -116,8 +127,8 @@ const backWide = 8 // columns of Back beside a button that needs the rest
 var noteLook = Style{FG: Color{Kind: Palette, R: 3}}
 
 func (f *Frame) bar(v View) {
-	h := barHeight(f.W, f.H)
-	y, narrow := f.H-h, f.W < 70
+	h := barHeight(f.H)
+	y := f.H - h
 	note := v.Note
 	if v.Looking {
 		note = "looking…"
@@ -181,12 +192,16 @@ func (f *Frame) bar(v View) {
 	if note == "" && v.Follow && v.Deaf != "" {
 		note = "Follow: not listening, " + oneLine(v.Deaf)
 	}
-	if note == "" && v.Session != "" && s.State == core.Working && v.Can.Why(core.Send) == "" {
-		f.put(1, y-1, clip(s.NoMessage(), f.W-2), dim)
-	} else if note == "" && v.Heard != "" {
-		f.put(1, y-1, clip("last heard: "+v.Heard, f.W-2), dim)
-	} else {
+	switch faded := float64(v.Beat-v.Toasted) / ToastBeats; {
+	case note != "":
 		f.put(1, y-1, clip(note, f.W-2), noteLook)
+	case v.Toast != "" && faded < 1:
+		text := clip("✓ "+v.Toast, f.W-2)
+		f.put((f.W-Width(text))/2, y-1, text, Style{FG: mix(good, ink, faded*faded)})
+	case v.Session != "" && s.State == core.Working && v.Can.Why(core.Send) == "":
+		f.put(1, y-1, clip(s.NoMessage(), f.W-2), dim)
+	case v.Heard != "":
+		f.put(1, y-1, clip("last heard: "+v.Heard, f.W-2), dim)
 	}
 
 	if v.Writing != nil {
@@ -212,10 +227,8 @@ func (f *Frame) bar(v View) {
 			badge = fmt.Sprint(n)
 		case h == 4:
 			badge = "9+"
-		case narrow:
-			home.icon = fmt.Sprintf("⌂ %d", n)
 		default:
-			home.name = fmt.Sprintf("Home %d", n)
+			home.icon = fmt.Sprintf("⌂ %d", n)
 		}
 	}
 	list := []button{
@@ -269,10 +282,12 @@ func (f *Frame) bar(v View) {
 			}
 		case two:
 			places = []span{{1, (f.W - 2) / 2}, {1 + (f.W-2)/2, f.W - 2 - (f.W-2)/2}}
+		case len(list) == len(even) && f.W >= 50:
+			places = evenly(f.W)
 		default:
 			places = middled(list, f.W)
 		}
-		f.strip(v, list, places, badge, two)
+		f.strip(v, list, places, badge, n > 0, two)
 		return
 	}
 	var lengths []int
@@ -312,40 +327,81 @@ func (f *Frame) reach(b button, at span, y, h int) {
 	}
 }
 
-// strip draws the bar of a narrow pane: one surface, and on it an icon over each name, both exactly in the middle.
-// Only what is lit has a colour of its own.
-func (f *Frame) strip(v View, list []button, places []span, badge string, two bool) {
+// strip draws the bar: an icon over each name, and a thin rule over them all. What is lit has a thick piece of the rule
+// over it, in its colour. Warm means that something waits, and cyan that it is on.
+func (f *Frame) strip(v View, list []button, places []span, badge string, waiting, two bool) {
 	const h = 4
 	y := f.H - h
+	f.put(1, y, strings.Repeat("─", max(0, f.W-2)), Style{FG: rules})
+	atHome := v.Session == "" && v.Doc == nil && v.Ask == nil
 	for i, at := range places {
 		b := list[i]
-		bg, icon, name := stripBG, Style{FG: faint}, Style{Dim: true}
+		icon, name, bg, lit := faint, Style{FG: offFG}, Color{}, Color{}
 		if b.on {
-			icon, name = Style{FG: calm}, Style{Bold: true}
-			if b.hot {
-				bg = hotBG
-			}
+			icon, name = textFG, normal
+		}
+		switch {
+		case b.do.Kind == GoHome && waiting:
+			lit = warm
+		case b.do.Kind == GoHome && atHome, b.do.Kind == ToggleFollow && b.on && b.hot:
+			lit = calm
+		case b.do.Kind == Confirm && b.on: // what types into a session is the only one with a fill
+			icon, name, bg = ink, Style{FG: ink, Bold: true}, good
+		case b.do.Kind == Confirm:
+			bg = chipBG
+		}
+		if lit != (Color{}) {
+			icon, name = lit, Style{FG: lit, Bold: true}
+			f.put(at.x+1, y, strings.Repeat("━", max(0, at.w-2)), Style{FG: lit})
+		}
+		if bg != (Color{}) {
+			f.block(at.x, y, at.w, h, bg, nil, true)
+			name.BG = bg
 		}
 		var above string
 		odd := Width(b.name) % 2
 		switch {
 		case two && b.do.Kind == Confirm: // what it does, and where on the next line
-			above, icon = b.icon, name
+			above = b.icon
 		case v.CellW > 0 && v.CellH > 0 && at.w >= 2+odd: // a terminal that does not know its pixels draws no pictures
-			d := drawn{b.sign, b.on, 2 + odd, v.CellW, v.CellH}
+			d := drawn{b.sign, icon, 2 + odd, v.CellW, v.CellH}
 			f.Pictures = append(f.Pictures, Placed{X: at.x + (at.w-d.cells)/2, Y: y + 1, W: d.cells, H: 1, Image: d.image(), Stays: true})
 		case odd == 1:
 			above = b.icon
 		default:
 			above = b.sign.pair
 		}
-		f.block(at.x, y, at.w, h, bg, []line{{above, icon}, {b.name, name}}, true)
+		above, text := clip(above, at.w), clip(b.name, at.w)
+		f.put(at.x+(at.w-Width(above))/2, y+1, above, Style{FG: icon, BG: bg, Bold: name.Bold})
+		f.put(at.x+(at.w-Width(text))/2, y+2, text, name)
 		if b.do.Kind == GoHome && badge != "" { // away from the icon, unless the button is too narrow for that
 			x := at.x + min(max(at.w-1-Width(badge), at.w/2+2), at.w-Width(badge))
-			f.put(x, y+1, badge, Style{FG: warm, BG: bg, Bold: true})
+			f.put(x, y+1, badge, Style{FG: warm, Bold: true})
 		}
 		f.reach(b, at, y, h)
 	}
+}
+
+// even is the least width of each of the seven buttons.
+var even = []int{6, 6, 8, 6, 6, 8, 8}
+
+// evenly shares what is left out from the left, two columns at a time. A last single one goes to Follow.
+func evenly(w int) []span {
+	out, spare := make([]span, len(even)), w-2
+	for i, n := range even {
+		out[i].w = n
+		spare -= n
+	}
+	for i := 0; spare >= 2; i, spare = (i+1)%len(out), spare-2 {
+		out[i].w += 2
+	}
+	out[len(out)-1].w += max(0, spare)
+	x := 1
+	for i := range out {
+		out[i].x = x
+		x += out[i].w
+	}
+	return out
 }
 
 type span struct{ x, w int }

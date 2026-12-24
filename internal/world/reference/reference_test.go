@@ -132,6 +132,22 @@ func TestTerminal(t *testing.T) {
 	}
 }
 
+// Bubble Tea goes to the next or last tab stop, or scrolls back by a row, when that is shorter.
+func TestTerminalFollowsTheCursor(t *testing.T) {
+	t.Parallel()
+	for codes, want := range map[string]string{
+		"\x1b[1;20H\x1b[Zx":     "                x",
+		"\x1b[1;17H\x1b[Zx":     "        x",
+		"\x1b[1;20H\x1b[9Zx":    "x",
+		"\x1b[1;1H\x1b[2Ix":     "                x",
+		"\x1b[1;1Hx\x1bM\x1bMy": " y",
+	} {
+		if got := strings.TrimRight(screen(t, 30, 2, codes).Lines()[0], " "); got != want {
+			t.Errorf("%q: got %q, want %q", codes, got, want)
+		}
+	}
+}
+
 // The Go version prints a frame row by row, with a line end after the last one too.
 func TestTerminalTakesPrintedRows(t *testing.T) {
 	t.Parallel()
@@ -144,7 +160,7 @@ func TestTerminalTakesPrintedRows(t *testing.T) {
 // What the terminal does not know must not be dropped in silence, or a saved screen would be wrong.
 func TestTerminalRefusesWhatItDoesNotKnow(t *testing.T) {
 	t.Parallel()
-	for _, text := range []string{"\x1b[3Z", "\x1b[5m", "\x1b[1;1Habc", "\x1b[9;1Ha", "\x1b[1;1H漢", "\x1b[1;1He\u0301", "a\r\nb", "\x1b]0;x\x07"} {
+	for _, text := range []string{"\x1b[3b", "\x1b[5m", "\x1b[1;1Habc", "\x1b[9;1Ha", "\x1b[1;1H漢", "\x1b[1;1He\u0301", "a\r\nb", "\x1b]0;x\x07"} {
 		if _, err := NewTerminal(2, 1).Write([]byte(text)); err == nil {
 			t.Errorf("%q was taken without an error", text)
 		}

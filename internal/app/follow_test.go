@@ -81,7 +81,7 @@ func follows(t *testing.T, change func(*app.App), test func(p *pane, o *other, a
 		}
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
-		with.Terminal, with.Agent, with.Options = o, a, p.options()
+		with.Terminal, with.Agent, with.Options, with.Still = o, a, p.options(), true
 		go func() { ended <- with.Run(ctx) }()
 		defer func() {
 			stop()
@@ -161,7 +161,7 @@ func TestFollowCanBeTurnedOff(t *testing.T) {
 			f := p.now()
 			i := slices.IndexFunc(f.Taps, func(b screen.Tap) bool { return b.Do == toggle })
 			full := slices.IndexFunc(f.Taps, func(b screen.Tap) bool { return b.Do.Kind == screen.FillWindow })
-			return f.Rows[f.Taps[i].Y+1][f.Taps[i].X].BG != f.Rows[f.Taps[full].Y+1][f.Taps[full].X].BG
+			return f.Rows[f.Taps[i].Y][f.Taps[i].X+1] != f.Rows[f.Taps[full].Y][f.Taps[full].X+1] // the rule over it
 		}
 		if !lit() {
 			t.Error("Follow starts on, and does not look so")
@@ -339,7 +339,7 @@ func answers(t *testing.T, kind world.Kind, test func(p *pane, copies func(strin
 				Terminal: spoken{term, news},
 				Agent:    claude.New(filepath.Join(w.Home, ".claude")),
 				Openers:  map[core.RefKind]core.Opener{core.RefFile: reader.Files{Home: w.Home, Bat: "/nowhere", Pictures: &reader.Pictures{}}},
-				Watch:    "invented", Options: p.options(), Home: w.Home,
+				Watch:    "invented", Options: p.options(), Still: true, Home: w.Home,
 			}.Run(ctx)
 		}()
 		defer func() {

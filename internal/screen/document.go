@@ -38,7 +38,7 @@ func (f *Frame) head(title, sub, failed string) {
 }
 
 // room is how many rows a page has for what is in it.
-func (f *Frame) room() int { return max(0, f.H-bodyTop-barHeight(f.W, f.H)-2-f.taken) }
+func (f *Frame) room() int { return max(0, f.H-bodyTop-barHeight(f.H)-2-f.taken) }
 
 func (f *Frame) document(v View) {
 	d := v.Doc
@@ -77,7 +77,7 @@ func (f *Frame) list(items []core.Item, scroll int) {
 	first := f.steps(scroll, len(items), fit, entry)
 	for i, it := range items[first:min(first+fit, len(items))] {
 		y := bodyTop + i*entry
-		if y+entry-1 > f.H-barHeight(f.W, f.H) {
+		if y+entry-1 > f.H-barHeight(f.H) {
 			return
 		}
 		lines := []line{{it.Title, Style{Bold: true}}}

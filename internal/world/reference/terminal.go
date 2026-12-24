@@ -181,6 +181,12 @@ func (t *Terminal) control(args string, kind byte) error {
 	case 'D':
 		t.col = max(1, t.col-steps)
 		return nil
+	case 'I': // tab stops, forward
+		t.col = min(t.cols, ((t.col-1)/8+steps)*8+1)
+		return nil
+	case 'Z': // and back
+		t.col = max(1, ((t.col-2+8)/8-steps)*8+1)
+		return nil
 	case 'G':
 		t.col = steps
 		return nil

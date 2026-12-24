@@ -172,16 +172,28 @@ When the user goes anywhere else, what is being opened is given up. So a late re
 
 ## Where it differs from the prototype's screens
 
-LENS-5 saves the prototype's screens first. Every other difference is a mistake.
+**Home, the bar, the question before quitting and the toast** follow a newer prototype, on the branch `prototype/look`, with its motion. `internal/screen/testdata/look` holds its frames at 50, 66 and 95 columns, and a test compares every cell. The other pages follow the first prototype until they get the same look (LENS-35).
+
+What Lens shows on Home and the newer prototype does not:
+
+- **States of a pull request:** `!` for one that is behind its base branch or blocked by a rule, and `○` for a draft. More than eight are behind a card, "5 more pull requests".
+- **What went wrong** is a red line below the heading it belongs to, and says since when. A session that cannot be answered says why on its card, and its button says "open".
+- **MORE,** the last heading, has the pictures, what was opened earlier, and what an agent sent while something was being answered.
+- **Long texts:** a question or a title takes up to two rows in a narrow pane. A long name is cut before what is known about it.
+- **Several sessions** stand two in a row from 90 columns on.
+- **Below 18 rows** there are no cards. Each session and pull request has one row, and the bar has one too.
+- **Below 26 columns** the button that quits is at the end of Home, not beside the name.
+
+For the other pages, LENS-5 saves the first prototype's screens. Every other difference is a mistake.
 
 - **Next, a seventh button in the bar,** beside Back. The prototype goes forward only by key. At 50 columns there are then seven buttons instead of six.
-- **Below 70 columns the bar is one strip.** Only what is lit has a colour of its own: Home while somebody waits, and Follow while it is on. Each button has a width that puts its name exactly in the middle. The icon above it is a small picture, two or three columns wide, because a sign of one column would be half a column off. A terminal that does not say how many pixels a cell has gets two characters instead. How many wait stands beside the icon of Home, and is 9+ from ten on. The button that sends to a session names the action and the session in one line, or in two with the sign if they do not fit in one.
+- **The bar is one strip at every width,** under a rule that is thick over what is lit: Home, and Follow while it is on. Warm means that something waits. The icon over each name is a small picture, two or three columns wide, so that it stands exactly in the middle. A terminal that does not say how many pixels a cell has gets two characters instead. How many wait stands beside the icon of Home on the other pages, and is 9+ from ten on. The button that sends to a session is filled, and names the action and the session.
 - **Why code has no colours,** in the line above the bar, when `bat` is missing or fails. The prototype says nothing, but the spec asks for the reason when a helper is missing.
 - **The checks of a pull request:** "1 check running", where the prototype says "1 checks". A check that waits for somebody to act counts as failing, as in the prototype's own list of pull requests; its page said "checks green". The page counts what runs beside what fails, as the list does.
 - **A cancelled check is not green.** It says "1 check cancelled" and stands with the failing ones, because it did not pass and somebody has to start it again. The prototype's page said "checks green", and its list "blocked by the repository rules". If GitHub says that it can be merged all the same, it says both.
 - **The second line of a pull request** says where it stands, which sessions are open for it, and its repository, in that order, because the end is cut at 50 columns. The prototype leaves out the repository if a session is open, and the state if none is.
 - **Which repository GitHub did not answer for,** since when and why, in a row below the heading of the pull requests. The prototype says only that one did not. At 50 columns the heading then has no time, because the prototype's is cut in the middle.
-- **Pull requests that never came** have a heading that says so, and the summary gives no number before the first answer. The prototype shows nothing and says "0 ready to merge".
+- **Pull requests that never came** have a heading that says so, and the summary gives no number before the first answer, or when it is zero. The prototype shows nothing and says "0 ready to merge".
 - **What git and GitHub could not say about a project.** Its tile and its page say what was not read, since when and why. If both did not answer, the page says that, and Home says why. On the page the prototype says "folder is missing" for every failure, and on Home it leaves a new project out.
 - **The changes of a repository without a commit** are shown as well. The prototype says that there are none.
 - **"Only the beginning"** in the second line of changes that are too long, as for a commit.
@@ -197,7 +209,7 @@ LENS-5 saves the prototype's screens first. Every other difference is a mistake.
 - **More is recognised in the other panes:** a pull request or issue by its address on GitHub or as `acme/shop-api#42`, with its repository on the button, and a note in brackets.
 - **Why the notes could not be searched,** in the line above the bar, for example because `qmd` is not installed. The prototype says "nothing found". The same line says how many of the notes that `qmd` found are not in the folder.
 - **The name of the file on the entry of a note.** The prototype shows its first heading, and only the notes where both are the same. So the saved screen has no difference.
-- **"Quit Lens" at the end of Home,** not in the bar, so nobody hits it by accident.
+- **The button that quits is beside the name on Home,** not in the bar, and asks first, so nobody ends Lens by accident.
 - "Merge #42" with the session's name, and the whole rule on a button that grants something lasting. A long rule makes the button taller.
 - **Several sessions in the repository of a pull request:** after "Merge #42", "What's left?" or "Go to pane" they are a list to choose from. The prototype picks one, by its name.
 - **What is said about a pull request** is dim while its session works or has a question open, like "Status?". If the pull request cannot be merged any more, a chosen "Merge #42" is taken back. The open page asks GitHub again every 60 seconds.

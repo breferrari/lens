@@ -89,7 +89,7 @@ func TestPicturesStayInTheirPlace(t *testing.T) {
 			for _, d := range []*core.Document{&g, &one} {
 				f := Draw(View{Doc: d, Scroll: h}, w, h)
 				for i, p := range f.Pictures {
-					if p.W < 1 || p.H < 1 || p.X < 1 || p.X+p.W > w-1 || p.Y < bodyTop || p.Y+p.H > h-barHeight(w, h)-1 {
+					if p.W < 1 || p.H < 1 || p.X < 1 || p.X+p.W > w-1 || p.Y < bodyTop || p.Y+p.H > h-barHeight(h)-1 {
 						t.Fatalf("at %d×%d one is at %+v", w, h, p)
 					}
 					for y := p.Y; y < p.Y+p.H; y++ {
@@ -138,9 +138,9 @@ func TestHomeHasAButtonForThePictures(t *testing.T) {
 		t.Error("there is one before the folder was looked into")
 	}
 	v.Picture.Pictures.Set(9, nil, now)
-	has(t, Draw(v, 50, 60), "MORE\n  9 pictures\n  open the gallery\n\n  cart.ts\n")
+	has(t, Draw(v, 50, 60), " MORE ", "│ 9 pictures ", "│ cart.ts ")
 	v.Picture.Pictures.Set(1, nil, now)
-	if has(t, Draw(v, 50, 60), "1 picture\n"); !button(v) {
+	if has(t, Draw(v, 50, 60), "│ 1 picture "); !button(v) {
 		t.Error("there is no button")
 	}
 	v.Picture.Pictures.Set(0, nil, now)

@@ -81,6 +81,7 @@ The dot is drawn only while the file is open, so it goes when a line cannot be w
 |---|---|
 | `TestTheLogSaysWhatHappened` | The whole of Lens in the invented world, with `--debug`: the sentence at the start, the dot, the mode of the file, and one line each of `start`, `pane`, `opened`, `saw`, `prompt`, `tap`, `rex`, `said`, `typed`, `key`, `copied` and `stop`, with their facts in order. The refusal to show a pane is there word for word. What was tapped has the same sign as what was typed. A dozen private words are nowhere: names of projects, a command, parts of prompts, numbers of pull requests, a copied text and folders |
 | `TestWithoutDebugThereIsNoLog` | Without `--debug`: no folder and no dot |
+| `TestTheLogGoesOnAfterAReload` | After `lens reload` there is a `stop` that says so, and a new `start` right after it |
 | `TestNoTextFromOutsideReachesTheLog` | The source: no other conversion to `record.Word`, and `record.Said` only in `internal/rex` |
 | `TestTheLogKnowsWhatLensSays` | The source: every sentence that is written out where `internal/app` sets what stands above the bar, and every reason for no answers in `internal/claude/prompt.go`, is in the list. It does not see one that comes in a variable, such as an error of another part |
 | `TestTheLogSaysWhichLensThisIs` | The version and commit of the build are in the first line, or `unknown` |

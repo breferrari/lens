@@ -18,7 +18,8 @@ import (
 	"github.com/breferrari/lens/internal/rex/rextest"
 )
 
-// Now is the time in the world. It never moves.
+// Now is the time in the world. It never moves, so that a test sees the same each time. The command invent sets it to the
+// real time before it makes a world.
 var Now = time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)
 
 const stateVar = "INVENTED_WORLD" // where a stand-in finds the world it belongs to

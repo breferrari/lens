@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/breferrari/lens/internal/world"
 )
@@ -50,6 +51,7 @@ func run() int {
 			fmt.Fprintln(os.Stderr, "invent: could not remove the world:", err)
 		}
 	}()
+	world.Now = time.Now().UTC() // so that Lens says "2 min ago", as it does outside
 	w, err := world.New(dir)
 	if err != nil {
 		return fail(err)

@@ -2,13 +2,14 @@ package backlog
 
 import (
 	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/breferrari/lens/internal/core"
 )
 
 func write(t *testing.T, dir string, files map[string]string) {
@@ -20,6 +21,9 @@ func write(t *testing.T, dir string, files map[string]string) {
 		}
 	}
 }
+
+// load reads one folder alone, with its settings.
+func load(dir string) (core.Copy, Config) { return new(Reader).copy(dir) }
 
 func at(t *testing.T, s string) time.Time {
 	t.Helper()
@@ -33,12 +37,12 @@ func at(t *testing.T, s string) time.Time {
 // The files in testdata/shop were written by Backlog.md 2.0.6, but for the README and the one with a conflict.
 func TestLoadReadsWhatBacklogWrote(t *testing.T) {
 	t.Parallel()
-	p, err := Load("testdata/shop")
-	if err != nil {
-		t.Fatal(err)
+	p, config := load("testdata/shop")
+	if p.Err != nil {
+		t.Fatal(p.Err)
 	}
-	if want := (Config{Name: "Parcel shop", Folder: "backlog", Statuses: []string{"To Do", "In Progress", "Review", "Done"}}); !reflect.DeepEqual(p.Config, want) {
-		t.Errorf("got %+v, want %+v", p.Config, want)
+	if want := (Config{Name: "Parcel shop", Folder: "backlog", Statuses: []string{"To Do", "In Progress", "Review", "Done"}}); !reflect.DeepEqual(config, want) {
+		t.Errorf("got %+v, want %+v", config, want)
 	}
 	var ids []string
 	for _, k := range p.Tasks {
@@ -49,26 +53,27 @@ func TestLoadReadsWhatBacklogWrote(t *testing.T) {
 	}
 	k := p.Tasks[0]
 	order := 1000.0
-	want := Task{
-		ID: "SHOP-1", Status: "In Progress", Priority: "high", Assignees: []string{"@ana", "@bo"}, Labels: []string{"basket", "mail"}, Order: &order,
+	want := core.Task{
+		File: "shop-1 - Say-in-the-basket-that-a-parcel-is-late-the-carrier-told-us-so-and-soon-is-no-answer-for-people-who-wait-for-it.md",
+		ID:   "SHOP-1", Status: "In Progress", Priority: "high", Assignees: []string{"@ana", "@bo"}, Labels: []string{"basket", "mail"}, Order: &order,
 		Title:     `Say in the basket that a parcel is late: the carrier told us so, and "soon" is no answer for people who wait for it`,
 		Created:   at(t, "2026-12-24T21:56:10Z"),
 		Updated:   at(t, "2026-12-24T21:56:21.112Z"),
 		Moved:     at(t, "2026-12-24T21:56:13.130Z"),
-		Criteria:  []Item{{1, "The basket shows the new day", true}, {2, "Without a new day it says that the carrier did not tell us", false}},
-		Finishing: []Item{{1, "The help page says it too", false}},
-		Sections: []Section{
-			{"Description", "People write to us because the basket says nothing.\n\n## What they see today\n\nA date that is over.\n\n```\n## not a heading\n```"},
-			{"Implementation Plan", "1. Ask the carrier\n2. Show the day"},
-			{"Implementation Notes", "The carrier answers in two forms."},
-			{"Comments", "author: @bo\ncreated: 2026-12-24T21:56:16Z\n\n---\n\nWhich day counts?\n\n---"},
-			{"Questions & answers", "### Q1\n\nAsked 2026-12-24T21:56:21Z\n\n> Which time zone?"},
+		Criteria:  []core.Check{{Number: 1, Text: "The basket shows the new day", Checked: true}, {Number: 2, Text: "Without a new day it says that the carrier did not tell us"}},
+		Finishing: []core.Check{{Number: 1, Text: "The help page says it too"}},
+		Parts: []core.Passage{
+			{Name: "Description", Text: "People write to us because the basket says nothing.\n\n## What they see today\n\nA date that is over.\n\n```\n## not a heading\n```"},
+			{Name: "Implementation Plan", Text: "1. Ask the carrier\n2. Show the day"},
+			{Name: "Implementation Notes", Text: "The carrier answers in two forms."},
+			{Name: "Comments", Text: "author: @bo\ncreated: 2026-12-24T21:56:16Z\n\n---\n\nWhich day counts?\n\n---"},
+			{Name: "Questions & answers", Text: "### Q1\n\nAsked 2026-12-24T21:56:21Z\n\n> Which time zone?"},
 		},
 	}
 	if !reflect.DeepEqual(k, want) {
 		t.Errorf("got  %+v\nwant %+v", k, want)
 	}
-	if p.Tasks[1].Parent != "SHOP-1" || !reflect.DeepEqual(p.Tasks[2].Needs, []string{"SHOP-1"}) || p.Tasks[3].Section("Final Summary") != "It weighs." {
+	if p.Tasks[1].Parent != "SHOP-1" || !reflect.DeepEqual(p.Tasks[2].Needs, []string{"SHOP-1"}) || p.Tasks[3].Passage("Final Summary") != "It weighs." {
 		t.Errorf("got %+v", p.Tasks[1:])
 	}
 }
@@ -76,9 +81,9 @@ func TestLoadReadsWhatBacklogWrote(t *testing.T) {
 // Backlog.md leaves out such a file without a word. A README beside the tasks is none, so it is no failure.
 func TestInvariant8ATaskThatCannotBeReadIsNamed(t *testing.T) {
 	t.Parallel()
-	p, err := Load("testdata/shop")
-	if err != nil || len(p.Unread) != 1 || p.Unread[0].File != "shop-4 - Send-it-back.md" || !errors.Is(p.Unread[0].Err, errConflict) {
-		t.Errorf("got %v, %v", p.Unread, err)
+	p, _ := load("testdata/shop")
+	if p.Err != nil || len(p.Unread) != 1 || p.Unread[0].Name != "shop-4 - Send-it-back.md" || !errors.Is(p.Unread[0].Err, errConflict) {
+		t.Errorf("got %v, %v", p.Unread, p.Err)
 	}
 }
 
@@ -88,7 +93,7 @@ func TestInvariant5NothingInATaskReachesTheTerminal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if k.Title != "ab c" || k.Status != "Done" || k.Assignees[0] != "ana" || k.Section("Description") != "xy" || k.Criteria[0].Text != "one" {
+	if k.Title != "ab c" || k.Status != "Done" || k.Assignees[0] != "ana" || k.Passage("Description") != "xy" || k.Criteria[0].Text != "one" {
 		t.Errorf("got %+v", k)
 	}
 	c, err := ParseConfig([]byte("project_name: \"a\\e[2Jb\"\nstatuses: [\"\\e[1mOpen\", Done]\n"))
@@ -190,10 +195,10 @@ func TestATaskWrittenByHand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []Section{{"", "Loose words"}, {"Description", "Why\n```\n## code\n```\n### Small"}, {"Risks", "None"}}; !reflect.DeepEqual(k.Sections, want) {
-		t.Errorf("got %q, want %q", k.Sections, want)
+	if want := []core.Passage{{Name: "", Text: "Loose words"}, {Name: "Description", Text: "Why\n```\n## code\n```\n### Small"}, {Name: "Risks", Text: "None"}}; !reflect.DeepEqual(k.Parts, want) {
+		t.Errorf("got %q, want %q", k.Parts, want)
 	}
-	if want := []Item{{1, "up", true}, {7, "a long one", false}}; !reflect.DeepEqual(k.Criteria, want) {
+	if want := []core.Check{{Number: 1, Text: "up", Checked: true}, {Number: 7, Text: "a long one"}}; !reflect.DeepEqual(k.Criteria, want) {
 		t.Errorf("got %v, want %v", k.Criteria, want)
 	}
 }
@@ -202,8 +207,8 @@ func TestAMarkWithoutAnEndHidesNothing(t *testing.T) {
 	t.Parallel()
 	const code = "```\n<!-- AC:BEGIN -->\n```"
 	k, err := ParseTask([]byte("---\nid: SHOP-9\n---\n## Description\n<!-- SECTION:DESCRIPTION:BEGIN -->\nWhy\n" + code + "\n\n## Risks\n\nNone\n"))
-	if want := []Section{{"Description", "Why\n" + code}, {"Risks", "None"}}; err != nil || !reflect.DeepEqual(k.Sections, want) {
-		t.Errorf("got %q, %v; want %q", k.Sections, err, want)
+	if want := []core.Passage{{Name: "Description", Text: "Why\n" + code}, {Name: "Risks", Text: "None"}}; err != nil || !reflect.DeepEqual(k.Parts, want) {
+		t.Errorf("got %q, %v; want %q", k.Parts, err, want)
 	}
 }
 
@@ -220,22 +225,6 @@ func TestWhenATaskMoved(t *testing.T) {
 		if err != nil || !k.Moved.Equal(at(t, c.want)) {
 			t.Errorf("%s: got %v, %v; want %s", name, k.Moved, err, c.want)
 		}
-	}
-}
-
-func TestStages(t *testing.T) {
-	t.Parallel()
-	c := Config{Statuses: []string{"To Do", "In Progress", "Review", "Done"}}
-	for status, want := range map[string]struct {
-		column int
-		stage  Stage
-	}{"to do": {0, ToDo}, "In Progress": {1, Active}, " review ": {2, Active}, "DONE": {3, Done}, "Nowhere": {-1, NoStage}, "": {-1, NoStage}} {
-		if column := c.Column(status); column != want.column || c.Stage(status) != want.stage {
-			t.Errorf("%q: got %d and %q, want %d and %q", status, column, c.Stage(status), want.column, want.stage)
-		}
-	}
-	if one := (Config{Statuses: []string{"Open"}}); one.Stage("open") != ToDo {
-		t.Errorf("the only status is %q", one.Stage("open"))
 	}
 }
 
@@ -257,10 +246,10 @@ func TestWhereTheFolderIs(t *testing.T) {
 			t.Parallel()
 			dir := t.TempDir()
 			write(t, dir, c.files)
-			switch p, err := Load(dir); {
-			case err != nil && !strings.Contains(err.Error(), c.want), errors.Is(err, fs.ErrNotExist):
-				t.Errorf("got %v, want %q", err, c.want)
-			case err == nil && (p.Config.Folder != c.want || len(p.Tasks) != 1 || len(p.Config.Statuses) != 3):
+			switch p, config := load(dir); {
+			case p.Err != nil && !strings.Contains(p.Err.Error(), c.want):
+				t.Errorf("got %v, want %q", p.Err, c.want)
+			case p.Err == nil && (config.Folder != c.want || len(p.Tasks) != 1 || len(p.Statuses) != 3):
 				t.Errorf("got %+v", p)
 			}
 		})
@@ -268,14 +257,14 @@ func TestWhereTheFolderIs(t *testing.T) {
 	// A folder that is only called backlog belongs to somebody else.
 	dir := t.TempDir()
 	write(t, dir, map[string]string{"backlog/tasks/odd-1 - x.md": task})
-	if _, err := Load(dir); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("got %v", err)
+	if p, _ := load(dir); !reflect.DeepEqual(p, core.Copy{}) {
+		t.Errorf("got %+v", p)
 	}
 	// A new project has no task yet, and that is no failure.
 	dir = t.TempDir()
 	write(t, dir, map[string]string{"backlog/config.yml": "projects: [\"./api\", ./web]\n"})
-	if p, err := Load(dir); err != nil || len(p.Tasks) != 0 || !reflect.DeepEqual(p.Config.Projects, []string{"./api", "./web"}) {
-		t.Errorf("got %+v, %v", p, err)
+	if p, config := load(dir); p.Err != nil || len(p.Tasks) != 0 || !reflect.DeepEqual(config.Projects, []string{"./api", "./web"}) {
+		t.Errorf("got %+v, %+v", p, config)
 	}
 }
 
@@ -283,33 +272,14 @@ func TestInvariant8AFolderThatCannotBeRead(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	write(t, dir, map[string]string{"backlog/config.yml": "", "backlog/tasks": "no folder", "b/backlog/config.yml": "", "b/backlog/tasks/odd-1.md": strings.Repeat("x", limit+1)})
-	if p, err := Load(dir); err == nil {
+	if p, _ := load(dir); p.Err == nil {
 		t.Errorf("got %+v and no error", p)
 	}
 	if err := os.Mkdir(filepath.Join(dir, "b/backlog/tasks/odd-2.md"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if p, err := Load(filepath.Join(dir, "b")); err != nil || len(p.Unread) != 2 {
-		t.Errorf("got %+v, %v", p, err)
-	}
-}
-
-// The order is that of the board, and not that of the names of the files.
-func TestTheOrderOfTheBoard(t *testing.T) {
-	t.Parallel()
-	dir := t.TempDir()
-	files := map[string]string{"backlog/config.yml": ""}
-	for name, order := range map[string]string{"ODD-1": "", "ODD-10": "", "ODD-2": "", "ODD-2.1": "", "ODD-3": "ordinal: 2000", "ODD-4": "ordinal: 1000.5"} {
-		files["backlog/tasks/"+strings.ToLower(name)+" - x.md"] = "---\nid: " + name + "\n" + order + "\n---\n"
-	}
-	write(t, dir, files)
-	p, err := Load(dir)
-	var got []string
-	for _, k := range p.Tasks {
-		got = append(got, k.ID)
-	}
-	if want := []string{"ODD-4", "ODD-3", "ODD-1", "ODD-2", "ODD-2.1", "ODD-10"}; err != nil || !reflect.DeepEqual(got, want) {
-		t.Errorf("got %v, %v; want %v", got, err, want)
+	if p, _ := load(filepath.Join(dir, "b")); p.Err != nil || len(p.Unread) != 2 {
+		t.Errorf("got %+v", p)
 	}
 }
 

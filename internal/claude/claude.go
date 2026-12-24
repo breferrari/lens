@@ -41,6 +41,7 @@ type talk struct {
 	size    int64
 	changed time.Time
 	last    string
+	whole   int64 // where its last whole line ended: the next look begins there
 }
 
 type file struct {
@@ -132,7 +133,7 @@ func session(f file, last string) core.Session {
 	return s
 }
 
-const tail = 768 << 10 // enough to find the last message without reading a long conversation
+const tail = 768 << 10 // how much of a conversation is read at a time, from its end
 
 // last is the newest text the session wrote to the user, or "" if there is none yet. A conversation that is as it was
 // before is not read again.
@@ -158,18 +159,42 @@ func (a Agent) last(f file, before, now map[string]talk) (text string, err error
 		now[h.Name()] = was
 		return was.last, nil
 	}
-	b, err := io.ReadAll(io.NewSectionReader(h, max(0, st.Size()-tail), tail))
-	if err != nil {
+	from := int64(0)
+	if was := before[h.Name()]; was.size < t.size { // it only grows, so what was read before is not read again
+		t.last, from = was.last, was.whole
+	}
+	if text, t.whole, err = newest(h, from, t.size); err != nil {
 		return "", err
 	}
-	lines := bytes.Split(b, []byte("\n"))
-	for _, line := range slices.Backward(lines) {
-		if t.last = said(line); t.last != "" {
-			break
-		}
-	}
+	t.last = cmp.Or(text, t.last)
 	now[h.Name()] = t
 	return t.last, nil
+}
+
+// newest is the last text between two places in a conversation, and where its last whole line ends. It goes back until
+// there is one: between two texts there can be megabytes, because each picture that a session looks at is in there.
+func newest(h io.ReaderAt, from, to int64) (text string, whole int64, err error) {
+	var rest []byte // the beginning of a line whose start is not read yet
+	for whole = from; to > from && text == ""; {
+		at := max(from, to-tail)
+		b := make([]byte, to-at, to-at+int64(len(rest)))
+		if _, err := h.ReadAt(b, at); err != nil {
+			return "", from, err
+		}
+		if end := bytes.LastIndexByte(b, '\n'); whole == from && end >= 0 {
+			whole = at + int64(end) + 1
+		}
+		lines := bytes.Split(append(b, rest...), []byte("\n"))
+		if to = at; to > from {
+			rest, lines = bytes.Clone(lines[0]), lines[1:]
+		}
+		for _, line := range slices.Backward(lines) {
+			if text = said(line); text != "" {
+				break
+			}
+		}
+	}
+	return text, whole, nil
 }
 
 // said is what one line of a conversation told the user. A line cut in half, or of another kind, says nothing.

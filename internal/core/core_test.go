@@ -12,6 +12,8 @@ var full = Abilities{Status: "", Send: ""}
 
 func rec(state State, pid int) Record { return Record{ID: "1", State: state, PID: pid} }
 
+func part(r Record) Record { r.Part = "sub"; return r }
+
 func TestPlaceDecidesWhatIsShownAndWhetherItMayType(t *testing.T) {
 	t.Parallel()
 	const noStatus = "cannot tell which question is open"
@@ -34,6 +36,8 @@ func TestPlaceDecidesWhatIsShownAndWhetherItMayType(t *testing.T) {
 		"one asks, another's asks":    {Asking, []Record{rec(Asking, 7), rec(Asking, 8)}, full, Asking, true, ""},
 		"two ask":                     {Asking, []Record{rec(Asking, 7), rec(Asking, 7)}, full, Asking, false, "its state is not known yet"},
 		"two that do not ask":         {Working, []Record{rec(Working, 7), rec(AtRest, 7)}, full, Working, false, "its state is not known yet"},
+		"it works, and a part of it":  {Working, []Record{rec(Working, 7), part(rec(Working, 7))}, full, Working, true, ""},
+		"done, but a part works":      {Working, []Record{rec(AtRest, 7), part(rec(Working, 7))}, full, Working, true, ""},
 		"it works, and one asks":      {Working, []Record{rec(Working, 7), rec(Asking, 7)}, full, Asking, false, "its state just changed"},
 		"a terminal without Status":   {Asking, nil, Abilities{Status: noStatus, Send: ""}, Asking, false, noStatus},
 		"a terminal that cannot type": {Asking, []Record{rec(Asking, 7)}, Abilities{Status: "", Send: "it is read only"}, Asking, false, "it is read only"},

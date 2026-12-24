@@ -20,7 +20,7 @@
 | A summary at the top of Home, and the number waiting on the Home button of every other screen | Kept |
 | Question and permission prompt, with its answers | **Changed:** answers only when Rex and the screen agree. Otherwise it shows the prompt, says why, and has a button to its pane. This includes plans and several questions in one, where the prototype offers answers although it cannot be sure which question is open |
 | "Type something" and "Chat about this" lead to the pane | "Type something" opens a field in Lens for the user's own words. "Chat about this" still leads to the pane |
-| A session that is not asking: its last message, and Yes, No or Status? | **Changed:** the words are shown before the confirming tap, and they go only to a session at rest. A prompt can open in a working one at any moment |
+| A session that is not asking: its last message, and Yes, No or Status? | **Changed:** the words are shown before the confirming tap, and Yes, No and Status? go only to a session at rest. What you write yourself also goes to one that works |
 | A session outside this terminal: its last message, without buttons | Kept |
 | Pull request: facts, checks, text and comments, "Merge it" and "What's left?" | **Changed:** the button says "Merge #42", and both go only to a session at rest. With two sessions in the repository you choose; the prototype picked one |
 | Worktrees of a project, "Browse the files", and the changes in each | Kept |
@@ -126,14 +126,14 @@ A session has finished, or ended its message with a question. I tap Yes, No or S
 
 **Why this priority**: Agents often ask in plain text, without a prompt. Without this, those still need the keyboard.
 
-**Independent Test**: In the invented world, send to a session at rest, one with a draft, one that works and one that asks. Only the first receives anything.
+**Independent Test**: In the invented world, tap Yes for a session at rest, one with a draft, one that works and one that asks. Only the first receives anything. Then write to the same four: the first and the one that works receive it.
 
 **Acceptance Scenarios**:
 
 1. **Given** a session at rest whose last message ends in a question, **When** I open it, **Then** it is listed as waiting and offers Yes and No.
 2. **Given** I tapped Status?, **When** I have not confirmed yet, **Then** I can read exactly what will be sent.
 3. **Given** the message box has an unsent draft, **When** I confirm, **Then** nothing is typed, and Lens says there is a draft.
-4. **Given** the session is working, **When** I open it, **Then** the buttons are off, and Lens says that they come back when it is at rest.
+4. **Given** the session is working, **When** I open it, **Then** Status? is off, and I can write to it. What I send is typed into its message box and sent, and the session reads it when it can. If it asks something at that moment, nothing is typed, Lens says so, and I see the question.
 5. **Given** a session in a pane here that asks nothing, **When** I tap Write, **Then** a field opens in Lens. I write my own words there and send them with Enter or the button, and I stay in Lens.
 6. **Given** I am writing, **When** the session asks something, **Then** no key that I press answers it. My words stay in the field, and Lens says why they cannot be sent now.
 7. **Given** I go back, or the words could not be sent, **When** I tap Write again, **Then** they are still there.
@@ -300,8 +300,8 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 
 **Typing into a session at rest**
 
-- **FR-012**: Lens MUST type a message only into a session that is at rest, with an empty message box, in a pane that is known for certain. If it cannot tell any of these, it types nothing and says which.
-- **FR-013**: Lens MUST NOT type a message into a session that is working. A prompt can open there at any moment, and digits in the message would answer it.
+- **FR-012**: Lens MUST type a message only into a session that asks nothing, with an empty message box, in a pane that is known for certain. It checks all three at the moment of typing, and again before Enter that nothing is asked and that the box holds only the message. If it cannot tell any of these, it types nothing and says which.
+- **FR-013**: While a session works, Lens MUST type only what the user wrote themselves. Yes, No, Status?, "Merge #42", "What's left?" and an answer to `lens ask` wait until it is at rest, because each is about what the session said or did last. Changed by the maintainer on 2026-12-24, after using it: before, nothing went to a session that works. Claude Code takes a message at any time and reads it when it can.
 - **FR-014**: The exact words MUST be on screen before the confirming tap.
 - **FR-043**: The user MUST be able to write their own words to a session, or as the answer to its question, without leaving Lens. FR-012 to FR-014 hold for them too. While the field is open, every key belongs to it, and nothing else may take its place.
 - **FR-015**: This MUST be shown safe against captures of the real program before it ships, as the question report did for prompts. That covers a draft of several lines, pasted text shown as a placeholder, and a message box that is scrolled or hidden. It MUST also measure the time between the last check and the message arriving, and what happens when a session wakes by itself and opens a prompt in that time, with digits in the message.
@@ -364,7 +364,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 
 ### Measurable Outcomes
 
-- **SC-001**: No wrong answer is sent: 0 in every capture of the report, and 0 in at least 100 fresh prompts of the real program before the first release.
+- **SC-001**: No wrong answer is sent: 0 in every capture of the report, and 0 in at least 100 fresh prompts of the real program.
 - **SC-002**: From Home, a waiting question is answered in three taps: open, choose, confirm.
 - **SC-003**: A session that starts to wait is at the top of Home within 2 seconds.
 - **SC-004**: Every screen can be used at 50 columns and at 104, with nothing cut off that a button needs.
@@ -372,7 +372,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - **SC-007**: With each source made to fail in turn, Lens says which one failed, and never shows an empty list for it.
 - **SC-008**: The second, invented terminal is added without changing a file of the screens, the safety rules or the agents.
 - **SC-009**: The maintainer uses it in place of the prototype for three working days, on the computer and the phone, without going back. Then it is ready to replace the prototype on `main`. The maintainer decided on 2026-12-24 to switch before the three days were over.
-- **SC-010**: Before the first release, it is measured how often Lens refuses a prompt in the maintainer's real layouts: on the computer, and on the phone folded and unfolded. The maintainer sees the number, with the reasons for refusing, and decides whether it is good enough.
+- **SC-010**: It is measured how often Lens refuses a prompt in the maintainer's real layouts: on the computer, and on the phone folded and unfolded. The maintainer sees the number, with the reasons for refusing, and decides whether it is good enough.
 
 ## Assumptions
 
@@ -380,9 +380,10 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - One Lens per Rex session. Agents run in Rex panes, as Claude Code sessions.
 - Git is required. GitHub needs `gh`, signed in. Pictures and coloured code need their helpers, and Lens works without them.
 - The look stays the prototype's. LENS-5 saves it before the first screen is built.
-- A key can still arrive just after the question changed, as the question report explains. The maintainer accepted this for prompts only, when the gap was about 33 ms. [One Rex script](./research.md) makes it about 0.3 ms. Typing into a session at rest has the same kind of gap, because a session can wake by itself. [It was measured](../../docs/typing-at-rest.md), and the maintainer accepted it, with one more look at the message box just before Enter.
+- A key can still arrive just after the question changed, as the question report explains. The maintainer accepted this for prompts only, when the gap was about 33 ms. [One Rex script](./research.md) makes it about 0.3 ms. Typing into a session at rest has the same kind of gap, because a session can wake by itself. [It was measured](../../docs/typing-at-rest.md), and the maintainer accepted it, with one more look at the message box just before Enter. A session that works can open a question at any moment, so there the gap of about 0.3 ms is hit more easily. The maintainer accepted it for the user's own words on 2026-12-24.
 - The real width of the folded phone has not been measured. 50 columns is used until it is.
 - The 100 fresh prompts of SC-001 and the captures of FR-015 use the maintainer's quota, so each needs their yes first.
+- SC-001 and SC-010 do not hold up the first release. They are measured on the released build. The maintainer decided this on 2026-12-24.
 - A file or a change that is longer than its pane is read with the lines of the scrollback, because the maintainer asked for it after SC-010 was measured. A command so long that the terminal does not name it, and a question longer than its pane, are answered in their own pane.
 - People will install Lens as a finished program from a GitHub release, and update it with a tap. The maintainer decided this on 2026-12-24. The first ones are for the Mac. It comes after the move to `main`, and until then Lens is built from the source.
 - Ideas beyond the prototype, such as answering multi-select, are not in this version.

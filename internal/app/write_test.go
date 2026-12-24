@@ -202,3 +202,62 @@ func TestABackslashAtTheEndIsNotSent(t *testing.T) {
 		}
 	})
 }
+
+// A session that works takes a message and reads it when it can. Its record changes with each step.
+func TestWritingToASessionThatWorks(t *testing.T) {
+	inWorld(t, world.RealWork, func(p *pane, w *world.World) {
+		p.shows("The cart page is next.", "working: it reads what you write when it can")
+		p.hides("No answers")
+		p.hides("Nothing can be sent")
+		w.Program("storefront").Beside("a subagent", "working")
+		time.Sleep(5 * time.Second)
+		p.hides("not known")
+		openField(p)
+		p.types("go on")
+		p.hides("at rest")
+		w.Program("storefront").Works()
+		p.key("enter")
+		time.Sleep(3 * time.Second)
+		if got := typed(w); got != "go on\r" {
+			t.Errorf("typed %q\n%s", got, p.now())
+		}
+		p.shows("sent to")
+	})
+}
+
+// Invariants 1 and 2: a prompt that opens between the tap and the typing gets nothing, and a draft is left alone.
+func TestInvariant1NothingIsTypedIntoAWorkingSessionThatAsks(t *testing.T) {
+	inWorld(t, world.RealWork, func(p *pane, w *world.World) {
+		openField(p)
+		p.types("2 now")
+		time.Sleep(time.Second)
+		if err := w.Show("storefront", world.RealQuestion); err != nil {
+			t.Fatal(err)
+		}
+		p.key("enter")
+		time.Sleep(3 * time.Second)
+		p.shows(asksNow, "2 now", "What should the empty cart show?")
+		if got := typed(w); got != "" || p.has(screen.Choose) {
+			t.Errorf("%q was typed, or the field can answer", got)
+		}
+		p.tap(p.button(screen.GoBack, ""))
+		time.Sleep(time.Second)
+		if !p.has(screen.Choose) {
+			t.Errorf("the question cannot be answered:\n%s", p.now())
+		}
+	})
+}
+
+func TestInvariant2NothingIsTypedOverADraftWhileItWorks(t *testing.T) {
+	inWorld(t, world.RealWork, func(p *pane, w *world.World) {
+		openField(p)
+		p.types("go on")
+		w.Program("storefront").Draw(strings.Repeat("─", 40) + "\n❯\u00a0hello\n" + strings.Repeat("─", 40) + "\x1b[2;8H")
+		p.key("enter")
+		time.Sleep(3 * time.Second)
+		p.shows("it has an unsent draft: nothing was typed", "go on")
+		if got := typed(w); got != "" {
+			t.Errorf("%q was typed", got)
+		}
+	})
+}

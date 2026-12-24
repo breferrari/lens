@@ -30,7 +30,8 @@ const (
 
 // Record is one program status record.
 type Record struct {
-	At    string `json:"updated_at"` // changes each time something is asked; the stand-in fills it in
+	ID    string `json:"id,omitempty"` // of a subagent or of a command in the background; the session itself has none
+	At    string `json:"updated_at"`   // changes each time something is asked; the stand-in fills it in
 	State string `json:"state"`
 	Kind  string `json:"kind,omitempty"`
 	App   string `json:"app"`
@@ -101,6 +102,8 @@ func (p *Pane) open(asking string) (Record, bool) {
 	all := p.reported()
 	if a := slices.DeleteFunc(slices.Clone(all), func(r Record) bool { return r.State != asking }); len(a) > 0 {
 		all = a
+	} else {
+		all = slices.DeleteFunc(all, func(r Record) bool { return r.ID != "" })
 	}
 	if len(all) != 1 {
 		return Record{}, false
@@ -166,6 +169,7 @@ func (s Store) Put(p Pane) error {
 		if err := p.Now.write(); err != nil {
 			return err
 		}
+		p.Now.Files = nil // they can be large, and each call reads all of this
 		for i, q := range st.Panes {
 			if q.ID == p.ID {
 				st.Panes[i] = &p
@@ -178,7 +182,7 @@ func (s Store) Put(p Pane) error {
 }
 
 // Draw clears the screen of a pane and draws on it, as a program does. What was there goes to the scrollback.
-// With a record, the program also reports that.
+// With a record, the program also reports that, and without a screen it reports only that.
 func (s Store) Draw(id, screen string, r *Record) error {
 	return s.with(true, func(st *state) error {
 		for _, p := range st.Panes {
@@ -186,7 +190,9 @@ func (s Store) Draw(id, screen string, r *Record) error {
 				continue
 			}
 			lines := append(p.lines(), strings.Split(screen, "\n")...)
-			p.Now.Screen = strings.Join(append(lines, make([]string, max(0, p.Rows-strings.Count(screen, "\n")-1))...), "\n")
+			if screen != "" || r == nil {
+				p.Now.Screen = strings.Join(append(lines, make([]string, max(0, p.Rows-strings.Count(screen, "\n")-1))...), "\n")
+			}
 			if r != nil {
 				p.Now.Record = r
 				st.stamp(&p.Now)
@@ -217,6 +223,7 @@ func (s Store) Report(id, name string, r Record) error {
 				delete(p.Beside, name)
 				return nil
 			}
+			r.ID = name
 			l := Look{Record: &r}
 			st.stamp(&l)
 			if p.Beside == nil {
@@ -473,6 +480,8 @@ type input struct {
 	Above                            int
 	Shows                            string
 	Cursor                           cell
+	Calm                             []string
+	PID                              int
 }
 
 // holds copies holds in send.lua.
@@ -494,7 +503,13 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 		Outcome string `json:"outcome"`
 		Why     string `json:"why,omitempty"`
 	}
-	same := func(p *Pane) bool { r, ok := p.open(in.Asking); return ok && r.At == in.ID }
+	same := func(p *Pane) bool {
+		r, ok := p.open(in.Asking)
+		if len(in.Calm) > 0 {
+			return ok && slices.Contains(in.Calm, r.State) && p.PID == in.PID
+		}
+		return ok && r.At == in.ID
+	}
 	ok := false
 	if err := pane(false, func(_ *state, p *Pane) error {
 		n, at := 0, 0

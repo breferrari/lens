@@ -33,8 +33,22 @@ func (s Seen) Record() (Record, bool) {
 	return before, true
 }
 
+// Quiet is the record of a session that asks nothing, before and after the look. The record of one that works changes
+// with each step it takes, so it need not be the same one.
+func (s Seen) Quiet() (Record, bool) {
+	before, one := open(s.Before)
+	after, still := open(s.After)
+	if !one || !still || before.PID != after.PID || !before.calm() || !after.calm() {
+		return Record{}, false
+	}
+	return after, true
+}
+
+func (r Record) calm() bool { return r.ID != "" && (r.State == Working || r.State == AtRest) }
+
 // open finds the record that counts. A session whose subagent asks reports that it asks and that it works, so one
-// that asks counts whatever is beside it. If none asks, there may be only one.
+// that asks counts whatever is beside it. If none asks, it is the session's own, and there may be only one. While
+// anything of it still works, a subagent or a command in the background, the session does too.
 func open(all []Record) (Record, bool) {
 	var asking []Record
 	for _, r := range all {
@@ -43,12 +57,26 @@ func open(all []Record) (Record, bool) {
 		}
 	}
 	if len(asking) > 0 {
-		all = asking
+		if len(asking) != 1 {
+			return Record{}, false
+		}
+		return asking[0], true
 	}
-	if len(all) != 1 {
+	var own []Record
+	works := false
+	for _, r := range all {
+		if r.Part == "" {
+			own = append(own, r)
+		}
+		works = works || r.State == Working
+	}
+	if len(own) != 1 {
 		return Record{}, false
 	}
-	return all[0], true
+	if works && own[0].State == AtRest {
+		own[0].State = Working
+	}
+	return own[0], true
 }
 
 // Part is the lines of a Seen that must still be the same when something is typed: From is in it, To is not.
@@ -71,6 +99,10 @@ type Input struct {
 	// Shows is for a message box and a Blank, "" for a key. Then the cursor must still be where it was, and before Enter exactly
 	// this must stand between the first and the last line of the Part, leaving out white space.
 	Shows string
+
+	// Working is for a message to a session that works. Then its record may have changed, but at both checks nothing may
+	// be asked, and it must be known what the session does.
+	Working bool
 }
 
 // Outcome is what became of an Input. The zero value is the careful one: a result nobody set never looks harmless.

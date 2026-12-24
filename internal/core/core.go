@@ -62,6 +62,7 @@ type Record struct {
 	State     State  // Unknown if the terminal has no word of ours for it
 	Kind, Msg string
 	PID       int
+	Part      string // which part of the program it is about, a subagent or a command in the background. Empty for the program itself
 }
 
 // Pane is one pane, with the numbers of the processes that run in it.
@@ -112,7 +113,7 @@ var ErrGone = errors.New("the pane is gone")
 type Agent interface {
 	Sessions(context.Context) ([]Session, error)
 	Prompt(Session, Seen) Prompt
-	Box(Session, Seen) Box // the message box of a session at rest
+	Box(Session, Seen) Box // the message box of a session that asks nothing
 }
 
 // State is what a session is doing. It decides what is shown, and is never enough for typing.
@@ -197,13 +198,25 @@ func (s Session) NoMessage() string {
 	return ""
 }
 
-// NoMessageTo is NoMessage of the session with this id.
-func (p Picture) NoMessageTo(id string) string {
+// NoWords is why the user's own words cannot be sent to a session now, or "". One that works takes them, and reads them
+// when it can.
+func (s Session) NoWords() string {
+	if s.State == Working && s.MayType() {
+		return ""
+	}
+	if s.State == Working {
+		return cmp.Or(s.NoTyping, "its pane is not certain")
+	}
+	return s.NoMessage()
+}
+
+// NoWordsTo is NoWords of the session with this id.
+func (p Picture) NoWordsTo(id string) string {
 	s, there := p.Session(id)
 	if !there {
 		return "this session has ended"
 	}
-	return s.NoMessage()
+	return s.NoWords()
 }
 
 // Picture is everything the screens show.

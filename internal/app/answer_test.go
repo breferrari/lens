@@ -337,6 +337,9 @@ func TestAMessageIsSentWithTwoTaps(t *testing.T) {
 }
 
 // asksAgain lets a session at rest end another turn, which Lens did not see begin.
+// says that a session has a question open that came between two looks of Lens.
+const asksNow = "it is asking now: answer that first"
+
 func asksAgain(t *testing.T, w *world.World, says string) {
 	t.Helper()
 	files, err := filepath.Glob(filepath.Join(w.Home, ".claude/sessions/*.json"))
@@ -480,6 +483,23 @@ func TestGoToPaneSaysWhyNothingIsSeen(t *testing.T) {
 		stop()
 		if err := <-ended; err != nil {
 			t.Error(err)
+		}
+	})
+}
+
+// A subagent and a command in the background have records of their own beside the question.
+func TestAQuestionIsAnsweredWhileMoreRunsInItsSession(t *testing.T) {
+	inWorld(t, world.RealQuestion, func(p *pane, w *world.World) {
+		w.Program("storefront").Beside("a subagent", "working")
+		w.Program("storefront").Beside("a command", "working")
+		time.Sleep(5 * time.Second)
+		p.hides("No answers")
+		p.tap(p.button(screen.Choose, "2"))
+		time.Sleep(time.Second)
+		p.tap(p.button(screen.Confirm, "2"))
+		time.Sleep(3 * time.Second)
+		if got := typed(w); got != "2" {
+			t.Errorf("typed %q, want the second answer\n%s", got, p.now())
 		}
 	})
 }

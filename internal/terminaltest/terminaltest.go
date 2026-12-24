@@ -31,6 +31,7 @@ type Case struct {
 type Program interface {
 	Draw(screen string) // clears the screen and draws this. What was there goes to the scrollback
 	Ask(screen string)  // the same, and reports that it asks something new
+	Works()             // reports anew that it works, and draws nothing
 	Typed() string      // everything that has arrived so far
 
 	// Beside reports a second thing under a name, in the terminal's own word for the state, or takes it back with "".

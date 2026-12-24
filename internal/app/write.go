@@ -47,7 +47,7 @@ func (l *loop) unwritten(w *writing) string {
 		return `a \ at the end makes Enter start a new line`
 	}
 	if w.prompt == nil {
-		return l.view.Picture.NoMessageTo(w.session)
+		return l.view.Picture.NoWordsTo(w.session)
 	}
 	s, _ := l.view.Picture.Session(w.session)
 	p := l.view.Picture.Prompts[w.session]
@@ -139,11 +139,12 @@ func (l *loop) sendWritten(a screen.Action) {
 		l.reply(s, *w.prompt, a.Answer)
 		return
 	}
-	if !same(s, w.read) {
+	about := w.read.State == core.AtRest && s.State == core.AtRest // one that works talks all the time
+	if about && !same(s, w.read) {
 		w.read, l.view.Note = s, "it has said something new: read it, then send"
 		return
 	}
-	l.say(s, a.Answer, true, func() {
+	l.say(s, message{words: a.Answer, enter: true, own: true, about: about}, func() {
 		delete(l.drafts, w.session)
 		l.writing = nil
 	})

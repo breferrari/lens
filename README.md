@@ -42,7 +42,7 @@ To look around first without typing into any session, start it with [typing swit
 
 **Shows** what each session said last, and what changed in each worktree.
 
-**Writes** a message to a session at rest.
+**Writes** a message to a session, also while it works.
 
 **Opens** the issues, files and commits that your other panes mention, or that you copy there.
 

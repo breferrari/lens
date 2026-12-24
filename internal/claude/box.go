@@ -16,7 +16,7 @@ const (
 // Box reads the message box of a session at rest, by the rules in docs/typing-at-rest.md. It is empty only if all of
 // them hold. A draft may be only spaces, which cannot be seen: then the cursor tells.
 func (Agent) Box(s core.Session, seen core.Seen) core.Box {
-	if r, ok := seen.Record(); !ok || r.State != core.AtRest || s.State != core.AtRest || s.PID <= 0 || r.PID != s.PID {
+	if r, ok := seen.Quiet(); !ok || s.State != core.AtRest && s.State != core.Working || s.PID <= 0 || r.PID != s.PID {
 		return core.Box{}
 	}
 	from, to := -1, -1

@@ -48,7 +48,7 @@ func TestHome(t *testing.T) {
 	for _, size := range [][2]int{{50, 40}, {104, 44}} {
 		f := Draw(View{Picture: picture(asks, works, rests, unknown)}, size[0], size[1])
 		has(t, f, "1 waiting on you", "● shop  has a question", "Working on it.", "waiting 2 min", "answer ›",
-			"◐ docs  working", "last prompt 1 h", "○ site  finished", "just now", "○ odd  not known", "2 d ago")
+			"◐ docs  working", "last prompt 1 h", "○ site  finished", "just now", "○ odd  not known")
 		text := f.String()
 		if strings.Index(text, "shop") > strings.Index(text, "docs") {
 			t.Errorf("who waits is not first:\n%s", text)
@@ -62,6 +62,26 @@ func TestHome(t *testing.T) {
 			}
 		}
 	}
+}
+
+// The time of a working session is that of its last prompt, and says so. Without last words there is no
+// empty row.
+func TestTheCardOfASessionThatWorks(t *testing.T) {
+	t.Parallel()
+	x := works
+	x.Since, x.Last = now.Add(-47*time.Minute), ""
+	for _, name := range []string{"docs", "lesson", "a-long-name-of-a-session-that-has-to-be-cut"} {
+		x.Name = name
+		for w := 44; w <= 110; w++ {
+			f := Draw(View{Picture: picture(x)}, w, 40)
+			has(t, f, "last prompt 47 min ago")
+			if card := content(f)[1]; card.H != 3 {
+				t.Fatalf("%d columns: the card has %d rows, want one in its frame:\n%s", w, card.H, f)
+			}
+		}
+	}
+	x.Last = "```\n---\n**Half** the time."
+	has(t, Draw(View{Picture: picture(x)}, 46, 40), "│ Half the time.")
 }
 
 func TestHomeSaysWhyNothingCanBeAnswered(t *testing.T) {

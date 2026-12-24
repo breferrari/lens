@@ -92,6 +92,8 @@ func (p shell) write(codes string) {
 
 func (p shell) Ask(screen string) { p.Draw(blocked + screen) }
 
+func (p shell) Works() { p.write("\x1b]7501;state=working:app=test\x1b\\") }
+
 func (p shell) Typed() string {
 	b, err := os.ReadFile(filepath.Join(p.dir, "keys"))
 	if err != nil {

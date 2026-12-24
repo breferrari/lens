@@ -66,7 +66,7 @@ func TestInvariant2OnlyAnEmptyBoxIsEmpty(t *testing.T) {
 	}
 }
 
-func TestInvariant2TheBoxOfASessionThatIsNotAtRestIsUnclear(t *testing.T) {
+func TestInvariant2TheBoxOfASessionThatAsksIsUnclear(t *testing.T) {
 	all, _ := loadBoxes(t)
 	s := all["rested"]
 	if b := (Agent{}).Box(resting(s), s); b.State != core.BoxEmpty {
@@ -74,8 +74,9 @@ func TestInvariant2TheBoxOfASessionThatIsNotAtRestIsUnclear(t *testing.T) {
 	}
 	for name, change := range map[string]func(*core.Session, *core.Seen){
 		"the session file says that it waits": func(x *core.Session, _ *core.Seen) { x.State = core.Asking },
-		"the record says that it works":       func(_ *core.Session, y *core.Seen) { y.After[0].State, y.Before[0].State = core.Working, core.Working },
-		"it changed during the look":          func(_ *core.Session, y *core.Seen) { y.After[0].ID = "later" },
+		"the record says that it asks":        func(_ *core.Session, y *core.Seen) { y.After[0].State, y.Before[0].State = core.Asking, core.Asking },
+		"it asked during the look":            func(_ *core.Session, y *core.Seen) { y.After[0].State = core.Asking },
+		"nobody knows what it does":           func(x *core.Session, _ *core.Seen) { x.State = core.Unknown },
 		"another program reports":             func(x *core.Session, _ *core.Seen) { x.PID++ },
 		"the terminal says nothing":           func(_ *core.Session, y *core.Seen) { y.Before, y.After = nil, nil },
 	} {
@@ -84,6 +85,12 @@ func TestInvariant2TheBoxOfASessionThatIsNotAtRestIsUnclear(t *testing.T) {
 		if change(&x, &y); (Agent{}).Box(x, y).State != core.BoxUnclear {
 			t.Errorf("%s: it can be typed into", name)
 		}
+	}
+	busy := s
+	busy.Before, busy.After = slices.Clone(s.Before), slices.Clone(s.After)
+	busy.Before[0].State, busy.After[0].State, busy.After[0].ID = core.Working, core.Working, "the next step"
+	if b := (Agent{}).Box(core.Session{PID: s.After[0].PID, State: core.Working}, busy); b.State != core.BoxEmpty {
+		t.Errorf("it works, and its empty box is %v", b.State)
 	}
 	far := s
 	far.Cursor = core.Cell{}

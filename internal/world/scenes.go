@@ -16,6 +16,7 @@ import (
 // the real program draws a question, so no test of reading a question may rest on them (LENS-4 captures real ones).
 type scene struct {
 	screen, said    string
+	then            string // what its conversation has after the last words
 	status, waiting string
 	ago             time.Duration
 	record          rextest.Record
@@ -83,6 +84,10 @@ var scenes = map[Kind]scene{
 		record: rextest.Record{State: "blocked", Kind: "permission", Msg: "approve shop - set_price (MCP)"},
 		keys:   []string{"1", "2", "3"},
 	},
+	RealWork: {
+		screen: restScreen(), said: "The cart page is next. I look at each size of it first.", then: pictures(), status: "busy", ago: 47 * time.Minute,
+		record: rextest.Record{State: "working", Msg: "Bash"},
+	},
 	Draft: {
 		screen: "The cart page is done.\n\n" + rule + "\n❯ also check the empty\n" + rule,
 		said:   "The cart page is done.", status: "idle", ago: 6 * time.Minute,
@@ -99,6 +104,13 @@ var scenes = map[Kind]scene{
 		status: "busy", ago: 4 * time.Minute,
 		record: rextest.Record{State: "working", Msg: "Checking the search page"},
 	},
+}
+
+// pictures is what a session writes that looks at pictures and says nothing: more than Lens reads at a time.
+func pictures() string {
+	one := `{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{}}]}}` + "\n" +
+		`{"type":"user","message":{"content":[{"type":"tool_result","content":[{"type":"image","source":{"data":"` + strings.Repeat("A", 1<<19) + `"}}]}]}}` + "\n"
+	return one + one
 }
 
 // restScreen is the capture of an empty message box, with the cursor where the real program puts it.

@@ -7,7 +7,7 @@ description: Compare the code with a feature's spec (specs/NNN-name), plan and t
 
 A task can be done while part of the spec was never built. The spec, the plan, the code and existing tasks stay as they are. The only thing this creates is new tasks.
 
-1. **Check that the feature is done.** `git fetch`, and work in a checkout of `origin/lets-go`. List the feature's tasks with the command in step 1 of [check-spec](../check-spec/SKILL.md). The list also reads other branches, so the task's file in this checkout decides its status, and one without a file here is not done. If any is not done, name it and stop.
+1. **Check that the feature is done.** `git fetch`, and work in a checkout of `origin/main`. List the feature's tasks with the command in step 1 of [check-spec](../check-spec/SKILL.md). The list also reads other branches, so the task's file in this checkout decides its status, and one without a file here is not done. If any is not done, name it and stop.
 2. **List what was asked for:** every numbered requirement, success criterion, scenario, edge case and table row of the spec, split into its parts, every part of the plan, and every invariant its code could break. What is asked for in several places is one part.
 3. **Find each part in the code.** Read the code that does it and the test that runs it. A test that could be stricter is not a gap. A task marked done, a comment or the name of a test proves nothing. Run the tests you rely on. For something a person has to measure or try, the evidence is the written result. For how the code is divided, reading it is enough.
 

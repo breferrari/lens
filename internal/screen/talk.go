@@ -39,6 +39,9 @@ func (f *Frame) talkOf(v View) (t talk, there bool) {
 	}
 	switch {
 	case v.Writing != nil && !t.inside: // the field and its button are all that counts
+		if t.p, _ = v.Picture.Asked(x); v.Answers != nil {
+			t.p = *v.Answers
+		}
 	case x.State != core.Asking:
 		t.acts = f.says(v, x)
 	default:
@@ -223,9 +226,9 @@ func (s *sheet) talk(v View, t talk) int {
 	switch {
 	case t.asks:
 		s.asks(v, t)
-	case v.Writing != nil && v.Answers != nil:
+	case v.Writing != nil && (v.Answers != nil || t.State == core.Asking): // also if it began to ask while the user writes
 		s.label("IT ASKS", nil, nil)
-		s.words(plain(whole(*v.Answers)), s.W)
+		s.words(plain(whole(t.p)), s.W)
 	default:
 		s.does(v, t.Session)
 	}
@@ -540,7 +543,7 @@ func (s *sheet) permission(t talk) {
 	}
 	if t.Folder != "" {
 		for _, l := range []string{"", "session folder: " + short(t.Folder, s.v.Home)} {
-			box = append(box, core.Paragraph{Spans: []core.Span{{Text: l, Style: core.Style{Dim: true}}}})
+			box = append(box, core.Paragraph{Spans: []core.Span{{Text: l, Dim: true}}})
 		}
 	}
 	s.boxed(box, warm)

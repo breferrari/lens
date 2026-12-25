@@ -57,7 +57,7 @@ func TestWhatWasWrittenIsKept(t *testing.T) {
 		time.Sleep(time.Second)
 		p.tap(p.button(screen.GoBack, ""))
 		time.Sleep(time.Second)
-		p.shows("Write", "Go to pane")
+		p.shows("Write to it", "Go to its pane")
 		p.key("w")
 		time.Sleep(time.Second)
 		p.shows("later", "Send it")
@@ -148,7 +148,7 @@ func TestAnotherAnswerPutsTheWordsAway(t *testing.T) {
 		time.Sleep(time.Second)
 		p.tap(p.button(screen.Choose, "2"))
 		time.Sleep(time.Second)
-		p.shows("● Their last order", "○ Type something else")
+		p.shows("● Their last order", "✎ Type something else")
 		p.tap(p.button(screen.Confirm, "2"))
 		time.Sleep(5 * time.Second)
 		if got := typed(w); got != "2" {

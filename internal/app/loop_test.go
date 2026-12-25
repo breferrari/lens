@@ -57,10 +57,17 @@ type counting struct {
 	asked  int
 	zoomed []core.PaneID
 	read   int
+	knows  bool // which question is open, or nothing can be written to a session
 }
 
 // Abilities copies nothing that a test changes.
-func (*counting) Abilities() core.Abilities { return terminaltest.Plain{}.Abilities() }
+func (c *counting) Abilities() core.Abilities {
+	can := terminaltest.Plain{}.Abilities()
+	if c.knows {
+		can[core.Status] = ""
+	}
+	return can
+}
 
 func (c *counting) Read(ctx context.Context, ids []core.PaneID) ([]core.Text, error) {
 	c.mu.Lock()
@@ -214,11 +221,16 @@ func runApp(t *testing.T, with app.App, test func(p *pane, a *agent, c *counting
 
 func runMoving(t *testing.T, with app.App, test func(p *pane, a *agent, c *counting)) {
 	t.Helper()
+	runOn(t, &counting{}, with, test)
+}
+
+func runOn(t *testing.T, c *counting, with app.App, test func(p *pane, a *agent, c *counting)) {
+	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		p := &pane{t: t, w: 50, h: 40}
 		a := &agent{}
 		a.say(session("a", core.Working), session("bb", core.Working))
-		c := &counting{List: []core.Pane{{ID: "mine", PIDs: []int{99}}}}
+		c.List = []core.Pane{{ID: "mine", PIDs: []int{99}}}
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
 		with.Terminal, with.Agent, with.Options, with.PID = c, a, p.options(), 99
@@ -286,9 +298,13 @@ func TestScrolling(t *testing.T) {
 		p.hides("last prompt")
 		p.key("page up")
 		p.shows("last prompt")
-		p.key("down")
+		for range 4 { // a card is there until more than half of it is gone
+			p.key("down")
+		}
 		p.hides("last prompt")
-		p.key("k")
+		for range 4 {
+			p.key("k")
+		}
 		p.shows("last prompt")
 		p.key("space", "page down", "space", "space")
 		p.shows("line z")

@@ -66,7 +66,7 @@ func TestQuestionsLookLikeThePrototype(t *testing.T) {
 			}
 			var bar []reference.Area
 			bar = append(bar, reference.Area{Row: h - 3, Col: 1, Rows: 4, Cols: w}) // the bar has the new look
-			if name == "session-permission" { // it says "it wants to run"
+			if name == "session-permission" {                                       // it says "it wants to run"
 				want, err := reference.Load(name, w)
 				if err != nil {
 					t.Fatal(err)

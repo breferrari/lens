@@ -204,7 +204,7 @@ func TestLensAsksBeforeItEnds(t *testing.T) {
 
 // The button that sends keeps moving, and stops with what it belongs to.
 func TestTheButtonThatSendsPulses(t *testing.T) {
-	runMoving(t, app.App{}, func(p *pane, a *agent, c *counting) {
+	runOn(t, &counting{knows: true}, app.App{}, func(p *pane, a *agent, c *counting) {
 		s := session("a", core.AtRest)
 		s.PID = 1
 		c.mu.Lock()

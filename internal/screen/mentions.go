@@ -73,24 +73,11 @@ func describe(v View, n core.Named) row {
 		}
 	case n.Tree != nil:
 		r.path, r.what = true, "a worktree, "+n.Tree.Branch
-		switch {
-		case n.Tree.Err != nil: // the section of the worktrees says why
-		case n.Tree.Changed > 0:
-			r.sign, r.state = bit{"±", changed}, bit{fmt.Sprintf("%d changed", n.Tree.Changed), changed}
-		default:
-			r.state = bit{"clean", soft}
-		}
+		r.sign, r.state = treeSign(*n.Tree)
 	default:
 		r.path, r.inWhat = true, true
 		r.sign, r.state = bit{"±", changed}, bit{string(n.How), changed}
-		switch len(n.Trees) {
-		case 1:
-			r.what = string(n.How) + " in " + path.Base(n.Trees[0].Folder)
-		case 2:
-			r.what = string(n.How) + " in two worktrees"
-		default:
-			r.what = fmt.Sprintf("%s in %d worktrees", n.How, len(n.Trees))
-		}
+		r.what = changedIn(n)
 	}
 	return r
 }
@@ -153,7 +140,7 @@ func colour(n core.Named) Style {
 func smallMentions(v View) (out []chip) {
 	lines, cards, rest := mentioned(v)
 	for _, r := range lines {
-		out = append(out, chip{r.sign.text + " " + r.name.text + ": " + r.what, r.name.Style, r.do})
+		out = append(out, chip{r.inOne(), r.name.Style, r.do})
 	}
 	out = slices.Concat(out, cards, rest)
 	if n := len(out) - fewMentions; n > 0 && !v.AllMentions {

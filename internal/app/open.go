@@ -26,6 +26,8 @@ type page struct {
 	title   string
 	session string         // or
 	doc     *core.Document // which is nil once it is far away
+	facts   facts          // but not these
+	opened  time.Time      // by the user, the last time
 	ref     core.Ref
 	failed  string // why it could not be read again
 	fresh   bool   // not drawn yet
@@ -35,6 +37,44 @@ type page struct {
 	scroll  int
 	column  int  // of a board, or -1 until it is shown
 	files   bool // it shows all files of a pull request
+}
+
+// facts is what Home says about a page that was open.
+type facts struct {
+	kind, sub string
+	merged    bool
+}
+
+// holds puts a document on the page.
+func (p *page) holds(d core.Document) {
+	p.ref, p.doc, p.facts = d.Ref, &d, facts{kind: kindOf(d), sub: d.Sub, merged: d.Paper != nil && d.Paper.State == "MERGED"}
+	if d.Ref.Kind == core.RefCommit && len(d.Text) > 0 { // it begins with its subject
+		p.facts.sub = ""
+		for _, s := range d.Text[0].Spans {
+			p.facts.sub += s.Text
+		}
+	}
+}
+
+// kindOf says what a document is, in a word or two.
+func kindOf(d core.Document) string {
+	switch {
+	case d.Paper != nil:
+		return "pull request"
+	case d.Ref.Kind == core.RefIssue && len(d.Items) > 0:
+		return "number"
+	case d.Ref.Kind == core.RefTrees:
+		return "worktrees"
+	case d.Ref.Kind != core.RefFile && d.Ref.Kind != core.RefPictures:
+		return string(d.Ref.Kind)
+	case d.Gallery:
+		return "gallery"
+	case d.Image != nil:
+		return "picture"
+	case strings.HasSuffix(d.Title, "/"):
+		return "folder"
+	}
+	return "file"
 }
 
 // visit is a page in the order the user went. The same page can be in it twice, and is at the same place in both.
@@ -70,6 +110,7 @@ func (l *loop) arrive() {
 // open adds a page after the one that is open, and forgets those that Next would have gone to.
 func (l *loop) open(p *page) {
 	l.leave()
+	p.opened = l.Now()
 	next := 0
 	if len(l.pages) > 0 {
 		next = l.at + 1
@@ -88,7 +129,9 @@ func (l *loop) open(p *page) {
 
 // offer puts a page first on the list that Home has. What the user has not seen yet stays on it.
 func (l *loop) offer(p *page) {
-	l.earlier = slices.DeleteFunc(l.earlier, func(q *page) bool { return q == p || q.title == p.title && q.ask == nil && p.ask == nil })
+	l.earlier = slices.DeleteFunc(l.earlier, func(q *page) bool {
+		return q == p || q.ask == nil && p.ask == nil && q.session == p.session && q.ref == p.ref
+	})
 	l.earlier = slices.Insert(l.earlier, 0, p)
 	n := 0
 	l.earlier = slices.DeleteFunc(l.earlier, func(q *page) bool {
@@ -157,7 +200,8 @@ func (l *loop) read(r core.Ref) {
 			return
 		}
 		p := l.newPage()
-		p.title, p.ref, p.doc = d.Title, d.Ref, &d
+		p.title = d.Title
+		p.holds(d)
 		switch d.Ref.Kind { // on Home it stands beside sessions with such names
 		case core.RefBoard:
 			p.title += " board"
@@ -213,7 +257,8 @@ func (l *loop) refresh() {
 		if p.name != "" {
 			d.Title = p.name
 		}
-		p.doc, p.failed = &d, ""
+		p.holds(d)
+		p.failed = ""
 		l.recheck()
 	})
 }
@@ -409,7 +454,15 @@ func (l *loop) show() {
 	if l.home {
 		v.Scroll = l.homeTop
 		for _, p := range l.earlier {
-			v.Earlier = append(v.Earlier, screen.Earlier{Page: p.number, Title: p.title, New: p.fresh})
+			e := screen.Earlier{
+				Page: p.number, Title: p.title, Session: p.session, Ref: p.ref, New: p.fresh, Opened: p.opened,
+				Kind: p.facts.kind, Sub: p.facts.sub, Merged: p.facts.merged,
+			}
+			if p.ask != nil {
+				s, _ := l.from(p.ask.Request.Pane)
+				e.Asked, e.Waits, e.Who = true, p.ask.Answered == "", s.Name
+			}
+			v.Earlier = append(v.Earlier, e)
 		}
 		return
 	}

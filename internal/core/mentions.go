@@ -185,6 +185,24 @@ func (t Tree) changed(file string) How {
 	return ""
 }
 
+// About is what the Picture says about something that a page showed.
+func (p Picture) About(r Ref) Named {
+	n := Named{Text: r.String(), Ref: r}
+	switch r.Kind {
+	case RefIssue:
+		_, n.Pull = p.number(n.Mention)
+	case RefDiff:
+		_, n.Pull = p.number(Mention{Ref: Ref{Kind: RefIssue, Name: r.In}})
+	case RefFile:
+		p.file(&n)
+	case RefChanges:
+		if _, t, ok := p.treeOf(Session{Folder: r.Name}); ok && t.Folder == r.Name {
+			n.Tree = &t
+		}
+	}
+	return n
+}
+
 // WasDeleted says whether the file with this path was committed and is not there any more.
 func (p Picture) WasDeleted(file string) bool {
 	_, t, ok := p.treeOf(Session{Folder: file})

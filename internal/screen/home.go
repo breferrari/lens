@@ -109,6 +109,7 @@ func (f *Frame) home(v View) {
 	s.trees()
 	s.mentions()
 	s.more()
+	s.earlier()
 	s.quit()
 	f.show(s, 0, end)
 }
@@ -160,8 +161,8 @@ func (s *sheet) short(waiting, others []core.Session) {
 	for _, r := range byName(p) {
 		button(line{r.Name + ": " + counts(r), strong}, openTrees(r))
 	}
-	for _, e := range s.v.Earlier {
-		button(line{e.Title, strong}, Action{Kind: OpenEarlier, Page: e.Page})
+	for _, r := range s.allAgain() {
+		button(line{r.inOne(), r.name.Style}, r.do)
 	}
 }
 
@@ -351,48 +352,25 @@ func (s *sheet) sessions(list []core.Session) {
 	s.cardsOf(list, inRow(s.W, len(list)))
 }
 
-// more ends Home with the pictures and what was opened before.
+// more has the pictures.
 func (s *sheet) more() {
-	var pictures []row
-	var cards []panel
-	n := 1
-	if s.W >= 90 {
-		n = 2
-	}
-	add := func(name, says string, edge Color, act bit, do Action) {
-		name = give(name, s.inside(n)-3, says+act.text)
-		cards = append(cards, panel{edge: edge, lines: []ends{{left: []bit{{name, strong}, {"  " + says, soft}}, right: []bit{act}}}, do: do})
-	}
-	open := pill("open ›", softer, chipBG)
-	if n := s.v.Picture.Pictures.Value; n > 0 {
-		name := fmt.Sprintf("%d pictures", n)
-		if n == 1 {
-			name = "1 picture"
-		}
-		pictures = []row{{sign: bit{"·", soft}, name: bit{name, strong}, what: "in the folder of pictures", do: Action{Kind: OpenRef, Ref: core.Ref{Kind: core.RefPictures}}}}
-	}
-	for _, e := range s.v.Earlier {
-		if e.New {
-			add(e.Title, "waits for you", warm, pill("answer ›", ink, warm), Action{Kind: OpenEarlier, Page: e.Page})
-			continue
-		}
-		add(e.Title, "opened earlier", rules, open, Action{Kind: OpenEarlier, Page: e.Page})
-	}
-	err := s.v.Picture.Pictures.Err
-	if err == nil && len(cards)+len(pictures) == 0 {
+	n, err := s.v.Picture.Pictures.Value, s.v.Picture.Pictures.Err
+	if n == 0 && err == nil {
 		return
 	}
 	s.heading("MORE", 0, "")
 	if err != nil {
 		s.warnings([]string{"Pictures not read" + since(s.v.Picture.Pictures.At) + ": " + err.Error()})
 	}
-	if len(pictures) > 0 {
-		s.gap()
-		s.rows(pictures)
+	s.gap()
+	if n > 0 {
+		name := fmt.Sprintf("%d pictures", n)
+		if n == 1 {
+			name = "1 picture"
+		}
+		s.rows([]row{{sign: bit{"·", soft}, name: bit{name, strong}, what: "in the folder of pictures", do: Action{Kind: OpenRef, Ref: core.Ref{Kind: core.RefPictures}}}})
 		s.gap()
 	}
-	s.panels(cards, n)
-	s.gap()
 }
 
 func agoText(now, then time.Time) string {

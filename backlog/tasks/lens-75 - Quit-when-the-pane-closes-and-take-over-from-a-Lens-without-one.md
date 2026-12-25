@@ -4,10 +4,10 @@ title: Quit when the pane closes and take over from a Lens without one
 status: Done
 assignee: []
 created_date: '2026-12-25T22:58:18Z'
-updated_date: '2026-12-25T23:24:32Z'
+updated_date: '2026-12-25T23:43:50Z'
 field_updated_at:
   status: '2026-12-25T23:24:32.061Z'
-  content: '2026-12-25T23:24:32.061Z'
+  content: '2026-12-25T23:43:50.821Z'
 labels: []
 dependencies: []
 references:
@@ -41,5 +41,5 @@ The maintainer closed the pane of a Lens from outside. Its process stayed, with 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Why it stayed: when a person closes a pane, Rex takes it out of every window but holds it for about a minute so that the close can be undone. The program keeps its terminal and gets no hangup. Lens already ended on a hangup and on closed input (TestThePaneIsUsableAgain). Now a second start asks the running one, which looks for its own pane in the list of the terminal, through the Panes of any terminal: TestInvariant7ALensWithoutAPaneMakesRoom, TestASecondStart.
+Why it stayed: when a person closes a pane, Rex takes it out of every window but holds it for about a minute so that the close can be undone. The program keeps its terminal and gets no hangup. Lens already ended on a hangup and on closed input (TestThePaneIsUsableAgain). Now a second start asks the running one. That one ends only if it knew its pane, two lists of the terminal a second apart lack it, and the terminal itself says that the pane is gone: TestInvariant7OnlyALensWhosePaneIsGoneEnds, TestInvariant7ALensWithoutAPaneMakesRoom, TestASecondStart. It uses only what every terminal offers: its list of panes and reading one.
 <!-- SECTION:FINAL_SUMMARY:END -->

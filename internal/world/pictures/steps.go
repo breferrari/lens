@@ -27,6 +27,7 @@ import (
 //	record                   an animation begins here
 //	hold SECONDS
 //	tap TEXT                 where it stands, once it stands still
+//	                         ONE … TEXT is the first TEXT after ONE in the same row
 //	find TEXT                turn the wheel until it is on the screen
 //	keys "TEXT"              as Go writes it
 //	next                     another pane, beside this one, with a world of its own
@@ -210,9 +211,25 @@ func (p *player) hold(d time.Duration) error {
 
 // find gives the middle of a text on the screen, or nothing.
 func (p *player) find(text string) (at spot, there bool) {
-	for y, l := range p.screen.Screen().Lines() {
+	return place(p.screen.Screen().Lines(), text)
+}
+
+func place(rows []string, text string) (at spot, there bool) {
+	first, second, two := strings.Cut(text, " … ")
+	if two {
+		text = second
+	}
+	for y, l := range rows {
+		skipped := 0
+		if two {
+			before, rest, found := strings.Cut(l, first)
+			if !found {
+				continue
+			}
+			skipped, l = utf8.RuneCountInString(before+first), rest
+		}
 		if before, _, found := strings.Cut(l, text); found {
-			return spot{x: float64(utf8.RuneCountInString(before)) + float64(utf8.RuneCountInString(text))/2, y: float64(y) + 0.5}, true
+			return spot{x: float64(skipped+utf8.RuneCountInString(before)) + float64(utf8.RuneCountInString(text))/2, y: float64(y) + 0.5}, true
 		}
 	}
 	return at, false

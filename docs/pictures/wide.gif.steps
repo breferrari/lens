@@ -1,0 +1,17 @@
+# The same in a pane beside the sessions: from Home to an answer, and Home again.
+size 137 44
+show storefront real question
+wait #87
+wait What should the empty cart show?
+hold 1
+record
+hold 2
+tap 3 answers … answer ›
+wait Their last order
+hold 1.2
+tap Their last order
+wait Choose it
+hold 0.8
+tap Choose it
+wait sent to storefront
+hold 4

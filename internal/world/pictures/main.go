@@ -204,7 +204,7 @@ func animate(ctx context.Context, frame string, f film, dir, to string) error {
 			all.Go(func() {
 				places <- struct{}{}
 				defer func() { <-places }()
-				if err := paint(ctx, svg, 720/w, filepath.Join(dir, file)); err != nil {
+				if err := paint(ctx, svg, max(720, 9*float64(f.cols))/w, filepath.Join(dir, file)); err != nil {
 					mu.Lock()
 					defer mu.Unlock()
 					errs = append(errs, err)

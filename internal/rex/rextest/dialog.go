@@ -41,6 +41,9 @@ func (d *Dialog) ask() *Ask {
 	return &d.Asks[d.At]
 }
 
+// alone says whether it is one question that takes several answers. That has no page that submits, but a row.
+func (d *Dialog) alone() bool { return len(d.Asks) == 1 && d.Asks[0].Many }
+
 // writes says whether a key goes into the row for own words.
 func (d *Dialog) writes() bool {
 	a := d.ask()
@@ -59,6 +62,10 @@ func (d *Dialog) key(k string) (submitted, over bool) {
 	a := d.ask()
 	n, err := strconv.Atoi(k)
 	switch digit := err == nil && len(k) == 1 && n > 0; {
+	case d.alone() && d.Cursor == len(a.Rows)+1:
+		return true, k == "\r"
+	case d.alone() && k == "\x1b[C" && !d.writes():
+		d.Cursor = len(a.Rows) + 1
 	case a == nil && k == "\x1b[D":
 		d.open(d.At - 1)
 	case a == nil && k == "1", a == nil && k == "\r" && d.Cursor == 0:
@@ -143,6 +150,9 @@ func (d *Dialog) screen() string {
 		head.WriteString(title)
 	}
 	lines[1] = strings.TrimRight(head.String(), " ")
+	if d.alone() {
+		lines[1] = "  \x1b[1mAsk" + off + grey + " · " + off + d.Asks[0].Title
+	}
 	lines = append(lines, "")
 	at := func(row int) string {
 		if d.Cursor == row {
@@ -196,7 +206,11 @@ func (d *Dialog) screen() string {
 		}
 		switch last := len(a.Rows) + 1; {
 		case a.Many:
-			lines = append(lines, at(last)+"   \x1b[1mNext"+off)
+			next := "Next"
+			if d.alone() {
+				next = "Submit"
+			}
+			lines = append(lines, at(last)+"   \x1b[1m"+name(last, next)+off)
 			if d.Cursor == last {
 				keys = "enter to confirm"
 			} else if d.Cursor == len(a.Rows) {
@@ -222,6 +236,9 @@ func (d *Dialog) screen() string {
 	move := "←/→ to switch · "
 	if keys != "enter to select" && keys != "space to toggle" { // elsewhere they do something else
 		move = ""
+	}
+	if d.alone() { // as it was captured, in a narrow pane
+		return strings.Join(append(lines, "", "  "+grey+keys+" · esc to cancel"+off), "\n") + cursor
 	}
 	return strings.Join(append(lines, "", "  "+grey+"↑/↓ to navigate · "+move+keys+" · esc to cancel"+off), "\n") + cursor
 }

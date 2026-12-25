@@ -91,6 +91,9 @@ func prompt(s core.Session, seen core.Seen) (core.Prompt, string) {
 	if r.Kind == "question" && len(d.above) > 0 && strings.HasPrefix(d.above[0], severalTitles) {
 		return d.page(seen, r.Msg)
 	}
+	if r.Kind == "question" && len(d.above) > 2 && strings.HasPrefix(d.above[0], oneTitle) && d.above[1] == "" && (strings.HasSuffix(d.keys, ticks) || strings.HasSuffix(d.keys, confirms)) {
+		return d.alone(seen, r.Msg)
+	}
 	p := core.Prompt{Part: d.part, Request: request(d.above)}
 	if r.Kind == "question" {
 		p.Answers, p.ByHand, why = d.question(r.Msg)

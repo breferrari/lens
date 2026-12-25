@@ -89,6 +89,8 @@ func step(p core.Prompt, chosen string) string {
 		return "Open " + titleOf(p, to) + " again"
 	case to > 0:
 		return "Open " + titleOf(p, to)
+	case p.Last() && len(p.Steps) == 1:
+		return "Submit this answer"
 	case p.Last():
 		return fmt.Sprintf("Submit %d answers", len(p.Steps))
 	case !p.Many:

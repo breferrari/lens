@@ -89,6 +89,8 @@ func (l *loop) did(a screen.Action, where record.Fact) []record.Fact {
 		out = append(out, record.Is("press", "left"))
 	case at > 0 && core.Press(a.Answer) == core.Right && !writes:
 		out = append(out, record.Is("press", "right"))
+	case at > 0 && a.Answer == core.Enter && !writes:
+		out = append(out, record.Is("press", "enter"))
 	case at > 0 && keys != nil && !writes: // in a dialog each key has its lines, and is no text from outside
 		out = append(out, record.Counts("keys", keys))
 	default:

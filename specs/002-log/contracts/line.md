@@ -128,7 +128,7 @@ The words of the terminal in `why` are the one exception. They come from the err
 | `submitted` | submitting ended | `id`, `questions`, `outcome` |
 
 - **`id`** is the sign of the record, so it is the same for all pages of one dialog and for no other. `prompt=` has the same sign in `prompt`, `tap` and `key`, and in those two `at` follows it.
-- **`keys`** in `tap` and `key` is which answers are marked, in the order in which they are typed, and `press` the way to another question. Only own words are a `text` there.
+- **`keys`** in `tap` and `key` is which answers are marked, in the order in which they are typed, and `press` the way to another question, or `enter` to submit a question that is alone. Only own words are a `text` there.
 - **`at`** is the place of the question, from 1. The last page has the place after the last question.
 - **`sign`** stands for the text of the question, and is `none` on the last page.
 - **`picked`** is the answers that the question has, `marked` the questions that have one.

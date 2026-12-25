@@ -323,7 +323,11 @@ func (l *loop) submit(ctx context.Context, s core.Session, p core.Prompt, key st
 	defer func() {
 		l.Log.Add("submitted", record.ID("id", p.ID()), record.Count("questions", len(p.Steps)), record.Is("outcome", r.is))
 	}()
-	if why, is := l.types(ctx, s, p, core.Input{Text: key}); why != "" {
+	in := core.Input{Text: key}
+	if key == core.Enter {
+		in = core.Input{Enter: true}
+	}
+	if why, is := l.types(ctx, s, p, in); why != "" {
 		return stepped{note: why, is: is}
 	}
 	unsure := stepped{note: "not sure whether it was submitted, look in its pane", is: "unclear"}
@@ -473,6 +477,10 @@ func (l *loop) chose(p core.Prompt, in core.Input) {
 		return
 	case core.Right:
 		l.Log.Add("chose", append(about, record.Is("press", "right"))...)
+		return
+	}
+	if in.Enter && in.Text == "" {
+		l.Log.Add("chose", append(about, record.Is("press", "enter"))...)
 		return
 	}
 	for i, a := range p.Answers {

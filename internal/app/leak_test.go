@@ -292,7 +292,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			tap(screen.PageDown)
 		}
 		tap(screen.OpenBoard, screen.OpenColumn)
-		p.shows("from 3 worktrees", "To Do 2", "SHOP-3")
+		p.shows("from 4 worktrees", "To Do 2", "WEB-9")
 		tap(screen.OpenTask, screen.GoBack, screen.GoHome)
 		for !slices.ContainsFunc(p.now().Taps, func(b screen.Tap) bool { return b.Do.Ref.Kind == core.RefPictures }) {
 			tap(screen.PageDown)

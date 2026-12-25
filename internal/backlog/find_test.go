@@ -96,7 +96,7 @@ func TestEveryWorktreeIsRead(t *testing.T) {
 	if got := titles(b); b.Dir != at("a/web") || len(b.Trees) != 3 || !slices.Equal(got, []string{"W-1 one", "W-2 two"}) {
 		t.Errorf("got %q, %+v", got, b)
 	}
-	if got, want := unread(b), []string{"the worktree a.gone: its folder is missing", "other worktrees: git did not answer in time"}; !slices.Equal(got, want) {
+	if got, want := unread(b), []string{"other worktrees: git did not answer in time"}; !slices.Equal(got, want) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 	if !slices.Equal(b.Trees[1].Works, []string{at("a.b/web")}) || b.Trees[0].Works != nil {

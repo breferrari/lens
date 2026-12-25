@@ -101,7 +101,8 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 - **A task has a status that the settings do not name:** the board has one more column at its end, called "Other". It is in no count of a stage.
 - **More statuses than fit in one row:** the row of buttons becomes two or more. None is cut.
 - **Two different tasks have the same id**, in one folder or in two worktrees: both are shown, each with what its own file says. They are different if both say when they were created and the times differ.
-- **A worktree is gone or its folder cannot be read:** the board says so, and shows what the others have.
+- **The folder of a worktree cannot be read:** the board and Home say so, and show what the others have.
+- **The folder of a worktree is gone,** but git still lists it: nothing is said here, because no task is missing. The list of worktrees says it.
 - **The project is not in git:** its folder is read alone.
 - **An open task is archived or its file is removed:** the page keeps what it showed and says that it is not on the board any more. If its file cannot be read, it says that, with the reason. If a second task gets the same id, the page stays with its own file.
 - **A task waits for one that was not found:** it says "waits for A-2 (not read)". Only a task that is done or was moved off the board is no reason to wait.

@@ -180,7 +180,11 @@ func (f *Frame) ends(x, y, w int, l ends) {
 // flowing lets the colours of the name travel through what is full of a bar, as dim as it is at rest. While nothing is, a
 // short piece goes along it at the same pace, to say that something runs.
 func (f *Frame) flowing(x, y, n, full, beat int) {
-	color := func(i int) { f.Rows[y][x+i].FG = darker(shade(i, 16, beat), 0.35) }
+	color := func(i int) {
+		if x+i < f.W { // while its card comes in, the rest of it is beyond the edge
+			f.Rows[y][x+i].FG = darker(shade(i, 16, beat), 0.35)
+		}
+	}
 	if full > 0 {
 		for i := range min(full, n) {
 			color(i)

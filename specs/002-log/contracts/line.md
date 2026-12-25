@@ -65,6 +65,7 @@ The date is only in `start`. A file can hold several recordings, one after the o
 | `prompt` | what Lens made of a prompt changed | `session`, `prompt`, `answers`, `rows`, `above`, [`no-answers`, [`rest`]] |
 | `rex` | a script or command of the terminal ended | `script` or `command`, `ms`, `result`, [`why`] |
 | `typed` | an attempt to type ended | `text`, `enter`, `working`, `dry`, `outcome`, `stopped-by` |
+| `crash` | a fault ends Lens. The line with `stop` still comes after it | `what`, `at` |
 | `stop` | the recording ends | `by`: `the end of Lens` or `lens reload` |
 
 **`start` and `pane`.** What Lens learns only after its start, such as the app and sometimes the colours, is `not known`, `unknown` or `no` in `start`. The `pane` line after it has it.
@@ -76,6 +77,8 @@ The date is only in `start`. A file can hold several recordings, one after the o
 **`said`** has every sentence that Lens puts above the bar for something that happened. `what` is made of the fixed sentences of Lens. If it goes on with something else, such as a name, that is `rest`, as length and sign. A sentence that the log does not know is `something else`. What Lens shows there about a state, such as why the button for sending is off, is not a line.
 
 **`saw`.** `pane` says whether the pane of the session is certain. `records` is how many the terminal has for its program. `each` has the state, the kind and `with id` or `without id` of every one, and `counts` says which one Lens goes by: `first`, `second` and so on, or `none` if it is not certain. `no-typing` is why nothing can be typed there.
+
+**`crash`.** `what` is the fault in the words of Go, such as `index out of range [46] with length 46`. A fault with words of its own is `something else`, because they may be from outside. `at` is the place in the code of Lens, such as `internal/screen/look.go:183`.
 
 **`prompt`.** `answers` is how many answers Lens offers, `rows` how many rows it read, and `above` how many of them were above what the pane shows. `no-answers` is why it offers none.
 

@@ -3,8 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"fmt"
-	"runtime/debug"
 	"slices"
 	"strings"
 	"sync"
@@ -209,6 +207,7 @@ func (l *loop) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return l, nil
 	}
 	defer l.jot()
+	defer l.fell()
 	switch m := msg.(type) {
 	case tea.WindowSizeMsg:
 		first := l.w == 0
@@ -259,6 +258,7 @@ func (l *loop) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // View draws what is open. A tap is matched with the frame that was drawn last.
 func (l *loop) View() tea.View {
+	defer l.fell()
 	if l.w > 0 && l.h > 0 && !l.quit {
 		l.draw()
 	}
@@ -271,12 +271,21 @@ func (l *loop) View() tea.View {
 // Frame is what was drawn last.
 func (l *loop) Frame() *screen.Frame { return l.frame }
 
+// fell writes a crash down, and lets it go on: Bubble Tea gives the pane back and says what it was.
+func (l *loop) fell() {
+	if r := recover(); r != nil {
+		c := record.Fell(r)
+		l.Log.Add("crash", c.Facts()...)
+		panic(r)
+	}
+}
+
 // guard turns a crash beside the loop into one inside it, where the pane is given back first.
 func guard(ctx context.Context, work func(context.Context) func()) (done func()) {
 	defer func() {
 		if r := recover(); r != nil {
-			text := fmt.Sprintf("%v\n\n%s", r, debug.Stack())
-			done = func() { panic(text) }
+			c := record.Fell(r)
+			done = func() { panic(c) }
 		}
 	}()
 	return work(ctx)

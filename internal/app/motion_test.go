@@ -70,6 +70,25 @@ func TestAPageComesInAndRests(t *testing.T) {
 	})
 }
 
+// Nothing moves on a board where nobody works. A task that is opened from there comes in at once all the same.
+func TestAPageComesInFromAPageAtRest(t *testing.T) {
+	b := planned("/shop", job("SHOP-1", "Done", "Weigh a parcel"))
+	s := &disk{all: map[string][]core.Board{"/shop/.git": {b}}}
+	runMoving(t, app.App{Boards: s.boards, Repositories: new(hub).repositories}, func(p *pane, a *agent, _ *counting) {
+		a.say(in("/shop", session("a", core.Working)))
+		p.wait(35 * time.Second)
+		p.tap(openBoard("/shop"))
+		p.wait(time.Second)
+		p.tap(column(2))
+		p.wait(2 * time.Second)
+		p.tap(openTask("/shop", "SHOP-1"))
+		if n := changes(p.steps(10)); n < 5 {
+			t.Errorf("it came in with %d of the first 10 steps", n)
+		}
+		p.shows("Weigh a parcel")
+	})
+}
+
 // A card is tapped where it is going to be, also while it comes in.
 func TestACardCanBeTappedOnItsWay(t *testing.T) {
 	runMoving(t, app.App{}, func(p *pane, _ *agent, _ *counting) {

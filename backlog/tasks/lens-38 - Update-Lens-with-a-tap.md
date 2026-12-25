@@ -4,9 +4,13 @@ title: Update Lens with a tap
 status: To Do
 assignee: []
 created_date: '2026-12-24T15:31:55Z'
+updated_date: '2026-12-25T15:57:56Z'
+field_updated_at:
+  content: '2026-12-25T15:57:56.042Z'
 labels: []
 dependencies:
   - LENS-37
+  - LENS-65
 references:
   - specs/001-first-version/spec.md
 priority: medium

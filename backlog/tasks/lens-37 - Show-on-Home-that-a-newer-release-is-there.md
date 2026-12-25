@@ -4,9 +4,13 @@ title: Show on Home that a newer release is there
 status: To Do
 assignee: []
 created_date: '2026-12-24T15:31:52Z'
+updated_date: '2026-12-25T15:57:55Z'
+field_updated_at:
+  content: '2026-12-25T15:57:55.160Z'
 labels: []
 dependencies:
   - LENS-36
+  - LENS-65
 references:
   - specs/001-first-version/spec.md
 priority: medium

@@ -1,0 +1,32 @@
+---
+id: LENS-62
+title: Show the page of a task as cards and buttons
+status: To Do
+assignee: []
+created_date: '2026-12-25T15:57:09Z'
+labels: []
+dependencies:
+  - LENS-60
+references:
+  - specs/004-tasks/spec.md
+ordinal: 56000
+workflow_history:
+  - at: '2026-12-25T15:57:11Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The page of a task is plain text. The maintainer chose how it looks instead, by the two rules of every inner page: what can be tapped is a card or a button of full height, and nothing is offered twice. It comes after the page of a session, whose tiles and buttons it uses.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The head is like its line on Home: sign, id, title, how it stands, and below it project, priority, milestone, labels and who has it. Only what the task has
+- [ ] #2 An open question stands in a box with a yellow edge, with when it was asked, and who asked only if Lens knows. One green button answers it. The box itself is not a second way
+- [ ] #3 Its session, its pull request and the tasks that it needs first are tiles that lead there, each only if there is one. The last one says whether one of them still holds it
+- [ ] #4 The criteria stand at the right in a wide pane and first on a phone: a bar, the count and each criterion. Those that are met are ticked and quiet, the next one is bold and says next, and later ones are dim. Below them is the definition of done
+- [ ] #5 Description, plan and notes are there as text, and a last line says when the task was made, moved and changed
+- [ ] #6 The buttons at the bottom are the answer, if there is a question, and the one that opens its file
+<!-- AC:END -->

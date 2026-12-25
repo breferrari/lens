@@ -1,0 +1,32 @@
+---
+id: LENS-65
+title: Build the changelog from a note in each pull request
+status: To Do
+assignee: []
+created_date: '2026-12-25T15:57:17Z'
+labels: []
+dependencies: []
+priority: high
+ordinal: 59000
+workflow_history:
+  - at: '2026-12-25T15:57:19Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+A release lists the titles of its pull requests today. Once Lens says that a new version is ready, its notes are read inside Lens, on a phone, at the moment of deciding. So they have to be short, in the words of a user, and something that Lens can read. It has to be there before v0.2.0, and before Lens shows an update on Home. v0.1.0 keeps the notes it has.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Before it is built, the maintainer or their coordinator knows where a note stands and what it looks like, who writes the headline of a release and where, and how the notes of several versions are shown to somebody who skipped some
+- [ ] #2 A change has its note in a small file of its own, in the pull request that makes it, so that two of them never meet in one file
+- [ ] #3 A note is New, Better or Fixed, and one sentence that says what the user sees or can do. It fits into two lines at 46 columns
+- [ ] #4 A change without a note is not in the changelog, and no check fails because of it
+- [ ] #5 A release has a headline of one line that says what it is about
+- [ ] #6 A note can say that the user has to do something themselves. Those come first
+- [ ] #7 A release makes three things from the same files: CHANGELOG.md, the text of the GitHub release, and a file of notes among the files of the release
+- [ ] #8 The file of notes is in SHA256SUMS, so the signature covers it. Lens shows it only if that is right, and makes its text safe to draw like any text from outside
+<!-- AC:END -->

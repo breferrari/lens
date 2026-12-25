@@ -239,6 +239,9 @@ func (t Terminal) SendIf(ctx context.Context, id core.PaneID, seen core.Seen, pa
 	case core.Right:
 		what[len(what)-1] = record.Is("press", "right")
 	}
+	if in.At > 0 && in.Enter && in.Text == "" && in.Shows == "" {
+		what[len(what)-1] = record.Is("press", "enter")
+	}
 	t.Log.Add("typed", append(what, record.Yes("enter", in.Enter), record.Yes("working", in.Working),
 		record.Yes("dry", t.Dry != ""), record.Is("outcome", outcomes[out]), record.Is("stopped-by", cmp.Or(by, "nothing")))...)
 	return out, err

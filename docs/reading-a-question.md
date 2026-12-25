@@ -118,6 +118,12 @@ Claude Code can ask two to four questions in one dialog. Measured on 2026-12-24 
 
 **Not seen, and checked after the key instead:** whether the mark behind the title goes with the last tick. If the dialog does something else, Lens says so and types nothing more.
 
+### One question that takes several answers
+
+Captured on 2026-12-25 with Claude Code 2.1.358 at 46 columns. The first line is `Ask · Title`, and the last row is `Submit` where a dialog with several questions has `Next`. A digit ticks an answer, `→` puts the cursor on `Submit`, and Enter there submits at once, without a last page.
+
+For Lens it is a dialog with one question, and the cursor on `Submit` is its last page. How to go back from there was not captured, so Lens has no button for that. The last line is `space to toggle · esc to cancel`, and `enter to confirm · esc to cancel` on `Submit`. How it looks in a wide pane was not captured: Lens takes a line that ends in the same words.
+
 ## What was tried
 
 | Case | Result |
@@ -126,8 +132,8 @@ Claude Code can ask two to four questions in one dialog. Measured on 2026-12-24 
 | Shell command to approve | Works, also from a subagent, in a resumed session, and with numbered lines in the command |
 | Permission for a file, a page, a search or an MCP tool | Works |
 | The same command asked again | Told apart |
-| Several questions in one | Works in the invented world, against captures of each page. No fresh dialogs were counted. See [above](#several-questions-in-one-dialog) |
-| One question that takes several answers | Refuses. The page has "Submit" where a dialog has "Next", and Enter there submits without a last page |
+| Several questions in one | Works in the invented world, against captures of each page. Two fresh dialogs went through, with five right answers. See [above](#several-questions-in-one-dialog) |
+| One question that takes several answers | Works in the invented world, against captures of each step. See [below](#one-question-that-takes-several-answers) |
 | Free text row | Offers no answers while the cursor is there, because a digit is typed as text. For own words see [below](#own-words-as-the-answer) |
 | Plan to approve | Refuses. The record says only "approve plan" |
 | Pane too small to show it all | Refused at 50×20, 40×12, 100×10 and 30×8, worked at 50×40. Files are now read [with the scrollback](#a-prompt-longer-than-the-pane) |

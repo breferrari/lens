@@ -95,6 +95,9 @@ func (p Part) Of(s Seen) ([]Line, bool) {
 	return s.Lines[p.From:p.To], true
 }
 
+// Enter is the Key of an answer that is chosen with Enter, and not with a text.
+const Enter = "enter"
+
 // Press is a key that is no text. There are only these, so nothing from outside can become one.
 type Press string
 

@@ -121,7 +121,7 @@ One question of the dialog takes my own words, or more than one answer.
 
 - **FR-017**: The whole dialog is refused, with its text, the reason and a way to its pane, if the titles, the marks or the open question cannot be read for certain.
 - **FR-018**: One question is refused, while the others can be answered, if it does not fit its pane or has a form that no capture shows. "Chat about this", answers with a preview, and notes to an answer belong here, and an answer on the last step that is longer than its line.
-- **FR-019**: A dialog with one question that takes several answers stays refused, as in the first version.
+- **FR-019**: One question that is alone and takes several answers is answered like a dialog with one question. In place of a last page it has a row that submits. Lens MUST show what is ticked before it submits, and there is no way back from that step in Lens.
 
 **The log**
 

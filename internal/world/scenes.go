@@ -93,6 +93,13 @@ var scenes = map[Kind]scene{
 			{Title: "Colour", Text: "Which colour?", Rows: [][2]string{{"Blue", "Blue colour scheme"}, {"Green", "Green colour scheme"}}},
 		},
 	},
+	RealAlone: {
+		said: "Working on it.", status: "waiting", waiting: "input needed", ago: 2 * time.Minute,
+		record: rextest.Record{State: "blocked", Kind: "question"},
+		asks: []rextest.Ask{
+			{Title: "Pages", Text: "Which pages should be ready first?", Many: true, Rows: [][2]string{{"Search", "The product search page"}, {"Cart", "The shopping cart page"}, {"Checkout", "The payment and order page"}}},
+		},
+	},
 	RealRest: {
 		screen: restScreen(), said: "The cart page is done.\n\nShould I open a pull request?", status: "idle", ago: 6 * time.Minute,
 		record: rextest.Record{State: "idle"},

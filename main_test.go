@@ -663,6 +663,40 @@ func TestTicksAndOwnWordsFromTheFirstTapToTheSubmit(t *testing.T) {
 	t.Log("\n" + got)
 }
 
+// One question that takes several answers and is alone: it has a row that submits in place of a last page.
+func TestOneQuestionWithSeveralAnswersFromTheFirstTapToTheSubmit(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	if err := w.Show("storefront", world.RealAlone); err != nil {
+		t.Fatal(err)
+	}
+	l := start(t, w, "debug")
+	l.rowOf("debug: Lens writes down")
+	l.opens("Submit ›", func() int { return l.rowOf("● storefront") })
+	l.opens("Tick Checkout", func() int { return l.rowOf("○ Checkout") })
+	l.opens("Tick Checkout and Search", func() int { return l.rowOf("○ Search") })
+	l.opens("sent to storefront: Search, Checkout", func() int { return l.rowOf("Tick Checkout and Search") })
+	l.opens("Open the last step", func() int { return l.rowOf("Submit ›") })
+	l.opens("These answers go to storefront:", func() int { return l.rowOf("Open the last step") })
+	l.rowOf("Search, Checkout")
+	l.opens("Submit this answer", func() int { return l.rowOf("○ Submit") })
+	l.opens("PULL REQUESTS", func() int { return l.rowOf("Submit this answer") })
+	if got, want := w.Program("storefront").Typed(), "31\x1b[C\r"; got != want {
+		t.Errorf("typed %q, want %q", got, want)
+	}
+	l.send("qq")
+	if err := l.Wait(); err != nil {
+		t.Errorf("%v: %s", err, l.said)
+	}
+	b, err := os.ReadFile(filepath.Join(w.Home, "Library/Logs/Lens/lens.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if why := proves(string(b), 1); why != "" {
+		t.Errorf("%s\n%s", why, b)
+	}
+}
+
 // proves reads the lines of a dialog as somebody does who has only the log. It says what is not proven.
 func proves(log string, questions int) string {
 	type fact map[string]string

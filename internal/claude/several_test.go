@@ -91,10 +91,16 @@ func TestEachPageOfADialogWithSeveralQuestions(t *testing.T) {
 			!slices.Equal(ticked, want.Ticked) || !slices.Equal(p.Review, want.Review) {
 			t.Errorf("%s: got page %d with %v answered, %q, given %q, ticked %q, review %q\nwant %+v", name, p.At, answered, offered(p), given, ticked, p.Review, want)
 		}
-		if p.Many != (p.Refusal == "" && strings.HasPrefix(name, "many") && p.At == 1) {
+		if p.Many != (p.Refusal == "" && (strings.HasPrefix(name, "many") || strings.HasPrefix(name, "alone")) && p.At == 1) {
 			t.Errorf("%s: takes several answers: %v", name, p.Many)
 		}
 		free := p.Refusal == onFreeText || p.Refusal == typed || p.Refusal == onNext // there an arrow moves in the text
+		if name == "alone-submit" {                                                  // what left does there was not captured
+			if _, ok := p.Part.Of(p.Seen); p.Moves || !ok {
+				t.Errorf("%s: it can go on: %v, and the part is %v", name, p.Moves, p.Part)
+			}
+			continue
+		}
 		if part, ok := p.Part.Of(p.Seen); p.Moves != (p.At > 0 && !free) || ok != p.Moves || ok && (!strings.HasPrefix(part[0].Text, "────") || !strings.HasSuffix(part[len(part)-1].Text, "esc to cancel")) {
 			t.Errorf("%s: it can go on: %v, and the part is %v", name, p.Moves, p.Part)
 		}
@@ -170,6 +176,25 @@ func TestInvariant1TheRecordIsComparedInTheRowForOwnWordsToo(t *testing.T) {
 }
 
 // swap changes one line of a capture, in its text and in what the terminal gave.
+// What stands in the row for own words is for the pane, nothing ticked is nothing to submit, and a wide pane names more keys.
+func TestOneQuestionThatTakesSeveral(t *testing.T) {
+	t.Parallel()
+	all := several(t)
+	const box, on = "[ ] ", "[✔] "
+	own := swap(t, all["alone-one"].seen, box+"\x1b[0m\x1b[38;2;168;168;168mType something else", on+"roses")
+	none := swap(t, swap(t, all["alone-submit"].seen, "[✔]", "[ ]"), "[✔]", "[ ]")
+	wide := swap(t, all["alone-one"].seen, "space to toggle", "↑/↓ to navigate · space to toggle")
+	other := swap(t, all["alone-one"].seen, "Checkout", "Payment")
+	for name, x := range map[string]struct {
+		seen core.Seen
+		why  string
+	}{"own words": {own, typed}, "nothing is ticked": {none, notAll}, "a wide pane": {wide, ""}, "another answer": {other, mismatch}} {
+		if p := pageOf(x.seen); p.Refusal != x.why || len(p.Answers) > 0 != (x.why == "") {
+			t.Errorf("%s: refused with %q, offers %+v", name, p.Refusal, p.Answers)
+		}
+	}
+}
+
 func swap(t *testing.T, seen core.Seen, old, with string) core.Seen {
 	t.Helper()
 	seen.Lines = slices.Clone(seen.Lines)
@@ -291,6 +316,14 @@ func TestDamagedPagesNeverMislead(t *testing.T) {
 			t.Errorf("%s, %s: page %d, want %d", name, what, p.At, whole.At)
 		}
 		drawn := strings.Join(strings.Fields(texts(lines)), " ")
+		if a := p.Answers[0]; a.Key == core.Enter { // the row that submits has no number
+			for said := range strings.SplitSeq(p.Review[0], ", ") {
+				if !strings.Contains(drawn, "[✔] "+said) || !strings.Contains(drawn, "❯ Submit") {
+					t.Errorf("%s, %s: submits %q", name, what, p.Review)
+				}
+			}
+			return
+		}
 		for i, a := range p.Answers {
 			if a.Key != strconv.Itoa(i+1) || !strings.Contains(drawn, a.Key+". "+a.Text) && !strings.Contains(drawn, a.Key+". [ ] "+a.Text) && !strings.Contains(drawn, a.Key+". [✔] "+a.Text) {
 				t.Errorf("%s, %s: offers %+v", name, what, a)

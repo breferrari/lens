@@ -522,5 +522,71 @@
         "Blue"
       ]
     }
+  },
+  "alone": {
+    "what": "46 columns, one question that takes several answers",
+    "key": "",
+    "want": {
+      "at": 1,
+      "answered": [],
+      "offer": [
+        "1 Search",
+        "2 Cart",
+        "3 Checkout"
+      ]
+    }
+  },
+  "alone-one": {
+    "what": "one is ticked",
+    "key": "2",
+    "want": {
+      "at": 1,
+      "answered": [
+        1
+      ],
+      "offer": [
+        "1 Search",
+        "2 Cart",
+        "3 Checkout"
+      ],
+      "ticked": [
+        "Cart"
+      ]
+    }
+  },
+  "alone-two": {
+    "what": "two are ticked",
+    "key": "3",
+    "want": {
+      "at": 1,
+      "answered": [
+        1
+      ],
+      "offer": [
+        "1 Search",
+        "2 Cart",
+        "3 Checkout"
+      ],
+      "ticked": [
+        "Cart",
+        "Checkout"
+      ]
+    }
+  },
+  "alone-submit": {
+    "what": "the cursor is on Submit",
+    "key": "right",
+    "want": {
+      "at": 2,
+      "answered": [
+        1
+      ],
+      "offer": [
+        "enter Submit"
+      ],
+      "review": [
+        "Cart, Checkout"
+      ]
+    }
   }
 }

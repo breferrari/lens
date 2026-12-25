@@ -527,14 +527,44 @@ func wrong(s core.Session, seen core.Seen, p core.Prompt) string {
 }
 
 // wrongPage is wrong for a page of a dialog with several questions.
+// wrongSubmit is for the row that submits a question that is alone: the cursor is on it, and what is ticked is as said.
+func wrongSubmit(p core.Prompt, page string) string {
+	if !slices.Equal(p.Answers, []core.Answer{{Key: core.Enter, Text: "Submit"}}) || !strings.Contains(page, "❯Submit") || len(p.Review) != 1 || p.Review[0] == "" || p.Moves {
+		return fmt.Sprintf("it would submit %q with %+v", p.Review, p.Answers)
+	}
+	rows := strings.Split(page, "[✔]")[1:]
+	left := squeeze(p.Review[0])
+	for i, row := range rows { // each begins with its label
+		n := len(left)
+		for n > 0 && !strings.HasPrefix(row, left[:n]) {
+			n--
+		}
+		if left = left[n:]; n == 0 || i < len(rows)-1 && !strings.HasPrefix(left, ",") {
+			return fmt.Sprintf("it says that %q is ticked, and the page %q", p.Review[0], rows)
+		}
+		left = strings.TrimPrefix(left, ",")
+	}
+	if len(rows) == 0 || left != "" {
+		return fmt.Sprintf("it says that %q is ticked, and the page %q", p.Review[0], rows)
+	}
+	return ""
+}
+
 func wrongPage(s core.Session, seen core.Seen, p core.Prompt) string {
 	if r, held := seen.Record(); !held || r.State != core.Asking || r.PID != s.PID || r.Kind != "question" {
 		return "it reads a page without the record of this session"
 	}
-	if len(p.Steps) < 2 || len(p.Steps) > 4 || p.At < 1 || p.At > len(p.Steps)+1 {
+	if len(p.Steps) < 1 || len(p.Steps) > 4 || p.At < 1 || p.At > len(p.Steps)+1 {
 		return fmt.Sprintf("page %d of %d", p.At, len(p.Steps))
 	}
-	if _, there := p.Part.Of(seen); there != p.Moves || !p.Moves && len(p.Answers) > 0 {
+	if lines, there := p.Part.Of(seen); len(p.Steps) == 1 {
+		if p.Refusal == "" && (!there || !p.Last() && !p.Many) {
+			return "a question that is alone is no page of a dialog"
+		}
+		if p.Last() && p.Refusal == "" {
+			return wrongSubmit(p, squeeze(texts(lines)))
+		}
+	} else if there != p.Moves || !p.Moves && len(p.Answers) > 0 {
 		return "it can go on without a part, or has one and cannot"
 	}
 	if p.Refusal != "" {

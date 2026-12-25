@@ -15,6 +15,7 @@ import (
 
 const (
 	severalTitles = "  Ask  "
+	oneTitle      = "  Ask · "
 	mark          = "✔"
 
 	// The keys that a page names while a digit chooses and an arrow turns the page. A narrow pane names fewer.
@@ -22,6 +23,8 @@ const (
 	toggles = "↑/↓ to navigate · ←/→ to switch · space to toggle · " + last
 	narrow  = "enter to select · " + last
 	ticks   = "space to toggle · " + last // the same as toggles, in a narrow pane
+	// The same on the last row of a question that is alone and takes several answers.
+	confirms = "enter to confirm · " + last
 )
 
 // page reads it. What is certain of a page that is refused comes with the reason.
@@ -64,6 +67,51 @@ func (d dialog) page(seen core.Seen, msg string) (p core.Prompt, why string) {
 
 // ticks says whether a digit ticks an answer here, so that the page takes several.
 func (d dialog) ticks() bool { return d.keys == toggles || d.keys == ticks }
+
+// alone reads one question that is alone and takes several answers. For Lens it is a dialog with one question: its last
+// row is "Submit", and the cursor on that is the page that submits. A way back from there was not captured.
+func (d dialog) alone(seen core.Seen, msg string) (p core.Prompt, why string) {
+	part, on := d.part, len(d.above)-1
+	submits := strings.HasSuffix(d.keys, confirms) && len(d.rows) == 0 && d.above[on] == "  "+sign+"    Submit"
+	if submits { // the rows stand above it, and are read as if the cursor were on the first
+		seen.Lines = slices.Clone(seen.Lines)
+		seen.Lines[part.From+1+on].Text = "       Submit"
+		if d, why = find(seen.Lines, true); why != "" || len(d.rows) == 0 || d.rows[0].cursor {
+			return core.Prompt{}, unreadable
+		}
+		d.rows[0].cursor = true
+	} else if !strings.HasSuffix(d.keys, ticks) {
+		return core.Prompt{}, pickMany
+	}
+	title := strings.TrimSpace(strings.TrimPrefix(d.above[0], oneTitle))
+	if title == "" || !d.numbered() {
+		return core.Prompt{}, pickMany
+	}
+	d.keys = ticks
+	answered := slices.ContainsFunc(d.rows, func(r row) bool { return strings.HasPrefix(r.lines[0], "["+mark+"] ") })
+	p = core.Prompt{Steps: []core.Step{{Title: title, Answered: answered}}, At: 1, Part: part, Moves: !d.rows[len(d.rows)-1].cursor}
+	if why = d.one(&p, seen, d.above[2:], seen.Lines[part.From+1+len(d.above):]); why != "" {
+		return core.Prompt{}, why
+	}
+	if same, ok := match(msg, d.above[2:], stripped(p)); !ok || !slices.EqualFunc(same, p.Answers, func(a, b core.Answer) bool { return a.Text == b.Text && a.More == b.More }) {
+		return core.Prompt{}, mismatch
+	}
+	if !submits {
+		return p, ""
+	}
+	var given []string
+	for _, a := range p.Answers {
+		if a.Given {
+			given = append(given, a.Text)
+		}
+	}
+	p = core.Prompt{Steps: p.Steps, At: 2, Part: part, Review: []string{strings.Join(given, ", ")}}
+	if len(given) == 0 {
+		return p, notAll
+	}
+	p.Answers = []core.Answer{{Key: core.Enter, Text: "Submit"}}
+	return p, ""
+}
 
 // stripped is the answers as rows without their marks, to compare them with the record.
 func stripped(p core.Prompt) (out []row) {
@@ -171,7 +219,7 @@ func (d dialog) one(p *core.Prompt, seen core.Seen, asks []string, rows []core.L
 		lines := rows[:len(r.lines)]
 		rows = rows[len(r.lines):]
 		if i == n && many { // "Next" stands below the last row and has no number
-			if len(lines) != 2 || strings.TrimSpace(lines[1].Text) != "Next" {
+			if len(lines) != 2 || !slices.Contains([]string{"Next", "Submit"}, strings.TrimSpace(lines[1].Text)) {
 				return unreadable
 			}
 			lines = lines[:1]

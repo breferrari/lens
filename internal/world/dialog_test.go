@@ -27,6 +27,7 @@ func TestTheDialogBehavesAsCaptured(t *testing.T) {
 			{{right, ""}, {right, ""}, {right, "last-none"}, {left, ""}, {left, ""}, {left, ""}, {"2", "chosen"}, {right, ""}, {right, "last-one"}, {"2", "declined"}},
 		},
 		world.RealTicks: {{{"", "many"}, {"2", "many-one"}, {"3", "many-two"}, {"2", "many-less"}, {"2", ""}, {"4", "many-own-row"}, {"roses", "many-own-text"}, {"\r", "many-next"}, {"\r", "many-second"}, {"1", "many-last"}}},
+		world.RealAlone: {{{"", "alone"}, {"2", "alone-one"}, {"3", "alone-two"}, {right, "alone-submit"}}},
 	} {
 		for _, chain := range chains {
 			w, err := world.New(t.TempDir())
@@ -93,7 +94,7 @@ func dialogLines(s core.Seen) string {
 	if i := strings.Index(text, "⏺ "); i >= 0 {
 		return text[i : strings.Index(text[i:], "\n\n")+i]
 	}
-	text = strings.TrimSpace(text)
+	text = strings.TrimLeft(strings.TrimSpace(text), "─")         // as wide as the pane was
 	return regexp.MustCompile(`\n+`).ReplaceAllString(text, "\n") // how many empty lines there are differs with the height of the page before
 }
 

@@ -130,7 +130,8 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		t.Fatal(err)
 	}
 	hash := lastCommit(t, w, "shop-api")
-	w.Program("docs-site").Draw("See #11, #12, #13, #14, #15, #16, #17, #18, #19, #20, #21, #22, #23, #24, #25, src/search.ts and " + hash.Name)
+	// GitHub does not know the repository of most of these, so they stay chips.
+	w.Program("docs-site").Draw("See #34, ada/cat#11, ada/cat#12, ada/cat#13, ada/cat#14, ada/cat#15, ada/cat#16, ada/cat#17, ada/cat#18, ada/cat#19, ada/cat#20, ada/cat#21, ada/cat#22, ada/cat#23, ada/cat#24, ada/cat#25, src/search.ts and " + hash.Name)
 	// One session names a folder with one file in it, and scripts stand in for bat and magick.
 	said, err := filepath.Glob(filepath.Join(w.Home, ".claude/projects/*docs-site/*.jsonl"))
 	if err != nil || len(said) != 1 {
@@ -194,6 +195,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 					list, err := hub.Pulls(ctx, r)
 					return slices.Repeat(list, 5), err
 				},
+				Numbers: hub.Numbers,
 				Known:   app.Known{File: files.Find, Commits: repos.Commits, Project: hub.Project, Notes: vault.Names},
 				Options: p.options(), Still: true,
 				PID: os.Getpid(),

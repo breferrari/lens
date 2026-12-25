@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"path"
@@ -31,8 +32,9 @@ type Commit struct {
 // Named is a mention with what the rest of the Picture says about it.
 type Named struct {
 	Mention
-	From string // the session that named it, or ""
-	Pull *Pull  // if it is a pull request that is open
+	From string  // the session that named it, or ""
+	Pull *Pull   // if it is a pull request that is open
+	Says *Number // or what else GitHub said about a number
 
 	Trees []Tree // for a file, the worktrees in which it is not as it was committed
 	How   How    // and what happened to it there
@@ -41,11 +43,11 @@ type Named struct {
 
 // Listed says whether Lens knows more than the name.
 func (n Named) Listed() bool {
-	return n.Pull != nil || n.Tree != nil || len(n.Trees) > 0 || n.Commit.Subject != ""
+	return n.Pull != nil || n.Says != nil || n.Tree != nil || len(n.Trees) > 0 || n.Commit.Subject != ""
 }
 
 // Named gives what the other panes mention, each thing once: what came last is first, and then what was there before Lens
-// looked, in the order of the panes.
+// looked, in the order of the panes. A number that GitHub does not have is left out.
 func (p Picture) Named() (out []Named) {
 	list := slices.Clone(p.Mentions.Value)
 	slices.SortStableFunc(list, func(a, b Mention) int { return b.Seen.Compare(a.Seen) })
@@ -57,7 +59,9 @@ func (p Picture) Named() (out []Named) {
 		}
 		switch m.Ref.Kind {
 		case RefIssue:
-			at, n.Pull = p.number(m)
+			if at, n.Pull, n.Says = p.number(m); n.Says != nil && n.Says.Missing {
+				continue
+			}
 		case RefFile:
 			at = p.file(&n)
 		}
@@ -100,35 +104,51 @@ func sameRepo(a, b string) bool {
 	return strings.EqualFold(path.Base(a), path.Base(b))
 }
 
-// number tells the repository that a number belongs to, or "", and its pull request, if that is open. A number alone
-// means the repository of the pane.
-func (p Picture) number(m Mention) (repo string, open *Pull) {
-	repo, _, _ = strings.Cut(m.Ref.Name, "#")
-	repo = strings.TrimSpace(repo)
-	for _, r := range p.Repos {
-		on := ""
-		if len(r.Pulls.Value) > 0 {
-			on = r.Pulls.Value[0].Ref.In
-		}
-		switch {
-		case repo == "" && !p.within(r, m.Folder):
-			continue
-		case strings.Contains(repo, "/") && !strings.EqualFold(repo, on):
-			continue
-		case repo != "" && !strings.Contains(repo, "/") && repo != r.Name && !slices.ContainsFunc(r.Trees.Value, func(t Tree) bool { return path.Base(t.Folder) == repo }):
-			continue
-		}
-		if on == "" {
-			on = r.Name
-		}
-		for _, q := range r.Pulls.Value {
-			if strconv.Itoa(q.Number) == digits(m.Ref) {
-				return on, &q
-			}
-		}
-		return on, nil
+// number tells the repository that a number belongs to, or "", and what is known about it: its pull request, if that is
+// open, or else what GitHub said when it was asked about the number.
+func (p Picture) number(m Mention) (repo string, open *Pull, says *Number) {
+	r, name := p.repoOf(m)
+	if r == nil {
+		return name, nil, nil
 	}
-	return repo, nil
+	for _, q := range r.Pulls.Value {
+		if strconv.Itoa(q.Number) == digits(m.Ref) {
+			return name, &q, nil
+		}
+	}
+	for _, n := range r.Numbers.Value {
+		if strconv.Itoa(n.Number) == digits(m.Ref) {
+			return name, nil, &n
+		}
+	}
+	return name, nil, nil
+}
+
+// repoOf finds the repository of a number, and its name on GitHub or as well as it is known. A number alone means the
+// repository of the pane.
+func (p Picture) repoOf(m Mention) (*Repo, string) {
+	name, _, _ := strings.Cut(m.Ref.Name, "#")
+	name = strings.TrimSpace(name)
+	for i, r := range p.Repos {
+		on := r.on()
+		switch {
+		case name == "" && !p.within(r, m.Folder):
+			continue
+		case strings.Contains(name, "/") && !strings.EqualFold(name, on):
+			continue
+		case name != "" && !strings.Contains(name, "/") && name != r.Name && !slices.ContainsFunc(r.Trees.Value, func(t Tree) bool { return path.Base(t.Folder) == name }):
+			continue
+		}
+		return &p.Repos[i], cmp.Or(on, r.Name)
+	}
+	if i := p.other(name); i >= 0 {
+		return &p.Others[i], cmp.Or(p.Others[i].On, name)
+	}
+	return nil, name
+}
+
+func (p Picture) other(name string) int {
+	return slices.IndexFunc(p.Others, func(r Repo) bool { return strings.EqualFold(r.Name, name) })
 }
 
 func (p Picture) within(r Repo, folder string) bool {
@@ -190,9 +210,9 @@ func (p Picture) About(r Ref) Named {
 	n := Named{Text: r.String(), Ref: r}
 	switch r.Kind {
 	case RefIssue:
-		_, n.Pull = p.number(n.Mention)
+		_, n.Pull, n.Says = p.number(n.Mention)
 	case RefDiff:
-		_, n.Pull = p.number(Mention{Ref: Ref{Kind: RefIssue, Name: r.In}})
+		_, n.Pull, n.Says = p.number(Mention{Ref: Ref{Kind: RefIssue, Name: r.In}})
 	case RefFile:
 		p.file(&n)
 	case RefChanges:

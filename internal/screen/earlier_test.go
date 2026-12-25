@@ -98,6 +98,11 @@ func TestWhatWasOpenedEarlierIsInLines(t *testing.T) {
 		}
 	}
 	v := opened()
+	v.Picture.Repos[0].Numbers.Set([]core.Number{{Number: 73, State: "closed"}, {Number: 74, State: "merged"}}, nil, now)
+	if said := strings.Join(strings.Fields(Draw(v, 137, 120).String()), " "); !strings.Contains(said, "· #73 pull request fix: count again closed 1 h 1 min ago ›") || !strings.Contains(said, "✓ #74 pull request fix: deny unsafe code merged") {
+		t.Errorf("GitHub was asked about them, and the lines do not say how they stand: %s", said)
+	}
+	v = opened()
 	v.Picture.Sessions.Err = core.ErrGone
 	if f := Draw(v, 137, 120); strings.Contains(f.String(), "has ended") {
 		t.Errorf("a session that could not be read is said to have ended:\n%s", f)

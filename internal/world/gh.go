@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -104,7 +105,65 @@ var theIssue = issue{
 	Comments: []comment{{login{"ada"}, "2025-12-30T09:00:00Z", "I can see it too. It happens only with a guest cart."}},
 }
 
-// gh answers "pr list", "pr view NUMBER", "pr diff NUMBER" and "issue view NUMBER" for the project it runs in or that --repo names, and
+// ended is what every project has beside its open pull requests: number, kind, title and state.
+var ended = []struct {
+	n                  int
+	kind, title, state string
+}{
+	{36, "PullRequest", "feat: count a parcel once", "MERGED"},
+	{35, "PullRequest", "feat: weigh a parcel twice", "CLOSED"},
+	{34, "Issue", "A parcel is counted twice", "CLOSED"},
+	{theIssue.Number, "Issue", theIssue.Title, theIssue.State},
+}
+
+var alias = regexp.MustCompile(` (n(\d+)):issueOrPullRequest\(number:(\d+)\)`)
+
+// numbers answers a question about several numbers of a repository in the form of the real one: null and an error for each
+// that is not there, and then gh fails.
+func numbers(args []string, repo string, list []pull) int {
+	question := ""
+	for _, a := range args {
+		if q, ok := strings.CutPrefix(a, "query="); ok {
+			question = q
+		}
+	}
+	type failure struct {
+		Type    string   `json:"type"`
+		Path    []string `json:"path"`
+		Message string   `json:"message"`
+	}
+	things, failed := map[string]any{"nameWithOwner": repo}, []failure{}
+	for _, m := range alias.FindAllStringSubmatch(question, -1) {
+		things[m[1]] = nil
+		for _, q := range list {
+			if strconv.Itoa(q.Number) == m[3] {
+				things[m[1]] = map[string]string{"title": q.Title, "state": q.State}
+			}
+		}
+		for _, e := range ended {
+			if strconv.Itoa(e.n) == m[3] {
+				things[m[1]] = map[string]string{"title": e.title, "state": e.state}
+			}
+		}
+		if things[m[1]] == nil {
+			failed = append(failed, failure{"NOT_FOUND", []string{"repository", m[1]}, "Could not resolve to an issue or pull request with the number of " + m[3] + "."})
+		}
+	}
+	answer := map[string]any{"data": map[string]any{"repository": things}}
+	if len(failed) > 0 {
+		answer["errors"] = failed
+	}
+	if err := json.NewEncoder(os.Stdout).Encode(answer); err != nil {
+		fmt.Fprintln(os.Stderr, "write the answer: "+err.Error())
+		return 1
+	}
+	for _, f := range failed {
+		fmt.Fprintln(os.Stderr, "gh: "+f.Message)
+	}
+	return min(len(failed), 1)
+}
+
+// gh answers "pr list", "pr view NUMBER", "pr diff NUMBER", "issue view NUMBER", and "api graphql" with a question about numbers, for the project it runs in or that --repo names, and
 // refuses the rest. It fails with the words of the real one.
 func gh(args []string) int {
 	fail := func(text string) int { fmt.Fprintln(os.Stderr, text); return 1 }
@@ -114,7 +173,20 @@ func gh(args []string) int {
 		}
 		return 0
 	}
-	repo := ""
+	repo, api := "", len(args) >= 2 && args[0] == "api" && args[1] == "graphql"
+	if api {
+		var of [2]string
+		for _, a := range args {
+			for i, name := range []string{"owner=", "name="} {
+				if v, ok := strings.CutPrefix(a, name); ok {
+					of[i] = v
+				}
+			}
+		}
+		if of != [2]string{"{owner}", "{repo}"} { // these stand for the project it runs in
+			repo = of[0] + "/" + of[1]
+		}
+	}
 	for i, a := range args {
 		if v, ok := strings.CutPrefix(a, "--repo="); ok {
 			repo = v
@@ -131,6 +203,11 @@ func gh(args []string) int {
 	}
 	owner, name, _ := strings.Cut(repo, "/")
 	if owner != "acme" || !slices.Contains(names, name) {
+		if api {
+			const none = `{"data":{"repository":null},"errors":[{"type":"NOT_FOUND","path":["repository"],"message":"Could not resolve to a Repository."}]}`
+			fmt.Println(none)
+			return fail("gh: Could not resolve to a Repository with the name '" + repo + "'.")
+		}
 		return fail("GraphQL: Could not resolve to a Repository with the name '" + repo + "'. (repository)")
 	}
 	list := []pull{}
@@ -140,6 +217,9 @@ func gh(args []string) int {
 		q.Base, q.CreatedAt = "main", Now.Add(-2*time.Hour).UTC().Format(time.RFC3339)
 		q.Files, q.Changed = changed[q.Number], len(changed[q.Number])
 		list = append(list, q)
+	}
+	if api {
+		return numbers(args, repo, list)
 	}
 	if len(args) >= 2 && args[0] == "pr" && args[1] == "list" {
 		return say(list)
@@ -162,6 +242,11 @@ func gh(args []string) int {
 			return say(q)
 		}
 	}
+	for _, e := range ended {
+		if strconv.Itoa(e.n) == args[2] && e.kind == "PullRequest" {
+			return say(pull{Number: e.n, Title: e.title, State: e.state, URL: fmt.Sprintf("https://github.com/%s/pull/%d", repo, e.n), Head: "parcel", Base: "main", Author: login{"ada"}})
+		}
+	}
 	if args[0] == "pr" {
 		return fail("GraphQL: Could not resolve to a PullRequest with the number of " + args[2] + ". (repository.pullRequest)")
 	}
@@ -169,6 +254,11 @@ func gh(args []string) int {
 		i := theIssue
 		i.URL = fmt.Sprintf("https://github.com/%s/issues/%d", repo, i.Number)
 		return say(i)
+	}
+	for _, e := range ended {
+		if strconv.Itoa(e.n) == args[2] {
+			return say(issue{Number: e.n, Title: e.title, State: e.state, URL: fmt.Sprintf("https://github.com/%s/issues/%d", repo, e.n), Author: login{"grace"}})
+		}
 	}
 	return fail("GraphQL: Could not resolve to an issue or pull request with the number of " + args[2] + ". (repository.issue)")
 }

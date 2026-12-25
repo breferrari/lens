@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path"
 	"slices"
+	"time"
 
 	"github.com/breferrari/lens/internal/core"
 )
@@ -29,11 +30,19 @@ func moreMentions(n int) chip {
 	return chip{fmt.Sprintf("%d more", n), Style{FG: softer}, Action{Kind: AllMentions}}
 }
 
-func mentionFailures(p core.Picture) []string {
-	if p.Mentions.Err == nil {
-		return nil
+func mentionFailures(p core.Picture) (out []string) {
+	if p.Mentions.Err != nil {
+		out = append(out, "Not all read"+since(p.Mentions.At)+": "+p.Mentions.Err.Error())
 	}
-	return []string{"Not all read" + since(p.Mentions.At) + ": " + p.Mentions.Err.Error()}
+	for _, l := range silent(slices.Concat(p.Repos, p.Others), func(r core.Repo) (time.Time, error) {
+		if n, q := r.Numbers.Err, r.Pulls.Err; n != nil && q != nil && n.Error() == q.Error() { // it is said above
+			return time.Time{}, nil
+		}
+		return r.Numbers.At, r.Numbers.Err
+	}) {
+		out = append(out, "GitHub did not answer about "+l)
+	}
+	return out
 }
 
 // mentioned sorts what the other panes mention: what Lens can say more about, what has a card further up on this page, and
@@ -67,6 +76,9 @@ func describe(v View, n core.Named) row {
 	case n.Pull != nil:
 		look := Style{FG: tone(n.Pull.Stage).FG}
 		r.sign, r.what, r.state, r.do.Ref = bit{mark(n.Pull.Stage), look}, n.Pull.Title, bit{stands(*n.Pull), look}, n.Pull.Ref
+	case n.Says != nil:
+		r.sign, r.state = onGitHub(*n.Says)
+		r.what, r.do.Ref = n.Says.Title, n.Says.Ref
 	case n.Commit.Subject != "":
 		if r.what = n.Commit.Subject; n.Commit.On != "" {
 			r.state = bit{"on " + n.Commit.On, soft}
@@ -80,6 +92,17 @@ func describe(v View, n core.Named) row {
 		r.what = changedIn(n)
 	}
 	return r
+}
+
+// onGitHub is how something stands that has a number on GitHub, in GitHub's word.
+func onGitHub(n core.Number) (sign, state bit) {
+	switch {
+	case n.Merged():
+		return bit{"✓", Style{FG: good}}, bit{n.State, Style{FG: good}}
+	case n.State == "open":
+		return bit{"○", Style{FG: blue}}, bit{n.State, Style{FG: blue}}
+	}
+	return bit{"·", soft}, bit{n.State, soft}
 }
 
 // mentions lists what the other panes mention: a line for each thing of which Lens knows more than the name, and chips
@@ -121,6 +144,9 @@ func colour(n core.Named) Style {
 	case core.RefIssue:
 		if n.Pull != nil {
 			return Style{FG: tone(n.Pull.Stage).FG}
+		}
+		if n.Says != nil && n.Says.Merged() {
+			return Style{FG: good}
 		}
 		return Style{FG: blue}
 	case core.RefFile:

@@ -48,6 +48,8 @@ type App struct {
 	Repositories func(ctx context.Context, folders []string) ([]core.Repo, error)
 	Pulls        func(context.Context, core.Repo) ([]core.Pull, error)
 	Trees        func(context.Context, core.Repo) ([]core.Tree, error)
+	// Numbers gives what GitHub says about these numbers of a repository: one question for all. nil if nobody can.
+	Numbers func(context.Context, core.Repo, []int) (core.Told, error)
 	// Boards reads the tasks of the projects in a ground. nil if nobody can.
 	Boards   func(context.Context, core.Ground) ([]core.Board, error)
 	Known    Known                                                   // what tells whether something is there that another pane names
@@ -112,6 +114,7 @@ type loop struct {
 	which    *string // set while the user chooses a session: what to say to it, or "" to go there
 	said     said
 	named    mentions
+	looked   lookups
 	tasked   tasked
 	heard    heard
 	tries    int                // to listen to the terminal

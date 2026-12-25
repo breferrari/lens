@@ -254,6 +254,7 @@ type Picture struct {
 	Prompts  map[string]Prompt // what each session that asks has open, by the id of the session
 	Pictures Source[int]       // how many the folder of pictures holds
 	Repos    []Repo            // where somebody works
+	Others   []Repo            // of which another pane names a number, though nobody works there. They have only a Name and Numbers
 	Grounds  []Ground          // where projects with tasks are looked for
 	Mentions Source[[]Mention] // what the panes beside Lens name. With a value and an error, some could not be read
 	NoRepos  error             // why some of them may be missing

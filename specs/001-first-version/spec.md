@@ -296,6 +296,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - **FR-051**: What the other panes mention MUST have one line for each thing that Lens knows more about than its name, and two on a phone: a sign, the name, what it is, how it stands, the session that named it, and how long ago Lens first saw it there. What Lens does not know is left out.
   - A pull request that has a card on Home is a small button with its sign, under "has a card". What Lens knows only by its name is one under "earlier".
   - A number alone means the repository of the pane that names it.
+  - An issue or a pull request without a card has its title and "open", "closed" or "merged", as GitHub says. Lens asks by itself, only while Home is open, only about numbers that a pane names, and sends only the repository and the numbers. One that GitHub says does not exist is not shown. One that it did not answer for is a small button under "earlier", and a failure is said.
   - A deleted file has a line that opens the changes of its worktree.
   - A socket, a path in a temporary folder, and a path that begins with `../` and leads to nothing are not shown. What does not fit is counted, and one tap shows all of it.
 - **FR-052**: What was opened earlier MUST have one line for each page, and two on a phone: a sign, the name, what it is, how it stands now, and when the user opened it last. A tap on the line opens it again. How it stands is left out where Lens does not know it any more.

@@ -452,7 +452,7 @@ func (c Client) Pulls(parent context.Context, r core.Repo) ([]core.Pull, error) 
 	case errors.Is(err, errElsewhere):
 		return nil, nil
 	case errors.Is(err, fs.ErrNotExist): // gone, or somebody else is signed in: that is not the same as none
-		return nil, errors.New("GitHub does not show this repository to you")
+		return nil, errHidden
 	case err != nil:
 		return nil, err
 	}
@@ -554,7 +554,7 @@ func (c Client) run(ctx context.Context, at place, args ...string) ([]byte, erro
 	case errors.Is(err, exec.ErrNotFound):
 		return nil, errors.New("gh is not installed")
 	case ended:
-		return nil, reason(e.ExitCode(), errs.String())
+		return out.b.Bytes(), reason(e.ExitCode(), errs.String()) // one answer to several questions can have some of them
 	case err != nil:
 		return nil, fmt.Errorf("run gh: %v", err) // not wrapped: a missing folder is not a missing issue
 	}

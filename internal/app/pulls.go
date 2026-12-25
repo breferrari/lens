@@ -31,22 +31,28 @@ func (l *loop) repos() {
 			l.asking--
 			before := l.view.Picture.Repos
 			l.calmly(func() { l.meet(repos, err) })
+			if pulls && l.home {
+				l.calmly(l.view.Picture.Forget)
+				l.numbers(func(r core.Repo) bool { return r.Dir == "" || l.Pulls == nil }) // the others come after their pull requests
+			}
 			l.tasked.asked = folders
 			for _, r := range repos {
 				if l.Trees != nil {
-					ask(l, r, l.Trees, func(r *core.Repo) *core.Source[[]core.Tree] { return &r.Trees })
+					ask(l, r, l.Trees, func(r *core.Repo) *core.Source[[]core.Tree] { return &r.Trees }, nil)
 				}
 				is := func(b core.Repo) bool { return b.Dir == r.Dir }
 				if l.Pulls != nil && (pulls || !slices.ContainsFunc(before, is)) { // a new one does not wait for its turn
-					ask(l, r, l.Pulls, func(r *core.Repo) *core.Source[[]core.Pull] { return &r.Pulls })
+					ask(l, r, l.Pulls, func(r *core.Repo) *core.Source[[]core.Pull] { return &r.Pulls }, func() {
+						l.numbers(r.Same)
+					})
 				}
 			}
 		}
 	})
 }
 
-// ask fills one source of a repository.
-func ask[T any](l *loop, r core.Repo, get func(context.Context, core.Repo) (T, error), source func(*core.Repo) *core.Source[T]) {
+// ask fills one source of a repository, and then goes on with next, if there is one.
+func ask[T any](l *loop, r core.Repo, get func(context.Context, core.Repo) (T, error), source func(*core.Repo) *core.Source[T], next func()) {
 	l.asking++
 	l.start(func(ctx context.Context) func() {
 		ctx, end := context.WithTimeout(ctx, patience)
@@ -65,6 +71,9 @@ func ask[T any](l *loop, r core.Repo, get func(context.Context, core.Repo) (T, e
 				}
 			})
 			l.tasks()
+			if next != nil {
+				next()
+			}
 		}
 	})
 }
@@ -77,7 +86,7 @@ func (l *loop) meet(repos []core.Repo, err error) {
 	for _, old := range p.Repos {
 		i := slices.IndexFunc(now, func(r core.Repo) bool { return r.Dir == old.Dir })
 		if i >= 0 {
-			now[i].Pulls, now[i].Trees = old.Pulls, old.Trees
+			now[i].Pulls, now[i].Trees, now[i].On, now[i].Numbers = old.Pulls, old.Trees, old.On, old.Numbers
 		} else if err != nil {
 			now = append(now, old)
 		}

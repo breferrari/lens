@@ -1,0 +1,1 @@
+Better: Issues and merged pull requests that a pane names say how they stand.

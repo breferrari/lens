@@ -287,18 +287,24 @@ func pullFailures(p core.Picture) (out []string) {
 	if p.NoRepos != nil {
 		out = append(out, "Some repositories may be missing: "+p.NoRepos.Error())
 	}
+	return append(out, silent(p.Repos, func(r core.Repo) (time.Time, error) { return r.Pulls.At, r.Pulls.Err })...)
+}
+
+// silent says of which repositories something could not be asked.
+func silent(repos []core.Repo, failed func(core.Repo) (time.Time, error)) (out []string) {
 	var reasons []string
 	names, since := map[string][]string{}, map[string]time.Time{}
-	for _, r := range p.Repos {
-		if r.Pulls.Err == nil {
+	for _, r := range repos {
+		at, err := failed(r)
+		if err == nil {
 			continue
 		}
-		why := r.Pulls.Err.Error()
+		why := err.Error()
 		if names[why] == nil {
 			reasons = append(reasons, why)
 		}
 		names[why] = append(names[why], r.Name)
-		if at := r.Pulls.At; !at.IsZero() && (since[why].IsZero() || at.Before(since[why])) {
+		if !at.IsZero() && (since[why].IsZero() || at.Before(since[why])) {
 			since[why] = at
 		}
 	}

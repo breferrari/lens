@@ -1,0 +1,1 @@
+New: Tick a criterion of a task and answer its question, with two taps.

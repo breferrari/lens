@@ -36,14 +36,13 @@ func (f *Frame) footOf(v View) (t foot, there bool) {
 	case v.Writing != nil:
 		rows, y, x, all := f.written(v)
 		t.field, t.y, t.x = rows, y, x
-		t.do.Answer = v.Writing.Words()
-		if v.Answers != nil {
-			t.do.Prompt = v.Answers.Page()
+		if t.do = v.sends(t.do); v.Replies != nil {
+			name = v.sender()
 		}
 		if !all {
 			t.why = "too long to show here in full"
 		}
-		t.on = t.on && all && t.do.Answer != ""
+		t.on = t.on && all && v.Writing.Words() != ""
 	case v.Chosen != "" && (who != "" || v.Ask != nil):
 		t.words = wrap("types: "+oneLine(v.Chosen), f.W-4)
 		if len(t.words) > max(2, f.H/3) {
@@ -109,11 +108,7 @@ func (t foot) draw(f *Frame, v View) {
 			f.put(3, y+1+i, r, normal)
 		}
 		if v.Writing.Before+v.Writing.After == "" {
-			hint := "write to it"
-			if v.Answers != nil {
-				hint = "write your answer"
-			}
-			f.put(4, y+1, clip(hint, f.W-8), soft)
+			f.put(4, y+1, clip(v.hint(), f.W-8), soft)
 		}
 		if c := 3 + t.x; c < f.W {
 			f.Rows[y+1+t.y][c].Style = Style{FG: ink, BG: calm}

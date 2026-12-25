@@ -6,13 +6,13 @@
 
 ## Summary
 
-One new part, `internal/backlog`, reads the files of one folder and knows nothing of the rest. The core joins the folders of a project into one board and says which task belongs to which worktree. The screens get one section on Home and two pages, made of the cards and buttons that are there already. No module is added, and no command is run.
+One new part, `internal/backlog`, reads the files of one folder and knows nothing of the rest. The core joins the folders of a project into one board and says which task belongs to which worktree. The screens get one section on Home and two pages, made of the cards and buttons that are there already. No module is added. Reading runs no command. A tick or an answer runs Backlog.md.
 
 ## The parts
 
 | Part | What it does |
 |---|---|
-| `internal/backlog` | Settings, tasks and what could not be read, from one folder. Imports `core`, for cleaning text |
+| `internal/backlog` | Settings, tasks and what could not be read, from one folder. Its `Command` makes a change with an installed Backlog.md. Imports `core`, for cleaning text |
 | `internal/core` | `Board` and `Task` as the screens need them, joining the copies of a task (FR-003), and which task belongs to a worktree (FR-015). Pure, so it is tested without files |
 | `internal/app` | When to look, where the user is, and which column is open |
 | `internal/screen` | The section on Home, the board, the page of a task, and one more tile on the page of a session |
@@ -49,6 +49,8 @@ The maintainer chose these from pictures at 46 and 95 columns, made with the dra
 - **A task:** cards and a button, as FR-019 says, made of the tiles and buttons of the pages of a session and a pull request. `core.Brief` has its text in the pieces of the page, so the lists can stand beside the rest. All criteria leave room for the word "next", and the page remembers how many rows stand above the text, so that a change does not move what the user reads. A pane of a few rows has one text, with "Board" and the sessions as buttons below it.
 - **A session:** one more button after "Go to pane", with the id of the task. If the row is too narrow, the buttons go below each other, as they do today.
 
+- **A change:** `core.Edit` has what the user read: the task, its file, the place and the words. The screen puts it into the two taps, the app keeps the marked one, and `backlog.Command` compares it with the file before and after. The lower edge of a card has room for what a second tap does, so nothing moves.
+
 New in `core.Ref` are a board and a task. Both name the project and the task, not a file, so a page stays the same when the file gets another name. A paragraph can name what it opens, for the tasks that a task waits for.
 
 ## Constitution Check
@@ -64,7 +66,7 @@ New in `core.Ref` are a board and a task. Both name the project and the task, no
 | 8 failed sources | Files, folders and settings that cannot be read are named with the reason |
 | 9 modules | None. The reader has its own small part of YAML |
 | 12 a tap after a move | The same rule as on every page |
-| 13 what types | Nothing here does |
+| 13 what types | Nothing here does. A change of a task takes two taps as well |
 
 ## Tests
 
@@ -72,6 +74,7 @@ New in `core.Ref` are a board and a task. Both name the project and the task, no
 - **Joining** as a table: each case of the research, a tie, an archived task, and a broken copy beside a good one.
 - **Whose task it is** as a table, with ids that begin alike.
 - **The invented world** gets two projects with tasks, one of them with two worktrees, and one project without. On these: each source that fails, a change while a page is open, a tap just after it, and the way from a session to its task and back.
+- **A change** in the invented world, whose `backlog` behaves like the real one: ticked, unticked, answered, refused, not installed, changed in between, and one that hangs. No test touches the tasks of this repository.
 - **Every page** at 40 to 104 columns and in a short pane: no button is cut or covered.
 - **Home without Backlog.md** is the same as before, cell by cell.
 

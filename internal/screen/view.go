@@ -23,6 +23,10 @@ type View struct {
 	NotYet      string           // why what is chosen cannot be sent now, or ""
 	Writing     *Field           // what the user writes to Session
 	Answers     *core.Prompt     // the question that Writing answers, or nil
+	Edits       bool             // there is a Backlog.md that can change a task
+	Marked      core.Edit        // the line of a task that is marked: a second tap changes it
+	Editing     core.Edit        // what is being changed now
+	Replies     *core.Edit       // the question of a task that Writing answers, or nil
 	Which       *string          // set while the user chooses a session on the page of a pull request: what to say, or "" to go there
 	Sending     bool             // it is on its way
 	Doc         *core.Document   // what is open, if it is no session. Without both it is Home
@@ -89,7 +93,7 @@ func Draw(v View, w, h int) *Frame {
 	}
 	if v.Ask == nil && f.briefed(v) {
 		if list := v.briefActs(); len(list) > 0 {
-			_, rows := f.shelves(list, f.paperRow())
+			_, rows := f.shelves(list, f.briefRow(v))
 			f.taken += rows
 		}
 	}
@@ -292,11 +296,8 @@ func (f *Frame) bar(v View, look Style) {
 	f.cues(y - 1)
 
 	if v.Writing != nil {
-		send.do.Answer = v.Writing.Words()
-		if v.Answers != nil {
-			send.do.Prompt = v.Answers.Page()
-		}
-		send.on = h == 1 && f.field(v) && v.NotYet == "" && !v.Sending && send.do.Answer != ""
+		send.do = v.sends(send.do)
+		send.on = h == 1 && f.field(v) && v.NotYet == "" && !v.Sending && v.Writing.Words() != ""
 	}
 
 	home := button{"⌂", "Home", Action{Kind: GoHome}, v.Session != "" || v.Doc != nil || v.Ask != nil, false, signHome}

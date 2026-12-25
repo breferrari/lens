@@ -1,5 +1,5 @@
-// Package backlog reads the folder in which Backlog.md keeps the tasks of a project. It only reads, and it needs no
-// other program.
+// Package backlog reads the folder in which Backlog.md keeps the tasks of a project. For that it needs no other program.
+// What the user changes goes through Backlog.md itself.
 package backlog
 
 import (

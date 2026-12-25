@@ -121,7 +121,9 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 **Finding and reading**
 
 - **FR-001**: Lens MUST find projects from the folders of the sessions and panes that it knows, looking upwards from each one. A folder counts only if the settings of Backlog.md are there. A folder that is just called `backlog` does not.
-- **FR-002**: It MUST work without the `backlog` command, MUST NOT run it, and MUST NOT change a file.
+- **FR-002**: Everything but a change MUST work without the `backlog` command. Lens MUST NOT write a file of a task. Only for a change that the user confirmed it runs an installed `backlog`, and only these commands:
+  - `backlog task edit ID --check-ac N`, and `--uncheck-ac`, `--check-dod` or `--uncheck-dod` in its place (FR-020)
+  - `backlog task answer -- ID N "TEXT"` (FR-021)
 - **FR-003**: It MUST read the files in every worktree of a project. If a task is in several, the status that changed last counts, the people that it was given to last, and the text that changed last. A tie goes to the main folder. A task that is completed or archived in the main folder is not on the board.
 - **FR-004**: The board MUST say in how many worktrees Lens looked. It MUST NOT look like it knows about branches without one.
 - **FR-005**: If a project is a workspace, the projects that it names MUST have cards of their own, as if a session was there. A named folder outside the workspace is left out, and Lens says so.
@@ -149,11 +151,11 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 - **FR-013**: The page of a task MUST have a way to its board, and every page a way back.
 - **FR-019**: From 18 rows on, the page of a task MUST be made of cards and buttons. What can be tapped is a whole card with "›" or a button of full height, and nothing is offered twice: a card leads elsewhere, and a button does something. Names in a text can be tapped as everywhere.
   - Its head is its line on Home: sign, id, whole title, and "waits on you", its status or "done", with the time since then. Below stand only the facts that the task has. The head leads to the board.
-  - A question without an answer stands in a box with a yellow edge. The box does nothing. Lens has no button for the answer as long as FR-002 holds.
+  - A question without an answer stands in a box with a yellow edge. The box does nothing. The button that answers it is below the page (FR-021).
   - Each session in its worktree, its open pull request, and each task that it needs first is a tile. A task that it needs says whether it still holds this one. One that is off the board or was not read leads nowhere and says so.
-  - The criteria stand beside the text from 110 columns on, and before it in a narrower pane: a bar as on Home, how many are met, and each one. Those that are met are ticked and quiet, the first other one is bold and says "next", and the rest is dim. The definition of done is below them.
+  - The criteria stand beside the text from 110 columns on, and before it in a narrower pane: a bar as on Home, how many are met, and each one. Those that are met are ticked and quiet, the first other one is bold and says "next", and the rest is dim. The definition of done is below them. Each one that can be ticked is a card (FR-020).
   - After the text it says when the task was made, when it moved and when its text changed, as far as the file says it.
-  - The button at the bottom opens the file with the text that is shown.
+  - The buttons at the bottom answer its question, if it has one, and open the file with the text that is shown.
   - Why the page is old stays in sight while the rest scrolls.
 - **FR-014**: While a board or a task is open, a change MUST be there within a few seconds without moving the page. On Home it may take up to about ten seconds.
 
@@ -161,7 +163,20 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 
 - **FR-015**: A task belongs to a worktree if the name of its branch holds the id of the task. It also does if the task is in progress and only the files of this worktree have its newest status. Nothing else counts: Lens does not guess from what a session says.
 - **FR-016**: A session in that worktree MUST have a tile that leads to the task, and the task one to each such session. If several tasks in progress belong to the worktree and its branch names none, the button leads to the board.
-- **FR-017**: Nothing in this feature types into a session.
+- **FR-017**: Nothing in this feature types into a session. It changes a task only with the commands that FR-002 names.
+
+**Changing a task**
+
+- **FR-020**: On its page, a criterion of a task and a line of its definition of done MUST be ticked with two taps, and unticked the same way. The first tap marks the card, and its lower edge says what a second one does. Nothing moves between them.
+  - Just before, Lens MUST read the file again and compare the words at that place, because Backlog.md is only told a place in the list. If they differ it runs nothing and says "this task changed, look again". Afterwards it reads the file once more. Only what is in the file is shown as done.
+  - It counts the places as Backlog.md does. A line that Backlog.md does not count is no card.
+  - It runs in the folder that has the text which is shown. If Backlog.md refuses, its own words stand above the bar, cleaned like all text from outside.
+  - While Backlog.md works, the card says so, and no card and no button of that kind takes a tap.
+  - Lens MUST NOT download Backlog.md. Without an installed one the lines are no cards, and the page says "Backlog.md is not installed, so Lens cannot tick this". It also says why if two tasks have the same id.
+  - A pane of a few rows has the lists as text and changes nothing.
+- **FR-021**: The question of a task that waits on the user MUST have a green button that opens the field for own words, with all its rules: every key belongs to it, and the words are kept until the file has them. The button that sends names the task, and all words are on the screen before it can be tapped. With several questions, each has its number and a button of its own, and only the first is green.
+  - FR-020 holds here too: the question is compared just before, by its number and its words. The words of the user MUST go to Backlog.md as one argument that cannot be an option, and never through a shell.
+  - The log MUST NOT hold a word of a task or of an answer.
 
 ### Key Entities
 
@@ -180,7 +195,8 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 ## Assumptions
 
 - Projects are of Backlog.md 2. The files of version 1 are nearly the same and are read as far as they go.
-- Changing a task from Lens is a later feature. It would go through the command, because that keeps the files right.
+- A tick and an answer go through the command, because that keeps the files right. Everything else about a task is changed elsewhere.
+- Between the last look at the file and the write of Backlog.md is a moment in which somebody else can move a line. Backlog.md has no option that would close it. Lens looks again after that, and shows what is there.
 - The id of a task in the text of a session is not a button in the first cut. Names like "UTF-8" look the same.
 - The number of done tasks can fall when somebody moves them off the board. That is how Backlog.md counts too.
 
@@ -189,3 +205,7 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 1. **Home has one section, "TASKS",** with a card for each project (FR-008). A card has the counts, a button to the board, and the tasks in progress. A list of tasks and a second section with the boards would make Home longer and name each project twice.
 2. **Worktrees only.** A branch without one is not read, and the board says where it looked (FR-003, FR-004). It can be added later without changing a screen.
 3. **A workspace only finds projects** (FR-005). It does not group them, because that would be one more level on a phone.
+
+## Decided on 2026-12-25
+
+4. **Lens ticks and answers through an installed Backlog.md** (FR-002, FR-020, FR-021), with two taps and one more look at the file before. It writes no file itself and downloads nothing.

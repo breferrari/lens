@@ -19,6 +19,15 @@ type writing struct {
 	text    screen.Field
 	read    core.Session // as the user saw it: what they answer to
 	prompt  *core.Prompt // the question that it answers, or nil for a message
+	replies *core.Edit   // or the question of a task. Then there is no session
+}
+
+// to says what the words are for, to keep them.
+func (w *writing) to() string {
+	if w.replies != nil {
+		return w.replies.Task + "\n" + w.replies.Text
+	}
+	return w.session
 }
 
 // write opens the field, with what was written before.
@@ -45,6 +54,15 @@ func (l *loop) write(a screen.Action) {
 
 // unwritten is why what is in the field cannot be sent now, or "".
 func (l *loop) unwritten(w *writing) string {
+	if w.replies != nil {
+		if t, open := l.task(); open { // the newest text may be in another worktree by now
+			w.replies.Path = t.Path
+		}
+		if !l.still(*w.replies) {
+			return "that question is not open any more"
+		}
+		return ""
+	}
 	if strings.HasSuffix(w.text.Words(), `\`) {
 		return `a \ at the end makes Enter start a new line`
 	}
@@ -77,8 +95,8 @@ func (l *loop) putAway() {
 	if l.drafts == nil {
 		l.drafts = map[string]screen.Field{}
 	}
-	if l.drafts[w.session] = w.text; w.text.Words() == "" {
-		delete(l.drafts, w.session)
+	if l.drafts[w.to()] = w.text; w.text.Words() == "" {
+		delete(l.drafts, w.to())
 	}
 	l.writing = nil
 }

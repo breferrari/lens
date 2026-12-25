@@ -50,6 +50,7 @@ func changes(all []string) (n int) {
 }
 
 func TestAPageComesInAndRests(t *testing.T) {
+	t.Parallel()
 	runMoving(t, app.App{}, func(p *pane, _ *agent, _ *counting) {
 		time.Sleep(2 * time.Second)
 		p.tap(openA)
@@ -72,6 +73,7 @@ func TestAPageComesInAndRests(t *testing.T) {
 
 // Nothing moves on a board where nobody works. A task that is opened from there comes in at once all the same.
 func TestAPageComesInFromAPageAtRest(t *testing.T) {
+	t.Parallel()
 	b := planned("/shop", job("SHOP-1", "Done", "Weigh a parcel"))
 	s := &disk{all: map[string][]core.Board{"/shop/.git": {b}}}
 	runMoving(t, app.App{Boards: s.boards, Repositories: new(hub).repositories}, func(p *pane, a *agent, _ *counting) {
@@ -91,6 +93,7 @@ func TestAPageComesInFromAPageAtRest(t *testing.T) {
 
 // A card is tapped where it is going to be, also while it comes in.
 func TestACardCanBeTappedOnItsWay(t *testing.T) {
+	t.Parallel()
 	runMoving(t, app.App{}, func(p *pane, _ *agent, _ *counting) {
 		p.tap(openA)
 		time.Sleep(2 * time.Second)
@@ -104,6 +107,7 @@ func TestACardCanBeTappedOnItsWay(t *testing.T) {
 
 // On a page that rests nothing is counted, and so nothing is drawn: only Home always moves.
 func TestNothingMovesOnAPageAtRest(t *testing.T) {
+	t.Parallel()
 	runMoving(t, app.App{}, func(p *pane, _ *agent, _ *counting) {
 		if n := changes(p.looks(screen.Beats)); n < 3 {
 			t.Errorf("the sign of a working session changed %d times in a second", n)
@@ -125,6 +129,7 @@ func TestNothingMovesOnAPageAtRest(t *testing.T) {
 
 // What was sent is said for three seconds, and goes away by itself.
 func TestWhatWasSentIsSaidForAMoment(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		p := &pane{t: t, w: 50, h: 40}
 		a := &colours{}
@@ -153,6 +158,7 @@ func TestWhatWasSentIsSaidForAMoment(t *testing.T) {
 }
 
 func TestLensAsksBeforeItEnds(t *testing.T) {
+	t.Parallel()
 	for _, no := range []string{"n", "escape", "h", "x"} {
 		runMoving(t, app.App{}, func(p *pane, _ *agent, _ *counting) {
 			p.key("q")
@@ -204,6 +210,7 @@ func TestLensAsksBeforeItEnds(t *testing.T) {
 
 // The button that sends keeps moving, and stops with what it belongs to.
 func TestTheButtonThatSendsPulses(t *testing.T) {
+	t.Parallel()
 	runOn(t, &counting{knows: true}, app.App{}, func(p *pane, a *agent, c *counting) {
 		s := session("a", core.AtRest)
 		s.PID = 1

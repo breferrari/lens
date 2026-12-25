@@ -38,11 +38,11 @@ func (l *loop) repos() {
 			l.tasked.asked = folders
 			for _, r := range repos {
 				if l.Trees != nil {
-					ask(l, r, l.Trees, func(r *core.Repo) *core.Source[[]core.Tree] { return &r.Trees }, nil)
+					ask(l, r, l.Trees, func(r *core.Repo) *core.Source[[]core.Tree] { return &r.Trees }, l.stands)
 				}
 				is := func(b core.Repo) bool { return b.Dir == r.Dir }
 				if l.Pulls != nil && (pulls || !slices.ContainsFunc(before, is)) { // a new one does not wait for its turn
-					ask(l, r, l.Pulls, func(r *core.Repo) *core.Source[[]core.Pull] { return &r.Pulls }, func() {
+					ask(l, r, l.Pulls, func(r *core.Repo) *core.Source[[]core.Pull] { return &r.Pulls }, func(r core.Repo) {
 						l.numbers(r.Same)
 					})
 				}
@@ -51,8 +51,8 @@ func (l *loop) repos() {
 	})
 }
 
-// ask fills one source of a repository, and then goes on with next, if there is one.
-func ask[T any](l *loop, r core.Repo, get func(context.Context, core.Repo) (T, error), source func(*core.Repo) *core.Source[T], next func()) {
+// ask fills one source of a repository, and then goes on with it.
+func ask[T any](l *loop, r core.Repo, get func(context.Context, core.Repo) (T, error), source func(*core.Repo) *core.Source[T], then func(core.Repo)) {
 	l.asking++
 	l.start(func(ctx context.Context) func() {
 		ctx, end := context.WithTimeout(ctx, patience)
@@ -67,13 +67,13 @@ func ask[T any](l *loop, r core.Repo, get func(context.Context, core.Repo) (T, e
 				for i := range l.view.Picture.Repos {
 					if p := &l.view.Picture.Repos[i]; p.Dir == r.Dir {
 						source(p).Set(list, err, l.Now())
+						if then != nil {
+							then(*p)
+						}
 					}
 				}
 			})
 			l.tasks()
-			if next != nil {
-				next()
-			}
 		}
 	})
 }
@@ -86,7 +86,8 @@ func (l *loop) meet(repos []core.Repo, err error) {
 	for _, old := range p.Repos {
 		i := slices.IndexFunc(now, func(r core.Repo) bool { return r.Dir == old.Dir })
 		if i >= 0 {
-			now[i].Pulls, now[i].Trees, now[i].On, now[i].Numbers = old.Pulls, old.Trees, old.On, old.Numbers
+			now[i].Pulls, now[i].On, now[i].Numbers = old.Pulls, old.On, old.Numbers
+			now[i].Trees, now[i].Stands, now[i].Past, now[i].Rooms = old.Trees, old.Stands, old.Past, old.Rooms
 		} else if err != nil {
 			now = append(now, old)
 		}

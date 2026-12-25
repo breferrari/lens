@@ -21,6 +21,7 @@ func (c *counting) fails(err error) {
 
 // Invariant 8, SC-007: a terminal that does not answer takes nothing away that Lens found through it.
 func TestInvariant8WhatThePanesLedToStaysWhenTheTerminalFails(t *testing.T) {
+	t.Parallel()
 	beside(t, nil, [3]string{"", "", "#42"}, func(p *pane, w *world.World, c *counting) {
 		c.fails(errors.New("no server"))
 		p.wait(25 * time.Second)
@@ -65,6 +66,7 @@ func TestInvariant8WhatThePanesLedToStaysWhenTheTerminalFails(t *testing.T) {
 
 // Without any pane to go by, Lens cannot know that a number or a file is nowhere.
 func TestInvariant8NowhereToLookIsNotNothingFound(t *testing.T) {
+	t.Parallel()
 	_, openers := projects(t)
 	runApp(t, app.App{Openers: openers}, func(p *pane, a *agent, c *counting) {
 		s := session("a", core.Working)
@@ -97,6 +99,7 @@ func TestInvariant8NowhereToLookIsNotNothingFound(t *testing.T) {
 
 // Invariant 3: what is kept to look for things is never enough to type.
 func TestInvariant3PanesFromBeforeAreNotTypedInto(t *testing.T) {
+	t.Parallel()
 	c, a := &counting{}, &agent{}
 	s := session("a", core.AtRest)
 	a.say(s)
@@ -128,6 +131,7 @@ func (complete) Abilities() core.Abilities {
 
 // Invariant 8: Follow that hears nothing says so, but not for one break that heals at once.
 func TestInvariant8FollowSaysThatItDoesNotListen(t *testing.T) {
+	t.Parallel()
 	const deaf = "Follow: not listening, no server"
 	runTelling(t, func(p *pane, _ *agent, s *telling) {
 		s.fail <- errors.New("no server")
@@ -169,6 +173,7 @@ func TestInvariant8FollowSaysThatItDoesNotListen(t *testing.T) {
 
 // Invariant 8, FR-025: the page of a project says which of its two sources did not answer.
 func TestInvariant8APageOfAProjectSaysThatGitHubFailed(t *testing.T) {
+	t.Parallel()
 	h, wood := &hub{lists: map[string][]core.Pull{"shop": {pull("shop", 7, core.Draft, "draft")}}, errs: map[string]error{}}, &woods{}
 	wood.set(nil, core.Tree{Folder: "/shop", Branch: "main", Main: true})
 	h.errs["shop"] = errors.New("GitHub did not answer: no network")
@@ -195,6 +200,7 @@ func TestInvariant8APageOfAProjectSaysThatGitHubFailed(t *testing.T) {
 
 // FR-004: a look that failed in part is not a fresh one.
 func TestInvariant8MentionsKeepTheTimeOfTheLastWholeLook(t *testing.T) {
+	t.Parallel()
 	change := func(a *app.App, _ *world.World) { a.Now = func() time.Time { return time.Now().UTC() } }
 	beside(t, change, [3]string{"#11", "#12"}, func(p *pane, _ *world.World, c *counting) {
 		c.mu.Lock()

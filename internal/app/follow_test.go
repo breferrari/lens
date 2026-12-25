@@ -96,6 +96,7 @@ func follows(t *testing.T, change func(*app.App), test func(p *pane, o *other, a
 }
 
 func TestWhatIsCopiedElsewhereOpens(t *testing.T) {
+	t.Parallel()
 	w, _ := projects(t)
 	commit := lastCommit(t, w, "docs-site").Name // the same in every invented world
 	follows(t, nil, func(p *pane, o *other, _ *agent, w *world.World) {
@@ -134,6 +135,7 @@ func TestWhatIsCopiedElsewhereOpens(t *testing.T) {
 }
 
 func TestOnlyPanesOfTheSameSessionAreFollowed(t *testing.T) {
+	t.Parallel()
 	follows(t, nil, func(p *pane, o *other, _ *agent, _ *world.World) {
 		o.hears(core.TextSelected, "mine", "~/dev/shop-api")
 		o.news <- core.Event{Kind: core.TextSelected, Pane: "elsewhere", Group: "s2", Text: core.NewCopied("~/dev/shop-api")}
@@ -155,6 +157,7 @@ func TestOnlyPanesOfTheSameSessionAreFollowed(t *testing.T) {
 }
 
 func TestFollowCanBeTurnedOff(t *testing.T) {
+	t.Parallel()
 	toggle := screen.Action{Kind: screen.ToggleFollow}
 	follows(t, nil, func(p *pane, o *other, _ *agent, _ *world.World) {
 		lit := func() bool { // it does not look like Zoom, which is off
@@ -186,6 +189,7 @@ func TestFollowCanBeTurnedOff(t *testing.T) {
 
 // Rex tells of one selection twice, and a second copy wins over the first.
 func TestTheLastCopyWins(t *testing.T) {
+	t.Parallel()
 	l := &library{docs: map[string]core.Document{}, errs: map[string]error{}}
 	l.set("one.md", nil, "This is one.")
 	l.set("two.md", nil, "This is two.")
@@ -209,6 +213,7 @@ func TestTheLastCopyWins(t *testing.T) {
 
 // Invariant 6: what leads to nothing is not on any screen, is not asked of GitHub, and is in no error either.
 func TestInvariant6WhatLeadsToNothingIsNotShownAndStaysHere(t *testing.T) {
+	t.Parallel()
 	secrets := []string{
 		"hunter2", "correct horse battery staple", "x/y.z", "Tr0ub4dor&3", "pw=ab/cd#12", "S3cr3t!acme/shop#42x", "a#42", "\x1b[31msecret\x07 é",
 		"https://user:hunter2@example.com/a#42", "deadbeef00", "~/hunter2.txt", strings.Repeat("hunter2 ", 60),
@@ -269,6 +274,7 @@ func (n nothing) Open(_ context.Context, r core.Ref, _ []string) (core.Document,
 
 // Invariant 8: not being able to look is not the same as nothing.
 func TestInvariant8AFailedLookIsNotNothing(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]string{
 		"#4711": "GitHub gave no answer: selection, 5 characters", "a/b.c": "it could not be read: selection, 5 characters",
 		"a bc d": "notes not searched: selection, 6 characters",
@@ -289,6 +295,7 @@ func TestInvariant8AFailedLookIsNotNothing(t *testing.T) {
 
 // Invariant 5: what was copied can be shown as the title of what was found, and in no other place.
 func TestInvariant5ACopyCannotReachTheTerminal(t *testing.T) {
+	t.Parallel()
 	follows(t, nil, func(p *pane, o *other, _ *agent, _ *world.World) {
 		o.hears(core.TextSelected, "docs", "how \x1b[2J\x1b]52;c;aGk=\x07long\u202e carts\u009b are \x00kept; $(touch x)")
 		p.wait(2 * time.Second)
@@ -359,6 +366,7 @@ func answers(t *testing.T, kind world.Kind, test func(p *pane, copies func(strin
 var earlier = func(a screen.Tap) bool { return a.Do.Kind == screen.OpenEarlier }
 
 func TestAQuestionIsNeverReplacedByACopy(t *testing.T) {
+	t.Parallel()
 	answers(t, world.Question, func(p *pane, copies func(string)) {
 		p.tap(screen.Action{Kind: screen.OpenSession, Session: "storefront-0000"})
 		time.Sleep(time.Second)
@@ -388,6 +396,7 @@ func TestAQuestionIsNeverReplacedByACopy(t *testing.T) {
 
 // Yes and No to a session at rest hold the page only once one of them is chosen.
 func TestACopyReplacesASessionAtRest(t *testing.T) {
+	t.Parallel()
 	answers(t, world.RealRest, func(p *pane, copies func(string)) {
 		p.tap(screen.Action{Kind: screen.OpenSession, Session: "storefront-0000"})
 		time.Sleep(time.Second)
@@ -403,6 +412,7 @@ func TestACopyReplacesASessionAtRest(t *testing.T) {
 
 // The words of a message stand above the button that sends them, and the line about the copy stands above the words.
 func TestACopyDoesNotHideTheWordsToSend(t *testing.T) {
+	t.Parallel()
 	answers(t, world.RealRest, func(p *pane, copies func(string)) {
 		p.tap(screen.Action{Kind: screen.OpenSession, Session: "storefront-0000"})
 		time.Sleep(time.Second)
@@ -420,6 +430,7 @@ func TestACopyDoesNotHideTheWordsToSend(t *testing.T) {
 }
 
 func TestWhatWasHeardLooksLikeThePrototype(t *testing.T) {
+	t.Parallel()
 	follows(t, nil, func(p *pane, o *other, _ *agent, _ *world.World) {
 		line := func(name, from string) {
 			t.Helper()

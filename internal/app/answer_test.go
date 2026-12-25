@@ -94,6 +94,7 @@ func typed(w *world.World) string {
 }
 
 func TestAQuestionIsAnsweredWithTwoTaps(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealQuestion, func(p *pane, w *world.World) {
 		p.shows("~/dev/storefront", "What should the empty cart show?", "○ Their last order", "One tap to buy it again", "Type something else")
 		p.tap(p.button(screen.Choose, "2"))
@@ -112,6 +113,7 @@ func TestAQuestionIsAnsweredWithTwoTaps(t *testing.T) {
 }
 
 func TestInvariant13OneTapOrKeyNeverSends(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealPermission, func(p *pane, w *world.World) {
 		for _, b := range p.now().Taps {
 			if b.Do.Kind == screen.Choose {
@@ -144,6 +146,7 @@ func TestInvariant13OneTapOrKeyNeverSends(t *testing.T) {
 }
 
 func TestInvariant1AQuestionThatChangedSendsNothing(t *testing.T) {
+	t.Parallel()
 	// Lens has not looked again when the second tap comes.
 	inWorld(t, world.RealQuestion, func(p *pane, w *world.World) {
 		p.tap(p.button(screen.Choose, "2"))
@@ -239,6 +242,7 @@ func (*colours) Prompt(_ core.Session, s core.Seen) core.Prompt {
 
 // Whatever comes of an answer, Lens says it, and sends nothing again by itself.
 func TestLensSaysWhatBecameOfAnAnswer(t *testing.T) {
+	t.Parallel()
 	for want, send := range map[string]func(*asking) (core.Outcome, error){
 		": Blue": func(a *asking) (core.Outcome, error) {
 			a.id, a.state = "2", core.Working
@@ -288,6 +292,7 @@ func TestLensSaysWhatBecameOfAnAnswer(t *testing.T) {
 
 // Without Status nobody can know which question is open. It is shown with what is on the screen, and that is all.
 func TestATerminalWithoutStatusGetsNoAnswers(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		p := &pane{t: t, w: 50, h: 40}
 		term := terminaltest.Plain{List: []core.Pane{{ID: "p", PIDs: []int{1}}}, Screen: []string{"Which colour?", "1. Red"}}
@@ -315,6 +320,7 @@ func TestATerminalWithoutStatusGetsNoAnswers(t *testing.T) {
 }
 
 func TestAMessageIsSentWithTwoTaps(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealRest, func(p *pane, w *world.World) {
 		p.shows("Should I open a pull request?", "Yes", "No")
 		p.tap(p.button(screen.Choose, "yes"))
@@ -391,6 +397,7 @@ func asksAgain(t *testing.T, w *world.World, says string) {
 
 // Invariant 1: "Yes" is for the question that the user read. The same words asked once more are another question.
 func TestInvariant1AMessageIsForWhatWasSaid(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		says  string
 		sleep time.Duration // between that and the second tap
@@ -425,6 +432,7 @@ func TestInvariant1AMessageIsForWhatWasSaid(t *testing.T) {
 }
 
 func TestInvariant2NoMessageOverADraft(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealRest, func(p *pane, w *world.World) {
 		for draft, want := range map[string]string{
 			"hello": "it has an unsent draft: nothing was typed", "": "cannot read its message box: nothing typed",
@@ -447,6 +455,7 @@ func TestInvariant2NoMessageOverADraft(t *testing.T) {
 }
 
 func TestInvariant13NoMessageWhileItWorks(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.Busy, func(p *pane, w *world.World) {
 		p.tap(p.button(screen.Choose, "Where are we? Short answer."))
 		p.shows("working: this comes back when it is at rest")
@@ -473,6 +482,7 @@ func TestInvariant13NoMessageWhileItWorks(t *testing.T) {
 
 // A tap on Go to pane that shows nothing says why.
 func TestGoToPaneSaysWhyNothingIsSeen(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		p := &pane{t: t, w: 50, h: 40}
 		term, a := &asking{id: "1", state: core.Asking, lost: errors.New("the Rex app did not answer")}, &colours{}
@@ -495,6 +505,7 @@ func TestGoToPaneSaysWhyNothingIsSeen(t *testing.T) {
 
 // A subagent and a command in the background have records of their own beside the question.
 func TestAQuestionIsAnsweredWhileMoreRunsInItsSession(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealQuestion, func(p *pane, w *world.World) {
 		w.Program("storefront").Beside("a subagent", "working")
 		w.Program("storefront").Beside("a command", "working")

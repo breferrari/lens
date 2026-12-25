@@ -120,6 +120,7 @@ func inProjects(t *testing.T, w *world.World, openers map[core.RefKind]core.Open
 // The whole way, by taps: what a session said, a pull request, and the issue it names. The number means the repository
 // of the pull request, though others have it too.
 func TestFromASessionToAPullRequestToItsIssue(t *testing.T) {
+	t.Parallel()
 	w, openers := projects(t)
 	inProjects(t, w, openers, "I am done with #42.", func(p *pane) {
 		p.tap(openThis(number("#42")))
@@ -137,6 +138,7 @@ func TestFromASessionToAPullRequestToItsIssue(t *testing.T) {
 }
 
 func TestANumberInSeveralRepositoriesLetsTheUserChoose(t *testing.T) {
+	t.Parallel()
 	w, openers := projects(t)
 	inProjects(t, w, openers, "See #39.", func(p *pane) {
 		p.tap(openThis(number("#39")))
@@ -153,6 +155,7 @@ func TestANumberInSeveralRepositoriesLetsTheUserChoose(t *testing.T) {
 }
 
 func TestACommitThatASessionNamed(t *testing.T) {
+	t.Parallel()
 	w, openers := projects(t)
 	r := lastCommit(t, w, "docs-site")
 	inProjects(t, w, openers, "Committed "+r.Name+".", func(p *pane) {
@@ -164,6 +167,7 @@ func TestACommitThatASessionNamed(t *testing.T) {
 
 // Invariant 8, up to the screen.
 func TestInvariant8LensSaysThatGitHubDidNotAnswer(t *testing.T) {
+	t.Parallel()
 	w, openers := projects(t)
 	broken := filepath.Join(w.Home, "broken-gh")
 	if err := os.WriteFile(broken, []byte("#!/bin/sh\nexit 1\n"), 0o700); err != nil {
@@ -194,6 +198,7 @@ func (a *asks) Open(_ context.Context, r core.Ref, folders []string) (core.Docum
 }
 
 func TestAPageTellsItsOwnKindWhereItIs(t *testing.T) {
+	t.Parallel()
 	a := &asks{}
 	with := app.App{Folders: []string{"/notes"}, Openers: map[core.RefKind]core.Opener{core.RefFile: a, core.RefIssue: a, core.RefCommit: a}}
 	runApp(t, with, func(p *pane, ag *agent, c *counting) {

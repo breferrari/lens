@@ -107,6 +107,9 @@ So a new terminal is one package and one line in `main.go`, and a new agent is t
 | Who is waiting | when Rex reports a change, at most twice a second; a look at the session files every 2 seconds, without starting a command |
 | Text of the other panes | every 20 seconds, only while Home is open; at the next look when the user comes back to Home after 5 seconds or more |
 | Worktrees | every 30 seconds, only on Home, their own screen, or that of a board or a task |
+| How the worktrees stand | right after they were read, only on Home. What is known of a commit is not asked again |
+| Pull requests that are not open any more | every 10 minutes, only on Home and only for branches of worktrees without changes; at once for a new one |
+| The room of a left-over worktree | once, and then every hour, one at a time, only on Home |
 | Tasks | every 10 seconds on Home, every 2 seconds for the project whose board or task is open. A file that did not change is not read again |
 | Pull requests | every 60 seconds, the same |
 
@@ -138,6 +141,15 @@ A new kind of thing to read is a new kind of `Ref`, the place in `core.FindRefs`
 When the user goes anywhere else, what is being opened is given up. So a late result never pulls anyone away. A page keeps its place, shows at once when the user comes back, and is read again beside that. If this fails, it keeps what it had and says so in its second line. Pages far back drop their text and keep their place.
 
 **The worktrees of a project.** Git names them and counts what changed in each. It is asked every 30 seconds, on Home and on the page of a project. That page is made again from what is known each time it is drawn, so it updates by itself. A repository without files of its own is no worktree. Looking runs no diff command, pager or file watcher that the settings of a repository name. A file named in the changes of a worktree is looked for there first, because every worktree has one by that name. A pull request belongs to a worktree if it is from the same branch, but not if it is from a fork whose branch is called like the one it goes into.
+
+**How a worktree stands** is a source of its own, so that the changes are there when it fails. It says what was fetched, and never fetches.
+
+- *Not pushed* is every commit that is on no branch of a server, so a branch needs to follow none.
+- *The main branch* is the one that `origin/HEAD` names. If nothing names it, Lens does not guess.
+- *Whether it merges* is tried with `git merge-tree`, on commits only. Git writes objects for that, so they go into a folder that is deleted afterwards. It would also run a merge program that the settings of the repository name, so it does not see the attributes. A file with such a program is left out, because only the program knows. A git that is too old for this says nothing.
+- *What it found out about a commit* is kept as long as the commit, the main branch and the branches of the servers stay the same. So looking at a project where nothing happens costs a few short commands.
+- *Left over* takes more than the name of a branch, because names are used again. The last commit of the worktree must be the one of the pull request, or come before it without being in the main branch. GitHub is asked for all branches in one question.
+- *The room* is that of all files in the folder. A copy that macOS made without writing it again counts too, so deleting the folder can free less. That is why Lens says "about".
 
 **The list of pull requests.** Git says which repository each folder of a session or a pane belongs to, and `gh` lists the open pull requests of each. Every repository is a source of its own, asked beside the others, so a slow one holds up nobody and a failed one keeps its last list. The age in the heading is that of the oldest answer. A repository without a remote on GitHub has none, and that is no failure. One that GitHub does not show to the signed-in user is.
 

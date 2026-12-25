@@ -74,6 +74,7 @@ func TestHomeOfTheInventedWorld(t *testing.T) {
 
 // The command invent starts Lens as a process of its own, which then has to know its pane, or it reads no mentions.
 func TestLensKnowsItsPaneInTheInventedWorld(t *testing.T) {
+	t.Parallel()
 	w, err := world.New(t.TempDir())
 	if err != nil {
 		t.Fatal(err)

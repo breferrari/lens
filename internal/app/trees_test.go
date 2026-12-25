@@ -28,6 +28,7 @@ func openChanges(dir string) screen.Action {
 
 // The page of a project, and the changes of its worktrees, by taps from Home.
 func TestWorktreesLookLikeThePrototype(t *testing.T) {
+	t.Parallel()
 	w, openers := projects(t)
 	dev := func(n string) string { return filepath.Join(w.Home, "dev", n) }
 	known := invented(t, w, filepath.Join(w.Bin, "gh")) // the saved list is from before the next line changes a file
@@ -74,6 +75,7 @@ func TestWorktreesLookLikeThePrototype(t *testing.T) {
 
 // A file named in the changes is the one of that worktree, although each of them has it.
 func TestAFileInTheChangesIsTheOneOfThatWorktree(t *testing.T) {
+	t.Parallel()
 	w, openers := projects(t)
 	at := filepath.Join(w.Home, "dev/shop-api.orders-table")
 	if err := os.WriteFile(filepath.Join(at, "src/search.ts"), []byte("of this one\n"), 0o600); err != nil {
@@ -122,6 +124,7 @@ func (w *woods) set(err error, list ...core.Tree) {
 }
 
 func TestThePageOfAProjectUpdatesByItself(t *testing.T) {
+	t.Parallel()
 	h, wood := &hub{lists: map[string][]core.Pull{"shop": {{Number: 7, Stage: core.Draft, State: "draft", Branch: "icons"}}}}, &woods{}
 	trunk, icons := core.Tree{Folder: "/shop", Branch: "main", Main: true}, core.Tree{Folder: "/shop.icons", Branch: "icons"}
 	wood.set(nil, trunk, icons)
@@ -131,7 +134,7 @@ func TestThePageOfAProjectUpdatesByItself(t *testing.T) {
 		s.Folder = "/shop"
 		a.say(s)
 		p.wait(65 * time.Second)
-		p.shows("WORKTREES", "2 worktrees ", "✓ clean")
+		p.shows("WORKTREES", "2 worktrees ", "1 more, nothing changed")
 		p.tap(openTrees("/shop/.git"))
 		p.shows("shop worktrees", "Browse the files", "clean · shop ", "clean · #7 draft · shop.icons")
 
@@ -165,6 +168,7 @@ func TestThePageOfAProjectUpdatesByItself(t *testing.T) {
 
 // The worktrees are looked at twice as often as the pull requests.
 func TestHowOftenItLooks(t *testing.T) {
+	t.Parallel()
 	h, wood := &hub{}, &woods{}
 	pulls := &woods{}
 	with := app.App{Repositories: h.repositories, Trees: wood.trees, Pulls: func(ctx context.Context, r core.Repo) ([]core.Pull, error) {

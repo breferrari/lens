@@ -168,7 +168,7 @@ func (f *failure) noRepository() bool {
 	return strings.Contains(f.said, "not a git repository") || strings.Contains(f.said, "cannot change to")
 }
 
-// run gives what git says about a folder, or little more than most of it.
+// run gives what git says about a folder, or little more than most of it. If git ends with an error it is what came before.
 func (r Repos) run(ctx context.Context, dir string, args ...string) (string, error) {
 	return r.upTo(ctx, most, nil, dir, args...)
 }
@@ -199,7 +199,7 @@ func (r Repos) upTo(ctx context.Context, limit int, in io.Reader, dir string, ar
 	case errors.Is(err, exec.ErrNotFound):
 		return "", errors.New("git is not installed")
 	case ended:
-		return "", &failure{e.ExitCode(), core.Readable(strings.TrimSpace(errs.String()))}
+		return out.b.String(), &failure{e.ExitCode(), core.Readable(strings.TrimSpace(errs.String()))}
 	}
 	return "", fmt.Errorf("run git: %v", err) // not wrapped: a missing program is not a missing commit
 }

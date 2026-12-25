@@ -251,6 +251,7 @@ func runOn(t *testing.T, c *counting, with app.App, test func(p *pane, a *agent,
 }
 
 func TestEveryButtonOfTheBar(t *testing.T) {
+	t.Parallel()
 	run(t, func(p *pane, a *agent, c *counting) {
 		later := func() { time.Sleep(400 * time.Millisecond); synctest.Wait() }
 		p.tap(openA)
@@ -289,6 +290,7 @@ func TestEveryButtonOfTheBar(t *testing.T) {
 }
 
 func TestScrolling(t *testing.T) {
+	t.Parallel()
 	run(t, func(p *pane, a *agent, _ *counting) {
 		long := session("a", core.Working)
 		for _, r := range "abcdefghijklmnopqrstuvwxyz" {
@@ -328,6 +330,7 @@ func TestScrolling(t *testing.T) {
 }
 
 func TestADragIsNotATap(t *testing.T) {
+	t.Parallel()
 	run(t, func(p *pane, _ *agent, _ *counting) {
 		x, y := p.find(openA)
 		p.send(at(tty.Press, x, y), at(tty.Drag, x, y+2), at(tty.Release, x, y+2))
@@ -343,6 +346,7 @@ func TestADragIsNotATap(t *testing.T) {
 }
 
 func TestInvariant12ATapJustAfterAMoveDoesNothing(t *testing.T) {
+	t.Parallel()
 	const said = "the list moved just then"
 	for _, c := range []struct {
 		wait time.Duration
@@ -377,6 +381,7 @@ func TestInvariant12ATapJustAfterAMoveDoesNothing(t *testing.T) {
 }
 
 func TestInvariant12TheBarStaysUsable(t *testing.T) {
+	t.Parallel()
 	run(t, func(p *pane, _ *agent, _ *counting) {
 		p.tap(openA)
 		p.tap(home) // at once
@@ -386,6 +391,7 @@ func TestInvariant12TheBarStaysUsable(t *testing.T) {
 }
 
 func TestNothingMovesUnderAFinger(t *testing.T) {
+	t.Parallel()
 	run(t, func(p *pane, a *agent, _ *counting) {
 		x, y := p.find(openA)
 		p.send(at(tty.Press, x, y))
@@ -411,6 +417,7 @@ func TestNothingMovesUnderAFinger(t *testing.T) {
 }
 
 func TestTheTerminalIsAskedOnlyWhenSomethingChanged(t *testing.T) {
+	t.Parallel()
 	run(t, func(p *pane, a *agent, c *counting) {
 		time.Sleep(15 * time.Second)
 		synctest.Wait()
@@ -428,6 +435,7 @@ func TestTheTerminalIsAskedOnlyWhenSomethingChanged(t *testing.T) {
 }
 
 func TestTheWaysToEnd(t *testing.T) {
+	t.Parallel()
 	for name, end := range map[string]struct {
 		do   func(p *pane, a *agent)
 		want error
@@ -468,6 +476,7 @@ func TestTheWaysToEnd(t *testing.T) {
 // A crash ends Lens, and what Go prints about it is gone with the pane. The log says what it was and where, and nothing
 // that may be from outside.
 func TestTheLogHasACrash(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		fall func(a *agent, late *atomic.Bool)
 		want string

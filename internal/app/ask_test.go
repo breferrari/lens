@@ -84,6 +84,7 @@ func sign(w *world.World) core.Request {
 }
 
 func TestAnAgentGetsItsAnswerAfterTwoTaps(t *testing.T) {
+	t.Parallel()
 	agentAsks(t, world.RealRest, func(p *pane, w *world.World, send func(core.Request)) {
 		send(sign(w))
 		p.shows("Which sign should we use?", "storefront  has a question", "pick one, then send it", "○ Open", "○ Welcome, come in", "would fit on one line of a narrow pane")
@@ -122,6 +123,7 @@ func TestAnAgentGetsItsAnswerAfterTwoTaps(t *testing.T) {
 
 // Invariant 13: an agent asks in the middle of its work, and gets the answer once that is over.
 func TestInvariant13AnAnswerWaitsForTheEndOfTheWork(t *testing.T) {
+	t.Parallel()
 	agentAsks(t, world.Busy, func(p *pane, w *world.World, send func(core.Request)) {
 		send(sign(w))
 		p.tap(p.button(screen.Choose, welcome))
@@ -148,6 +150,7 @@ func TestInvariant13AnAnswerWaitsForTheEndOfTheWork(t *testing.T) {
 
 // Invariants 2 and 3: never over a draft, and only into the pane that asked.
 func TestInvariant2And3AnAnswerGoesNowhereElse(t *testing.T) {
+	t.Parallel()
 	agentAsks(t, world.RealRest, func(p *pane, w *world.World, send func(core.Request)) {
 		send(sign(w))
 		w.Program("storefront").Draw(strings.Repeat("─", 40) + "\n❯\u00a0hello\n" + strings.Repeat("─", 40) + "\x1b[2;8H")
@@ -177,6 +180,7 @@ func TestInvariant2And3AnAnswerGoesNowhereElse(t *testing.T) {
 
 // FR-028: neither show nor ask replaces a question that is being answered.
 func TestAQuestionIsNeverReplaced(t *testing.T) {
+	t.Parallel()
 	file := func(t *testing.T, w *world.World) core.Request {
 		t.Helper()
 		at := filepath.Join(w.Home, "news.md")
@@ -249,6 +253,7 @@ func (p *pane) find1(title string) screen.Action {
 
 // Invariant 5: what an agent asks or shows is only text.
 func TestInvariant5AQuestionActsOnNothing(t *testing.T) {
+	t.Parallel()
 	const bad = "a\x1b[2J\x1b]52;c;aGk=\x07b\u202ec\r\nd"
 	agentAsks(t, world.RealRest, func(p *pane, w *world.World, send func(core.Request)) {
 		send(core.Request{Pane: w.Block("storefront"), Ask: bad, Options: []core.Option{{Text: bad}, {Text: "/" + bad}, {Text: bad, Picture: "/nowhere/" + bad + ".png"}}})

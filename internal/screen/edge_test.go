@@ -109,8 +109,33 @@ func scrolling() map[string]View {
 	return map[string]View{"a board": onBoard(b, 1), "a task": onTask(web, web.Tasks[2]), "Home": many(), "a question": longQuestion(), "a list": list, "a long list": told, "pictures": pictures, "lens ask": ask}
 }
 
-// everywhere draws each page that scrolls at some sizes, side by side.
-func everywhere(t *testing.T, check func(t *testing.T, v View, w, h int)) {
+// pages is one page at one size. It draws each place of it once, however many rules look at it.
+type pages struct {
+	v     View
+	w, h  int
+	drawn map[int]*Frame
+}
+
+func (p pages) at(scroll int) *Frame {
+	if p.drawn[scroll] == nil {
+		p.v.Scroll = scroll
+		p.drawn[scroll] = Draw(p.v, p.w, p.h)
+	}
+	return p.drawn[scroll]
+}
+
+// all is every place, from the top to the end.
+func (p pages) all(yield func(int, *Frame) bool) {
+	for n := 0; ; n++ {
+		if f := p.at(n); !yield(n, f) || !f.Down {
+			return
+		}
+	}
+}
+
+// Each page that scrolls keeps these rules at some sizes. They share what is drawn, because drawing is what takes long.
+func TestPagesThatScroll(t *testing.T) {
+	t.Parallel()
 	for name, v := range scrolling() {
 		for _, w := range []int{46, 50, 66, 95} {
 			t.Run(fmt.Sprintf("%s at %d columns", name, w), func(t *testing.T) {
@@ -119,102 +144,91 @@ func everywhere(t *testing.T, check func(t *testing.T, v View, w, h int)) {
 					t.Error("it does not scroll, so nothing is tested")
 				}
 				for _, h := range []int{18, 19, 21, 24, 28, 32, 40} {
-					check(t, v, w, h)
+					p := pages{v, w, h, map[int]*Frame{}}
+					endsOutsideACard(t, p)
+					beginsWithSomething(t, p)
+					pagingPassesNothingOver(t, p)
+					saysThatThereIsMore(t, p)
 				}
 			})
 		}
 	}
 }
 
-func TestAPageDoesNotEndInsideACard(t *testing.T) {
-	t.Parallel()
-	everywhere(t, func(t *testing.T, v View, w, h int) {
-		for v.Scroll = 0; ; v.Scroll++ {
-			f := Draw(v, w, h)
-			if b := broken(f); len(b) > 0 {
-				t.Fatalf("%d rows, scrolled by %d: %q\n%s", h, v.Scroll, b, f)
-			}
-			if !f.Down {
-				return
-			}
+func endsOutsideACard(t *testing.T, p pages) {
+	t.Helper()
+	for n, f := range p.all {
+		if b := broken(f); len(b) > 0 {
+			t.Fatalf("%d rows, scrolled by %d: %q\n%s", p.h, n, b, f)
 		}
-	})
+	}
 }
 
 // A page that is scrolled begins with something whole: not with an empty row, nor with what is left of a card.
-func TestAScrolledPageBeginsWithSomething(t *testing.T) {
-	t.Parallel()
-	everywhere(t, func(t *testing.T, v View, w, h int) {
-		for v.Scroll = 0; ; v.Scroll++ {
-			f := Draw(v, w, h)
-			first := strings.TrimRight(strings.Split(f.String(), "\n")[f.top], " ↑")
-			if f.Up && first == "" {
-				t.Fatalf("%d rows, scrolled by %d: the first row is empty\n%s", h, v.Scroll, f)
-			}
-			if !f.Down {
-				return
-			}
+func beginsWithSomething(t *testing.T, p pages) {
+	t.Helper()
+	for n, f := range p.all {
+		first := strings.TrimRight(strings.Split(f.String(), "\n")[f.top], " ↑")
+		if f.Up && first == "" {
+			t.Fatalf("%d rows, scrolled by %d: the first row is empty\n%s", p.h, n, f)
 		}
-	})
+	}
 }
 
 // What one page leaves out because it is cut must be whole on another, going down and going up.
-func TestPagingPassesNothingOver(t *testing.T) {
-	t.Parallel()
-	everywhere(t, func(t *testing.T, v View, w, h int) {
-		see := func(f *Frame, seen map[string]bool) {
-			for _, a := range content(f) {
-				seen[fmt.Sprintf("%+v", a.Do)] = true
-			}
+func pagingPassesNothingOver(t *testing.T, p pages) {
+	t.Helper()
+	see := func(f *Frame, seen map[string]bool) {
+		for _, a := range content(f) {
+			seen[fmt.Sprintf("%+v", a.Do)] = true
 		}
-		every, down, up := map[string]bool{}, map[string]bool{}, map[string]bool{}
-		f := Draw(v, w, h)
-		for see(f, every); f.Down; see(f, every) {
-			v.Scroll = f.Scroll + 1
-			f = Draw(v, w, h)
+	}
+	every, down, up := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	f := p.at(0)
+	for see(f, every); f.Down; see(f, every) {
+		f = p.at(f.Scroll + 1)
+	}
+	for see(f, up); f.Up; see(f, up) {
+		f = p.at(f.Scroll - f.Back)
+	}
+	for see(f, down); f.Down; see(f, down) {
+		f = p.at(f.Scroll + f.Page)
+	}
+	for a := range every {
+		if !down[a] || !up[a] {
+			t.Errorf("%d rows: paging does not show %s (down %v, up %v)", p.h, a, down[a], up[a])
 		}
-		for see(f, up); f.Up; see(f, up) {
-			v.Scroll = f.Scroll - f.Back
-			f = Draw(v, w, h)
-		}
-		for see(f, down); f.Down; see(f, down) {
-			v.Scroll = f.Scroll + f.Page
-			f = Draw(v, w, h)
-		}
-		for a := range every {
-			if !down[a] || !up[a] {
-				t.Errorf("%d rows: paging does not show %s (down %v, up %v)", h, a, down[a], up[a])
-			}
-		}
-	})
+	}
 }
 
 // Something says that more follows, at every size, also beside a note. It takes no tap.
-func TestAPageSaysThatThereIsMore(t *testing.T) {
-	t.Parallel()
-	everywhere(t, func(t *testing.T, v View, w, h int) {
-		for _, note := range []string{"", "short", strings.Repeat("a long note ", 20)} {
-			for v.Note, v.Scroll = note, 0; ; v.Scroll += 3 {
-				f := Draw(v, w, h)
-				row := func(y int) string { return strings.Split(f.String(), "\n")[y] }
-				if got := strings.HasSuffix(row(f.top), "↑"); got != f.Up {
-					t.Fatalf("%d rows, scrolled by %d: up %v\n%s", h, v.Scroll, f.Up, f)
-				}
-				if at := []rune(row(f.top)); f.Up && strings.Contains(string(at), "──") && !strings.ContainsRune(" ─╮│", at[len(at)-2]) {
-					t.Fatalf("the arrow is tight against a heading: %s", string(at))
-				}
-				if got := strings.HasSuffix(row(h-barHeight(h)-1), "↓"); got != f.Down || got && note == "" && !strings.Contains(f.String(), "more ↓") {
-					t.Fatalf("%d rows, scrolled by %d, note %q: down %v\n%s", h, v.Scroll, note, f.Down, f)
-				}
-				if f.Up && f.At(w-1, f.top) != nil {
-					t.Fatalf("the arrow does %+v", f.At(w-1, f.top).Do)
-				}
-				if !f.Down {
-					break
-				}
+func saysThatThereIsMore(t *testing.T, p pages) {
+	t.Helper()
+	for _, note := range []string{"", "short", strings.Repeat("a long note ", 20)} {
+		q := p
+		if note != "" {
+			q.v.Note, q.drawn = note, map[int]*Frame{}
+		}
+		for n := 0; ; n += 3 {
+			f := q.at(n)
+			rows := strings.Split(f.String(), "\n")
+			if got := strings.HasSuffix(rows[f.top], "↑"); got != f.Up {
+				t.Fatalf("%d rows, scrolled by %d: up %v\n%s", p.h, n, f.Up, f)
+			}
+			if at := []rune(rows[f.top]); f.Up && strings.Contains(string(at), "──") && !strings.ContainsRune(" ─╮│", at[len(at)-2]) {
+				t.Fatalf("the arrow is tight against a heading: %s", string(at))
+			}
+			if got := strings.HasSuffix(rows[p.h-barHeight(p.h)-1], "↓"); got != f.Down || got && note == "" && !strings.Contains(f.String(), "more ↓") {
+				t.Fatalf("%d rows, scrolled by %d, note %q: down %v\n%s", p.h, n, note, f.Down, f)
+			}
+			if f.Up && f.At(p.w-1, f.top) != nil {
+				t.Fatalf("the arrow does %+v", f.At(p.w-1, f.top).Do)
+			}
+			if !f.Down {
+				break
 			}
 		}
-	})
+	}
 }
 
 // What Lens says may name a cause or what to do about it. It is there whole on every page, below what can be tapped.

@@ -61,6 +61,7 @@ func said(t *testing.T, a app.App, text string, test func(p *pane)) {
 
 // The whole way, by taps: a name that is no note, the notes that have its words, one of them, and back.
 func TestANameThatIsNoNoteListsTheNotesAsInThePrototype(t *testing.T) {
+	t.Parallel()
 	home, files := shelf(t, false)
 	f := notesIn(t, home, files)
 	said(t, with(f, map[core.RefKind]core.Opener{core.RefFile: files}), "And [[how long carts are kept]] says why.", func(p *pane) {
@@ -85,6 +86,7 @@ func TestANameThatIsNoNoteListsTheNotesAsInThePrototype(t *testing.T) {
 }
 
 func TestANameInATextOpensTheNote(t *testing.T) {
+	t.Parallel()
 	home, files := shelf(t, false)
 	f := notesIn(t, home, files)
 	all := map[core.RefKind]core.Opener{core.RefFile: files}
@@ -103,6 +105,7 @@ func TestANameInATextOpensTheNote(t *testing.T) {
 
 // What looks like something to open and is not there is searched for too, and so is what Lens cannot open.
 func TestWhatIsNothingToOpenIsSearchedFor(t *testing.T) {
+	t.Parallel()
 	home, files := shelf(t, false)
 	w, openers := projects(t)
 	f := notesIn(t, home, files)
@@ -136,6 +139,7 @@ func TestWhatIsNothingToOpenIsSearchedFor(t *testing.T) {
 
 // A page that is gone must not turn into a search when the user comes back to it.
 func TestAPageThatIsGoneIsNotSearchedFor(t *testing.T) {
+	t.Parallel()
 	home, files := shelf(t, false)
 	f := notesIn(t, home, files)
 	said(t, with(f, map[core.RefKind]core.Opener{core.RefFile: files}), "See [[Guest carts]].", func(p *pane) {
@@ -152,6 +156,7 @@ func TestAPageThatIsGoneIsNotSearchedFor(t *testing.T) {
 }
 
 func TestWithoutTheSettingsNotesAreNotMentioned(t *testing.T) {
+	t.Parallel()
 	home, files := shelf(t, false)
 	all := map[core.RefKind]core.Opener{core.RefFile: files}
 	said(t, with(notes.Folder{Files: files}, all), "See [[Guest carts]].", func(p *pane) {
@@ -170,6 +175,7 @@ func TestWithoutTheSettingsNotesAreNotMentioned(t *testing.T) {
 
 // Invariant 8, up to the screen, where each reason has to fit at 50 columns.
 func TestInvariant8LensSaysThatItCouldNotLookInTheNotes(t *testing.T) {
+	t.Parallel()
 	home, files := shelf(t, false)
 	good := notesIn(t, home, files)
 	noQmd, noFolder := good, good
@@ -200,6 +206,7 @@ func TestInvariant8LensSaysThatItCouldNotLookInTheNotes(t *testing.T) {
 
 // Invariant 5, up to what the terminal gets.
 func TestInvariant5ANoteCannotReachTheTerminal(t *testing.T) {
+	t.Parallel()
 	home, files := shelf(t, false)
 	f := notesIn(t, home, files)
 	const bad = "\x1b[2J\x1b]52;c;aGk=\x07one\u202etwo"

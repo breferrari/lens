@@ -49,7 +49,7 @@ func TestHomeOfTheInventedWorld(t *testing.T) {
 	}
 	for _, size := range [][2]int{{50, 40}, {104, 44}} {
 		text := screen.Draw(screen.View{Picture: p}, size[0], size[1]).String()
-		for _, want := range []string{"2 waiting on you", "● shop-api  wants permission", "● storefront  has a question", "waits 2 min", "context 78%", "◐ docs-site  working 4 min", "context 41%", "Checking the search page · 1 agent", "The search page now loads"} {
+		for _, want := range []string{map[int]string{50: "LENS  ● 2  ", 104: "● 2 waiting on you  "}[size[0]], "● shop-api  wants permission", "● storefront  has a question", "waits 2 min", "context 78%", "◐ docs-site  working 4 min", "context 41%", "Checking the search page · 1 agent", "The search page now loads"} {
 			if !strings.Contains(text, want) {
 				t.Errorf("at %d columns, %q is not there:\n%s", size[0], want, text)
 			}
@@ -67,7 +67,7 @@ func TestHomeOfTheInventedWorld(t *testing.T) {
 		plain.List = append(plain.List, core.Pane{ID: core.PaneID(s.Name), PIDs: []int{s.PID}})
 	}
 	text := screen.Draw(screen.View{Picture: picture(t, plain, agent)}, 50, 44).String()
-	if n := strings.Count(text, "No answers: "); n != 2 || !strings.Contains(text, "2 waiting on you") {
+	if n := strings.Count(text, "No answers: "); n != 2 || !strings.Contains(text, "LENS  ● 2") {
 		t.Errorf("without Status, %d sessions give the reason, want 2:\n%s", n, text)
 	}
 }

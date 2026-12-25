@@ -37,7 +37,7 @@ func TestPullRequestsComeInTheOrderOfWhatCanBeDone(t *testing.T) {
 		}
 		last = i
 	}
-	has(t, Draw(View{Picture: p}, 60, 100), "nothing waiting", "2 ready to merge")
+	has(t, Draw(View{Picture: p}, 100, 100), "nothing waiting", "✗ 1 failing  ✓ 2 ready to merge")
 }
 
 // What the card says for each state, on a phone, with two in a row, and in the narrowest pane with three.
@@ -182,7 +182,7 @@ func TestHomeHoldsBackSomePullRequests(t *testing.T) {
 	p.Repos = []core.Repo{repo("shop", list...)}
 	for _, size := range [][2]int{{60, 100}, {104, 60}} {
 		f := Draw(View{Picture: p}, size[0], size[1])
-		has(t, f, "11 ready to merge", "shop #8 ", "3 more pull requests")
+		has(t, f, "✓ 11 ready", "shop #8 ", "3 more pull requests")
 		if strings.Contains(f.String(), "shop #9 ") {
 			t.Errorf("too many:\n%s", f)
 		}

@@ -382,14 +382,18 @@ func TestLensSaysThatItIsBusy(t *testing.T) {
 		v     View
 		words string
 	}{
-		"it opens a page":            {opens, "looking…"},
-		"it sends an answer":         {sends, "sending…"},
-		"it asks GitHub at first":    {first, "asking GitHub…"},
-		"it asks again, for a while": {func() View { v := home; v.Asking = 1; return v }(), "as of "},
+		"it opens a page":             {opens, "looking…"},
+		"it sends an answer":          {sends, "sending…"},
+		"it asks GitHub at first":     {first, "asking GitHub…"},
+		"it asks again, for a while":  {func() View { v := home; v.Asking = 1; return v }(), "as of "},
+		"it reads the sessions again": {func() View { v := home; v.Reading = 1; return v }(), "sessions read "},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			for _, w := range []int{46, 137, 288} {
+				if w < 90 && c.v.Reading > 0 {
+					continue // on a phone the header does not say it
+				}
 				seen := map[string]bool{}
 				for beat := Beats; beat < 2*Beats; beat++ {
 					c.v.Moves, c.v.Beat = true, beat

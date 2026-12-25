@@ -282,6 +282,9 @@ func TestTheTasksChangeNothingElseOnHome(t *testing.T) {
 			t.Fatalf("the section is not between the sessions and the worktrees:\n%s", with)
 		}
 		rows := slices.Concat(with.Rows[:at], with.Rows[next:])
+		if w >= 60 { // the header counts those in progress too
+			copy(rows[2][22:], plain.Rows[2][22:])
+		}
 		for y := range 80 {
 			if !slices.Equal(plain.Rows[y], rows[y]) {
 				t.Errorf("at %d columns row %d is not as before:\n%s", w, y, with)

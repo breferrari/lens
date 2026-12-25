@@ -356,7 +356,7 @@ func TestInvariant12ATapJustAfterAMoveDoesNothing(t *testing.T) {
 			x, y := p.find(openA)
 			y--                                                           // a row that belongs to the other session afterwards
 			a.say(session("bb", core.Asking), session("a", core.Working)) // bb now waits, so it is above
-			for !strings.Contains(p.now().String(), "1 waiting on you") {
+			for !strings.Contains(p.now().String(), "LENS  ● 1") {
 				time.Sleep(time.Millisecond)
 				synctest.Wait()
 			}
@@ -405,7 +405,7 @@ func TestNothingMovesUnderAFinger(t *testing.T) {
 		p.send(at(tty.Release, x, y))
 		p.shows("a said this.") // what the finger was on
 		p.key("h")
-		p.shows("1 waiting on you")
+		p.shows("LENS  ● 1")
 
 		// The end of a touch that nobody saw does not stop Lens.
 		p.send(at(tty.Press, x, y))
@@ -427,7 +427,7 @@ func TestTheTerminalIsAskedOnlyWhenSomethingChanged(t *testing.T) {
 		a.say(session("a", core.Asking))
 		time.Sleep(2 * time.Second)
 		synctest.Wait()
-		p.shows("1 waiting on you")
+		p.shows("LENS  ● 1")
 		if c.times() != 2 {
 			t.Errorf("asked %d times after a change, want 2", c.times())
 		}

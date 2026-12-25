@@ -160,7 +160,17 @@ func TestHomeIsAsInThePrototype(t *testing.T) {
 				return y
 			}
 			ours, theirs := strings.Split(f.String(), "\n"), want.Lines()
-			same(t, f, want, 0, 0, w, row(ours, "WAITING ON YOU")+1)
+			// The sum in the header is not that of the prototype any more (LENS-69). The name is, and so is the button that quits,
+			// which at 66 columns was one row higher.
+			name, sum, button := 7, 1, 0
+			if w >= 60 {
+				name, sum, button = 21, 3, 1
+			}
+			same(t, f, want, 0, 0, name, sum)
+			if w != 66 {
+				same(t, f, want, w-9, button, w, button+1)
+			}
+			same(t, f, want, 0, sum, w, row(ours, "WAITING ON YOU")+1)
 			sameBar(t, f, want)
 			// The cards of pull requests (LENS-54) and of sessions (LENS-55) are not those of the prototype any more, and may
 			// be taller, and neither are those of the worktrees (LENS-66). Their headings are. The mentions are lines and chips now

@@ -47,7 +47,7 @@ func TestHome(t *testing.T) {
 	t.Parallel()
 	for _, size := range [][2]int{{50, 40}, {104, 44}} {
 		f := Draw(View{Picture: picture(asks, works, rests, unknown)}, size[0], size[1])
-		has(t, f, "1 waiting on you", "● shop  has a question · waits 2 min", "Working on it.", "answer ›",
+		has(t, f, map[int]string{50: "LENS  ● 1  ◐ 1 ", 104: "● 1 waiting on you  shop 2 min"}[size[0]], "● shop  has a question · waits 2 min", "Working on it.", "answer ›",
 			"◐ docs  working", "last prompt 1 h", "○ site  finished just now", "○ odd  not known")
 		text := f.String()
 		if strings.Index(text, "shop") > strings.Index(text, "docs") {

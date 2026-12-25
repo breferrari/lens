@@ -77,7 +77,7 @@ func TestAChangeIsShownAtOnce(t *testing.T) {
 		p.shows("nothing waiting")
 		a.say(session("a", core.Asking))
 		s.tell()
-		p.shows("1 waiting on you")
+		p.shows("LENS  ● 1")
 		if took := time.Since(start); took != 0 {
 			t.Errorf("it took %v, want no wait", took)
 		}
@@ -115,7 +115,7 @@ func TestAChangeDuringALookIsNotLost(t *testing.T) {
 		s.slow.Store(0)
 		time.Sleep(300 * time.Millisecond) // the look has ended, and the next tick is still to come
 		synctest.Wait()
-		p.shows("1 waiting on you")
+		p.shows("LENS  ● 1")
 	})
 }
 
@@ -125,7 +125,7 @@ func TestLensListensAgainAfterThatEnded(t *testing.T) {
 		s.fail <- errors.New("no server")
 		a.say(session("a", core.Asking))
 		time.Sleep(1500 * time.Millisecond)
-		p.shows("1 waiting on you") // found by looking
+		p.shows("LENS  ● 1") // found by looking
 		if s.starts.Load() != 1 {
 			t.Errorf("listened again at once, %d times", s.starts.Load())
 		}

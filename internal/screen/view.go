@@ -38,6 +38,7 @@ type View struct {
 	AllMentions bool             // Home shows all that is mentioned, and not only what fits into its place
 	Looking     bool             // something is being opened
 	Asking      int              // the frame since which GitHub is asked again about the pull requests, or 0
+	Reading     int              // and since which the sessions are read again
 	Scroll      int              // rows
 	Above       int              // Frame.Above when this page was drawn last, or 0
 	CellW       int              // the size of a cell in pixels, to keep the shape of a picture; 0 if it is not known

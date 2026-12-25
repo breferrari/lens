@@ -1,9 +1,13 @@
 ---
 id: LENS-69
 title: Let the header say how every section stands
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-25T15:57:27Z'
+updated_date: '2026-12-25T18:08:35Z'
+field_updated_at:
+  status: '2026-12-25T18:08:35.944Z'
+  content: '2026-12-25T18:08:35.944Z'
 labels: []
 dependencies: []
 references:
@@ -12,6 +16,10 @@ ordinal: 63000
 workflow_history:
   - at: '2026-12-25T15:57:30Z'
     status: To Do
+  - at: '2026-12-25T18:08:35Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [1, 2, 3, 5]}
 ---
 
 ## Description
@@ -22,9 +30,9 @@ The header counts in plain text today. The maintainer decided that each count lo
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every count has the sign and the colour of its section: waits on you, failing, ready, running and working
-- [ ] #2 Beside the first one stands who waits and for how long
-- [ ] #3 A third row beside the logo has what is quiet: finished sessions, tasks in progress and worktrees that are left over
+- [x] #1 Every count has the sign and the colour of its section: waits on you, failing, ready, running and working
+- [x] #2 Beside the first one stands who waits and for how long
+- [x] #3 A third row beside the logo has what is quiet: finished sessions, tasks in progress and worktrees that are left over
 - [ ] #4 At the right stands an update that is ready, and when Lens looked last
-- [ ] #5 On a phone the counts are one short row of signs
+- [x] #5 On a phone the counts are one short row of signs
 <!-- AC:END -->

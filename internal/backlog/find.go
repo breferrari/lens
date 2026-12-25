@@ -167,15 +167,14 @@ func above(folder string) string {
 
 func (r *Reader) board(p *project, trees []core.Tree, missing error) (core.Board, bool) {
 	var copies []core.Copy
-	var gone []core.Unread
+	var unread []core.Unread
 	var says Config
 	for _, t := range p.trees {
 		if _, err := os.Stat(t.Folder); err != nil {
-			err = bare(err)
-			if errors.Is(err, fs.ErrNotExist) {
-				err = errors.New("its folder is missing")
+			if err = bare(err); errors.Is(err, fs.ErrNotExist) { // no task is missing, and the list of worktrees says it
+				continue
 			}
-			gone = append(gone, core.Unread{Name: "the worktree " + core.Readable(filepath.Base(t.Folder)), Whole: true, Err: err})
+			unread = append(unread, core.Unread{Name: "the worktree " + core.Readable(filepath.Base(t.Folder)), Whole: true, Err: err})
 			continue
 		}
 		c, config := r.copy(filepath.Join(t.Folder, p.in))
@@ -196,7 +195,7 @@ func (r *Reader) board(p *project, trees []core.Tree, missing error) (core.Board
 	if b.Err == nil && len(b.Statuses) == 0 { // it went away just now
 		return b, false
 	}
-	b.Unread = append(b.Unread, gone...)
+	b.Unread = append(b.Unread, unread...)
 	if missing != nil {
 		b.Unread = append(b.Unread, core.Unread{Name: "other worktrees", Err: missing})
 	}

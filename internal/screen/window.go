@@ -3,7 +3,36 @@ package screen
 // block is some rows of a page that belong together. A list can be cut between two of its entries.
 type block struct {
 	from, to int
-	list     bool
+	list     []stretch
+}
+
+// stretch is the rows of one entry of a list, in one of the cards that stand beside each other.
+type stretch struct{ from, to, x, w int }
+
+func (e stretch) cut(first, last int) bool {
+	return e.from < first && first < e.to || e.from < last && last < e.to
+}
+
+// next is where the first entry begins that is whole from a row on, and prev where the last one ends that is whole up to
+// a row. In a card beside it one can be cut there. That one is left out.
+func (b block) next(row int) int {
+	at := b.to
+	for _, e := range b.list {
+		if e.from >= row {
+			at = min(at, e.from)
+		}
+	}
+	return at
+}
+
+func (b block) prev(row int) int {
+	at := b.from
+	for _, e := range b.list {
+		if e.to <= row {
+			at = max(at, e.to)
+		}
+	}
+	return at
 }
 
 const least = 3 // rows of a block that can be cut: its edge and two entries
@@ -43,9 +72,15 @@ func (f *Frame) window(p layout, scroll, room, page int) (first, last int) {
 // above it must not hide that somebody waits.
 func (p layout) part(by, room int) (first, last int) {
 	first = by
-	can := func(b block) bool { return b.list || b.to-b.from > room }
+	can := func(b block) bool { return b.list != nil || b.to-b.from > room }
 	for _, b := range p.blocks {
-		if b.from >= by || by >= b.to || can(b) && b.to-by >= least {
+		if b.from >= by || by >= b.to {
+			continue
+		}
+		if can(b) && b.to-by >= least {
+			if b.list != nil {
+				first = b.next(by)
+			}
 			continue
 		}
 		if first = b.to; by < p.rows-room && 2*(by-b.from) < b.to-b.from { // more than half of it is still there
@@ -62,6 +97,9 @@ func (p layout) part(by, room int) (first, last int) {
 	for _, b := range p.blocks {
 		if b.from > 0 { // not the header
 			cards++
+		}
+		if b.list != nil && b.from < last && last < b.to {
+			last = b.prev(last)
 		}
 		if b.from < last && last < b.to && !((can(b) || by == 0 && cards == 1 && !p.alike) && last-b.from >= least) {
 			last = b.from

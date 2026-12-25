@@ -79,7 +79,7 @@ func (s *sheet) mentions() {
 	s.gap()
 	lines := chipLines(s.v, s.W, mentionLines)
 	s.grow(2 * max(mentionLines, len(lines)))
-	s.blocks = append(s.blocks, block{s.y - 1, s.y + 1, false}) // the gap and the first of them
+	s.blocks = append(s.blocks, block{s.y - 1, s.y + 1, nil}) // the gap and the first of them
 	for i, l := range lines {
 		x, y := 2, s.y+2*i
 		for _, c := range l {

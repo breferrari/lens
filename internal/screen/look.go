@@ -217,6 +217,7 @@ func (s *sheet) panels(list []panel, n int) {
 		}
 		s.grow(tall)
 		x := 1
+		var entries []stretch
 		for k, p := range some {
 			pw, off := w/n, 0
 			if k == n-1 {
@@ -236,13 +237,21 @@ func (s *sheet) panels(list []panel, n int) {
 			}
 			for j, do := range p.each {
 				s.Taps = append(s.Taps, Tap{X: x, Y: s.y + 1 + j, W: pw, H: 1, Do: do})
+				at := s.y + 1 + j
+				switch n := len(entries) - 1; {
+				case len(p.lines[j].left)+len(p.lines[j].right) == 0:
+				case j > 0 && p.each[j-1] == do && n >= 0 && entries[n].to == at:
+					entries[n].to++
+				default:
+					entries = append(entries, stretch{at, at + 1, x, pw})
+				}
 			}
 			if p.each == nil {
 				s.Taps = append(s.Taps, Tap{X: x, Y: s.y, W: pw, H: tall, Do: p.do})
 			}
 			x += pw + 1
 		}
-		s.blocks = append(s.blocks, block{s.y, s.y + tall, len(some) == 1 && some[0].each != nil})
+		s.blocks = append(s.blocks, block{s.y, s.y + tall, entries})
 		s.y += tall
 	}
 }
@@ -329,6 +338,17 @@ func (f *Frame) show(s *sheet, from, end int) {
 	for y := first; y < last; y++ {
 		copy(f.Rows[from+y-first], s.Rows[y])
 	}
+	var out []stretch // what is cut in one of two cards
+	for _, b := range s.blocks {
+		for _, e := range b.list {
+			if e.cut(first, last) {
+				out = append(out, e)
+				for y := max(first, e.from); y < min(last, e.to); y++ {
+					f.put(e.x+1, from+y-first, strings.Repeat(" ", e.w-2), Style{})
+				}
+			}
+		}
+	}
 	if f.Up && first < last && s.headings[first] { // its rule gives a column, so that a time does not touch the arrow
 		r := f.Rows[from]
 		for x := f.W - 2; x > 0; x-- {
@@ -339,6 +359,9 @@ func (f *Frame) show(s *sheet, from, end int) {
 		}
 	}
 	for _, t := range s.Taps {
+		if slices.ContainsFunc(out, func(e stretch) bool { return t.X == e.x && e.from <= t.Y && t.Y < e.to }) {
+			continue
+		}
 		top, end := max(first, t.Y), min(last, t.Y+t.H)
 		if t.Y, t.H = from+top-first, end-top; t.H > 0 {
 			f.Taps = append(f.Taps, t)

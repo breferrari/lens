@@ -400,3 +400,69 @@ func TestADialogLeadsToTheTaskToo(t *testing.T) {
 		}
 	}
 }
+
+// The cards of two projects are taller than what the sessions leave of a page. They are cut between two tasks, and never
+// inside one, so Home has no large empty part, and nothing is passed over by a page down.
+func TestTheTasksAreCutBetweenTwoOfThem(t *testing.T) {
+	t.Parallel()
+	list := func(id string, titles ...string) (out []core.Task) {
+		for i, x := range titles {
+			out = append(out, job(fmt.Sprintf("%s-%d", id, i+1), "In Progress", x, i, 9))
+		}
+		return out
+	}
+	long := "Keep the basket when somebody signs in on another device, and say so there"
+	one := board("one", "x", list("ONE", long, long, "Short", "Short", long, long, "Short")...)
+	two := board("two", "x", list("TWO", "Short", long, long, "Short")...)
+	for _, w := range []int{46, 106} {
+		v := View{Picture: withBoards(picture(works, works, works), one, two)}
+		if w > 90 {
+			top := strings.Split(Draw(v, w, 38).String(), "\n")
+			end := slices.IndexFunc(top, func(l string) bool { return strings.Contains(l, "more ↓") })
+			empty := 0
+			for end--; end > 0 && strings.Trim(top[end], " │") == ""; end-- {
+				empty++
+			}
+			if !strings.Contains(strings.Join(top, "\n"), "TASKS") || empty > 4 {
+				t.Errorf("at %d columns %d rows are empty above the end:\n%s", w, empty, strings.Join(top, "\n"))
+			}
+		}
+		seen := map[Action]bool{}
+		for v.Scroll = 0; ; v.Scroll++ {
+			f := Draw(v, w, 38)
+			for _, b := range []core.Board{one, two} {
+				for _, k := range b.Tasks {
+					rows := 0
+					for _, a := range f.Taps {
+						if a.Do == openTask(b, k) {
+							rows += a.H
+						}
+					}
+					if whole := len(inTwo(k.ID+" "+k.Title, (&sheet{Frame: *f}).inside(1+w/90)-2)) + 1; rows != 0 && rows != whole {
+						t.Fatalf("%d rows of %s at %d columns, %d down, and it has %d:\n%s", rows, k.ID, w, v.Scroll, whole, f)
+					} else if text := f.String(); (rows > 0) != strings.Contains(text, k.ID+" ") {
+						t.Fatalf("%s is drawn but cannot be tapped, or the other way round, at %d columns, %d down:\n%s", k.ID, w, v.Scroll, f)
+					}
+				}
+			}
+			if !f.Down {
+				break
+			}
+		}
+		for v.Scroll = 0; ; {
+			f := Draw(v, w, 38)
+			for _, a := range f.Taps {
+				if a.Do.Kind == OpenTask {
+					seen[a.Do] = true
+				}
+			}
+			if !f.Down {
+				break
+			}
+			v.Scroll = f.Scroll + f.Page
+		}
+		if len(seen) != 11 {
+			t.Errorf("at %d columns the pages have %d of 11 tasks", w, len(seen))
+		}
+	}
+}

@@ -109,6 +109,7 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 - **A link leads out of the project:** it is followed, like every other link.
 - **The project is not in git, but a repository inside it is:** a session there belongs to the project, and its branch can name a task.
 - **A pane of a few rows:** Home has one row for each project, and one more after the waiting sessions if something of it was not read. That one opens the board, which has the names and reasons. And the board has the columns as one row of names.
+- **A card is taller than what is left of the page:** it is cut between two tasks, never inside one. If two cards stand beside each other, both end at the same row, and a task that would be cut there comes with the next rows.
 - **A session is in the folder of a workspace:** the boards of its projects are on Home too.
 
 ## Requirements

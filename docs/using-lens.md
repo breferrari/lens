@@ -14,7 +14,7 @@ It shows your real sessions, and you can tap everything. What it would type goes
 
 Build again, then run `./lens reload`. The new version starts in the same pane with the same settings.
 
-Only one Lens runs at a time. If you start a second one, it says where the first one is, and Enter goes there. If the pane of the first one was closed, the new one takes its place.
+Only one Lens runs at a time. If you start a second one, it says where the first one is, if that is known. In a pane it also offers to go there: press Enter. If the pane of the first one was closed, the new one takes its place, which takes a second or two.
 
 ## Find out why something did not work
 

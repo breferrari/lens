@@ -7,7 +7,9 @@ import (
 	"net"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/breferrari/lens/internal/core"
 )
@@ -131,18 +133,25 @@ func TestASecondStart(t *testing.T) {
 		}
 		ctx, stop := context.WithCancel(t.Context())
 		end := make(chan error, 1)
+		var ends atomic.Bool
 		go func() {
 			err := first.Serve(ctx, func(r core.Request) error {
 				if !r.Start {
 					t.Errorf("%s: it was asked for %+v", name, r)
 				}
-				if c.says == nil {
+				if ends.Load() {
 					stop()
 				}
 				return c.says
 			})
 			end <- errors.Join(err, first.Close())
 		}()
+		if c.says == nil { // the answer comes while it still runs, so this is no silence of one that ended
+			if err := Send(t.Context(), path, core.Request{Start: true}); err != nil {
+				t.Errorf("%s: it said %v", name, err)
+			}
+			ends.Store(true)
+		}
 		second, err := Instead(path)
 		if !errors.Is(err, c.want) {
 			t.Errorf("%s: got %#v, want %#v", name, err, c.want)
@@ -154,5 +163,134 @@ func TestASecondStart(t *testing.T) {
 		if err := <-end; err != nil {
 			t.Error(err)
 		}
+	}
+}
+
+// A Lens that is ending still says ok if it decided that, and says nothing instead of an error.
+func TestTheLastAnswerOfALensThatEnds(t *testing.T) {
+	for name, c := range map[string]struct{ says, want error }{
+		"ok":       {nil, nil},
+		"an error": {context.Canceled, errSilent},
+	} {
+		path := place(t)
+		s := own(t, path)
+		ctx, stop := context.WithCancel(t.Context())
+		end := make(chan error, 1)
+		go func() {
+			end <- s.Serve(ctx, func(core.Request) error {
+				stop()
+				for { // until it has let go of everything that the end of the context takes away
+					c, err := net.Dial("unix", path)
+					if err != nil {
+						break
+					}
+					_ = c.Close()
+				}
+				return c.says
+			})
+		}()
+		if err := Send(t.Context(), path, core.Request{Start: true}); !errors.Is(err, c.want) {
+			t.Errorf("%s: got %v, want %v", name, err, c.want)
+		}
+		if err := errors.Join(<-end, s.Close()); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+// One that goes away before it has read the request is silent too.
+func TestAWriteThatFailsIsSilence(t *testing.T) {
+	l, err := net.Listen("unix", place(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = l.Close() }()
+	go func() {
+		if c, err := l.Accept(); err == nil {
+			_ = c.Close()
+		}
+	}()
+	if err := Send(t.Context(), l.Addr().String(), core.Request{Show: "/" + strings.Repeat("a", most/2)}); !errors.Is(err, errSilent) {
+		t.Errorf("got %v", err)
+	}
+}
+
+// Something that has the socket and gives no answer that Lens knows is left alone at once. The lock is not waited for: here
+// it is free as soon as the second start has given up asking.
+func TestASecondStartDoesNotWaitForWhatHangs(t *testing.T) {
+	for name, says := range map[string]string{"a silent one": "", "a stranger": "220 ready\n"} {
+		path := place(t)
+		first := own(t, path)
+		end := make(chan error, 1)
+		go func() {
+			c, err := first.listener.Accept()
+			if err != nil {
+				end <- err
+				return
+			}
+			_, _ = io.WriteString(c, says)
+			_, _ = io.Copy(io.Discard, c) // until the other one closes it
+			end <- errors.Join(c.Close(), first.Close())
+		}()
+		second, err := instead(path, 200*time.Millisecond)
+		if second != nil || !errors.Is(err, ErrRunning) {
+			t.Errorf("%s: got %v, %v", name, second, err)
+		}
+		if second != nil {
+			_ = second.Close()
+		}
+		if err := <-end; err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+// Two starts at once find a Lens without a pane. One takes its place, and the other one learns where that one is.
+func TestTwoStartsAtOnce(t *testing.T) {
+	path := place(t)
+	first := own(t, path)
+	ctx, stop := context.WithCancel(t.Context())
+	var asked sync.WaitGroup
+	asked.Add(2)
+	end := make(chan error, 1)
+	go func() {
+		err := first.Serve(ctx, func(core.Request) error {
+			asked.Done()
+			asked.Wait()
+			stop()
+			return nil
+		})
+		end <- errors.Join(err, first.Close())
+	}()
+
+	at := core.Elsewhere{Pane: "s/new", Label: "Shop"}
+	running, quit := context.WithCancel(t.Context())
+	var starts, wins sync.WaitGroup
+	var won atomic.Int32
+	for range 2 {
+		starts.Go(func() {
+			s, err := instead(path, 2*time.Second)
+			if err != nil {
+				if !errors.Is(err, at) {
+					t.Errorf("the one that lost got %#v, want %#v", err, at)
+				}
+				return
+			}
+			won.Add(1)
+			wins.Go(func() {
+				if err := errors.Join(s.Serve(running, func(core.Request) error { return at }), s.Close()); err != nil {
+					t.Error(err)
+				}
+			})
+		})
+	}
+	starts.Wait()
+	quit()
+	wins.Wait()
+	if won.Load() != 1 {
+		t.Errorf("%d took its place", won.Load())
+	}
+	if err := <-end; err != nil {
+		t.Error(err)
 	}
 }

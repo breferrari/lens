@@ -6,7 +6,7 @@ What it does for the user is in the [spec](../spec.md). This is the exact form.
 
 | Command | Does | Exit code |
 |---|---|---|
-| `lens` | runs in this pane. If one is already running in a pane, it says where, and Enter goes there. One that is in no pane any more ends, and this one takes its place | 0, also after going there; 1 if one is running |
+| `lens` | runs in this pane. If one is already running, it says so, and where if that is known. Started in a pane, with a terminal for input and output, it then offers to go there with Enter. One whose pane is gone ends, and this one takes its place | 0, also after going there; 1 if one is running |
 | `lens show PATH [--title TEXT]` | opens a file, picture or folder | 0; 1 if Lens is not running; 2 if used wrongly |
 | `lens ask QUESTION OPTION OPTION...` | asks. At least two options, each a text or a picture. The name of a picture that is not there counts as a text | the same |
 | `lens reload` | restarts Lens with the installed version. Whether that worked is said in the pane | the same |
@@ -18,7 +18,9 @@ What it does for the user is in the [spec](../spec.md). This is the exact form.
 
 One request for each connection, as one line of JSON, at most 1 MB. One line comes back: `{"ok":true}` or `{"error":"..."}`. A request names the pane it came from, as the terminal calls it inside that pane. Lens finds the session in that pane by itself and does not trust a name in the request.
 
-A second `lens` asks with `{"start":true}`. The one that is running ends after `{"ok":true}` if the terminal has its pane no more. Otherwise the error comes with `pane` and `label`: the pane that it is in, and the name of the session of the terminal around it. Both are left out if they are not known.
+A second `lens` asks with `{"start":true}`. The one that is running ends after `{"ok":true}` if its pane is gone: it was in one before, two lists of the terminal about a second apart do not have it, and the terminal says of this pane that there is none. A list that fails or is empty shows nothing. Otherwise it stays, and the error comes with `pane` and `label`: the pane that it is in, and the name of the session of the terminal around it. Both are left out if they are not known. It decides within about 6 seconds.
+
+A Lens that is ending closes the connection without an answer, unless that is `{"ok":true}`. After that, or after `{"ok":true}`, the second one waits up to 10 seconds for the lock of the socket. If somebody still has it then, it asks once more. If no answer comes within 10 seconds, or one that it cannot read, it gives up at once.
 
 At a restart the old version gives the new one the lock of the socket, as an open file with its number in `LENS_LOCK`. That is not a setting: a number that is not this lock is ignored.
 

@@ -278,8 +278,8 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - A page was opened before and can no longer be read: it keeps what it showed, and says so.
 - A named pipe or a device is tapped: it is named and not read.
 - Claude Code changes how it draws prompts: Lens offers no answers and says that it cannot read this version.
-- Lens is started twice: the second one says that one is already running and where, offers to go there if the terminal can, and leaves the first alone. A Lens whose pane was closed does not count as running: it ends, and the new one takes its place without asking.
-- The pane of Lens is closed: Lens ends as on quit once its terminal goes away. A terminal can hold a closed pane for a while, so that closing it can be undone (Rex: about a minute). Lens runs on that long, unless another one is started.
+- Lens is started twice: the second one says that one is already running, and where if that is known, and leaves the first alone. It offers to go there if the terminal can and the second one is in a pane itself. A Lens whose pane was closed does not count as running: it ends, after a change to a task that is being made, and the new one takes its place without asking. It ends only if it was in a pane before, two lists of the panes do not have that any more, and the terminal says that it is gone. In every other case it stays. If the first one does not answer, the second one says that one is already running.
+- The pane of Lens is closed: Lens ends as on quit once its terminal goes away. A terminal can hold a closed pane for a while, so that closing it can be undone (Rex: about a minute). Lens runs on that long, unless another one is started. If the closing is undone, it goes on in its pane.
 - Lens ends or crashes: the terminal is usable again, without leftover colours or mouse codes.
 - Wide characters, emoji, accents and right-to-left marks in outside text do not break the layout.
 

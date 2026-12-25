@@ -2,9 +2,11 @@ package app_test
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -16,6 +18,7 @@ import (
 	"github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/rex/rextest"
 	"github.com/breferrari/lens/internal/screen"
+	"github.com/breferrari/lens/internal/terminaltest"
 	"github.com/breferrari/lens/internal/world"
 	"github.com/breferrari/lens/internal/world/reference"
 )
@@ -317,5 +320,125 @@ func TestQuestionsLookLikeThePrototype(t *testing.T) {
 			}
 			check(t, name, f, leave...)
 		}
+	}
+}
+
+// closing is a terminal whose list and answers a test sets, one list for each time that Lens asks.
+type closing struct {
+	terminaltest.Plain
+	mu    sync.Mutex
+	lists []listed // the last one stays
+	read  core.Text
+	fails error // of Read
+}
+
+type listed struct {
+	panes []core.Pane
+	err   error
+	takes time.Duration
+}
+
+func (c *closing) Panes(ctx context.Context) ([]core.Pane, error) {
+	c.mu.Lock()
+	now := c.lists[0]
+	if len(c.lists) > 1 {
+		c.lists = c.lists[1:]
+	}
+	c.mu.Unlock()
+	select {
+	case <-time.After(now.takes):
+		return now.panes, now.err
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func (c *closing) Read(context.Context, []core.PaneID) ([]core.Text, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return []core.Text{c.read}, c.fails
+}
+
+// Invariant 7: Lens ends for another start only if it was in a pane, two lists do not have that any more, and the terminal
+// says that it is gone. When in doubt it stays.
+func TestInvariant7OnlyALensWhosePaneIsGoneEnds(t *testing.T) {
+	t.Parallel()
+	var (
+		mine    = core.Pane{ID: "mine", PIDs: []int{7, 99}, Label: "Shop"}
+		other   = core.Pane{ID: "other", PIDs: []int{8}}
+		there   = listed{panes: []core.Pane{other, mine}}
+		missing = listed{panes: []core.Pane{other}}
+		gone    = core.Text{Err: core.ErrGone}
+		at      = core.Elsewhere{Pane: "mine", Label: "Shop"}
+		broken  = errors.New("made up")
+	)
+	for name, c := range map[string]struct {
+		before listed
+		lists  []listed
+		read   core.Text
+		fails  error
+		want   error // nil means that it ends
+	}{
+		"closed":                         {there, []listed{missing}, gone, nil, nil},
+		"in its pane":                    {there, []listed{there}, gone, nil, at},
+		"missing in the first list only": {there, []listed{missing, there}, gone, nil, at},
+		"the first list fails":           {there, []listed{{err: broken}, missing}, gone, nil, core.Elsewhere{}},
+		"the second list fails":          {there, []listed{missing, {err: broken}}, gone, nil, core.Elsewhere{}},
+		"the first list is empty":        {there, []listed{{}, missing}, gone, nil, core.Elsewhere{}},
+		"the second list is empty":       {there, []listed{missing, {}}, gone, nil, core.Elsewhere{}},
+		"its pane has a text":            {there, []listed{missing}, core.Text{Text: "hello"}, nil, core.Elsewhere{}},
+		"its pane has another error":     {there, []listed{missing}, core.Text{Err: broken}, nil, core.Elsewhere{}},
+		"its pane cannot be read":        {there, []listed{missing}, gone, broken, core.Elsewhere{}},
+		"it never knew its pane":         {missing, []listed{missing}, gone, nil, core.Elsewhere{}},
+		"it finds its pane only now":     {missing, []listed{there}, gone, nil, at},
+		"the terminal hangs":             {there, []listed{{panes: missing.panes, takes: time.Hour}}, gone, nil, core.Elsewhere{}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			synctest.Test(t, func(t *testing.T) {
+				p, term := &pane{t: t, w: 50, h: 40}, &closing{lists: []listed{c.before}}
+				ctx, stop := context.WithCancel(t.Context())
+				defer stop()
+				ended, says := make(chan error, 1), make(chan error, 1)
+				var took time.Duration
+				go func() {
+					ended <- app.App{Terminal: term, Agent: &agent{}, Options: p.options(), PID: 99, Still: true,
+						Requests: func(ctx context.Context, take func(core.Request) error) error {
+							time.Sleep(time.Second)
+							term.mu.Lock()
+							term.lists, term.read, term.fails = c.lists, c.read, c.fails
+							term.mu.Unlock()
+							began := time.Now()
+							err := take(core.Request{Start: true})
+							took = time.Since(began)
+							says <- err
+							<-ctx.Done()
+							return nil
+						},
+					}.Run(ctx)
+				}()
+				if err := <-says; !errors.Is(err, c.want) {
+					t.Errorf("it says %#v, want %#v", err, c.want)
+				}
+				if took > 7*time.Second {
+					t.Errorf("it took %v, and the other one waits for 10 s", took)
+				}
+				time.Sleep(time.Second)
+				select {
+				case err := <-ended:
+					if c.want != nil || err != nil {
+						t.Errorf("it ended with %v", err)
+					}
+				default:
+					if c.want == nil {
+						t.Error("it did not end")
+					}
+					stop()
+					if err := <-ended; err != nil {
+						t.Error(err)
+					}
+				}
+			})
+		})
 	}
 }

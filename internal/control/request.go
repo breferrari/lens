@@ -9,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"net"
+	"os"
 	"sync"
 	"syscall"
 	"time"
@@ -24,8 +25,12 @@ const (
 // ErrNotRunning means that nobody owns the socket.
 var ErrNotRunning = errors.New("no Lens pane is running")
 
-// errSilent means that it ended, or hangs.
-var errSilent = errors.New("no answer from Lens")
+// errSilent means that the connection ended without an answer: whoever had the socket is ending. errLate means that nothing
+// came in time.
+var (
+	errSilent = errors.New("no answer from Lens")
+	errLate   = errors.New("no answer from Lens in time")
+)
 
 type reply struct {
 	OK    bool   `json:"ok,omitempty"`
@@ -51,20 +56,23 @@ func (s *Socket) Serve(ctx context.Context, take func(core.Request) error) error
 			return err
 		}
 		open.Go(func() {
-			defer context.AfterFunc(ctx, func() { _ = c.Close() })()
-			_ = answer(c, take) // whoever asked is gone, so there is nobody to tell
+			_ = answer(ctx, c, take) // whoever asked is gone, so there is nobody to tell
 			_ = c.Close()
 		})
 	}
 }
 
-func answer(c net.Conn, take func(core.Request) error) error {
+func answer(ctx context.Context, c net.Conn, take func(core.Request) error) error {
 	if err := c.SetDeadline(time.Now().Add(patience)); err != nil {
 		return err
 	}
+	defer context.AfterFunc(ctx, func() { _ = c.SetReadDeadline(time.Now()) })() // an answer can still be written
 	r, err := read(c)
 	if err == nil {
 		err = take(r)
+	}
+	if err != nil && ctx.Err() != nil {
+		return err // Lens is ending, and says so by not answering
 	}
 	out := reply{OK: err == nil}
 	if err != nil {
@@ -107,15 +115,23 @@ func Send(ctx context.Context, path string, r core.Request) (err error) {
 		return fmt.Errorf("reach Lens: %w", err)
 	}
 	defer func() { err = errors.Join(err, c.Close()) }()
-	if err := c.SetDeadline(time.Now().Add(patience)); err != nil {
+	end, set := ctx.Deadline()
+	if most := time.Now().Add(patience); !set || end.After(most) {
+		end = most
+	}
+	if err := c.SetDeadline(end); err != nil {
 		return err
 	}
 	if _, err := c.Write(append(line, '\n')); err != nil {
-		return fmt.Errorf("reach Lens: %w", err)
+		return unanswered(err)
+	}
+	said, err := bufio.NewReader(io.LimitReader(c, most)).ReadBytes('\n')
+	if err != nil {
+		return unanswered(err)
 	}
 	var got reply
-	if err := json.NewDecoder(io.LimitReader(c, most)).Decode(&got); err != nil {
-		return errSilent
+	if err := json.Unmarshal(said, &got); err != nil {
+		return errors.New("the answer of Lens could not be read")
 	}
 	if got.Pane != "" {
 		return core.Elsewhere{Pane: core.PaneID(got.Pane), Label: core.Readable(got.Label)}
@@ -129,20 +145,54 @@ func Send(ctx context.Context, path string, r core.Request) (err error) {
 	return nil
 }
 
-// Instead is Own for a second start: the Lens that has the socket ends if it is in no pane any more. If it is in one, the
-// error is a core.Elsewhere.
-func Instead(path string) (*Socket, error) {
-	err := Send(context.Background(), path, core.Request{Start: true})
-	if at, ok := errors.AsType[core.Elsewhere](err); ok {
-		return nil, at
+func unanswered(err error) error {
+	if errors.Is(err, os.ErrDeadlineExceeded) {
+		return errLate
 	}
-	if err != nil && !errors.Is(err, errSilent) && !errors.Is(err, ErrNotRunning) {
-		return nil, ErrRunning // an older version, which does not know this
+	return errSilent
+}
+
+// Instead is Own for a second start: the Lens that has the socket ends if its pane is gone. If it stays, the error is a
+// core.Elsewhere, with its place if that is known.
+func Instead(path string) (*Socket, error) { return instead(path, patience) }
+
+func instead(path string, patience time.Duration) (*Socket, error) {
+	leaves, err := leaving(path, patience)
+	if err != nil {
+		return nil, err
 	}
-	for end := time.Now().Add(patience); ; time.Sleep(50 * time.Millisecond) {
-		s, err := Own(path)
-		if !errors.Is(err, ErrRunning) || time.Now().After(end) {
-			return s, err
-		}
+	s, err := Own(path)
+	if !leaves {
+		return s, err
+	}
+	for end := time.Now().Add(patience); errors.Is(err, ErrRunning) && time.Now().Before(end); {
+		time.Sleep(50 * time.Millisecond)
+		s, err = Own(path)
+	}
+	if !errors.Is(err, ErrRunning) {
+		return s, err
+	}
+	if _, err := leaving(path, patience); err != nil { // another start was faster, and that one knows where it is
+		return nil, err
+	}
+	return Own(path)
+}
+
+// leaving asks the Lens that has the socket to end, and says whether it does. The error is why there can be no other one.
+// If nobody listens, there is no error, but nothing to wait for either.
+func leaving(path string, patience time.Duration) (bool, error) {
+	ctx, stop := context.WithTimeout(context.Background(), patience)
+	defer stop()
+	err := Send(ctx, path, core.Request{Start: true})
+	at, stays := errors.AsType[core.Elsewhere](err)
+	switch {
+	case err == nil, errors.Is(err, errSilent):
+		return true, nil
+	case errors.Is(err, ErrNotRunning):
+		return false, nil
+	case stays:
+		return false, at
+	default:
+		return false, ErrRunning // it hangs, or does not know the question: an older version, or something else
 	}
 }

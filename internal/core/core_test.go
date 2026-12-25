@@ -135,3 +135,15 @@ func TestInvariant8FailedSourceIsNotEmpty(t *testing.T) {
 		t.Errorf("after an empty answer: %+v", s)
 	}
 }
+
+func TestARefusedStartSaysWhereLensIs(t *testing.T) {
+	t.Parallel()
+	for want, e := range map[string]Elsewhere{
+		"a Lens pane is already running":           {},
+		"a Lens pane is already running in “Shop”": {Pane: "s/b", Label: "Shop"},
+	} {
+		if got := e.Error(); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}

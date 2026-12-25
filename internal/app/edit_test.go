@@ -21,7 +21,9 @@ type editor struct {
 	disk  *disk
 	gone  bool
 	err   error
+	more  time.Duration // than a second
 	asked []core.Edit
+	take  func(core.Request) error // what "lens" calls, through the socket
 }
 
 func (e *editor) there() bool {
@@ -33,10 +35,10 @@ func (e *editor) there() bool {
 func (e *editor) edit(ctx context.Context, x core.Edit) error {
 	e.mu.Lock()
 	e.asked = append(e.asked, x)
-	err := e.err
+	err, takes := e.err, time.Second+e.more
 	e.mu.Unlock()
 	select {
-	case <-time.After(time.Second):
+	case <-time.After(takes):
 	case <-ctx.Done():
 		return ctx.Err()
 	}
@@ -56,6 +58,12 @@ func (e *editor) edit(ctx context.Context, x core.Edit) error {
 	return nil
 }
 
+func (e *editor) requests(ctx context.Context, take func(core.Request) error) error {
+	e.change(func() { e.take = take })
+	<-ctx.Done()
+	return nil
+}
+
 func (e *editor) change(f func()) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -65,19 +73,25 @@ func (e *editor) change(f func()) {
 // onATask opens the page of a task that can be changed.
 func onATask(t *testing.T, test func(p *pane, a *agent, e *editor)) {
 	t.Helper()
+	onATaskIn(t, func(p *pane, a *agent, e *editor, _ *counting) { test(p, a, e) })
+}
+
+// onATaskIn gives the terminal too.
+func onATaskIn(t *testing.T, test func(p *pane, a *agent, e *editor, c *counting)) {
+	t.Helper()
 	k := job("SHOP-1", "In Progress", "Weigh a parcel")
 	k.Path = "/shop/backlog/tasks/shop-1 - x.md"
 	k.Criteria = []core.Check{{Number: 1, Place: 1, Text: "It says grams", Checked: true}, {Number: 2, Place: 2, Text: "It says pounds"}}
 	k.Asks = []core.Question{{Number: 3, Text: "Which scale?"}}
 	e := &editor{disk: &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", k)}}}}
-	runApp(t, app.App{Repositories: new(hub).repositories, Boards: e.disk.boards, Edit: e.edit, Edits: e.there}, func(p *pane, a *agent, _ *counting) {
+	runApp(t, app.App{Repositories: new(hub).repositories, Boards: e.disk.boards, Edit: e.edit, Edits: e.there, Requests: e.requests}, func(p *pane, a *agent, c *counting) {
 		a.say(in("/shop", session("a", core.Working)))
 		p.wait(35 * time.Second)
 		p.resize(50, 60, 0, 0)
 		p.wait(time.Second)
 		p.tap(openTask("/shop", "SHOP-1"))
 		p.wait(time.Second)
-		test(p, a, e)
+		test(p, a, e, c)
 	})
 }
 
@@ -250,4 +264,45 @@ func TestAnAnswerIsNotSentOnceTheQuestionIsGone(t *testing.T) {
 			t.Errorf("the words are gone:\n%s", p.now())
 		}
 	})
+}
+
+// A Lens without a pane that makes room for another one first lets the change end that Backlog.md is making.
+func TestAChangeIsNotCutOffForAnotherStart(t *testing.T) {
+	t.Parallel()
+	for name, back := range map[string]bool{"the pane stays closed": false, "the closing is undone": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			var e *editor
+			onATaskIn(t, func(p *pane, _ *agent, on *editor, c *counting) {
+				list := func(l ...core.Pane) {
+					c.mu.Lock()
+					defer c.mu.Unlock()
+					c.List = l
+				}
+				e = on
+				var take func(core.Request) error
+				e.change(func() { e.more, take = 30*time.Second, e.take })
+				p.tap(chooses(pounds))
+				p.wait(time.Second)
+				p.tap(confirms(pounds))
+				list(core.Pane{ID: "other", PIDs: []int{8}})
+				if err := take(core.Request{Start: true}); err != nil {
+					t.Errorf("it stays: %v", err)
+				}
+				if back {
+					list(core.Pane{ID: "mine", PIDs: []int{99}})
+				}
+				p.wait(40 * time.Second)
+				p.key("h")
+				if back { // it is seen again, so it is not to end any more
+					p.shows("SESSIONS")
+				} else {
+					p.hides("SESSIONS")
+				}
+			})
+			if done := e.disk.all["/shop/.git"][0].Tasks[0].Criteria[1].Checked; !done {
+				t.Error("the change was cut off")
+			}
+		})
+	}
 }

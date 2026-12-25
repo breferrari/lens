@@ -125,6 +125,27 @@ func startAt(t *testing.T, w *world.World, self, how string, env ...string) *sta
 	return l
 }
 
+// startIn starts Lens in a pane that the terminal has before Lens looks for the first time. put gives the process one. With
+// OUT its output goes to that file.
+func startIn(t *testing.T, w *world.World, put func(pid int) error, how string, env ...string) *started {
+	t.Helper()
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	waits := filepath.Join(short(t), "lens")
+	script := fmt.Sprintf("#!/bin/sh\nread go\n[ -z \"$OUT\" ] || exec >\"$OUT\"\nexec %q\n", self) // which keeps the process number
+	if err := os.WriteFile(waits, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	l := startAt(t, w, waits, how, env...)
+	if err := put(l.Process.Pid); err != nil {
+		t.Fatal(err)
+	}
+	l.send("\n")
+	return l
+}
+
 // patient is long enough for a busy computer, where Lens may ask a second time, a minute later.
 const patient = 90 * time.Second
 
@@ -462,7 +483,7 @@ func TestAFileOpensInThePane(t *testing.T) {
 func TestGoToPaneIsNeverSilent(t *testing.T) {
 	t.Parallel()
 	w := made(t)
-	l := start(t, w, "yes")
+	l := startIn(t, w, w.LensIs, "yes")
 	l.rowOf("#42", "#81", "WEB-15 asks")
 	l.opens("Go to its pane", func() int { return l.rowOf("● storefront") })
 	for why, want := range map[string]string{
@@ -506,10 +527,7 @@ func TestTheLogSaysWhatHappened(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(w.Home, "dev/shop-api/zanzibar-file.txt"), []byte("zanzibar-inside\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	l := start(t, w, "debug")
-	if err := w.LensIs(l.Process.Pid); err != nil {
-		t.Fatal(err)
-	}
+	l := startIn(t, w, w.LensIs, "debug")
 	l.rowOf("debug: Lens writes down", "~/Library/Logs/Lens/lens.log")
 	if first := l.screen.Screen().Lines()[0]; !strings.HasPrefix(first, "●") {
 		t.Errorf("there is no sign that it records: %q", first)
@@ -1276,30 +1294,44 @@ func TestATaskIsChangedFromLens(t *testing.T) {
 	}
 }
 
-// Invariant 7: one Lens owns the socket. One that is in no pane any more makes room, and one that is in a pane stays.
+// Invariant 7: one Lens owns the socket. One whose pane is gone makes room, and one that is in a pane stays.
 func TestInvariant7ALensWithoutAPaneMakesRoom(t *testing.T) {
 	t.Parallel()
 	w := made(t)
-	first := start(t, w, "yes")
-	if err := w.LensIs(first.Process.Pid); err != nil {
-		t.Fatal(err)
-	}
+	first := startIn(t, w, w.LensIs, "yes")
 	first.waitFor("shop-api")
+	refused := func(l *started, how string) {
+		t.Helper()
+		if _ = l.Wait(); l.ProcessState.ExitCode() != 1 || !strings.Contains(l.said.String(), "a Lens pane is already running in “invented”") {
+			t.Errorf("%s: exit code %d, and it said %q", how, l.ProcessState.ExitCode(), l.said)
+		}
+		if got := w.InFront(); got != "" {
+			t.Errorf("%s: it went to %q", how, got)
+		}
+	}
 
-	second := start(t, w, "yes")
+	refused(start(t, w, "yes"), "from no pane") // and it does not wait for Enter, because it could not go there
+	out := filepath.Join(short(t), "out")
+	refused(startIn(t, w, w.Beside, "yes", "OUT="+out), "with its output in a file")
+	if b, err := os.ReadFile(out); err != nil || len(b) > 0 {
+		t.Errorf("it asked a file: %q, %v", b, err)
+	}
+	third := startIn(t, w, w.Beside, "yes")
+	third.waitFor("Press Enter to go there")
+	third.send("no\r")
+	refused(third, "without going there")
+
+	second := startIn(t, w, w.Beside, "yes")
 	second.waitFor("already running in “invented”")
 	second.send("\r")
 	if err := second.Wait(); err != nil {
 		t.Errorf("it did not go there: %v, %s", err, second.said)
 	}
-	third := start(t, w, "yes")
-	third.waitFor("Press Enter to go there")
-	third.send("no\r")
-	if _ = third.Wait(); third.ProcessState.ExitCode() != 1 {
-		t.Errorf("exit code %d without going there", third.ProcessState.ExitCode())
+	if got := w.InFront(); got != "lens" {
+		t.Errorf("it went to %q, want the pane of the first one", got)
 	}
 
-	if err := w.LensIs(0); err != nil { // as if the pane was closed, and its program held for a while
+	if err := w.LensGoes(); err != nil { // its program is held for a while
 		t.Fatal(err)
 	}
 	next := start(t, w, "yes")

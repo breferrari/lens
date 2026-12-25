@@ -24,7 +24,12 @@ type Elsewhere struct {
 	Label string // of the session of the terminal that this pane is in
 }
 
-func (Elsewhere) Error() string { return "a Lens pane is already running" }
+func (e Elsewhere) Error() string {
+	if e.Label == "" {
+		return "a Lens pane is already running"
+	}
+	return fmt.Sprintf("a Lens pane is already running in “%s”", e.Label)
+}
 
 // Option is one answer to choose.
 type Option struct {

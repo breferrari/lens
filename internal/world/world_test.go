@@ -2,6 +2,7 @@ package world
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -13,6 +14,8 @@ import (
 	"time"
 
 	"github.com/breferrari/lens/internal/claude"
+	"github.com/breferrari/lens/internal/core"
+	lens "github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/rex/rextest"
 )
 
@@ -393,5 +396,45 @@ func TestEverySignThatMovesIsThere(t *testing.T) {
 	var checks struct{ StatusCheckRollup []check }
 	if err := json.Unmarshal([]byte(must(t, w, filepath.Join(w.Home, "dev", "storefront"), "gh", "pr", "view", "81")), &checks); err != nil || len(checks.StatusCheckRollup) != 3 || checks.StatusCheckRollup[2].Conclusion != "" {
 		t.Errorf("the checks are %+v, %v", checks, err)
+	}
+}
+
+// Going to a pane is told as Rex does: an app that shows a pane can only be asked if the pane of whoever asks is known.
+func TestGoingToAPane(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	if err := w.Beside(4242); err != nil {
+		t.Fatal(err)
+	}
+	term := lens.Terminal{Command: filepath.Join(w.Bin, rex), Env: w.Env()}
+	list := func() (own, beside core.PaneID) {
+		t.Helper()
+		panes, err := term.Panes(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return core.PaneOf(os.Getpid(), panes), core.PaneOf(4242, panes)
+	}
+	own, beside := list()
+	if own == "" || beside == "" || own == beside {
+		t.Fatalf("the panes are %q and %q", own, beside)
+	}
+	if err := term.Focus(t.Context(), beside, own); err != nil || w.InFront() != "lens" {
+		t.Errorf("got %v, and %q is in front", err, w.InFront())
+	}
+	if err := term.Focus(t.Context(), "", beside); err == nil || !strings.Contains(err.Error(), "no Rex app shows Lens") {
+		t.Errorf("without its own pane: %v", err)
+	}
+	if err := w.LensGoes(); err != nil {
+		t.Fatal(err)
+	}
+	if err := term.Focus(t.Context(), beside, own); err == nil || !strings.Contains(err.Error(), "the pane is gone") {
+		t.Errorf("to a pane that is gone: %v", err)
+	}
+	if now, _ := list(); now != "" {
+		t.Errorf("the pane %q is still there", now)
+	}
+	if got, err := term.Read(t.Context(), []core.PaneID{own}); err != nil || !errors.Is(got[0].Err, core.ErrGone) {
+		t.Errorf("got %v, %v", got, err)
 	}
 }

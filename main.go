@@ -191,10 +191,18 @@ func show(a app.App) error {
 	return a.Run(ctx)
 }
 
-// thither offers to go to the Lens that is running, if it is known where that is. The error is why there is no second one.
+// thither offers to go to the Lens that is running, if it is known where that is and where this one is: the terminal shows
+// that pane in the app that shows this one. The error is why there is no second one.
 func thither(a app.App, err error) error {
 	at, ok := errors.AsType[core.Elsewhere](err)
-	if !ok || at.Pane == "" || a.Terminal.Abilities().Why(core.Focus) != "" || tty.Check(os.Stdin) != nil {
+	if !ok || at.Pane == "" || a.Terminal.Abilities().Why(core.Focus) != "" || tty.Check(os.Stdin) != nil || tty.Check(os.Stdout) != nil {
+		return err
+	}
+	ctx, stop := context.WithTimeout(context.Background(), 10*time.Second)
+	defer stop()
+	panes, _ := a.Terminal.Panes(ctx) // without a list this pane is not known, which is all that counts here
+	own := core.PaneOf(os.Getpid(), panes)
+	if own == "" {
 		return err
 	}
 	in := "another pane"
@@ -205,8 +213,7 @@ func thither(a app.App, err error) error {
 	if said, wrong := bufio.NewReader(os.Stdin).ReadString('\n'); wrong != nil || strings.TrimSpace(said) != "" {
 		return err
 	}
-	ctx, stop := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, stop = context.WithTimeout(context.Background(), 10*time.Second) // the user may have waited long
 	defer stop()
-	panes, _ := a.Terminal.Panes(ctx) // without its own place the terminal chooses which app shows it
-	return a.Terminal.Focus(ctx, core.PaneOf(os.Getpid(), panes), at.Pane)
+	return a.Terminal.Focus(ctx, own, at.Pane)
 }

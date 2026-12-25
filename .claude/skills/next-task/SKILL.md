@@ -19,7 +19,7 @@ One task, one worktree, one pull request.
 
 ## A question comes up
 
-Put it in the task with `tools/backlog task ask` and take another ready task. Answer it yourself only when the spec, the constitution or a decision already does.
+Put it in the task with `tools/backlog task ask` and take another ready task. Answer it yourself only when the spec, the constitution or a decision already does. Do the same with a step that only the maintainer can do, such as a test on their phone: Lens then shows the task under "waits on you".
 
 ## Stop and ask when
 

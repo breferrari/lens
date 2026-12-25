@@ -13,6 +13,7 @@ type Task struct {
 	Key       string // says which one it is on its board: the id, and the file too if several have that id
 	ID        string // in capitals
 	File      string // its name
+	Path      string // where that is, not cleaned. If several worktrees have the task, it is the one with this text
 	Title     string // on one line, or the id if it has none
 	Status    string
 	Priority  string
@@ -30,7 +31,14 @@ type Task struct {
 	Criteria  []Check
 	Finishing []Check // the definition of done
 	Parts     []Passage
-	Asks      []string // the questions on it that have no answer: the next step is with who can give one
+	Asks      []Question // those that have no answer: the next step is with who can give one
+}
+
+// Question is one that somebody asked on a task.
+type Question struct {
+	Text string
+	By   string    // who asked, or "" if the file does not say it
+	At   time.Time // when, or zero
 }
 
 // Check is one line of a list with boxes.
@@ -489,6 +497,24 @@ func (b Board) Lost(was Task) error {
 type Wait struct {
 	Task
 	Missing bool // it was not read, so all that is known is the id
+	Away    bool // it was moved off the board, so it is done, and all that is known is the id too
+}
+
+// Needed gives all the tasks that have to be done before this one, also those that are.
+func (b Board) Needed(t Task) (out []Wait) {
+	var known []string
+	for _, x := range b.Tasks {
+		if slices.Contains(t.Needs, x.ID) {
+			known, out = append(known, x.ID), append(out, Wait{Task: x})
+		}
+	}
+	for _, id := range t.Needs {
+		if !slices.Contains(known, id) {
+			away := slices.Contains(b.Away, id)
+			known, out = append(known, id), append(out, Wait{ID: id, Missing: !away, Away: away})
+		}
+	}
+	return out
 }
 
 // Waits gives the tasks that have to be done before this one and are not. What was moved off the board is done. What
@@ -497,20 +523,7 @@ func (b Board) Waits(t Task) (out []Wait) {
 	if b.Phase(t.Status) == Done {
 		return nil
 	}
-	known := slices.Clone(b.Away)
-	for _, x := range b.Tasks {
-		if slices.Contains(t.Needs, x.ID) {
-			if known = append(known, x.ID); b.Phase(x.Status) != Done {
-				out = append(out, Wait{Task: x})
-			}
-		}
-	}
-	for _, id := range t.Needs {
-		if !slices.Contains(known, id) {
-			known, out = append(known, id), append(out, Wait{ID: id, Missing: true})
-		}
-	}
-	return out
+	return slices.DeleteFunc(b.Needed(t), func(x Wait) bool { return x.Away || b.Phase(x.Status) == Done })
 }
 
 // Ref opens the board, and TaskRef one of its tasks. They name no file, so a page stays the same when that is renamed.

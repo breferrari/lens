@@ -275,7 +275,7 @@ func (r *Reader) copy(dir string) (core.Copy, Config) {
 		if errors.Is(err, fs.ErrNotExist) { // it moved just now
 			continue
 		}
-		t.File = core.Readable(f)
+		t.File, t.Path = core.Readable(f), filepath.Join(tasks, f)
 		if err != nil {
 			p.Unread = append(p.Unread, core.Unread{Name: t.File, File: t.File, Err: err})
 			continue

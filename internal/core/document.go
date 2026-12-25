@@ -19,12 +19,19 @@ type Document struct {
 	Image *Image // a picture, in place of Text
 	Board *Board // if it is the board of a project
 	Task  *Task  // if it is one of its tasks
+	Brief *Brief // and what that says, in the pieces of its page. Text has all of it for a pane of a few rows
 	Mark  int    // the line to point at, from 1; 0 is none
 	Start int    // the line to open at, from 0
 	Note  string // something to say once, when it opens
 
 	Column  int  // of the board, from 0
 	Gallery bool // Items are pictures: one without an Image says in its Sub why
+}
+
+// Brief is what a task says.
+type Brief struct {
+	Criteria, Finishing []Paragraph // one for each line of these lists of the task, without its box
+	Text                []Paragraph // all the rest
 }
 
 // Paragraph is one line of a text, however many rows it takes on the screen.

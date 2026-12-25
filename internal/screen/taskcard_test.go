@@ -32,7 +32,7 @@ func onHome(t *testing.T, p core.Picture, b core.Board, w int) (f *Frame, rows [
 func TestTheCardOfTheTasks(t *testing.T) {
 	t.Parallel()
 	ask := job("A-3", "In Progress", "Show a map", 0, 2)
-	ask.Asks = []string{"Which map may it be?"}
+	ask.Asks = []core.Question{{Text: "Which map may it be?"}}
 	early := job("A-9", "Done", "Weigh it", 1, 1)
 	early.Moved = now.Add(-2 * time.Hour)
 	old := job("A-10", "Done", "Before", 1, 1)
@@ -195,7 +195,7 @@ func TestNothingRunsInTheCardOfTheTasks(t *testing.T) {
 func TestTheGroupsOfATaskCard(t *testing.T) {
 	t.Parallel()
 	ask := job("A-9", "To Do", "Ninth", 0, 1)
-	ask.Asks = []string{"Now?"}
+	ask.Asks = []core.Question{{Text: "Now?"}}
 	list := []core.Task{job("A-1", "To Do", "First", 0, 1), job("A-2", "To Do", "Second", 0, 1), job("A-3", "To Do", "Third", 0, 1), ask}
 	_, rows, _, _ := onHome(t, picture(), board("shop", "x", list...), 95)
 	text := strings.Join(rows, "\n")
@@ -222,7 +222,7 @@ func TestATaskToDoHasOneRow(t *testing.T) {
 func TestAProjectThatWaitsComesFirst(t *testing.T) {
 	t.Parallel()
 	ask := job("C-1", "To Do", "One", 0, 1)
-	ask.Asks = []string{"Now?"}
+	ask.Asks = []core.Question{{Text: "Now?"}}
 	a, b, c := board("aa", "x", job("A-1", "To Do", "One", 0, 1)), board("bb", "x", job("B-1", "In Progress", "One", 0, 1)), board("cc", "x", ask)
 	var at []int
 	text := Draw(View{Picture: withBoards(picture(), a, b, c)}, 50, 90).String()

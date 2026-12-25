@@ -201,7 +201,7 @@ func TestABoardAndBack(t *testing.T) {
 		was := p.now().String()
 		p.tap(openTask("/shop", "SHOP-9"))
 		p.wait(time.Second)
-		p.shows("A task", "SHOP-9 · Done · shop", "It has no text yet.")
+		p.shows("SHOP-9 A task", "done", "It has no text yet.")
 		p.tap(screen.Action{Kind: screen.GoBack})
 		p.wait(time.Second)
 		if got := p.now().String(); strings.Split(got, "\n")[8] != strings.Split(was, "\n")[8] {
@@ -235,19 +235,18 @@ func TestAnOpenTaskFollowsItsFile(t *testing.T) {
 		p.wait(35 * time.Second)
 		p.tap(openTask("/shop", "SHOP-1"))
 		p.wait(time.Second)
-		p.shows("Acceptance criteria · 0 of 1", "○ It says grams")
+		p.shows("0 of 1 checked", "○ It says grams")
 		k.Criteria = []core.Check{{Number: 1, Text: "It says grams", Checked: true}}
 		put(k)
 		p.wait(5 * time.Second)
-		p.shows("Acceptance criteria · 1 of 1", "✓ It says grams")
+		p.shows("1 of 1 checked", "✓ It says grams")
 		p.key("page down")
 		p.wait(time.Second)
 		row := strings.Split(p.now().String(), "\n")[6]
 		k.Status = "Done"
 		put(k)
 		p.wait(5 * time.Second)
-		p.shows("SHOP-1 · Done")
-		if got := strings.Split(p.now().String(), "\n")[6]; got != row {
+		if got := strings.Split(p.now().String(), "\n")[6]; got != row || !strings.Contains(row, "text") && !strings.Contains(row, "Part") {
 			t.Errorf("the page moved: %q was %q", got, row)
 		}
 
@@ -261,7 +260,10 @@ func TestAnOpenTaskFollowsItsFile(t *testing.T) {
 		// Invariant 8: what it showed stays, and it says why it is old.
 		s.change(func() { s.err = errors.New("its folder does not answer") })
 		p.wait(5 * time.Second)
-		p.shows("Not read since 00:0", "folder does not", "Weigh a parcel")
+		p.shows("Not read since 00:0", "folder does not")
+		p.key("page up")
+		p.wait(time.Second)
+		p.shows("Not read since 00:0", "Weigh a parcel", "done")
 		s.change(func() { s.err = nil })
 		put(job("SHOP-2", "To Do", "Another"))
 		p.wait(5 * time.Second)
@@ -290,7 +292,7 @@ func TestAnOpenTaskWhoseFileBreaks(t *testing.T) {
 		for _, list := range [][]core.Task{{other, k}, {k}, {k, other}} {
 			s.change(func() { s.all["/shop/.git"] = []core.Board{planned("/shop", list...)} })
 			p.wait(5 * time.Second)
-			p.shows("Weigh a parcel", "SHOP-1 · Done")
+			p.shows("✓ SHOP-1 Weigh a parcel", "done")
 			p.hides("Could not")
 			p.hides("Print a label")
 		}
@@ -314,6 +316,41 @@ func TestABoardOfDoneTasksStandsStill(t *testing.T) {
 				was := p.worked()
 				p.wait(10 * time.Second)
 				if n := p.worked() - was; (n > 100) != (name == "at work") {
+					t.Errorf("in ten seconds the loop worked %d times", n)
+				}
+			})
+		})
+	}
+}
+
+// The page of a task moves for a session that works there and for a question, and stands still without them.
+func TestThePageOfATaskMovesOnlyWithAReason(t *testing.T) {
+	for name, c := range map[string]struct {
+		status, branch string
+		asks           []core.Question
+		moves          bool
+	}{
+		"nothing": {"To Do", "main", nil, false}, "a session works": {"To Do", "shop-1-weigh", nil, true},
+		"a question": {"To Do", "main", []core.Question{{Text: "Now?"}}, true}, "a question on what is done": {"Done", "main", []core.Question{{Text: "Now?"}}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			k := job("SHOP-1", c.status, "Weigh a parcel")
+			k.Asks = c.asks
+			b := core.Join("/shop", "shop", []core.Copy{{Tree: core.Tree{Folder: "/shop", Branch: c.branch}, Works: []string{"/shop"}, Statuses: []string{"To Do", "In Progress", "Done"}, Tasks: []core.Task{k}}})
+			s := &disk{all: map[string][]core.Board{"/shop/.git": {b}}}
+			runMoving(t, app.App{Boards: s.boards, Repositories: new(hub).repositories}, func(p *pane, a *agent, _ *counting) {
+				a.say(in("/shop", session("a", core.Working)))
+				p.wait(35 * time.Second)
+				p.tap(openBoard("/shop"))
+				p.wait(time.Second)
+				p.tap(column(map[string]int{"To Do": 0, "Done": 2}[c.status]))
+				p.wait(time.Second)
+				p.tap(openTask("/shop", "SHOP-1"))
+				p.wait(4 * time.Second)
+				p.shows("SHOP-1 Weigh a parcel")
+				was := p.worked()
+				p.wait(10 * time.Second)
+				if n := p.worked() - was; (n > 100) != c.moves {
 					t.Errorf("in ten seconds the loop worked %d times", n)
 				}
 			})
@@ -356,14 +393,14 @@ func TestWhatATaskSays(t *testing.T) {
 			runApp(t, app.App{Repositories: h.repositories, Boards: s.boards, Markdown: md}, func(p *pane, a *agent, _ *counting) {
 				a.say(in("/shop", session("a", core.Working)))
 				p.wait(35 * time.Second)
-				p.resize(50, 60, 0, 0)
+				p.resize(50, 90, 0, 0)
 				p.wait(time.Second)
 				p.tap(openTask("/shop", "SHOP-1"))
 				p.wait(time.Second)
 				text, from := p.now().String(), 0
 				for _, want := range []string{
-					"Weigh a parcel", "SHOP-1 · In Progress · high · shop", "waits for SHOP-2 Buy a scale", "waits for SHOP-7 (not read)", "for @ana, @bo · milestone m-1 · part of SHOP-9", "· labels mail", "Nobody knows",
-					"Acceptance criteria · 1 of 2", "✓ It says", "○ It says kilograms", "\n    very heavy", "It must be fast", "Definition of done · 0 of 1", "○ The help", "Plan", "1. Buy one", "Notes", "See src/a.ts", "And again", "Summary", "All done", "Comments", "Which one?",
+					"SHOP-1 Weigh a parcel", "shop · high priority", "milestone m-1", "mail", "given to @ana, @bo", "part of SHOP-9", "○ SHOP-2 Buy a scale", "still holds this task", "SHOP-7", "not read",
+					"1 of 2 checked", "✓ It says", "○ It says kilograms", "next", "\n    is very heavy", "DONE MEANS", "0 of 1", "○ The help", "Description", "Nobody knows", "It must be fast", "Plan", "1. Buy one", "Notes", "See src/a.ts", "And again", "Summary", "All done", "Comments", "Which one?",
 				} {
 					i := strings.Index(text[from:], want)
 					if i < 0 {
@@ -374,7 +411,12 @@ func TestWhatATaskSays(t *testing.T) {
 				p.hides("Empty")
 				p.tap(openTask("/shop", "SHOP-2"))
 				p.wait(time.Second)
-				p.shows("Buy a scale", "SHOP-2 · To Do · shop", "Definition of done", "It weighs")
+				p.shows("○ SHOP-2 Buy a scale", " to do ", "Definition of done", "It weighs")
+				p.tap(screen.Action{Kind: screen.GoBack})
+				p.wait(time.Second)
+				p.resize(50, 17, 0, 0) // a pane of a few rows has it as a text
+				p.wait(time.Second)
+				p.shows("SHOP-1 · In Progress · high · shop", "waits for SHOP-2 Buy a scale", "waits for SHOP-7 (not read)", "for @ana, @bo · milestone m-1 · part of SHOP-9", "Nobody knows")
 			})
 		})
 	}

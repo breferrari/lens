@@ -1,5 +1,5 @@
-// Command sign writes the checksums of the builds in a folder, and signs them. Only the release workflow runs it, with
-// the private key in LENS_RELEASE_KEY.
+// Command sign writes the checksums of the builds and the notes in a folder, and signs them. Only the release workflow
+// runs it, with the private key in LENS_RELEASE_KEY.
 package main
 
 import (
@@ -37,7 +37,7 @@ func sign(keys []release.Key, private, version, dir string) error {
 		return errors.New("there is no build in the folder")
 	}
 	var list strings.Builder
-	for _, p := range builds {
+	for _, p := range append(builds, filepath.Join(dir, release.Notes)) {
 		b, err := os.ReadFile(p)
 		if err != nil {
 			return err

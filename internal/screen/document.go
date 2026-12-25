@@ -81,12 +81,12 @@ func (f *Frame) head(title, sub, failed string) {
 		f.put(1, f.top-2, strings.Repeat("─", max(0, f.W-2)), Style{FG: rules})
 		return
 	}
-	f.put(1, 0, oneLine(title), Style{Bold: true})
+	f.put(1, 0, clip(title, f.W-2), Style{Bold: true})
 	look := dim
 	if failed != "" {
 		sub, look = failed, Style{FG: bad}
 	}
-	f.put(1, 1, oneLine(sub), look)
+	f.put(1, 1, clip(sub, f.W-2), look)
 	f.put(0, 2, strings.Repeat("─", f.W), dim)
 }
 

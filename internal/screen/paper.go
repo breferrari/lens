@@ -174,7 +174,12 @@ func (s *sheet) origins(p *core.Paper) (out []panel) {
 			}
 			t.lines = append(t.lines, left(bit{l, normal}))
 		}
-		t.lines = append(t.lines, criteria(x.task, w)...)
+		for _, l := range criteria(x.task, w) {
+			if len(l.left) == 1 { // the next one stands back behind the title, as what a session does
+				l.left[0].Style = Style{FG: softer}
+			}
+			t.lines = append(t.lines, l)
+		}
 		out = append(out, t)
 	}
 	return out
@@ -527,16 +532,38 @@ func (f *Frame) actsOf(v View) (out []act) {
 		a := act{name: m.Name, do: Action{Kind: Choose, Session: open[0].ID, Answer: m.Words}, main: m.Main}
 		if len(open) > 1 {
 			a.do = Action{Kind: Which, Answer: m.Words}
-		} else if open[0].NoMessage() != "" {
+		}
+		if !slices.ContainsFunc(open, func(s core.Session) bool { return s.Not(m) == "" }) {
 			a.off, a.main = true, false
+			a.name += notYet(open)
 		}
 		out = append(out, a)
+	}
+	if len(out) > 1 && out[0].off && !out[1].off && q.Stage == core.Ready { // until it can be asked to merge, the question is the thing to do
+		out[1].main = true
+		out[0], out[1] = out[1], out[0]
 	}
 	out = append(out, web)
 	if q.Stage == core.Running {
 		out = append(out, act{name: fmt.Sprintf("Merge #%d: not yet, %s", q.Number, count(q.Checks-q.Done, "check")+runs(q.Checks-q.Done)), off: true})
 	}
 	return out
+}
+
+// notYet says why none of these sessions can be asked now, if it is what they do.
+func notYet(open []core.Session) string {
+	all := func(state core.State) bool {
+		return !slices.ContainsFunc(open, func(s core.Session) bool { return s.State != state })
+	}
+	switch {
+	case all(core.Working) && len(open) > 1:
+		return ": not yet, they work"
+	case all(core.Working):
+		return ": not yet, it works"
+	case all(core.Asking) && len(open) == 1:
+		return ": not yet, it asks you"
+	}
+	return ""
 }
 
 func runs(n int) string {

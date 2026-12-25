@@ -28,6 +28,7 @@ type choice struct {
 	key     string       // of the answer, or the words of the message
 	ask     *screen.Ask  // the question of an agent that it answers. It may be marked before it can be sent
 	pull    int          // the number of the pull request that the message is about
+	asks    bool         // the message is a question that may go to a session that works
 	read    core.Session // as it was when a message was chosen on its page: what the user answers to
 }
 
@@ -52,6 +53,7 @@ func (l *loop) choose(a screen.Action) {
 		if !l.home {
 			if d := l.pages[l.at].doc; d != nil && d.Pull != nil {
 				c.pull = d.Pull.Number
+				c.asks = slices.ContainsFunc(d.Pull.Messages(), func(m core.Message) bool { return m.Asks && m.Words == c.key })
 			}
 		}
 		if why := l.unsaid(c); why != "" {
@@ -94,14 +96,16 @@ func (l *loop) unsaid(c choice) string {
 	if d == nil || d.Pull == nil || d.Pull.Number != c.pull {
 		return fmt.Sprintf("#%d is not open any more", c.pull)
 	}
-	if !slices.ContainsFunc(d.Pull.Messages(), func(m core.Message) bool { return m.Words == c.key }) {
+	list := d.Pull.Messages()
+	i := slices.IndexFunc(list, func(m core.Message) bool { return m.Words == c.key })
+	if i < 0 {
 		return fmt.Sprintf("#%d: %s", c.pull, d.Pull.State)
 	}
 	repo, _ := l.view.Picture.Repo(d.Ref.In)
 	if !slices.ContainsFunc(l.view.Picture.In(repo), func(x core.Session) bool { return x.ID == c.session }) {
 		return "that session is not in its repository now"
 	}
-	return s.NoMessage()
+	return s.Not(list[i])
 }
 
 // same says whether a session at rest has not said anything since. The same words said again are something new.
@@ -144,7 +148,8 @@ func (l *loop) confirm(a screen.Action) {
 	}
 	if a.Prompt == "" {
 		if l.recheck(); l.chosen != nil {
-			l.say(s, message{words: c.key, enter: a.Kind == screen.Confirm, about: true}, func() {})
+			about := !c.asks || s.State != core.Working // one that works talks all the time
+			l.say(s, message{words: c.key, enter: a.Kind == screen.Confirm, works: c.asks, about: about}, func() {})
 		}
 		return
 	}
@@ -190,7 +195,7 @@ func (l *loop) confirm(a screen.Action) {
 type message struct {
 	words string
 	enter bool // send it too
-	own   bool // the user wrote it, so it may go to a session that works
+	works bool // it may go to a session that works: the user wrote it, or it is a question that changes nothing
 	about bool // it is for what the session said last: not once that has changed
 }
 
@@ -224,7 +229,7 @@ func (l *loop) typed(ctx context.Context, s core.Session, m message) (note strin
 		}
 		return "nothing was typed: this session has ended", false
 	}
-	works := m.own && list[i].State == core.Working
+	works := m.works && list[i].State == core.Working
 	if m.about && !works && !same(list[i], s) {
 		return saidMore, false
 	}
@@ -237,7 +242,7 @@ func (l *loop) typed(ctx context.Context, s core.Session, m message) (note strin
 	} else if sure && r.State == core.Working {
 		works = true // it began just now
 	}
-	if works && !m.own {
+	if works && !m.works {
 		return "it is working now: nothing was typed", false
 	}
 	box := l.Agent.Box(list[i], seen)
@@ -247,7 +252,7 @@ func (l *loop) typed(ctx context.Context, s core.Session, m message) (note strin
 	case core.BoxUnclear:
 		return "cannot read its message box: nothing typed", false
 	}
-	switch o, err := l.Terminal.SendIf(ctx, s.Pane, seen, box.Part, core.Input{Text: m.words, Enter: m.enter, Shows: box.Sign + m.words, Working: m.own && (works || !m.about)}); {
+	switch o, err := l.Terminal.SendIf(ctx, s.Pane, seen, box.Part, core.Input{Text: m.words, Enter: m.enter, Shows: box.Sign + m.words, Working: m.works && (works || !m.about)}); {
 	case o == core.Changed:
 		if now, err := l.Terminal.Look(ctx, s.Pane, 0); err == nil {
 			if r, sure := now.Record(); sure && r.State == core.Asking {

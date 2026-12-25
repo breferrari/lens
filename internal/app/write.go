@@ -148,7 +148,7 @@ func (l *loop) sendWritten(a screen.Action) {
 		w.read, l.view.Note = s, "it has said something new: read it, then send"
 		return
 	}
-	l.say(s, message{words: a.Answer, enter: true, own: true, about: about}, func() {
+	l.say(s, message{words: a.Answer, enter: true, works: true, about: about}, func() {
 		delete(l.drafts, w.session)
 		l.writing = nil
 	})

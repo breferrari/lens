@@ -69,11 +69,12 @@ func TestTheButtonsFollowHowAPullRequestStands(t *testing.T) {
 		greens int
 		on     string
 	}{
-		"ready":   {core.Ready, nil, []string{"Merge #87.", left}, []string{fix}, 1, "Merge #87"},
-		"failing": {core.Failing, nil, []string{fix, left}, []string{"Merge #87."}, 1, "Ask it to fix this"},
-		"running": {core.Running, nil, []string{left}, []string{"Merge #87.", fix}, 0, "Merge #87: not yet, 3 checks run"},
-		"blocked": {core.Blocked, nil, []string{left}, []string{"Merge #87.", fix}, 0, "Open on GitHub"},
-		"at work": {core.Ready, func(_ *core.Paper, s *core.Session) { s.State = core.Working }, nil, []string{"Merge #87.", left}, 0, "its session still works"},
+		"ready":            {core.Ready, nil, []string{"Merge #87.", left}, []string{fix}, 1, "Merge #87"},
+		"failing":          {core.Failing, nil, []string{fix, left}, []string{"Merge #87."}, 1, "Ask it to fix this"},
+		"running":          {core.Running, nil, []string{left}, []string{"Merge #87.", fix}, 0, "Merge #87: not yet, 3 checks run"},
+		"blocked":          {core.Blocked, nil, []string{left}, []string{"Merge #87.", fix}, 0, "Open on GitHub"},
+		"at work":          {core.Ready, func(_ *core.Paper, s *core.Session) { s.State = core.Working }, []string{left}, []string{"Merge #87."}, 1, "Merge #87: not yet, it works"},
+		"failing, at work": {core.Failing, func(_ *core.Paper, s *core.Session) { s.State = core.Working }, []string{left}, []string{fix}, 0, "Ask it to fix this: not yet, it works"},
 	} {
 		for _, w := range []int{46, 137, 288} {
 			f := Draw(paperView(c.stage, name, c.change), w, 90)

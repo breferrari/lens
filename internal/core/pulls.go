@@ -43,7 +43,7 @@ func (q Pull) Messages() (out []Message) {
 	case Failing:
 		out = append(out, Message{Name: "Ask it to fix this", Words: fmt.Sprintf("The checks of #%d fail. Find out why, fix it and push. Do not merge.", q.Number), Main: true})
 	}
-	return append(out, Message{Name: "What's left?", Words: fmt.Sprintf("What is left before #%d can merge? Short answer.", q.Number)})
+	return append(out, Message{Name: "What's left?", Asks: true, Words: fmt.Sprintf("What is left before #%d can merge? Short answer.", q.Number)})
 }
 
 // Stage says what can be done with a pull request. They are in the order in which Home lists them.

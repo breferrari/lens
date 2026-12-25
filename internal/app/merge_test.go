@@ -240,6 +240,38 @@ func TestInvariant2And13NoMergeOverADraftOrWhileItWorks(t *testing.T) {
 	}
 }
 
+// "What's left?" changes nothing, so it may go to a session that works. Not to one that asks: there it could be an answer.
+func TestWhatIsLeftReachesASessionThatWorks(t *testing.T) {
+	merging(t, world.RealWork, []string{"storefront"}, func(p *pane, w *world.World, _ *one) {
+		p.tap(p.button(screen.Choose, whatIsLeft))
+		p.shows("Send it to storefront")
+		time.Sleep(3 * time.Second)
+		if got := all(w); got != "" {
+			t.Errorf("one tap typed %q", got)
+		}
+		w.Program("storefront").Works() // its record changes with each step
+		p.tap(p.action(screen.Confirm, whatIsLeft, asker))
+		time.Sleep(3 * time.Second)
+		if got := typed(w); got != whatIsLeft+"\r" || all(w) != got {
+			t.Errorf("typed %q there, and %q in all", got, all(w))
+		}
+		p.shows("sent to")
+	})
+	merging(t, world.RealWork, []string{"storefront"}, func(p *pane, w *world.World, _ *one) {
+		p.tap(p.button(screen.Choose, whatIsLeft))
+		if err := w.Show("storefront", world.RealQuestion); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(3 * time.Second)
+		if p.has(screen.Confirm) {
+			t.Errorf("it can be sent to a session that asks:\n%s", p.now())
+		}
+		if got := all(w); got != "" {
+			t.Errorf("typed %q", got)
+		}
+	})
+}
+
 // The button always names the whole session, however long its name is, or there is none.
 func TestInvariant4ALongNameIsNotCut(t *testing.T) {
 	s := session("a", core.AtRest)

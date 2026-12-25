@@ -38,6 +38,7 @@ type Action struct {
 	Prompt  string    // for Choose and Confirm: which question it was meant for, or "" for a message
 	Answer  string    // and the key of the answer, or the words of the message
 	Edit    core.Edit // for Choose, Write and Confirm, if they are about a task and not a session
+	Version string    // for ChooseUpdate and InstallUpdate
 }
 
 // ActionKind names an action.
@@ -53,6 +54,12 @@ const (
 	TypeOnly ActionKind = "type it without sending"
 	GoToPane ActionKind = "go to its pane"
 	Write    ActionKind = "write to it" // opens the field
+)
+
+// What the tile of a newer release does: the first tap says what is going to happen, and the second one does it.
+const (
+	ChooseUpdate  ActionKind = "choose the update"
+	InstallUpdate ActionKind = "install the update"
 )
 
 // Tap is an area that does something.

@@ -11,5 +11,12 @@ type Release struct {
 // Update is a release that is newer than this Lens, or nothing.
 type Update struct {
 	Version string
-	This    string // what this Lens is, in words
+	Made    time.Time // when its commit was
+	This    string    // what this Lens is, in words
+}
+
+// Installed says where the programs are after an update.
+type Installed struct {
+	Program string // the new one
+	Old     string // the one to go back to, by renaming it to Program
 }

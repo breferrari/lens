@@ -95,7 +95,7 @@ type opening struct {
 func (l *loop) leave() {
 	l.arrive()
 	if !l.sending {
-		l.chosen, l.which, l.picked = nil, nil, nil
+		l.chosen, l.which, l.picked, l.update.chosen = nil, nil, nil, ""
 		l.putAway()
 	}
 }

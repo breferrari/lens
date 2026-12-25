@@ -12,9 +12,18 @@ It shows your real sessions, and you can tap everything. What it would type goes
 
 ## Update it
 
-Build again, then run `./lens reload`. The new version starts in the same pane with the same settings.
+Home says when a newer release of Lens is there, under **Update**. It looks when Lens starts and then every hour, while Home is open. If it could not look, it says why. A Lens that you built yourself hears only of a release that was made after its commit. One that does not know its version, as with `go run`, says nothing about releases.
 
-Home says when a newer release of Lens is there, under **Update**. It looks when Lens starts and then every hour, while Home is open. It downloads nothing. If it could not look, it says why. A Lens that you built yourself hears only of a release that was made after its commit. One that does not know its version, as with `go run`, says nothing about releases.
+Tap it, and Lens says what will happen. Nothing is downloaded before you tap **Install** with the version on it. Lens then downloads the release, checks its checksum and its signature, puts it in the place of the old one and starts again in the same pane. If something is wrong, nothing changes and the tile says why.
+
+The old one stays beside the new one, as `lens.old`. If the new one cannot start, the old one goes on, and the tile has the command to go back. If the new one starts but does not work, go back yourself, in the folder of Lens:
+
+```sh
+mv lens.old lens
+./lens reload    # or ./lens if it does not run any more
+```
+
+If you built Lens yourself, you can also build again and run `./lens reload`. The new version starts in the same pane with the same settings.
 
 Only one Lens runs at a time. If you start a second one, it says where the first one is, if that is known. In a pane it also offers to go there: press Enter. If the pane of the first one was closed, the new one takes its place, which takes a second or two.
 
@@ -75,7 +84,7 @@ Every action has a button. These are quicker with a keyboard: `1` to `9` choose 
 |---|---|
 | `rex` | to list the panes, read them, type into them and show one |
 | `git` | to read worktrees, changes, commits and files, and to try whether a branch would merge. It changes nothing |
-| `gh` | to read pull requests, also old ones, and issues. It changes nothing. While Home is open, it also asks GitHub about the numbers and the commits that your other panes name, and sends only the repository, the numbers and the ids of the commits. It asks for the newest release of Lens too, with only the name of its repository |
+| `gh` | to read pull requests, also old ones, and issues. It changes nothing. While Home is open, it also asks GitHub about the numbers and the commits that your other panes name, and sends only the repository, the numbers and the ids of the commits. It asks for the newest release of Lens too, with only the name of its repository, and downloads it if you tap **Install** |
 | `backlog` | to tick a criterion or answer the question of a task, if it is installed and you confirm it |
 | `bat` | colours in code, if it is installed |
 | `magick`, `rsvg-convert` | pictures, if they are installed |

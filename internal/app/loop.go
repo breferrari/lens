@@ -66,7 +66,10 @@ type App struct {
 	Edit  func(context.Context, core.Edit) error
 	Edits func() bool
 	// Newer looks for a release that is newer than this Lens, and gives none if there is none. nil if that cannot be told.
-	Newer    func(context.Context) (core.Update, error)
+	Newer func(context.Context) (core.Update, error)
+	// Install puts a release in the place of this Lens, and says where the old one is. If it fails, nothing changed, and its
+	// error says why in words for the user. It is called only after two taps, and never twice at once. nil if nobody can.
+	Install  func(context.Context, core.Update) (core.Installed, error)
 	Known    Known                                                   // what tells whether something is there that another pane names
 	Watch    string                                                  // the session of the terminal whose panes are read; "" means the one Lens is in
 	Folders  []string                                                // where a name is looked for after the folders of the panes
@@ -146,10 +149,11 @@ type loop struct {
 	gave     map[string]answers // what was chosen in it here, by the id of the session
 	writing  *writing
 	drafts   map[string]screen.Field // what was written and not sent, by what it is for
-	trying   bool                    // the installed version is being tried
-	reload   bool                    // it can start, and does when nothing is being sent
-	placed   core.PaneID             // the pane that Lens was in when the terminal had it in its list last
-	room     bool                    // the terminal has it no more, and another Lens wants to start
+	update   updating
+	trying   bool        // the installed version is being tried
+	reload   bool        // it can start, and does when nothing is being sent
+	placed   core.PaneID // the pane that Lens was in when the terminal had it in its list last
+	room     bool        // the terminal has it no more, and another Lens wants to start
 	start    func(func(context.Context) func())
 	tell     func(tea.Msg) // from beside the loop
 	drawn    tty.Pictures
@@ -159,6 +163,16 @@ type loop struct {
 
 // ErrReload is how Run ends when the installed version is to take its place.
 var ErrReload = errors.New("start again")
+
+// Updated is ErrReload after an update.
+type Updated struct {
+	Back string // how to go back, in words for the user
+}
+
+func (Updated) Error() string { return ErrReload.Error() }
+
+// Is makes it one of them.
+func (Updated) Is(err error) bool { return err == ErrReload }
 
 // done is what is to happen when something beside the loop has ended.
 type done func()
@@ -278,7 +292,9 @@ func (l *loop) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	if l.reload && !l.sending && l.editing == nil && l.writing == nil && !l.quit {
-		l.quit, l.ended = true, ErrReload
+		if l.quit, l.ended = true, ErrReload; l.update.back != "" {
+			l.ended = Updated{l.update.back}
+		}
 	}
 	if l.room && !l.sending && l.editing == nil { // without a pane nobody can finish what they write
 		l.quit = true
@@ -444,7 +460,7 @@ func (l *loop) count() {
 
 // releases looks for a newer release, when Lens starts and then seldom, while Home can be seen. It downloads nothing.
 func (l *loop) releases() {
-	if l.Newer == nil || l.newest || !l.home || time.Now().Before(l.next) {
+	if l.Newer == nil || l.newest || !l.home || l.update.doing != "" || time.Now().Before(l.next) {
 		return
 	}
 	l.newest = true
@@ -460,7 +476,11 @@ func (l *loop) releases() {
 			if err != nil {
 				l.next = time.Now().Add(unnewer)
 			}
-			l.calmly(func() { l.view.Picture.Update.Set(u, err, l.Now()) })
+			l.calmly(func() {
+				if l.update.doing == "" { // the tile is about the one that is on its way
+					l.view.Picture.Update.Set(u, err, l.Now())
+				}
+			})
 		}
 	})
 }
@@ -484,7 +504,9 @@ func (l *loop) lift() {
 
 func (l *loop) draw() {
 	v := &l.view
-	v.Can, v.Back, v.Next = l.can, !l.home, len(l.pages) > 0
+	l.forgetsUpdate()
+	v.Update = l.showUpdate()
+	v.Can, v.Back, v.Next = l.can, !l.home || v.Update.Chosen != "", len(l.pages) > 0
 	if !l.home {
 		v.Next = l.at < len(l.pages)-1
 	}
@@ -621,7 +643,7 @@ func (l *loop) input(e tty.Event) {
 func (l *loop) key(name string) {
 	switch name {
 	case "enter":
-		l.press(func(a screen.Action) bool { return a.Kind == screen.Confirm })
+		l.press(func(a screen.Action) bool { return a.Kind == screen.Confirm || a.Kind == screen.InstallUpdate })
 	case "h":
 		l.do(screen.Action{Kind: screen.GoHome})
 	case "left", "backspace":
@@ -695,6 +717,10 @@ func (l *loop) do(a screen.Action) {
 			return
 		}
 		l.confirm(a)
+	case screen.ChooseUpdate:
+		l.chooseUpdate(a.Version)
+	case screen.InstallUpdate:
+		l.installUpdate(a.Version)
 	case screen.Which:
 		if !l.sending {
 			l.which = &a.Answer
@@ -732,6 +758,10 @@ func (l *loop) do(a screen.Action) {
 		}
 		if l.which != nil && !l.sending {
 			l.which, l.chosen = nil, nil
+			return
+		}
+		if l.update.chosen != "" {
+			l.update.chosen = ""
 			return
 		}
 		l.leave()

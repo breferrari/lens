@@ -27,6 +27,7 @@ type View struct {
 	Marked      core.Edit        // the line of a task that is marked: a second tap changes it
 	Editing     core.Edit        // what is being changed now
 	Replies     *core.Edit       // the question of a task that Writing answers, or nil
+	Update      Updating         // how far the update of Lens is
 	Which       *string          // set while the user chooses a session on the page of a pull request: what to say, or "" to go there
 	Sending     bool             // it is on its way
 	Doc         *core.Document   // what is open, if it is no session. Without both it is Home
@@ -62,6 +63,14 @@ type View struct {
 	Quitting bool                    // the user is asked whether Lens ends
 	QuitAt   int                     // since when
 	Turned   map[Bar]map[string]Turn // the pieces of bars that changed just now, by their Keys
+}
+
+// Updating is how far the update of Lens is.
+type Updating struct {
+	Can    bool   // Lens can install a release
+	Chosen string // the version that is marked: a second tap installs it
+	Doing  string // what Lens does for it now, or ""
+	Why    string // why the last one did not work, and how to go back, or ""
 }
 
 // The actions of the bar and of Home. What a tile of its own does is beside OpenSession.

@@ -101,6 +101,16 @@ func TestTheFilesOfAReleaseAreDownloaded(t *testing.T) {
 	}
 }
 
+// Like the question about the newest one it goes to github.com, whatever else gh is signed in to.
+func TestWhereAReleaseIsDownloadedFrom(t *testing.T) {
+	t.Parallel()
+	s := made(t)
+	_ = s.Download(t.Context(), "breferrari/lens", "v1.3.0", "/somewhere", []string{"a", "b"}) // there is no release, and only the question counts
+	if said := s.asked(); len(said) != 1 || !strings.Contains(said[0], "release download v1.3.0 --dir /somewhere --pattern a --pattern b --repo=github.com/breferrari/lens") {
+		t.Errorf("it asked %q", said)
+	}
+}
+
 func TestADownloadThatDoesNotEnd(t *testing.T) {
 	t.Parallel()
 	s := made(t)

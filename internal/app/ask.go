@@ -36,7 +36,9 @@ func (l *loop) serve() {
 // take opens what an agent sent. While the user answers something, it only waits on Home.
 func (l *loop) take(r core.Request) {
 	if r.Reload {
-		l.restart()
+		if !l.updates() { // it restarts Lens by itself
+			l.restart()
+		}
 		return
 	}
 	who := "an agent"
@@ -77,7 +79,13 @@ func (l *loop) restart() {
 	l.start(func(ctx context.Context) func() {
 		err := l.Try(ctx)
 		return func() {
-			if l.trying, l.reload = false, err == nil; err != nil {
+			l.trying, l.reload = false, err == nil
+			switch u := l.update; {
+			case err == nil:
+			case u.back != "":
+				l.update = updating{}
+				l.failed(u.version + " is installed, but it cannot start: " + why(err) + ". This is still the old one. " + u.back)
+			default:
 				l.view.Note = "the new version cannot start: " + why(err)
 			}
 		}
@@ -86,7 +94,7 @@ func (l *loop) restart() {
 
 // answering says whether something is open that nothing may replace.
 func (l *loop) answering() bool {
-	if l.chosen != nil || l.sending || l.which != nil || l.writing != nil || l.picked != nil || l.editing != nil {
+	if l.chosen != nil || l.sending || l.which != nil || l.writing != nil || l.picked != nil || l.editing != nil || l.update.chosen != "" {
 		return true
 	}
 	if l.home {

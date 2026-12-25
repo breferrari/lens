@@ -56,7 +56,7 @@ The date is only in `start`. A file can hold several recordings, one after the o
 |---|---|---|
 | `start` | a recording begins, or goes on in a new file | `date`, `lens`, `commit`, `terminal`, `terminal-version`, `goes-on`, then all of `pane` |
 | `pane` | one of these changed, such as when the user goes from the phone to the computer | `cols`, `rows`, `colours`, `pictures`, `app`, `app-version` |
-| `tap` | a finger was lifted | `what`, `page`, [`session`], [`kind`, `ref`], [`prompt`, [`at`]], [`edit`, `ref`, `line`, [`clear`]], [`text`, `keys` or `press`], [`why`], `x`, `y` |
+| `tap` | a finger was lifted | `what`, `page`, [`session`], [`kind`, `ref`], [`prompt`, [`at`]], [`version`], [`edit`, `ref`, `line`, [`clear`]], [`text`, `keys` or `press`], [`why`], `x`, `y` |
 | `key` | a key was pressed, or a text was pasted | `what`, `page`, then the same in brackets as for a button of `tap` |
 | `opened` | another page is open, or the question before quitting | `page`, `about` |
 | `said` | Lens says something else above the bar, also why it refused | `what`, [`rest`] |
@@ -66,6 +66,7 @@ The date is only in `start`. A file can hold several recordings, one after the o
 | `rex` | a script or command of the terminal ended | `script` or `command`, `ms`, `result`, [`why`] |
 | `typed` | an attempt to type ended | `text`, `enter`, `working`, `dry`, `outcome`, `stopped-by` |
 | `edited` | a change of a task ended | `edit`, `ref`, `line`, [`clear`], [`text`], `outcome` |
+| `updated` | the installation of a release ended | `version`, `outcome`: `installed` or `not installed`, [`why`, [`rest`]] |
 | `crash` | a fault ends Lens. The line with `stop` still comes after it | `what`, `at` |
 | `stop` | the recording ends | `by`: `the end of Lens` or `lens reload` |
 

@@ -276,7 +276,7 @@ func gh(args []string) int {
 	}
 	for i, a := range args {
 		if v, ok := strings.CutPrefix(a, "--repo="); ok {
-			repo = v
+			repo = strings.TrimPrefix(v, "github.com/")
 		} else if a == "-R" && i+1 < len(args) {
 			repo = args[i+1]
 		}

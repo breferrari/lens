@@ -231,22 +231,30 @@ func runMoving(t *testing.T, with app.App, test func(p *pane, a *agent, c *count
 
 func runOn(t *testing.T, c *counting, with app.App, test func(p *pane, a *agent, c *counting)) {
 	t.Helper()
+	runToEnd(t, c, with, test, func(t *testing.T, err error) {
+		if err != nil {
+			t.Error(err)
+		}
+	})
+}
+
+// runToEnd is for a Lens that ends by itself. ended gets what it ended with.
+func runToEnd(t *testing.T, c *counting, with app.App, test func(p *pane, a *agent, c *counting), ended func(t *testing.T, err error)) {
+	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		p := &pane{t: t, w: 50, h: 40}
 		a := &agent{}
 		a.say(session("a", core.Working), session("bb", core.Working))
 		c.List = []core.Pane{{ID: "mine", PIDs: []int{99}}}
 		ctx, stop := context.WithCancel(t.Context())
-		ended := make(chan error, 1)
+		end := make(chan error, 1)
 		with.Terminal, with.Agent, with.Options, with.PID = c, a, p.options(), 99
-		go func() { ended <- with.Run(ctx) }()
+		go func() { end <- with.Run(ctx) }()
 		time.Sleep(time.Second) // past the first drawing, which is a move too
 		synctest.Wait()
 		test(p, a, c)
 		stop()
-		if err := <-ended; err != nil {
-			t.Error(err)
-		}
+		ended(t, <-end)
 	})
 }
 

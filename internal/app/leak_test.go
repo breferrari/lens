@@ -28,6 +28,7 @@ import (
 	"github.com/breferrari/lens/internal/rex/rextest"
 	"github.com/breferrari/lens/internal/screen"
 	"github.com/breferrari/lens/internal/tty"
+	"github.com/breferrari/lens/internal/update"
 	"github.com/breferrari/lens/internal/world"
 	"github.com/breferrari/lens/internal/world/reference"
 )
@@ -200,6 +201,14 @@ func TestNothingIsLeftRunning(t *testing.T) { // not parallel: it looks at all t
 					return slices.Repeat(list, 5), err
 				},
 				Numbers: hub.Numbers,
+				Newer:   func(context.Context) (core.Update, error) { return isOut, nil },
+				Install: func(ctx context.Context, u core.Update) (core.Installed, error) { // no release has files, so it fails after gh ran
+					_, err := update.Install(ctx, u.Version, update.Options{Program: bat, Running: u.This, Download: func(ctx context.Context, version, dir string, names []string) error {
+						return hub.Download(ctx, "breferrari/lens", version, dir, names)
+					}})
+					return core.Installed{}, err
+				},
+				Try:     func(context.Context) error { return nil },
 				Known:   app.Known{File: files.Find, Commits: repos.Commits, Project: hub.Project, Notes: vault.Names},
 				Options: p.options(), Still: true,
 				PID: os.Getpid(),
@@ -355,6 +364,12 @@ func TestNothingIsLeftRunning(t *testing.T) { // not parallel: it looks at all t
 			tap(screen.PageDown)
 		}
 		tap(screen.AllPulls)
+		for !strings.Contains(p.now().String(), "is out") {
+			tap(screen.PageUp)
+		}
+		tap(screen.ChooseUpdate, screen.InstallUpdate)
+		time.Sleep(3 * time.Second)
+		p.reads("The update did not work: download v0.2.0:", "release not found")
 		for !strings.Contains(p.now().String(), "LENS") { // the button is beside the name
 			tap(screen.PageUp)
 		}

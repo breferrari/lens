@@ -1,0 +1,1 @@
+New: Two taps on Home install a newer release of Lens and restart it in its pane.

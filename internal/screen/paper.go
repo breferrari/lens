@@ -51,7 +51,7 @@ func (f *Frame) paper(v View) {
 	s.files(p)
 	end := max(0, f.floor()-f.taken)
 	f.show(s, 0, end)
-	f.acts(v, end)
+	f.acts(f.actsOf(v), f.paperRow(), v.Chosen, end)
 }
 
 // top is the card of the pull request as Home has it, with all that is known about it.
@@ -128,14 +128,11 @@ func (s *sheet) origins(p *core.Paper) (out []panel) {
 		n = 2
 	}
 	w := s.inside(n)
-	head := func(name, leads string) ends {
-		return ends{left: []bit{{name, Style{FG: quiet, Bold: true}}}, right: []bit{{leads, Style{FG: softer}}}}
-	}
 	for _, x := range at {
 		t := panel{edge: rules, foot: none, do: Action{Kind: OpenSession, Session: x.ID}}
-		leads := "open ›"
+		to := "open ›"
 		if x.Pane != "" && s.v.Can.Why(core.Focus) == "" {
-			leads, t.do = "go to its pane ›", Action{Kind: GoToPane, Session: x.ID}
+			to, t.do = "go to its pane ›", Action{Kind: GoToPane, Session: x.ID}
 		}
 		sign := bit{"○ ", soft}
 		switch {
@@ -144,7 +141,7 @@ func (s *sheet) origins(p *core.Paper) (out []panel) {
 		case x.State == core.Working:
 			sign = s.works()
 		}
-		t.lines = []ends{head("SESSION", leads)}
+		t.lines = []ends{leads("SESSION", to)}
 		for i, r := range pack(append([]bit{{oneLine(x.Name), strong}}, standing(s.v.Picture.Now, x)...), " · ", w-2, 0) {
 			if i > 0 {
 				sign.text = "  "
@@ -166,17 +163,7 @@ func (s *sheet) origins(p *core.Paper) (out []panel) {
 		out = append(out, t)
 	}
 	for _, x := range tasks {
-		t := panel{edge: rules, foot: none, do: openTask(x.board, x.task), lines: []ends{head("TASK", "open ›")}}
-		for i, l := range wrap(x.task.ID+" "+oneLine(x.task.Title), w) {
-			if id := x.task.ID; i == 0 && strings.HasPrefix(l, id) {
-				t.lines = append(t.lines, left(bit{id, Style{FG: calm, Bold: true}}, bit{l[len(id):], normal}))
-				continue
-			}
-			t.lines = append(t.lines, left(bit{l, normal}))
-		}
-		far, next := criteria(x.task, w, nil)
-		t.lines = append(append(t.lines, far...), next...)
-		out = append(out, t)
+		out = append(out, s.taskTile(x.board, x.task, w))
 	}
 	return out
 }
@@ -500,12 +487,14 @@ func (s *sheet) files(p *core.Paper) {
 	s.panels(append(cards, last), n)
 }
 
-// act is a button below the page of a pull request.
+// act is a button below a page.
 type act struct {
-	name string
-	do   Action
-	main bool
-	off  bool
+	name   string
+	do     Action
+	main   bool // the thing to do
+	off    bool
+	picked bool // it is the one that was chosen
+	alone  bool // it has a row of its own
 }
 
 // actsOf are the buttons that do something to a pull request. At most one of them is the thing to do.
@@ -569,59 +558,91 @@ func runs(n int) string {
 	return " run"
 }
 
-// actRows says how the buttons stand: how many in a row, the rows of each, and all of them with the rule above.
-func (f *Frame) actRows(list []act) (each, high, all int) {
-	each, high = 1, 3
-	if f.W >= 90 {
-		each = 3
-	}
-	if f.H < 30 {
-		high = 1
-	}
-	n := (len(list) + each - 1) / each
-	all = 1 + n*high
-	if high == 1 {
-		all += n - 1 // or they would be one
-	}
-	return each, high, all
+// shelf is a row of buttons.
+type shelf struct {
+	acts []act
+	high int
 }
 
-func (f *Frame) acts(v View, y int) {
-	list := f.actsOf(v)
-	each, high, _ := f.actRows(list)
+// shelves puts buttons into rows, at most so many beside each other and only if all their words have room. It gives the
+// rows that all of them need, with the rule above.
+func (f *Frame) shelves(list []act, most int) (out []shelf, all int) {
+	pad := 1 // rows above and below a name
+	if f.H < 30 {
+		pad = 0
+	}
+	room := func(n int) int { return max(4, (f.W-2-(n-1))/n-4) }
+	for _, a := range list {
+		at := len(out) - 1
+		if at >= 0 && !a.alone && !out[at].acts[0].alone && len(out[at].acts) < most {
+			row := append(slices.Clone(out[at].acts), a)
+			if !slices.ContainsFunc(row, func(a act) bool { return Width(a.name) > room(len(row)) }) {
+				out[at].acts = row
+				continue
+			}
+		}
+		out = append(out, shelf{[]act{a}, len(wrap(a.name, room(1))) + 2*pad})
+	}
+	all = 1
+	for i, r := range out {
+		if all += r.high; pad == 0 && i > 0 { // or they would be one
+			all++
+		}
+	}
+	return out, all
+}
+
+// acts draws the buttons of a page from a row on.
+func (f *Frame) acts(list []act, most int, chosen string, y int) {
+	rows, _ := f.shelves(list, most)
 	f.put(1, y, strings.Repeat("─", max(0, f.W-2)), Style{FG: rules})
 	y++
-	for some := range slices.Chunk(list, each) {
-		w, x := f.W-2-(len(some)-1), 1
-		for i, a := range some {
-			bw := w / len(some)
-			if i == len(some)-1 {
+	for _, r := range rows {
+		w, x := f.W-2-(len(r.acts)-1), 1
+		for i, a := range r.acts {
+			bw := w / len(r.acts)
+			if i == len(r.acts)-1 {
 				bw = f.W - 1 - x
 			}
-			chosen := v.Chosen != "" && a.do.Answer == v.Chosen
-			look := Style{FG: textFG, Bold: true}
+			look, edge := Style{FG: textFG, Bold: true}, rules
 			switch {
 			case a.off:
 				look = Style{FG: offFG}
-			case a.main, chosen:
+			case a.picked:
+				look.FG, edge = calm, calm
+			case a.main, chosen != "" && a.do.Answer == chosen:
 				look = Style{FG: rgb(214, 245, 208), BG: darker(good, 0.55), Bold: true}
-			case high == 1:
+			}
+			if f.H < 30 && look.BG == (Color{}) {
 				look.BG = chipBG
 			}
-			if high > 1 && look.BG == (Color{}) {
-				f.outline(x, y, bw, high, rules)
-				f.put(x+(bw-Width(a.name))/2, y+high/2, clip(a.name, bw-2), look)
+			var lines []line
+			for _, l := range wrap(a.name, bw-4) {
+				lines = append(lines, line{l, look})
+			}
+			if look.BG == (Color{}) {
+				f.outline(x, y, bw, r.high, edge)
+				for i, l := range lines {
+					f.put(x+(bw-Width(l.text))/2, y+1+i, l.text, look)
+				}
 			} else {
-				f.block(x, y, bw, high, look.BG, []line{{clip(a.name, bw-2), look}}, true)
+				f.block(x, y, bw, r.high, look.BG, lines, true)
 			}
 			if !a.off {
-				f.Taps = append(f.Taps, Tap{X: x, Y: y, W: bw, H: high, Do: a.do, Bar: true})
+				f.Taps = append(f.Taps, Tap{X: x, Y: y, W: bw, H: r.high, Do: a.do, Bar: true})
 			}
 			x += bw + 1
 		}
-		y += high
-		if high == 1 {
+		if y += r.high; f.H < 30 {
 			y++
 		}
 	}
+}
+
+// paperRow is how many buttons may stand beside each other below a pull request.
+func (f *Frame) paperRow() int {
+	if f.W >= 90 {
+		return 3
+	}
+	return 1
 }

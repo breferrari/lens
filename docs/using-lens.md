@@ -25,14 +25,14 @@ The first line says which Lens and which terminal it was. A line `pane` often fo
 ## What each part does
 
 - **Waiting on you.** Every Claude Code session that has a question or a permission prompt open, with its answers as buttons. **Type something else** opens a field for your own answer. If it asks several questions at once, you answer them one after the other, can go back, and see all answers before you submit them. A new file or a change is shown whole, even if it is longer than its pane.
-- **Write to a session.** **Write** opens a field for a message. A session that works reads it when it can. For one at rest there are buttons for **Yes**, **No** and **Status?** too. All of them show what will be typed before you send it.
+- **Write to a session.** **Write to it** opens a field for a message, and **Status?** asks where it is. A session that works reads both when it can. For one at rest there are buttons for **Yes** and **No** too. All of them show what will be typed before you send it.
 - **Pull requests.** The checks of each open one. **Merge #42** does not merge anything itself: it asks the session working in that repository to do it. **What's left?** asks what is missing, also while the session works, and **Ask it to fix this** is there when a check fails. Tap a pull request for its page: its session and its task, what it says, its checks with the slowest first, and its files. A tap on a file shows what changed in it. **Open on GitHub** opens the browser of the computer that Lens runs on.
 - **Sessions and worktrees.** What each session said last, and what has changed in each worktree. **Browse the files** opens a project.
 - **Tasks.** For each project with a [Backlog.md](https://github.com/MrLesk/Backlog.md) folder that a session or a pane is in: how much is to do, in progress and done, each task in progress with its next criterion, the first ones to do, and what was done today. A task with an open question comes first, under "waits on you": `backlog task ask ID "..."` puts one on it, and `backlog task answer` takes it away. Tap the project for its board, one status at a time, or a task to read all of it. Its session and the task lead to each other. Lens reads the files in every worktree, so what an agent just checked is there. It does not look at branches without a worktree, and it changes no task.
 - **Mentioned in your other panes.** Issues, files, commits and notes named in the other panes become buttons.
 - **Follow.** While it is on, copying text in another pane opens what it refers to. It never replaces a question that you are answering.
 - **Zoom.** Fills the window with Lens. The button then says **Restore** and is lit, also if you zoomed Lens with Rex itself. Going to another pane in the same window ends the zoom.
-- **Go to pane.** Shows the pane of a session. It can switch the tab in your Rex app only if that app allows it: turn on Remote Control in its settings, under General, on each device, also on a phone. If nothing changed on your screen, Lens says why above the bar.
+- **Go to its pane.** Shows the pane of a session. It can switch the tab in your Rex app only if that app allows it: turn on Remote Control in its settings, under General, on each device, also on a phone. If nothing changed on your screen, Lens says why above the bar.
 
 ## Use it from a script
 

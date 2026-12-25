@@ -150,7 +150,7 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 **Session and task**
 
 - **FR-015**: A task belongs to a worktree if the name of its branch holds the id of the task. It also does if the task is in progress and only the files of this worktree have its newest status. Nothing else counts: Lens does not guess from what a session says.
-- **FR-016**: A session in that worktree MUST have a button to the task, and the task one to each such session. If several tasks in progress belong to the worktree and its branch names none, the button leads to the board.
+- **FR-016**: A session in that worktree MUST have a tile that leads to the task, and the task one to each such session. If several tasks in progress belong to the worktree and its branch names none, the button leads to the board.
 - **FR-017**: Nothing in this feature types into a session.
 
 ### Key Entities

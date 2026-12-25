@@ -31,6 +31,9 @@ type facts struct {
 	model  string    // of the newest answer
 	tokens int       // what was in its context, or 0 if that is not known, as after compacting
 
+	asked   string // what the user wrote last
+	askedAt time.Time
+
 	over, sized bool // whether the end of a turn was found, and whether tokens is known
 }
 
@@ -73,6 +76,9 @@ func (a Agent) talk(f file, before, now map[string]talk) (t talk, name string, e
 	if !t.sized {
 		t.model, t.tokens = was.model, was.tokens
 	}
+	if t.asked == "" {
+		t.asked, t.askedAt = was.asked, was.askedAt
+	}
 	now[h.Name()] = t
 	return t, h.Name(), nil
 }
@@ -103,7 +109,7 @@ func newest(h io.ReaderAt, from, to int64) (f facts, whole int64, err error) {
 	return f, whole, nil
 }
 
-func (f *facts) complete() bool { return f.last != "" && f.over && f.sized }
+func (f *facts) complete() bool { return f.last != "" && f.over && f.sized && f.asked != "" }
 
 // What stands in a conversation as if the user had written it, but begins no turn.
 var aside = []string{"<command-name>", "<local-command", "<bash-"}
@@ -113,7 +119,7 @@ func (f *facts) before(line []byte) {
 	has := func(word string) bool { return bytes.Contains(line, []byte(word)) }
 	switch {
 	case has(`"assistant"`) && (f.last == "" || !f.sized):
-	case has(`"user"`) && !f.over && !has(`"tool_result"`):
+	case has(`"user"`) && (!f.over || f.asked == "" && has(`"human"`)) && !has(`"tool_result"`):
 	case has(`"turn_duration"`), has(`"compact_boundary"`):
 	default:
 		return
@@ -121,6 +127,7 @@ func (f *facts) before(line []byte) {
 	var e struct {
 		Type, Subtype, Timestamp      string
 		IsSidechain, IsCompactSummary bool
+		Origin                        struct{ Kind string }
 		Message                       struct {
 			Model   string
 			Content json.RawMessage
@@ -147,8 +154,15 @@ func (f *facts) before(line []byte) {
 		if n := u.Input + u.Written + u.Read; !f.sized && n > 0 && e.Message.Model != "<synthetic>" {
 			f.model, f.tokens, f.sized = e.Message.Model, n, true
 		}
-	case e.Type == "user" && !f.over && !e.IsCompactSummary:
+	case e.Type == "user" && !e.IsCompactSummary:
 		text := strings.TrimSpace(wrote(e.Message.Content))
+		if own := e.Origin.Kind == "human" && !strings.HasPrefix(text, "<command-"); own && text != "" && f.asked == "" {
+			f.asked = strings.TrimSpace(core.Clean(text))
+			f.askedAt, _ = time.Parse(time.RFC3339, e.Timestamp)
+		}
+		if f.over {
+			return
+		}
 		if strings.HasPrefix(text, "[Request interrupted by user") {
 			f.over = true
 			return

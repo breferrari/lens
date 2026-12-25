@@ -130,6 +130,9 @@ const (
 	AtRest  State = "at rest"
 )
 
+// WantsPermission is the Want of a session that asks whether it may do something.
+const WantsPermission = "wants permission"
+
 // Session is one running agent.
 type Session struct {
 	ID, Name, Folder string
@@ -139,6 +142,9 @@ type Session struct {
 	Last             string // what it last said
 	Since            time.Time
 	Began            time.Time // when one that works began with it, if that is known
+	Asked            string    // what the user wrote to it last, or ""
+	AskedAt          time.Time // when that was
+	Model            string    // the name of the model that it talks to, or ""
 	Full             int       // how full its context is, in percent, or 0 if that is not known
 	Helpers          []string  // the names of all agents that it ever started
 	Now              string    // what one that works does right now, in its own words, or ""
@@ -191,7 +197,7 @@ func (s Session) Messages() []Message {
 	if s.Question() != "" {
 		return []Message{{Name: "Yes", Words: "yes"}, {Name: "No", Words: "no"}}
 	}
-	return []Message{{Name: "Status?", Words: "Where are we? Short answer."}}
+	return []Message{{Name: "Status?", Words: "Where are we? Short answer.", Asks: true}}
 }
 
 // NoMessage is why nothing can be said to a session now, or "". Its message box is looked at just before typing.

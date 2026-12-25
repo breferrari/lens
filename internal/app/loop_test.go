@@ -57,10 +57,17 @@ type counting struct {
 	asked  int
 	zoomed []core.PaneID
 	read   int
+	knows  bool // which question is open, or nothing can be written to a session
 }
 
 // Abilities copies nothing that a test changes.
-func (*counting) Abilities() core.Abilities { return terminaltest.Plain{}.Abilities() }
+func (c *counting) Abilities() core.Abilities {
+	can := terminaltest.Plain{}.Abilities()
+	if c.knows {
+		can[core.Status] = ""
+	}
+	return can
+}
 
 func (c *counting) Read(ctx context.Context, ids []core.PaneID) ([]core.Text, error) {
 	c.mu.Lock()
@@ -74,6 +81,11 @@ func (c *counting) Panes(ctx context.Context) ([]core.Pane, error) {
 	defer c.mu.Unlock()
 	c.asked++
 	return c.Plain.Panes(ctx)
+}
+
+// Events copies nothing that a test changes either.
+func (*counting) Events(ctx context.Context, tell func(core.Event)) error {
+	return terminaltest.Plain{}.Events(ctx, tell)
 }
 
 func (c *counting) times() int {
@@ -214,11 +226,16 @@ func runApp(t *testing.T, with app.App, test func(p *pane, a *agent, c *counting
 
 func runMoving(t *testing.T, with app.App, test func(p *pane, a *agent, c *counting)) {
 	t.Helper()
+	runOn(t, &counting{}, with, test)
+}
+
+func runOn(t *testing.T, c *counting, with app.App, test func(p *pane, a *agent, c *counting)) {
+	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		p := &pane{t: t, w: 50, h: 40}
 		a := &agent{}
 		a.say(session("a", core.Working), session("bb", core.Working))
-		c := &counting{List: []core.Pane{{ID: "mine", PIDs: []int{99}}}}
+		c.List = []core.Pane{{ID: "mine", PIDs: []int{99}}}
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
 		with.Terminal, with.Agent, with.Options, with.PID = c, a, p.options(), 99
@@ -280,29 +297,33 @@ func TestScrolling(t *testing.T) {
 		a.say(long)
 		time.Sleep(3 * time.Second)
 		p.tap(openA)
-		p.shows("a said this.", "line b")
+		p.shows("last prompt", "a said this.", "line b")
 		p.hides("line z")
 		p.key("page down")
-		p.hides("a said this.")
+		p.hides("last prompt")
 		p.key("page up")
-		p.shows("a said this.")
-		p.key("down")
-		p.hides("a said this.")
-		p.key("k")
-		p.shows("a said this.")
+		p.shows("last prompt")
+		for range 4 { // a card is there until more than half of it is gone
+			p.key("down")
+		}
+		p.hides("last prompt")
+		for range 4 {
+			p.key("k")
+		}
+		p.shows("last prompt")
 		p.key("space", "page down", "space", "space")
 		p.shows("line z")
 		p.key("page up", "page up", "page up")
-		p.shows("a said this.")
+		p.shows("last prompt")
 		p.send(tty.Event{Kind: tty.Wheel, By: 3})
-		p.hides("a said this.")
+		p.hides("last prompt")
 
 		// A finger takes the text along, and is no tap.
 		p.send(at(tty.Press, 9, 20), at(tty.Drag, 9, 21), at(tty.Drag, 9, 25), at(tty.Release, 9, 25))
-		p.shows("a said this.")
+		p.shows("last prompt")
 
 		p.key("j", "j", "h", "right")
-		p.hides("a said this.") // the same place as before
+		p.hides("last prompt") // the same place as before
 	})
 }
 

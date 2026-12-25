@@ -170,3 +170,59 @@ func TestTheAgentsOfASession(t *testing.T) {
 		t.Errorf("got %v, %v", s, err)
 	}
 }
+
+// byHand is a prompt that the user wrote. All that others put into a conversation says so, or says nothing about it.
+func byHand(clock, text string) string {
+	return fmt.Sprintf(`{"type":"user","origin":{"kind":"human"},"timestamp":"2026-01-02T%sZ","message":{"content":%q}}`, clock, text)
+}
+
+func TestWhatTheUserAskedLast(t *testing.T) {
+	t.Parallel()
+	first := byHand("09:00:00", "do it")
+	for name, c := range map[string]struct {
+		lines []string
+		text  string
+		when  string
+	}{
+		"the last one":             {[]string{first, says("ok"), ended, byHand("09:30:00", "and this"), says("yes")}, "and this", "09:30:00"},
+		"a message of another":     {[]string{first, says("ok"), ended, `{"type":"user","origin":{"kind":"peer"},"timestamp":"2026-01-02T09:20:00Z","message":{"content":"hello"}}`, says("yes"), ended}, "do it", "09:00:00"},
+		"a command that ended":     {[]string{first, says("ok"), ended, prompted("09:20:00", "<task-notification>x"), says("yes")}, "do it", "09:00:00"},
+		"in parts":                 {[]string{`{"type":"user","origin":{"kind":"human"},"timestamp":"2026-01-02T09:00:00Z","message":{"content":[{"type":"image"},{"type":"text","text":"like this"}]}}`}, "like this", "09:00:00"},
+		"a skill":                  {[]string{first, byHand("09:20:00", "<command-message>x</command-message>")}, "do it", "09:00:00"},
+		"nobody says who it is by": {[]string{prompted("09:00:00", "x"), says("ok")}, "", ""},
+		"of a subagent":            {[]string{first, `{"type":"user","isSidechain":true,"origin":{"kind":"human"},"timestamp":"2026-01-02T09:20:00Z","message":{"content":"its"}}`}, "do it", "09:00:00"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			a := New(dir)
+			for n := range c.lines { // it is looked at again after each line, and that must come to the same
+				put(t, dir, nil, strings.Join(c.lines[:n+1], "\n")+"\n")
+				one, err := a.Sessions(t.Context())
+				two, err2 := Agent{Dir: dir}.Sessions(t.Context())
+				if err != nil || err2 != nil || one[0].Asked != two[0].Asked || !one[0].AskedAt.Equal(two[0].AskedAt) {
+					t.Fatalf("after %d lines: %+v and %+v, %v, %v", n+1, one, two, err, err2)
+				}
+				if n < len(c.lines)-1 {
+					continue
+				}
+				var want time.Time
+				if c.when != "" {
+					want = at(c.when)
+				}
+				if one[0].Asked != c.text || !one[0].AskedAt.Equal(want) {
+					t.Errorf("got %q at %v, want %q at %v", one[0].Asked, one[0].AskedAt, c.text, want)
+				}
+			}
+		})
+	}
+}
+
+func TestTheNameOfAModel(t *testing.T) {
+	t.Parallel()
+	for id, want := range map[string]string{"claude-opus-5-6": "Opus 5.6", "claude-haiku-4-5-20251001": "Haiku 4.5", "claude-sonnet-5": "Sonnet 5", "my-own": "my-own", "": ""} {
+		if got := modelName(id); got != want {
+			t.Errorf("%q is %q, want %q", id, got, want)
+		}
+	}
+}

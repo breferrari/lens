@@ -15,7 +15,7 @@ One new part, `internal/backlog`, reads the files of one folder and knows nothin
 | `internal/backlog` | Settings, tasks and what could not be read, from one folder. Imports `core`, for cleaning text |
 | `internal/core` | `Board` and `Task` as the screens need them, joining the copies of a task (FR-003), and which task belongs to a worktree (FR-015). Pure, so it is tested without files |
 | `internal/app` | When to look, where the user is, and which column is open |
-| `internal/screen` | The section on Home, the board, the page of a task, and one more button on the page of a session |
+| `internal/screen` | The section on Home, the board, the page of a task, and one more tile on the page of a session |
 | `main.go` | Connects the reader |
 
 `core` imports nothing of Lens, so the types of the screens are there and `internal/backlog` fills them. Its own first types move there when it is connected.

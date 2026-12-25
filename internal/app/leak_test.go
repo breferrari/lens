@@ -240,6 +240,9 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			first("open docs-site", func(a screen.Action) bool { return a.Session == "docs-site-0000" })
 		}
 		works()
+		for !p.has(screen.OpenRef) {
+			tap(screen.PageDown)
+		}
 		tap(screen.OpenRef)
 		p.shows("parts.d/", "a.ts")
 		tap(screen.OpenRef)
@@ -311,12 +314,9 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			tap(screen.PageDown)
 		}
 		first("open a question", func(a screen.Action) bool { return a.Session == "storefront-0000" })
-		for !p.has(screen.GoToPane) { // the long folder of this test leaves little room
-			tap(screen.PageDown)
-		}
 		tap(screen.GoToPane)
 		for !p.has(screen.Choose) {
-			tap(screen.PageUp)
+			tap(screen.PageDown)
 		}
 		tap(screen.Choose, screen.Confirm)
 		time.Sleep(3 * time.Second) // until Lens saw what became of it

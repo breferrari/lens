@@ -150,8 +150,8 @@ func TestNamesInWhatASessionSaid(t *testing.T) {
 	s := works
 	s.Last = "I changed src/search.ts."
 	f := Draw(View{Picture: picture(s), Session: "b"}, 50, 40)
-	if a := f.At(14, 3); a == nil || a.Do != openFile(file("src/search.ts")) {
-		t.Errorf("a tap on the name does %+v:\n%s", a, f)
+	if got := does1(t, f, "src/search.ts"); got != openFile(file("src/search.ts")) {
+		t.Errorf("a tap on the name does %+v:\n%s", got, f)
 	}
 }
 

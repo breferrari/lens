@@ -90,6 +90,7 @@ func (a Agent) Sessions(ctx context.Context) ([]core.Session, error) {
 		}
 		s := session(f, t.last)
 		s.Full = a.full(f, t)
+		s.Asked, s.AskedAt, s.Model = t.asked, t.askedAt, modelName(t.model)
 		if s.State == core.Working {
 			s.Began, s.Helpers = t.began, helpers(name)
 		}
@@ -122,7 +123,7 @@ func session(f file, last string) core.Session {
 	case core.Asking:
 		s.Want = "has a question"
 		if f.WaitingFor == "permission prompt" {
-			s.Want = "wants permission"
+			s.Want = core.WantsPermission
 		}
 	}
 	return s

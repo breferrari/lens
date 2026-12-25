@@ -67,8 +67,12 @@ func TestTheConfirmingButtonSaysWhatHappens(t *testing.T) {
 			if len(send) != 1 || send[0].Do != (screen.Action{Kind: screen.Confirm, Session: "s", Prompt: "1#" + fmt.Sprint(x.p.At), Answer: x.chosen}) {
 				t.Errorf("%v, %s: it confirms with %+v", size, x.want, send)
 			}
-			if !strings.Contains(strings.Join(strings.Fields(f.String()), " "), x.want) {
-				t.Errorf("%v: it does not say %q:\n%s", size, x.want, f)
+			want := x.want
+			if want == "Choose it" && size[1] >= 18 {
+				want = "Choose “Green”"
+			}
+			if !strings.Contains(strings.Join(strings.Fields(f.String()), " "), want) {
+				t.Errorf("%v: it does not say %q:\n%s", size, want, f)
 			}
 		}
 	}
@@ -87,11 +91,11 @@ func TestADialogAtEveryWidth(t *testing.T) {
 			p    core.Prompt
 			want []string
 		}{
-			{several(1), []string{"● Pages  ○ Colour  ○ Name  ○ Submit", "Which colour?", "Blue", "Type something else", "write it here", "Colour ›", "Go to pane", "pick one, then send it"}},
-			{several(2, 1), []string{"✓ Pages  ● Colour  ○ Name  ○ Submit", "‹ Pages", "Name ›", "Go to pane"}},
+			{several(1), []string{"question 1 of 3", "● Pages  ○ Colour  ○ Name  ○ Submit", "Which colour?", "Blue", "Type something else", "write it here", "Colour ›", "Go to its pane", "Pick an answer"}},
+			{several(2, 1), []string{"✓ Pages  ● Colour  ○ Name  ○ Submit", "‹ Pages", "Name ›", "Go to its pane"}},
 			{several(4, 1, 2, 3), []string{"✓ Pages  ✓ Colour  ✓ Name  ● Submit", "These answers go to storefront:", "Search", "Blue", "7 roses", "Submit answers", "‹ Name"}},
 			{several(4, 1), []string{"no answer yet", "It can be submitted once Colour and Name have an answer.", "‹ Name"}},
-			{long, []string{"✓ First pages.  ● Main colour.", "○ Name of shop", "○ Opening day.", "○ Submit", "✓ your answer", "‹ First pages.", "Name of shop ›", "Go to pane"}},
+			{long, []string{"✓ First pages.  ● Main colour.", "○ Name of shop", "○ Opening day.", "○ Submit", "✓ your answer", "‹ First pages.", "Name of shop ›", "Go to its pane"}},
 			{last, []string{"● Submit", "First pages.", "One", "Friday", "‹ Opening day."}},
 		} {
 			v := asks("has a question", x.p)

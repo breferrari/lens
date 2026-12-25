@@ -208,9 +208,10 @@ func TestAResultThatComesTooLateChangesNothing(t *testing.T) {
 			l.set("slow.md", nil, "This is slow.")
 			away(p)
 			p.hides("looking…")
-			place := p.now().String()
+			still := func() string { return strings.ReplaceAll(p.now().String(), "1 min ago", "just now ") } // time goes on
+			place := still()
 			p.wait(time.Minute)
-			if got := p.now().String(); got != place && name != "home" && name != "back" { // the time on Home goes on
+			if got := still(); got != place && name != "home" && name != "back" {
 				t.Errorf("%s: it moved:\n%s\nfrom\n%s", name, got, place)
 			}
 			p.hides("This is slow.")

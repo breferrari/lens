@@ -83,6 +83,11 @@ func (c *counting) Panes(ctx context.Context) ([]core.Pane, error) {
 	return c.Plain.Panes(ctx)
 }
 
+// Events copies nothing that a test changes either.
+func (*counting) Events(ctx context.Context, tell func(core.Event)) error {
+	return terminaltest.Plain{}.Events(ctx, tell)
+}
+
 func (c *counting) times() int {
 	synctest.Wait()
 	c.mu.Lock()

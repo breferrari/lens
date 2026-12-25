@@ -35,6 +35,7 @@ type page struct {
 	name    string      // what whoever showed it calls it, in place of its title
 	ask     *screen.Ask // or a question of an agent
 	scroll  int
+	above   int  // what the screen said with it
 	column  int  // of a board, or -1 until it is shown
 	files   bool // it shows all files of a pull request
 }
@@ -477,7 +478,7 @@ func (l *loop) show() {
 		p.scroll, p.asked = 0, q.Page()
 	}
 	v.Session, v.Scroll, v.Doc, v.Ask, v.Failed, v.Fresh = p.session, p.scroll, p.doc, p.ask, p.failed, p.fresh
-	v.AllFiles = p.files
+	v.AllFiles, v.Above = p.files, p.above
 	if p.ask == nil && p.session == "" && p.doc == nil {
 		v.Doc = &core.Document{Title: p.title}
 	}
@@ -502,10 +503,10 @@ func (l *loop) markup(id string) []core.Paragraph {
 }
 
 // shown keeps where the page really is, once it was drawn.
-func (l *loop) shown(scroll int) {
+func (l *loop) shown(scroll, above int) {
 	if l.home {
 		l.homeTop = scroll
 	} else if p := l.pages[l.at]; p.session != "" || p.doc != nil || p.ask != nil {
-		p.scroll, p.fresh = scroll, false
+		p.scroll, p.above, p.fresh = scroll, above, false
 	}
 }

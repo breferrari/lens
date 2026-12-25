@@ -28,19 +28,27 @@ func (l *loop) moves() bool {
 	return l.home || l.turns() || l.chosen != nil || l.writing != nil || l.motion.off != 0 || l.runs() || v.Toast != "" || v.Quitting && v.Beat-v.QuitAt < screen.Beats/2
 }
 
-// runs says whether the open page is a pull request with a check or a session at work.
+// runs says whether the open page is a pull request with a check or a session at work, or a task with a session at work
+// or with something that waits on the user.
 func (l *loop) runs() bool {
 	if l.home {
 		return false
 	}
 	d := l.pages[l.at].doc
+	if d != nil && d.Task != nil && d.Board != nil {
+		at := l.view.Picture.At(*d.Board, *d.Task)
+		return len(d.Task.Asks) > 0 && d.Board.Phase(d.Task.Status) != core.Done || slices.ContainsFunc(at, moving)
+	}
 	if d == nil || d.Paper == nil {
 		return false
 	}
 	repo, _ := l.view.Picture.Repo(d.Ref.In)
 	return slices.ContainsFunc(d.Paper.Checks, func(c core.Run) bool { return c.How == core.Runs }) ||
-		slices.ContainsFunc(l.view.Picture.In(repo), func(s core.Session) bool { return s.State == core.Working || s.Waiting() })
+		slices.ContainsFunc(l.view.Picture.In(repo), moving)
 }
+
+// moving says whether the sign of a session breathes.
+func moving(s core.Session) bool { return s.State == core.Working || s.Waiting() }
 
 // turns says whether the open board has a task that a session works on.
 func (l *loop) turns() bool {

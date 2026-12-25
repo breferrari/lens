@@ -190,7 +190,7 @@ func (s *sheet) project(b core.Board, n int) panel {
 		}
 		add(openTask(b, t), s.named(b, t, w, append(s.pullOf(b, t), bit{"answer ›", Style{FG: softer}}))...)
 		for _, q := range t.Asks {
-			for _, l := range wrap(q, w-2) {
+			for _, l := range wrap(q.Text, w-2) {
 				add(openTask(b, t), left(bit{"  " + l, normal}))
 			}
 		}
@@ -363,35 +363,9 @@ func criteria(t core.Task, w int, who []bit) (out, next []ends) {
 		}
 		return out, nil
 	}
-	words, room := bit{checked(t), soft}, 0
-	if met == n {
-		words = bit{checked(t), Style{FG: good}}
-		if n > 1 {
-			words.text = fmt.Sprintf("all %d checked", n)
-		}
-	}
-	room = w - Width(words.text) - 2
-	piece, gap := "▖", "" // half a cell, so the other half is the gap
-	for _, long := range []int{3, 2, 1} {
-		if n*(long+1)-1 <= min(room, 36) {
-			piece, gap = strings.Repeat("▄", long), " "
-			break
-		}
-	}
-	var bar []bit
-	for i, c := range t.Criteria {
-		look := Style{FG: track}
-		if c.Checked {
-			look.FG = calm
-		}
-		if i > 0 && gap != "" {
-			bar = append(bar, bit{gap, soft})
-		}
-		bar = append(bar, bit{piece, look})
-	}
-	if met == n { // the gaps close
-		bar = []bit{{strings.Repeat("▄", length(bar)), Style{FG: good}}}
-	}
+	words := howFar(t.Criteria, " checked")
+	room := w - Width(words.text) - 2
+	bar := inPieces(t.Criteria, min(room, 36), 3)
 	if length(bar) <= room {
 		row := slices.Concat([]bit{{indent, soft}}, bar, []bit{{indent, soft}, words})
 		for len(who) > 0 && length(row)+Width(who[0].text)+3 <= w+len(indent) {

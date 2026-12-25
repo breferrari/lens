@@ -2,6 +2,7 @@ package core
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -167,6 +168,14 @@ func TestATaskWaitsForWhatIsNotDone(t *testing.T) {
 	got := b.Waits(b.Tasks[0])
 	if len(got) != 2 || got[0].ID != "A-3" || got[0].Missing || got[1].ID != "A-5" || !got[1].Missing { // of the last one nothing is known
 		t.Errorf("it waits for %+v", got)
+	}
+	// All of them, with what is known of each.
+	var all []string
+	for _, x := range b.Needed(b.Tasks[0]) {
+		all = append(all, fmt.Sprint(x.ID, " ", x.Status, x.Missing, x.Away))
+	}
+	if want := []string{"A-2 Donefalse false", "A-3 Reviewfalse false", "A-4 false true", "A-5 true false"}; !slices.Equal(all, want) {
+		t.Errorf("it needs %q, want %q", all, want)
 	}
 }
 

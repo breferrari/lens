@@ -100,6 +100,10 @@ func (f *Frame) document(v View) {
 		f.paper(v)
 		return
 	}
+	if f.briefed(v) {
+		f.brief(v)
+		return
+	}
 	f.head(d.Title, about(v), v.Failed)
 	if d.Pull != nil && v.Failed == "" && barHeight(f.H) > 1 { // where it stands has the colour that it has on Home
 		for y := range f.top - 2 {

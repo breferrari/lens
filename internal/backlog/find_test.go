@@ -328,3 +328,18 @@ func TestTheReaderForgets(t *testing.T) {
 		}
 	})
 }
+
+// The page of a task opens its file. If several worktrees have it, that is the one with the text that is shown.
+func TestATaskSaysWhereItsFileIs(t *testing.T) {
+	t.Parallel()
+	const name = "backlog/tasks/a-1 - x.md"
+	dir := folder(t, map[string]string{
+		"p/backlog/config.yml": "", "p/" + name: task("A-1", "To Do", "old"),
+		"p.x/backlog/config.yml": "", "p.x/" + name: strings.Replace(task("A-1", "To Do", "new"), "created_date", "updated_date: 2026-01-02\ncreated_date", 1),
+	})
+	g := core.Ground{Trees: []core.Tree{{Folder: filepath.Join(dir, "p")}, {Folder: filepath.Join(dir, "p.x")}}}
+	b := boards(t, &Reader{}, g)[0]
+	if want := filepath.Join(dir, "p.x", name); len(b.Tasks) != 1 || b.Tasks[0].Title != "new" || b.Tasks[0].Path != want {
+		t.Errorf("got %+v, want %s", b.Tasks, want)
+	}
+}

@@ -1,0 +1,1 @@
+Better: The page of a task has cards for its question, session and criteria.

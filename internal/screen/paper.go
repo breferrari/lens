@@ -129,43 +129,48 @@ func (s *sheet) origins(p *core.Paper) (out []panel) {
 	}
 	w := s.inside(n)
 	for _, x := range at {
-		t := panel{edge: rules, foot: none, do: Action{Kind: OpenSession, Session: x.ID}}
-		to := "open ›"
-		if x.Pane != "" && s.v.Can.Why(core.Focus) == "" {
-			to, t.do = "go to its pane ›", Action{Kind: GoToPane, Session: x.ID}
-		}
-		sign := bit{"○ ", soft}
-		switch {
-		case x.Waiting():
-			sign = s.waits()
-		case x.State == core.Working:
-			sign = s.works()
-		}
-		t.lines = []ends{leads("SESSION", to)}
-		for i, r := range pack(append([]bit{{oneLine(x.Name), strong}}, standing(s.v.Picture.Now, x)...), " · ", w-2, 0) {
-			if i > 0 {
-				sign.text = "  "
-			}
-			t.lines = append(t.lines, left(append([]bit{sign}, r...)...))
-		}
-		what := bit{cmp.Or(oneLine(x.Now), lastWords(x)), Style{FG: softer}}
-		if tree, known := s.v.Picture.TreeOf(x); known && x.State == core.AtRest && tree.Err == nil {
-			what = bit{"It left nothing uncommitted", Style{FG: softer}}
-			if tree.Changed > 0 {
-				what = bit{fmt.Sprintf("%d changed, not committed", tree.Changed), Style{FG: warn}}
-			}
-		}
-		if what.text != "" {
-			for _, l := range inTwo(what.text, w-2) {
-				t.lines = append(t.lines, left(bit{"  " + l, what.Style}))
-			}
-		}
-		out = append(out, t)
+		out = append(out, s.sessionTile(x, w))
 	}
 	for _, x := range tasks {
 		out = append(out, s.taskTile(x.board, x.task, w))
 	}
 	return out
+}
+
+// sessionTile leads to a session: to its pane if the terminal can show that, and otherwise to its page.
+func (s *sheet) sessionTile(x core.Session, w int) panel {
+	t := panel{edge: rules, foot: none, do: Action{Kind: OpenSession, Session: x.ID}}
+	to := "open ›"
+	if x.Pane != "" && s.v.Can.Why(core.Focus) == "" {
+		to, t.do = "go to its pane ›", Action{Kind: GoToPane, Session: x.ID}
+	}
+	sign := bit{"○ ", soft}
+	switch {
+	case x.Waiting():
+		sign = s.waits()
+	case x.State == core.Working:
+		sign = s.works()
+	}
+	t.lines = []ends{leads("SESSION", to)}
+	for i, r := range pack(append([]bit{{oneLine(x.Name), strong}}, standing(s.v.Picture.Now, x)...), " · ", w-2, 0) {
+		if i > 0 {
+			sign.text = "  "
+		}
+		t.lines = append(t.lines, left(append([]bit{sign}, r...)...))
+	}
+	what := bit{cmp.Or(oneLine(x.Now), lastWords(x)), Style{FG: softer}}
+	if tree, known := s.v.Picture.TreeOf(x); known && x.State == core.AtRest && tree.Err == nil {
+		what = bit{"It left nothing uncommitted", Style{FG: softer}}
+		if tree.Changed > 0 {
+			what = bit{fmt.Sprintf("%d changed, not committed", tree.Changed), Style{FG: warn}}
+		}
+	}
+	if what.text != "" {
+		for _, l := range inTwo(what.text, w-2) {
+			t.lines = append(t.lines, left(bit{"  " + l, what.Style}))
+		}
+	}
+	return t
 }
 
 type boardTask struct {
@@ -204,7 +209,10 @@ func (s *sheet) reading(p *core.Paper) {
 }
 
 // words puts a text on the sheet that is as wide as it says.
-func (s *sheet) words(list []core.Paragraph, w int) {
+func (s *sheet) words(list []core.Paragraph, w int) { s.wordsAt(0, list, w) }
+
+// wordsAt is that from a column on.
+func (s *sheet) wordsAt(x int, list []core.Paragraph, w int) {
 	for len(list) > 0 && strings.TrimSpace(joined(list[0])) == "" {
 		list = list[1:]
 	}
@@ -215,10 +223,10 @@ func (s *sheet) words(list []core.Paragraph, w int) {
 	f.paint(list, rows, 0, 0, len(rows))
 	s.grow(len(rows))
 	for y := range rows {
-		copy(s.Rows[s.y+y], f.Rows[y])
+		copy(s.Rows[s.y+y][x:], f.Rows[y])
 	}
 	for _, t := range f.Taps {
-		t.Y += s.y
+		t.X, t.Y = t.X+x, t.Y+s.y
 		s.Taps = append(s.Taps, t)
 	}
 	s.y += len(rows)

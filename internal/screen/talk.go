@@ -674,22 +674,7 @@ func (s *sheet) places(x core.Session) (out []panel) {
 	tree, trees := p.TreeOf(x)
 	w := s.inside(s.placed(min(1, len(tasks)) + btoi(pulls) + btoi(trees)))
 	if pulls {
-		look, t := tone(pull.Stage), panel{edge: rules, foot: none, do: Action{Kind: OpenRef, Ref: pull.Ref}, lines: []ends{leads("PULL REQUEST", "open ›")}}
-		for i, l := range wrap(fmt.Sprintf("#%d %s", pull.Number, oneLine(pull.Title)), w-2) {
-			sign := bit{"  ", look}
-			if i == 0 {
-				sign.text = mark(pull.Stage) + " "
-			}
-			t.lines = append(t.lines, left(sign, bit{l, normal}))
-		}
-		facts := []bit{{stands(pull), Style{FG: look.FG}}}
-		if pull.Checks > 0 && pull.Stage == core.Running {
-			facts = append(facts, bit{fmt.Sprintf("%d of %d", pull.Done, pull.Checks), soft})
-		}
-		for _, r := range pack(facts, " · ", w-2, 0) {
-			t.lines = append(t.lines, left(append([]bit{{"  ", soft}}, r...)...))
-		}
-		out = append(out, t)
+		out = append(out, pullTile(pull, w))
 	}
 	switch len(tasks) {
 	case 0:
@@ -721,6 +706,26 @@ func (s *sheet) places(x core.Session) (out []panel) {
 		out = append(out, t)
 	}
 	return out
+}
+
+// pullTile leads to an open pull request.
+func pullTile(pull core.Pull, w int) panel {
+	look, t := tone(pull.Stage), panel{edge: rules, foot: none, do: Action{Kind: OpenRef, Ref: pull.Ref}, lines: []ends{leads("PULL REQUEST", "open ›")}}
+	for i, l := range wrap(fmt.Sprintf("#%d %s", pull.Number, oneLine(pull.Title)), w-2) {
+		sign := bit{"  ", look}
+		if i == 0 {
+			sign.text = mark(pull.Stage) + " "
+		}
+		t.lines = append(t.lines, left(sign, bit{l, normal}))
+	}
+	facts := []bit{{stands(pull), Style{FG: look.FG}}}
+	if pull.Checks > 0 && pull.Stage == core.Running {
+		facts = append(facts, bit{fmt.Sprintf("%d of %d", pull.Done, pull.Checks), soft})
+	}
+	for _, r := range pack(facts, " · ", w-2, 0) {
+		t.lines = append(t.lines, left(append([]bit{{"  ", soft}}, r...)...))
+	}
+	return t
 }
 
 // leads is the first line of a tile: what it is, and that a tap leads there.

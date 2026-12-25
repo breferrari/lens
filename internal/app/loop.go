@@ -450,7 +450,7 @@ func (l *loop) draw() {
 		}
 	}
 	f := screen.Draw(*v, l.w, l.h)
-	l.shown(f.Scroll)
+	l.shown(f.Scroll, f.Above)
 	now := time.Now()
 	l.before = slices.DeleteFunc(l.before, func(o old) bool { return !now.Before(o.until) })
 	if l.frame != nil && !slices.Equal(l.frame.Taps, f.Taps) {

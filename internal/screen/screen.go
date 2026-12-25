@@ -74,6 +74,7 @@ type Frame struct {
 	Back     int  // and a page up
 	Step     int  // rows that a key moves
 	Up, Down bool // whether there is more
+	Above    int  // rows of the page of a task before its text
 
 	taken int      // rows of the page that the foot needs
 	note  []string // what stands above the bar, in rows

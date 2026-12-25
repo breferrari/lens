@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/breferrari/lens/internal/core"
 )
@@ -149,20 +150,26 @@ func body(t *core.Task, all []string) {
 
 // asks gives the questions that have no answer. All that somebody wrote is quoted, so it is not taken for a row of the
 // form.
-func asks(rows []string) (out []string) {
+func asks(rows []string) (out []core.Question) {
 	var said []string
+	var q core.Question
 	answered := false
 	flush := func() {
 		if text := line(strings.Join(said, " ")); text != "" && !answered {
-			out = append(out, text)
+			q.Text = text
+			out = append(out, q)
 		}
-		said, answered = nil, false
+		q, said, answered = core.Question{}, nil, false
 	}
 	for _, l := range rows {
 		quoted, is := strings.CutPrefix(l, ">")
 		switch {
 		case strings.HasPrefix(l, "### Q"):
 			flush()
+		case strings.HasPrefix(l, "Asked ") && len(said) == 0:
+			at, by, _ := strings.Cut(strings.TrimPrefix(l, "Asked "), " by ")
+			q.At, _ = time.Parse(time.RFC3339, strings.TrimSpace(at)) // without one, nobody says when
+			q.By = line(by)
 		case strings.HasPrefix(l, "Answered "):
 			answered = true
 		case is && !answered:

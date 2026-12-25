@@ -1168,14 +1168,18 @@ func TestTheTasksOfAProject(t *testing.T) {
 	l.rowOf("web-9 - Print-a-receipt.md")
 
 	l.touch("In Progress 1", "● WEB-12")
-	l.touch("Keep the basket", "Acceptance criteria · 2 of 3")
+	l.touch("Keep the basket", "2 of 3 checked")
+	l.touch("Open its file", "- [x] #1 What was in both")
+	l.touch("Back", "2 of 3 checked")
 	l.touch("src/search.ts", "export const search = 1")
-	l.touch("Back", "Acceptance criteria · 2 of 3")
-	l.touch("Session storefront", "Go to its pane")
+	l.touch("Back", "2 of 3 checked")
+	l.touch("board ›", "In Progress 1")
+	l.touch("Home", "PULL REQUESTS")
+	l.send("\x1b[5~\x1b[5~\x1b[5~")
+	l.touch("● storefront", "Go to its pane")
 	l.send("\x1b[6~") // its question comes first
 	l.rowOf("WEB-12")
-	l.touch("WEB-12", "Acceptance criteria · 2 of 3")
-	l.touch("Board", "In Progress 1")
+	l.touch("WEB-12", "2 of 3 checked")
 	l.touch("Home", "PULL REQUESTS")
 	l.end()
 	l.rowOf("web-9 - Print-a-receipt.md") // and Home names it too

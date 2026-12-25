@@ -34,6 +34,7 @@ type View struct {
 	AllMentions bool             // Home shows all that is mentioned, and not only what fits into its place
 	Looking     bool             // something is being opened
 	Scroll      int              // rows
+	Above       int              // Frame.Above when this page was drawn last, or 0
 	CellW       int              // the size of a cell in pixels, to keep the shape of a picture; 0 if it is not known
 	CellH       int
 	Back        bool // whether there is something to go back to
@@ -85,6 +86,12 @@ func Draw(v View, w, h int) *Frame {
 	if v.Ask == nil && f.papered(v) {
 		_, rows := f.shelves(f.actsOf(v), f.paperRow())
 		f.taken += rows
+	}
+	if v.Ask == nil && f.briefed(v) {
+		if list := v.briefActs(); len(list) > 0 {
+			_, rows := f.shelves(list, f.paperRow())
+			f.taken += rows
+		}
 	}
 	page, talks := f.talkOf(v)
 	if len(page.acts) > 0 {

@@ -65,13 +65,14 @@ I tap a task and read why it exists, which criteria are met, its plan and its no
 
 **Acceptance Scenarios**:
 
-1. **Given** a task with three criteria of which two are met, **When** I open it, **Then** two have a checkmark and one does not, and the heading says "2 of 3".
+1. **Given** a task with three criteria of which two are met, **When** I open it, **Then** two have a checkmark and one does not, the one that is next says so, and the heading says "2 of 3 checked".
 2. **Given** a text names a file, an issue or a commit, **When** I tap the name, **Then** it opens, as everywhere in Lens.
 3. **Given** a task waits for another one, **When** I tap that one, **Then** it opens.
+4. **Given** a task has a question without an answer, **When** I open it, **Then** the question stands in a box with a yellow edge, with when it was asked, and with who asked if the file says it.
 
 ### User Story 4 - Go between a session and its task (Priority: P2)
 
-I read what a session says and want to know what it should do. A tap opens its task. From the task a tap opens the session.
+I read what a session says and want to know what it should do. A tap opens its task. From the task a tap leads to the session.
 
 **Why this priority**: It joins the two things that I would otherwise look for in two places.
 
@@ -80,7 +81,7 @@ I read what a session says and want to know what it should do. A tap opens its t
 **Acceptance Scenarios**:
 
 1. **Given** a session in the worktree of a task, **When** I open the session, **Then** there is a button with the id of the task.
-2. **Given** I opened that task, **Then** there is a button with the name of the session.
+2. **Given** I opened that task, **Then** there is a tile with the name of the session, which leads to its pane, or to its page where the terminal cannot show that.
 3. **Given** a folder with several tasks in progress, **When** I open a session there, **Then** the button says how many there are and opens the board. Lens does not choose one.
 
 ### User Story 5 - Watch it move (Priority: P2)
@@ -144,7 +145,16 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 
 - **FR-011**: The board MUST show one column at a time, at every width, with a button for each status that has its name and its count. The buttons stay in place while the column scrolls. The order is that of Backlog.md, but in the last column what was done last comes first.
 - **FR-012**: The page of a task MUST show its title, id, status, priority, project, milestone, the people it is given to, and the tasks it waits for. Then come the description, the criteria, the definition of done, the plan, the notes, the summary, and any other part under its own heading. A part that is empty is left out, and nothing that somebody wrote is: not a second part with the same heading, and not a line without a box among the criteria.
-- **FR-013**: The page of a task MUST have a button to its board, and every page a way back.
+  - A pane of a few rows has it as one text in that order. FR-019 says how it looks in all others.
+- **FR-013**: The page of a task MUST have a way to its board, and every page a way back.
+- **FR-019**: From 18 rows on, the page of a task MUST be made of cards and buttons. What can be tapped is a whole card with "›" or a button of full height, and nothing is offered twice: a card leads elsewhere, and a button does something. Names in a text can be tapped as everywhere.
+  - Its head is its line on Home: sign, id, whole title, and "waits on you", its status or "done", with the time since then. Below stand only the facts that the task has. The head leads to the board.
+  - A question without an answer stands in a box with a yellow edge. The box does nothing. Lens has no button for the answer as long as FR-002 holds.
+  - Each session in its worktree, its open pull request, and each task that it needs first is a tile. A task that it needs says whether it still holds this one. One that is off the board or was not read leads nowhere and says so.
+  - The criteria stand beside the text from 110 columns on, and before it in a narrower pane: a bar as on Home, how many are met, and each one. Those that are met are ticked and quiet, the first other one is bold and says "next", and the rest is dim. The definition of done is below them.
+  - After the text it says when the task was made, when it moved and when its text changed, as far as the file says it.
+  - The button at the bottom opens the file with the text that is shown.
+  - Why the page is old stays in sight while the rest scrolls.
 - **FR-014**: While a board or a task is open, a change MUST be there within a few seconds without moving the page. On Home it may take up to about ten seconds.
 
 **Session and task**

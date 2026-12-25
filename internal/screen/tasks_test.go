@@ -3,7 +3,6 @@ package screen
 import (
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -215,10 +214,10 @@ func TestManyStatuses(t *testing.T) {
 	has(t, Draw(onBoard(b, 7), 46, 40), "Other 1", "A-1 · Somewhere", "Lost")
 }
 
-func TestThePageOfATask(t *testing.T) {
+func TestTheTextOfATaskInALowPane(t *testing.T) {
 	t.Parallel()
 	for _, w := range []int{46, 95} {
-		f := Draw(onTask(web, web.Tasks[2]), w, 40)
+		f := Draw(onTask(web, web.Tasks[2]), w, 17)
 		if got, want := does1(t, f, "WEB-15"), openTask(web, web.Tasks[3]); got != want {
 			t.Errorf("the task that comes first does %+v, want %+v", got, want)
 		}
@@ -228,15 +227,6 @@ func TestThePageOfATask(t *testing.T) {
 		if got := does1(t, f, "Session docs"); got != (Action{Kind: OpenSession, Session: works.ID}) {
 			t.Errorf("the session does %+v", got)
 		}
-	}
-	// A long name has several rows, and is not cut.
-	v := onTask(web, web.Tasks[2])
-	name := strings.TrimSpace(strings.Repeat("long name ", 8))
-	v.Picture.Sessions.Value = slices.Clone(v.Picture.Sessions.Value)
-	v.Picture.Sessions.Value[0].Name = name
-	text := regexp.MustCompile(`[│\s]+`).ReplaceAllString(Draw(v, 46, 40).String(), " ")
-	if !strings.Contains(text, "Session "+name) {
-		t.Errorf("the name is cut:\n%s", Draw(v, 46, 40))
 	}
 }
 

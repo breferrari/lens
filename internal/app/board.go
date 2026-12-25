@@ -16,6 +16,7 @@ import (
 type reading struct {
 	task core.Task
 	text []core.Paragraph
+	core.Brief
 }
 
 // ground is the one that a board is from.
@@ -56,6 +57,8 @@ func (l *loop) planned(ref core.Ref) (core.Document, error) {
 	says := slices.DeleteFunc([]string{t.ID, t.Status, t.Priority, b.Name}, func(s string) bool { return s == "" })
 	d.Sub = strings.Join(says, " · ")
 	d.Text = l.details(b, t)
+	brief := l.tasked.read.Brief
+	d.Brief = &brief // the other changes with the next task that is read
 	return d, nil
 }
 
@@ -107,7 +110,7 @@ func (l *loop) details(b core.Board, t core.Task) (out []core.Paragraph) {
 		out = append(out, core.Paragraph{Spans: []core.Span{{Text: strings.Join(about, " · "), Style: faint}}})
 	}
 	if l.tasked.read.text == nil || !reflect.DeepEqual(l.tasked.read.task, t) {
-		l.tasked.read = reading{t, l.written(t)}
+		l.tasked.read = l.written(t)
 	}
 	text := l.tasked.read.text
 	if len(out) > 0 && len(text) > 0 && !empty(text[0]) {
@@ -119,8 +122,25 @@ func (l *loop) details(b core.Board, t core.Task) (out []core.Paragraph) {
 func empty(p core.Paragraph) bool { return len(p.Spans) == 0 }
 
 // written is the text of a task: why it exists, how far it is, how it is done, and what else is there.
-func (l *loop) written(t core.Task) []core.Paragraph {
-	out := []core.Paragraph{}
+func (l *loop) written(t core.Task) reading {
+	items := func(list []core.Check) (out []core.Paragraph) {
+		for _, c := range list {
+			var p core.Paragraph
+			for _, m := range l.marked(c.Text) {
+				p.Spans = append(p.Spans, m.Spans...)
+			}
+			out = append(out, p)
+		}
+		return out
+	}
+	r := reading{task: t, Criteria: items(t.Criteria), Finishing: items(t.Finishing)}
+	r.text, r.Text = l.parts(r, true), l.parts(r, false)
+	return r
+}
+
+// parts puts the pieces of that below each other, with the lists or without them.
+func (l *loop) parts(r reading, lists bool) []core.Paragraph {
+	t, out := r.task, []core.Paragraph{}
 	part := func(name, text string) {
 		if text = strings.Trim(text, "\n"); text == "" {
 			return
@@ -133,33 +153,32 @@ func (l *loop) written(t core.Task) []core.Paragraph {
 		}
 		out = append(out, l.marked(text)...)
 	}
-	boxes := func(name, in string, list []core.Check) {
-		if len(list) == 0 {
+	boxes := func(name, in string, list []core.Check, says []core.Paragraph) {
+		if len(list) == 0 || !lists {
 			part(name, t.Passage(in))
 			return
 		}
 		out = append(out, l.marked(fmt.Sprintf("## %s · %d of %d", name, core.Met(list), len(list)))...)
-		for _, c := range list {
+		for i, c := range list {
 			mark := core.Span{Text: "○ ", Style: faint}
 			if c.Checked {
 				mark = core.Span{Text: "✓ ", Style: met}
 			}
-			p := core.Paragraph{Spans: []core.Span{mark}, Indent: 2}
-			for _, m := range l.marked(c.Text) {
-				p.Spans = append(p.Spans, m.Spans...)
-			}
-			out = append(out, p)
+			out = append(out, core.Paragraph{Spans: append([]core.Span{mark}, says[i].Spans...), Indent: 2})
 		}
 		part("", t.Passage(in))
 	}
 	known := []struct{ part, name string }{{"Description", ""}, {"Acceptance Criteria", ""}, {"Definition of Done", ""}, {"Implementation Plan", "Plan"}, {"Implementation Notes", "Notes"}, {"Final Summary", "Summary"}}
+	if !lists { // there it does not follow the title
+		known[0].name = "Description"
+	}
 	part("", t.Passage(""))
 	for i, k := range known {
 		switch i {
 		case 1:
-			boxes("Acceptance criteria", k.part, t.Criteria)
+			boxes("Acceptance criteria", k.part, t.Criteria, r.Criteria)
 		case 2:
-			boxes("Definition of done", k.part, t.Finishing)
+			boxes("Definition of done", k.part, t.Finishing, r.Finishing)
 		default:
 			part(k.name, t.Passage(k.part))
 		}
@@ -172,7 +191,7 @@ func (l *loop) written(t core.Task) []core.Paragraph {
 	if len(out) > 0 && empty(out[0]) { // the gap above a heading
 		out = out[1:]
 	}
-	if len(out) == 0 {
+	if len(out) == 0 && (lists || len(t.Criteria)+len(t.Finishing) == 0) {
 		out = append(out, core.Paragraph{Spans: []core.Span{{Text: "It has no text yet.", Style: faint}}})
 	}
 	return out

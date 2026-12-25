@@ -104,6 +104,7 @@ func (l *loop) mentioned() {
 					p.At = l.Now()
 				}
 			})
+			l.numbers(func(core.Repo) bool { return false })
 		}
 	})
 }
@@ -240,8 +241,8 @@ type finder struct {
 	raw    map[core.Ref]bool // every name, also of what is not there
 }
 
-// find gives what a text names. Files and notes are there. Whether a commit is, has to be asked for all at once, and an
-// issue is only looked for when it is tapped: that takes a server.
+// find gives what a text names. Files and notes are there. Whether a commit is, has to be asked for all at once, and
+// GitHub is asked about an issue once it is on Home.
 func (l finder) find(ctx context.Context, text string) (out []spot) {
 	start := 0
 	for line := range strings.Lines(text) {

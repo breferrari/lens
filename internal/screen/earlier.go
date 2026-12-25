@@ -80,8 +80,10 @@ func (s *sheet) again(e Earlier) row {
 		if n.Pull != nil {
 			look := Style{FG: tone(n.Pull.Stage).FG}
 			r.sign, r.state = bit{mark(n.Pull.Stage), look}, bit{stands(*n.Pull), look}
+		} else if n.Says != nil && !n.Says.Missing {
+			r.sign, r.state = onGitHub(*n.Says)
 		} else if e.Merged {
-			r.sign, r.state = bit{"✓", Style{FG: good}}, bit{"merged", Style{FG: good}}
+			r.sign, r.state = onGitHub(core.Number{State: "merged"})
 		}
 	case core.RefFile:
 		r.path = true

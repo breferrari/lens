@@ -138,6 +138,7 @@ func lens(self string) (a app.App, err error) {
 
 		Repositories: repos.Repositories,
 		Pulls:        hub.Pulls,
+		Numbers:      hub.Numbers,
 		Trees:        repos.Trees,
 		Boards:       new(backlog.Reader).Boards,
 	}, nil

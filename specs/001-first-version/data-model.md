@@ -17,10 +17,11 @@ All of it lives in `core`, in memory. Names here are the ones in the code.
 | `Message` | a name for its button, the exact words, and what cannot be undone by them | Shown before the confirming tap |
 | `Pane` | id, folder, processes, records, what a program inside is told that it is called, and the terminal's session and window it is in | |
 | `Text` | the end of what a pane holds, or why it could not be read | |
-| `Repo` | a repository that somebody works in: its folder, its name, the folders of its sessions and panes, its `Pull`s and its `Tree`s | |
+| `Repo` | a repository that somebody works in: its folder, its name, the folders of its sessions and panes, its `Pull`s, its `Tree`s and its `Number`s | One that a pane only names has just a name and `Number`s |
 | `Pull` | number, title, state in words, order, branch | |
+| `Number` | what GitHub says about an issue or a pull request that a pane names: title, and open, closed or merged | Or that there is none. Not answered is no `Number` |
 | `Tree` | a worktree: branch, folder, number of changes and the files that have them, whether the folder is missing, or why it could not be read | |
-| `Mention` | what another pane names: its words, its `Ref`, the pane, and since when Lens sees it there. `Named` adds what else is known: the session, the pull request, or the worktrees in which the file is changed | |
+| `Mention` | what another pane names: its words, its `Ref`, the pane, and since when Lens sees it there. `Named` adds what else is known: the session, the pull request, its `Number`, or the worktrees in which the file is changed | |
 | `Request` | what a command wants: to show, to ask or to reload, and the pane it came from | Names no session: Lens finds that itself |
 | `Ref` | the kind of thing, its name, a line, and where to look first | Can be compared. A page passes on where to look to what it names of its own kind. A kind that nothing opens yet leads nowhere, and keeps a tap from opening its neighbour |
 | `Document` | title, where it is, and lines with their looks, a list of `Ref`s, a picture, or a gallery: a list whose entries have pictures | No codes and no widths. Its text is clean before it gets here |

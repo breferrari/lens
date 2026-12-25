@@ -14,6 +14,9 @@ type Repo struct {
 	Folders []string // those of the panes and sessions that belong to it
 	Pulls   Source[[]Pull]
 	Trees   Source[[]Tree]
+
+	On      string           // its name on GitHub, if an answer about its numbers said it
+	Numbers Source[[]Number] // what else GitHub said about the numbers that other panes name. It may have a value and an error
 }
 
 // Pull is an open pull request.

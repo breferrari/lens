@@ -3,6 +3,7 @@ package screen
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -212,6 +213,73 @@ func TestAPullRequestWithoutACardHasALine(t *testing.T) {
 	}
 	v.AllPulls = true
 	has(t, Draw(v, 137, 120), "✗ #76   ◌ #68")
+}
+
+// withNumbers is Home with every answer that GitHub can give about a number.
+func withNumbers() View {
+	v := mixed()
+	p := &v.Picture
+	say := func(n int, title, state string) core.Number {
+		name := fmt.Sprintf("acme/storefront#%d", n)
+		return core.Number{Ref: core.Ref{Kind: core.RefIssue, Name: name, In: "acme/storefront"}, Number: n, Title: title, State: state, Missing: state == ""}
+	}
+	p.Repos[1].Numbers.Set([]core.Number{
+		say(93, "feat: show the delivery date where the parcel is", "merged"), say(94, "The parcel is counted twice", "closed"),
+		say(95, "Say when a parcel comes", "open"), say(96, "", ""),
+	}, nil, now)
+	p.Mentions.Value = nil
+	for i, n := range []string{"#93", "#94", "#95", "#96", "#97"} {
+		p.Mentions.Value = append(p.Mentions.Value, core.Mention{Text: n, Ref: core.Ref{Kind: core.RefIssue, Name: n, In: "/front"}, Folder: "/front", Pane: "2", Seen: now.Add(-time.Duration(i+1) * time.Minute)})
+	}
+	return v
+}
+
+func TestANumberSaysHowItStands(t *testing.T) {
+	t.Parallel()
+	wide := []string{
+		"✓ #93 feat: show the delivery date where the parcel is merged storefront 1 min ago ›",
+		"· #94 The parcel is counted twice closed storefront 2 min ago ›",
+		"○ #95 Say when a parcel comes open storefront 3 min ago ›", "earlier #97",
+	}
+	for w, want := range map[int][]string{
+		46:  {"✓ #93 1 min ago › feat: show the deli… merged storefront", "· #94 2 min ago › The parcel is count… closed storefront", "○ #95 3 min ago › Say when a parcel com… open storefront", "earlier #97"},
+		137: wide, 288: wide,
+	} {
+		f := Draw(withNumbers(), w, 90)
+		said := strings.Join(strings.Fields(f.String()), " ")
+		for _, l := range want {
+			if !strings.Contains(said, l) {
+				t.Errorf("%d columns: %q is not there:\n%s", w, l, f)
+			}
+		}
+		if strings.Contains(said, "#96") {
+			t.Errorf("%d columns: a number that does not exist is there:\n%s", w, f)
+		}
+		opens := core.Ref{Kind: core.RefIssue, Name: "acme/storefront#94", In: "acme/storefront"}
+		if !slices.ContainsFunc(f.Taps, func(b Tap) bool { return b.Do.Kind == OpenRef && b.Do.Ref == opens }) {
+			t.Errorf("%d columns: the line does not open what it is about", w)
+		}
+	}
+}
+
+// Invariant 8: numbers that GitHub was not able to answer for are not only chips. What it said before stays.
+func TestInvariant8NumbersThatWereNotAnswered(t *testing.T) {
+	t.Parallel()
+	failed := errors.New("GitHub did not answer: no network")
+	v := withNumbers()
+	r := &v.Picture.Repos[1]
+	r.Numbers.Err, r.Numbers.At = failed, now.Add(-time.Hour)
+	const says = "GitHub did not answer about storefront since 09:00: no network"
+	for _, w := range []int{46, 137, 288} {
+		f := Draw(v, w, 90)
+		if said := strings.Join(strings.Fields(f.String()), " "); !strings.Contains(said, says) || !strings.Contains(said, "merged") {
+			t.Errorf("%d columns: it does not say so, or lost what was known:\n%s", w, f)
+		}
+	}
+	r.Pulls.Err, r.Pulls.At = failed, now.Add(-time.Hour)
+	if f := Draw(v, 137, 90); strings.Contains(f.String(), "about storefront") || !strings.Contains(f.String(), "no network") {
+		t.Errorf("one reason is said twice, or not at all:\n%s", f)
+	}
 }
 
 func TestMoreThanSixLinesAreCounted(t *testing.T) {

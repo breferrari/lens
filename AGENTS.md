@@ -22,6 +22,8 @@ Pull requests target `main`.
 
 Tasks live only in `backlog/`: no `tasks.md`, no roadmap file, no task status in the README. A change in behaviour edits the spec of that feature in the same pull request. GitHub issues are for reports from outside; each becomes a task that links back.
 
+**No work without a task.** What somebody asks for becomes a task in `backlog/` before it is started, with acceptance criteria, and nobody has to ask for the task. It is In Progress while it is worked on, and Done when it is merged. The one exception is a small fix of a bug that was just reported: its pull request is the record. The board is where people see what is going on, so work without a task cannot be seen.
+
 ## How work moves
 
 1. **Shape:** `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`. The maintainer approves the spec, then the plan. Stop after the plan.

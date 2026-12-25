@@ -50,6 +50,11 @@ jobs:
         run: |
           git tag "$VERSION"
           tools/build-release "$VERSION"
+      - name: Show what the release will say
+        shell: bash # stops when the command fails, not only tee
+        run: |
+          go run ./internal/release/changelog -notes dist/notes.json -body "$RUNNER_TEMP/body.md" "$VERSION" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo; cat "$RUNNER_TEMP/body.md"; } >> "$GITHUB_STEP_SUMMARY"
       - name: Make the tag and start the release
         if: ${{ !inputs.rehearse }}
         run: |

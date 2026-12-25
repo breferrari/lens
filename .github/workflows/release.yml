@@ -46,6 +46,10 @@ jobs:
           go-version-file: go.mod
           cache: false # nothing from another run gets into a release
       - run: tools/build-release "$VERSION"
+      - name: Say what changed
+        shell: bash # stops when the command fails, not only tee
+        run: |
+          go run ./internal/release/changelog -notes dist/notes.json -body "$RUNNER_TEMP/body.md" "$VERSION" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
       - run: go run ./internal/release/sign "$VERSION" dist
         env:
           LENS_RELEASE_KEY: ${{ secrets.LENS_RELEASE_KEY }}
@@ -54,7 +58,7 @@ jobs:
           if [ "$(gh release view "$VERSION" --json isDraft --jq .isDraft 2>/dev/null)" = true ]; then
             gh release delete "$VERSION" --yes # left by a run that failed
           fi
-          gh release create "$VERSION" dist/* --draft --verify-tag --title "Lens $VERSION" --generate-notes
+          gh release create "$VERSION" dist/* --draft --verify-tag --title "Lens $VERSION" --notes-file "$RUNNER_TEMP/body.md"
           gh release edit "$VERSION" --draft=false
         env:
           GH_TOKEN: ${{ github.token }}

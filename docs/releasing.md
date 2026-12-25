@@ -1,6 +1,6 @@
 # Releasing Lens
 
-A release has a build for each kind of Mac, `SHA256SUMS` with their checksums, and `SHA256SUMS.sig`, the signature of that list. GitHub builds and signs it. No key is on anybody's computer.
+A release has a build for each kind of Mac, `notes.json` with what changed, `SHA256SUMS` with their checksums, and `SHA256SUMS.sig`, the signature of that list. GitHub builds and signs it. No key is on anybody's computer.
 
 ## Once for the repository
 
@@ -32,6 +32,37 @@ git push origin v1.2.3
 The release workflow runs all checks, builds, signs, and publishes when every file is there. It refuses a commit that is not on `main`, and a key that Lens does not trust. If it failed on the way, run it again.
 
 If the button made the tag but could not start the release, start it: `gh workflow run release.yml --ref v1.2.3`.
+
+## What a release says
+
+A change that a user can see has a note: a file of its own in `changes/`, in the pull request that makes the change. It is one line, the kind and a sentence about what the user sees or can do:
+
+```
+New: Lens shows what is new before you update it.
+Fixed, needs you: Start Lens again to see it.
+```
+
+- The kind is `New`, `Better` or `Fixed`. `needs you` behind it says that the user has to do something themselves. Those come first.
+- The sentence fits into two lines of 42 letters, for a phone. It is plain text, without Markdown.
+- The name is the task and a few words, `lens-65-changelog.txt`, or only words. Keep it: a note belongs to the first release that has its file, and with a new name it would count as new. The text can be corrected at any time.
+- A change without a note is not in the changelog. Nothing checks that.
+
+The headline of a release is one line in `changes/v1.2.3.headline`, with the version that it is for.
+
+From these files, `internal/release/changelog` makes:
+
+- **`CHANGELOG.md`**, with the version that comes next. Never edit it by hand:
+
+  ```sh
+  git fetch --tags origin
+  go run ./internal/release/changelog v1.2.3
+  ```
+
+- **The text of the release on GitHub** and **`notes.json`**, which the release workflow makes itself. `notes.json` has the notes of all versions, so that a Lens that skipped some needs only the newest one. `SHA256SUMS` lists it, so the signature covers it.
+
+Nothing that is written badly stops a release. A note without a kind comes last, under "Also". An empty one is left out, and a long one stays whole. The page of the run says so, and a rehearsal shows it before there is a tag, with the text of the release.
+
+v0.1.0 is from before this and is not in the changelog.
 
 ## Who can release
 

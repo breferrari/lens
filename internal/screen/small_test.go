@@ -15,7 +15,7 @@ func TestWhatATileSays(t *testing.T) {
 	long := core.Session{ID: "l", Name: "docs", State: core.AtRest, Last: "\n\n## It is **done**\n\nAll of `it`.", Since: now}
 	new := core.Session{ID: "n", Name: "shop", State: core.Asking, Since: now} // the terminal said so before the agent wrote what it wants
 	f := Draw(View{Picture: picture(asked, long, new)}, 50, 40)
-	has(t, f, "2 waiting on you", "● cart  asked you something", "Shall I   merge    #42 ?", "It is done", "● shop  waits for you")
+	has(t, f, "LENS  ● 2 ", "● cart  asked you something", "Shall I   merge    #42 ?", "It is done", "● shop  waits for you")
 	for _, no := range []string{"The cart is done", "All of", "##", "**"} {
 		if strings.Contains(f.String(), no) {
 			t.Errorf("%q is on the screen:\n%s", no, f)
@@ -52,7 +52,7 @@ func TestWhoWaitsAndAWayBackAtEverySize(t *testing.T) {
 		"one":            {picture(asks), "a", []string{"● shop", "1 waiting"}},
 		"several":        {picture(silent, asks, odd, works, rests), "s", []string{"● shop", "3 waiting"}},
 		"an odd name":    {picture(odd, works), "o", []string{"● 👩🏽\u200d💻 日", "1 waiting"}},
-		"nobody":         {picture(works, rests), "", []string{"nothing waiting", "✓ Nothing."}},
+		"nobody":         {picture(works, rests), "", []string{"✓ Nothing."}},
 		"nothing at all": {picture(), "", []string{"nothing waiting", "✓ Nothing."}},
 		"failing":        {failing(picture(silent, works)), "s", []string{"● shop", "Could not read", "The terminal"}},
 	} {
@@ -62,7 +62,12 @@ func TestWhoWaitsAndAWayBackAtEverySize(t *testing.T) {
 				for _, h := range slices.Concat(upTo(6, 20), []int{29, 30, 39, 40, 44}) {
 					v := View{Picture: c.p, Can: core.Abilities{core.Zoom: "", core.Follow: ""}, Earlier: []Earlier{{Title: "notes.md", Page: 7}}}
 					f := Draw(v, w, h)
-					has(t, f, c.visible...)
+					for _, text := range c.visible {
+						if n, _, counts := strings.Cut(text, " waiting"); counts && w < 60 && h >= 18 && n != "nothing" { // there it is a sign
+							text = "● " + n
+						}
+						has(t, f, text)
+					}
 					if c.first != "" && !slices.ContainsFunc(content(f), func(a Tap) bool { return a.Do.Session == c.first }) {
 						t.Errorf("%s cannot be opened", c.first)
 					}

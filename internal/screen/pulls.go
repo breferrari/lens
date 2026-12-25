@@ -34,19 +34,6 @@ func tone(s core.Stage) Style {
 	return Style{Bold: true, FG: quiet}
 }
 
-// ready counts those that can be merged. As long as nobody answered, no number is known.
-func ready(p core.Picture) (n int, known bool) {
-	for _, r := range p.Repos {
-		known = known || r.Pulls.Known()
-		for _, q := range r.Pulls.Value {
-			if q.Stage == core.Ready {
-				n++
-			}
-		}
-	}
-	return n, known
-}
-
 // pulls gives those that Home shows, and how many it leaves out.
 func pulls(v View) (list []core.RepoPull, more int) {
 	list = v.Picture.Pulls()

@@ -206,6 +206,7 @@ How long ago something was named is since Lens first saw it in that pane. It is 
 
 What Lens shows on Home and the newer prototype does not:
 
+- **The sum in the header** has the sign and the colour of each section (FR-055), who waits, and a third row with what is quiet and when the sessions were read. The prototype says in words how many wait, are ready and work. So the comparison leaves out the header but the name and the button that quits. At 66 columns the button is left out too: the prototype has it one row higher there, for want of room, and now the words give way. The update that is ready has no place yet, because Lens does not look for one before LENS-37.
 - **States of a pull request:** `!` for one that is behind its base branch or blocked by a rule, and `○` for a draft. More than eight are behind a card, "5 more pull requests".
 - **What went wrong** is a red line below the heading it belongs to, and says since when. A session that cannot be answered says why on its card, and its button says "open".
 - **MORE** has the pictures, and **OPENED EARLIER** below it, the last heading, what was opened earlier and what an agent sent while something was being answered.

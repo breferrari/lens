@@ -320,7 +320,7 @@ func (l *loop) look() {
 	if l.looking {
 		return
 	}
-	l.looking = true
+	l.looking, l.view.Reading = true, l.view.Beat
 	l.found.Open = l.openDialog()
 	steps := l.steps
 	last, all := l.found, l.news || time.Since(l.full) >= allPane
@@ -331,7 +331,7 @@ func (l *loop) look() {
 		found := Look(ctx, l.Terminal, l.Agent, last, all)
 		return func() {
 			found = l.newer(found, steps)
-			l.looking, l.found = false, found
+			l.looking, l.view.Reading, l.found = false, 0, found
 			l.calmly(func() {
 				Update(&l.view.Picture, found, l.can, l.PID, l.Now())
 				l.recheck()

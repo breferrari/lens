@@ -78,21 +78,17 @@ func (f *Frame) fill(x, y, w int, bg Color, l line, middle bool) {
 // home shows who needs the user first, and then what the others do.
 func (f *Frame) home(v View) {
 	var waiting, others []core.Session
-	working := 0
 	for _, s := range v.Picture.Sessions.Value {
-		switch {
-		case s.Waiting():
+		if s.Waiting() {
 			waiting = append(waiting, s)
-			continue
-		case s.State == core.Working:
-			working++
+		} else {
+			others = append(others, s)
 		}
-		others = append(others, s)
 	}
 	slices.SortStableFunc(others, func(a, b core.Session) int { return cmp.Compare(rank(a), rank(b)) })
 	end := max(0, f.floor())
 	s := &sheet{Frame: *blank(f.W, 0), v: v, low: f.H < 18}
-	s.header(len(waiting), working)
+	s.header(waiting, others)
 	if s.low { // so short that a card would hide who else waits, and the header stays where it is
 		f.show(s, 0, min(1, end))
 		s = &sheet{Frame: *blank(f.W, 0), v: v}
@@ -189,14 +185,15 @@ var Name = []string{"█   █▀▀ █▄ █ █▀▀", "█   █▀▀ █
 // NameColour is the colour of one of its columns, after so many beats.
 func NameColour(column, beat int) Color { return shade(column, len([]rune(Name[0])), beat) }
 
-// header has the name, the sum of it all, and the chip that quits.
-func (s *sheet) header(waiting, working int) {
-	p := s.v.Picture
-	first := bit{strconv.Itoa(waiting) + " waiting on you", Style{FG: warm, Bold: true}}
+// header has the name, the sum of it all, and the chip that quits. On a phone the sum is one row of signs. In a low pane it
+// says only who waits, because its rows are needed for the sessions.
+func (s *sheet) header(waiting, others []core.Session) {
+	p, n := s.v.Picture, len(waiting)
+	first := bit{strconv.Itoa(n) + " waiting on you", Style{FG: warm, Bold: true}}
 	switch {
 	case !p.Sessions.Known():
 		first = bit{"could not look yet", soft}
-	case waiting == 0:
+	case n == 0:
 		first = bit{"nothing waiting", Style{FG: good, Bold: true}}
 	}
 	quit := bit{" quit ", Style{FG: softer, BG: chipBG}}
@@ -205,7 +202,6 @@ func (s *sheet) header(waiting, working int) {
 		quit.text, chip = "", s.W
 	}
 	if s.W < 60 || s.low {
-		first.Style = soft
 		s.grow(1)
 		x := 1
 		if s.W >= 34 { // without room for both, the sum stays
@@ -215,7 +211,12 @@ func (s *sheet) header(waiting, working int) {
 			}
 			x += 2
 		}
-		s.ends(x, 0, chip-1-x, left(first))
+		first.Style = soft
+		room, sum := chip-1-x, []bit{first}
+		if !s.low {
+			sum = s.signs(first, waiting, others, room)
+		}
+		s.ends(x, 0, room, left(sum...))
 		if s.W >= noChip {
 			s.put(chip, 0, quit.text, quit.Style)
 			s.Taps = append(s.Taps, Tap{X: chip - 1, Y: 0, W: s.W - chip + 1, H: 2, Do: Action{Kind: Quit}})
@@ -231,33 +232,52 @@ func (s *sheet) header(waiting, working int) {
 			x = s.put(x, y, string(c), Style{FG: NameColour(i, s.v.Beat)})
 		}
 	}
-	var rest []bit
-	if n, _ := ready(p); n > 0 {
-		rest = append(rest, bit{fmt.Sprintf("%d ready to merge", n), Style{FG: good}})
-	}
-	if working > 0 {
-		text := fmt.Sprintf("%d sessions working", working)
-		if working == 1 {
-			text = "1 session working"
-		}
-		if len(rest) > 0 {
-			text = " · " + text
-		}
-		rest = append(rest, bit{text, soft})
-	}
 	const beside = 22
-	s.ends(beside, 0, s.W-beside-2, left(first))
-	s.ends(beside, 1, s.W-beside-2, left(rest...))
-	at := 1 // the terminal's own button to close is right above the first row
-	for _, y := range []int{1, 0, 2} {
-		if used := beside + map[int]int{0: length([]bit{first}), 1: length(rest), 2: -4}[y]; used+3 <= chip {
-			at = y
-			break
+	room := s.W - beside - 2
+	sum := []bit{first}
+	if n > 0 {
+		sum = []bit{s.v.sign(waits), first}
+		sum = append(sum, s.v.who(waiting, room-length(sum))...)
+	}
+	s.ends(beside, 0, room, left(sum...))
+
+	// The terminal's own button to close is right above the first row, so the one that quits is in the second.
+	s.ends(beside, 1, chip-3-beside, left(s.v.tallied(s.v.goesOn(others), nil, 0, 2, chip-3-beside)...))
+	s.put(chip, 1, quit.text, quit.Style)
+	s.Taps = append(s.Taps, Tap{X: chip - 1, Y: 0, W: s.W - chip + 1, H: 3, Do: Action{Kind: Quit}})
+
+	last := ends{left: s.v.tallied(s.v.quiet(others), &soft, 0, 1, room)}
+	if at := p.Sessions.At; !at.IsZero() { // of the sessions only: the pull requests say by themselves how old they are
+		read := bit{"sessions read " + at.Format("15:04"), soft}
+		if beside := room - length(last.left) - 2; Width(read.text) <= beside { // or what is quiet is said without it
+			read.text = fits(beside, s.v.again(s.v.Reading, read.text), read.text)
+			last.right = []bit{read}
 		}
 	}
-	s.put(chip, at, quit.text, quit.Style)
-	s.Taps = append(s.Taps, Tap{X: chip - 1, Y: 0, W: s.W - chip + 1, H: 3, Do: Action{Kind: Quit}})
+	s.ends(beside, 2, room, last)
 	s.y = 3
+}
+
+// signs is the sum on a phone: each count is its sign and the number. That nothing waits gives way to them, because it
+// stands right below too.
+func (s *sheet) signs(first bit, waiting, others []core.Session, room int) []bit {
+	list := s.v.goesOn(others)
+	if len(waiting) > 0 {
+		n := len(waiting)
+		return s.v.tallied(append([]counted{{waits, n, shorter(n, "", "")}}, list...), nil, 2, 2, room)
+	}
+	least := 0
+	if !s.v.Picture.Sessions.Known() { // nor may that be missing
+		least = Width(first.text + between)
+	}
+	counts := s.v.tallied(list, nil, 2, 2, room-least)
+	if len(counts) == 0 {
+		return []bit{first}
+	}
+	if Width(first.text+between)+length(counts) > room {
+		return counts
+	}
+	return append([]bit{first, {between, soft}}, counts...)
 }
 
 // give shortens a long name, so that what is known about it stays.

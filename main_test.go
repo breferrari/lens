@@ -154,30 +154,36 @@ func (l *started) tap(row int) {
 }
 
 // opens taps until the screen has a text that only the page behind that tap has. Lens refuses a tap while the page still
-// moves, as it does for longer on a busy computer, and says "tap again". So this does.
+// moves, as it does for longer on a busy computer, and says "tap again". So this does, but only after those words are
+// gone: a tap that was taken can be slow to draw, and one more would land on the page that it opens.
 func (l *started) opens(text string, row func() int) {
 	l.t.Helper()
 	on := func(x string) bool { return strings.Contains(strings.Join(l.screen.Screen().Lines(), "\n"), x) }
 	limit := time.After(patient)
-	for {
-		l.tap(row())
-		answered := time.After(time.Second) // a second refusal draws nothing new, so the screen is what counts
-		for waiting := true; waiting || !on("tap again"); {
-			if on(text) {
-				return
-			}
+	until := func(ok func() bool, most <-chan time.Time) {
+		l.t.Helper()
+		for !ok() {
 			if l.odd != nil {
 				l.t.Fatal(l.odd)
 			}
 			select {
 			case s := <-l.got:
 				l.take(s)
-			case <-answered:
-				waiting = false
+			case <-most:
+				return
 			case <-limit:
 				l.t.Fatalf("%q did not come. There is:\n%s", text, strings.Join(l.screen.Screen().Lines(), "\n"))
 			}
 		}
+	}
+	const refused = "tap again"
+	for {
+		l.tap(row())
+		if until(func() bool { return on(text) || on(refused) }, nil); on(text) {
+			return
+		}
+		l.send("\x1b[5~") // Page Up takes them away. While the user writes it does not
+		until(func() bool { return !on(refused) }, time.After(10*time.Second))
 	}
 }
 

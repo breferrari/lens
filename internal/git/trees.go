@@ -77,10 +77,10 @@ func trees(said string) (out []core.Tree) {
 }
 
 func (r Repos) changed(ctx context.Context, t *core.Tree) {
-	said, err := r.upTo(ctx, wholeList, nil, t.Folder, quiet("status", "--porcelain", "--untracked-files=normal")...)
+	said, err := r.upTo(ctx, wholeList, nil, t.Folder, quiet("status", "--porcelain", "-z", "--untracked-files=normal")...)
 	switch {
 	case err == nil:
-		t.Changed = strings.Count(said, "\n")
+		t.Changed, t.Files = files(said)
 	case ctx.Err() != nil:
 		t.Err = errSlow
 	case missing(err):
@@ -88,6 +88,30 @@ func (r Repos) changed(ctx context.Context, t *core.Tree) {
 	default:
 		t.Err = err
 	}
+}
+
+// files reads what git says is not committed, and counts it. A new name is one change, though the old one is a file less.
+func files(said string) (n int, out []core.Change) {
+	for rest := said; len(rest) > 3; n++ {
+		var file, old string
+		how := rest[:2]
+		file, rest, _ = strings.Cut(rest[3:], "\x00")
+		if strings.ContainsAny(how, "RC") { // then the old name follows
+			old, rest, _ = strings.Cut(rest, "\x00")
+		}
+		c := core.Change{Path: file, How: core.Edited}
+		switch {
+		case how == "??" || how[0] == 'A':
+			c.How = core.Added
+		case strings.Contains(how, "D") && !strings.Contains(how, "U"):
+			c.How = core.Deleted
+		}
+		out = append(out, c)
+		if strings.Contains(how, "R") {
+			out = append(out, core.Change{Path: old, How: core.Deleted})
+		}
+	}
+	return n, out
 }
 
 func missing(err error) bool {

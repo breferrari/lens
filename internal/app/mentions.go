@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"io/fs"
+	"os"
 	"path"
 	"regexp"
 	"slices"
@@ -19,14 +21,15 @@ const (
 	reread  = 20 * time.Second // between looks at what the other panes mention
 	comeTo  = 5 * time.Second  // the same, when the user comes back to Home
 	longest = 9                // letters of a hash on a button
+	soon    = 2 * reread       // after a look, what is new at the next one was named just now
 )
 
 // Known tells whether something that a pane names is there. What is nil finds nothing.
 type Known struct {
-	File    func(ctx context.Context, name string, folders []string) (string, error)         // its whole path
-	Commits func(ctx context.Context, hashes, folders []string) (map[string][]string, error) // the folders that have each
-	Project func(name string) bool                                                           // a folder with one of the user's repositories
-	Notes   func(context.Context) ([]string, error)                                          // the names of all notes
+	File    func(ctx context.Context, name string, folders []string) (string, error) // its whole path
+	Commits func(ctx context.Context, hashes, folders []string) (map[string]core.Commit, error)
+	Project func(name string) bool                  // a folder with one of the user's repositories
+	Notes   func(context.Context) ([]string, error) // the names of all notes
 }
 
 // mentions is when the other panes were read, and what was in each.
@@ -35,13 +38,22 @@ type mentions struct {
 	runs    bool
 	away    bool // the user was not on Home since
 	of      map[core.PaneID][]core.Mention
+	seen    map[core.PaneID]sight
+	titled  bool // the names of the notes were read
 	commits asked
+}
+
+// sight is when a pane was read, and since when each name stands in it, as it is written there. A time is zero if the
+// name can have been there long before.
+type sight struct {
+	at    time.Time
+	since map[core.Ref]time.Time
 }
 
 // asked is what git said, to ask it only when there is something new.
 type asked struct {
 	what string
-	in   map[string][]string
+	in   map[string]core.Commit
 }
 
 // mentioned reads what the other panes name, while Home can be seen.
@@ -66,11 +78,12 @@ func (l *loop) mentioned() {
 		return
 	}
 	m.runs, m.away, m.at = true, false, time.Now()
-	last := *m
+	last, now := *m, l.Now()
+	known := core.Picture{Repos: slices.Clone(l.view.Picture.Repos)}
 	l.start(func(ctx context.Context) func() {
 		ctx, end := context.WithTimeout(ctx, 2*patience)
 		defer end()
-		now, err := l.readMentions(ctx, beside, last)
+		now, err := l.readMentions(ctx, beside, last, known, now)
 		if err != nil {
 			err = errors.New(why(err))
 		}
@@ -82,8 +95,12 @@ func (l *loop) mentioned() {
 					p.Set(nil, err, l.Now())
 					return
 				}
-				m.of, m.commits = now.of, now.commits
-				if p.Value, p.Err = join(beside, now.of), err; err == nil { // or some could not be read, and show what they named before
+				m.of, m.seen, m.titled, m.commits = now.of, now.seen, now.titled, now.commits
+				p.Value, p.Err = nil, err
+				for _, b := range beside {
+					p.Value = append(p.Value, now.of[b.ID]...)
+				}
+				if err == nil { // or some could not be read, and show what they named before
 					p.At = l.Now()
 				}
 			})
@@ -94,11 +111,12 @@ func (l *loop) mentioned() {
 // spot is a mention and where it stands in the text of its pane.
 type spot struct {
 	core.Mention
-	at int
+	at  int
+	raw core.Ref // as it is written
 }
 
 // readMentions touches nothing of the loop but what never changes.
-func (l *loop) readMentions(ctx context.Context, beside []core.Pane, last mentions) (now mentions, err error) {
+func (l *loop) readMentions(ctx context.Context, beside []core.Pane, last mentions, known core.Picture, at time.Time) (now mentions, err error) {
 	var ids []core.PaneID
 	for _, p := range beside {
 		ids = append(ids, p.ID)
@@ -115,17 +133,20 @@ func (l *loop) readMentions(ctx context.Context, beside []core.Pane, last mentio
 		}
 	}
 	titles := newTitles(names)
+	now.titled = failed == nil
 
-	now.of = map[core.PaneID][]core.Mention{}
+	now.of, now.seen = map[core.PaneID][]core.Mention{}, map[core.PaneID]sight{}
 	found, hashes := make([][]spot, len(beside)), []string(nil)
 	for i, t := range texts {
 		switch {
 		case errors.Is(t.Err, core.ErrGone): // it names nothing any more
 		case t.Err != nil:
 			failed = cmp.Or(failed, t.Err)
-			now.of[beside[i].ID] = last.of[beside[i].ID]
+			now.of[beside[i].ID], now.seen[beside[i].ID] = last.of[beside[i].ID], last.seen[beside[i].ID]
 		default:
-			found[i] = l.find(ctx, t.Text, where(beside, i, l.Folders), titles)
+			look := finder{loop: l, folder: beside[i].Folder, places: where(beside, i, l.Folders), notes: titles, repos: known, raw: map[core.Ref]bool{}}
+			found[i] = look.find(ctx, t.Text)
+			now.seen[beside[i].ID] = last.seen[beside[i].ID].next(look.raw, at, last.titled)
 		}
 		for _, s := range found[i] {
 			if s.Ref.Kind == core.RefCommit && !slices.Contains(hashes, s.Ref.Name) {
@@ -152,14 +173,18 @@ func (l *loop) readMentions(ctx context.Context, beside []core.Pane, last mentio
 		for _, s := range found[i] {
 			if s.Ref.Kind == core.RefCommit {
 				in := now.commits.in[s.Ref.Name]
-				if len(hashes) == 0 || len(in) == 0 {
+				if len(in.In) == 0 {
 					continue
 				}
-				if s.Ref.In = in[0]; slices.Contains(in, p.Folder) {
+				if s.Ref.In = in.In[0]; slices.Contains(in.In, p.Folder) {
 					s.Ref.In = p.Folder
 				}
+				s.Commit = in
 			}
-			now.of[p.ID] = append(now.of[p.ID], s.Mention)
+			s.Pane, s.Folder, s.Seen = p.ID, p.Folder, now.seen[p.ID].since[s.raw]
+			if !slices.ContainsFunc(now.of[p.ID], func(m core.Mention) bool { return m.Text == s.Text && m.Ref == s.Ref }) {
+				now.of[p.ID] = append(now.of[p.ID], s.Mention)
+			}
 		}
 	}
 	if ctx.Err() != nil { // what was not found may only have come too late
@@ -192,12 +217,36 @@ var (
 	dotted = regexp.MustCompile(`\w\.\w`)
 )
 
+// next is what is known after another look at the pane. A note can only be recognised if the names of all were read before.
+func (s sight) next(names map[core.Ref]bool, at time.Time, titled bool) sight {
+	now := sight{at, map[core.Ref]time.Time{}}
+	for r := range names {
+		t, there := s.since[r]
+		if !there && !s.at.IsZero() && at.Sub(s.at) <= soon && (titled || r.Kind != core.RefNote) {
+			t = at
+		}
+		now.since[r] = t
+	}
+	return now
+}
+
+// finder looks for what the text of one pane names.
+type finder struct {
+	*loop
+	folder string   // of the pane
+	places []string // to look in
+	notes  titles
+	repos  core.Picture
+	raw    map[core.Ref]bool // every name, also of what is not there
+}
+
 // find gives what a text names. Files and notes are there. Whether a commit is, has to be asked for all at once, and an
 // issue is only looked for when it is tapped: that takes a server.
-func (l *loop) find(ctx context.Context, text string, folders []string, notes titles) (out []spot) {
+func (l finder) find(ctx context.Context, text string) (out []spot) {
 	start := 0
 	for line := range strings.Lines(text) {
 		for _, f := range core.FindRefs(line) {
+			l.raw[f.Ref] = true
 			m := core.Mention{Text: f.Ref.String(), Ref: f.Ref}
 			switch f.Kind {
 			case core.RefIssue:
@@ -208,29 +257,87 @@ func (l *loop) find(ctx context.Context, text string, folders []string, notes ti
 					m.Ref.Name = l.inProject(line, f)
 					m.Text = m.Ref.Name
 				}
+				if strings.HasPrefix(m.Ref.Name, "#") {
+					m.Ref.In = l.folder
+				}
 			case core.RefFile:
 				if l.Known.File == nil || !dotted.MatchString(f.Name) {
 					continue
 				}
-				at, err := l.Known.File(ctx, f.Name, folders)
-				if err != nil { // it is not there, or cannot be opened either
+				if !l.file(ctx, &m) {
 					continue
 				}
-				m.Ref.Name = at
 			case core.RefCommit:
 				m.Text = f.Name[:min(longest, len(f.Name))]
 			case core.RefNote:
-				if !notes.has(f.Name) {
+				if !l.notes.has(f.Name) {
 					continue
 				}
 			default:
 				continue
 			}
-			out = append(out, spot{m, start + f.From})
+			out = append(out, spot{m, start + f.From, f.Ref})
 		}
 		start += len(line)
 	}
-	return append(out, notes.in(text)...)
+	for _, s := range l.notes.in(text) {
+		l.raw[s.raw] = true
+		out = append(out, s)
+	}
+	return out
+}
+
+// file finds out where a file is, and says whether it is worth a place on Home. One that is not there is, if git says that
+// it was deleted, or if the pane's project has the first folder of its path: anything else with a dot in it may be no file
+// at all.
+func (l finder) file(ctx context.Context, m *core.Mention) bool {
+	in := path.Clean(m.Ref.Name) // the folder of the pane, if it is in there
+	if path.IsAbs(in) {
+		in = strings.TrimPrefix(in, l.folder+"/")
+	}
+	lost := ""
+	if l.folder != "" && !path.IsAbs(in) {
+		lost = path.Join(l.folder, in)
+	}
+	if lost != "" && l.repos.WasDeleted(lost) { // another project can have one by that name, but it is not meant
+		if _, err := l.Known.File(ctx, lost, nil); errors.Is(err, fs.ErrNotExist) {
+			m.Lost = lost
+			return true
+		}
+	}
+	at, err := l.Known.File(ctx, m.Ref.Name, l.places)
+	switch {
+	case errors.Is(err, core.ErrNoText):
+		return false
+	case err == nil:
+		m.Ref.Name = at
+		return !l.passing(at)
+	}
+	first, _, deep := strings.Cut(in, "/")
+	if lost == "" || !deep || first == ".." || first == "~" || path.Ext(in) == ".sock" {
+		return false
+	}
+	if _, err := l.Known.File(ctx, first, []string{l.folder}); err != nil {
+		return false
+	}
+	m.Lost = lost
+	return true
+}
+
+// passing says whether a path is in a folder for what is thrown away. A folder where somebody works can be in there, and
+// then what is in it counts.
+func (l finder) passing(at string) bool {
+	under := func(dir string) bool { return dir != "" && (at == dir || strings.HasPrefix(at, dir+"/")) }
+	temp := path.Clean(os.TempDir())
+	if !slices.ContainsFunc([]string{"/tmp", "/private/tmp", temp, "/private" + temp}, under) || slices.ContainsFunc(l.places, under) {
+		return false
+	}
+	for _, r := range l.repos.Repos {
+		if slices.ContainsFunc(r.Trees.Value, func(t core.Tree) bool { return under(t.Folder) }) {
+			return false
+		}
+	}
+	return true
 }
 
 // titles is the names of the notes by their first word, in small letters, so that a long text is gone through once and
@@ -275,7 +382,8 @@ func (t titles) in(text string) (out []spot) {
 				continue
 			}
 			if next, _ := utf8.DecodeRuneInString(text[i+len(low):]); !letter(next) {
-				out = append(out, spot{core.Mention{Text: core.Readable(n), Ref: core.Ref{Kind: core.RefNote, Name: n}}, i})
+				r := core.Ref{Kind: core.RefNote, Name: n}
+				out = append(out, spot{core.Mention{Text: core.Readable(n), Ref: r}, i, r})
 			}
 		}
 	}
@@ -283,31 +391,3 @@ func (t titles) in(text string) (out []spot) {
 }
 
 func letter(r rune) bool { return r != utf8.RuneError && (unicode.IsLetter(r) || unicode.IsNumber(r)) }
-
-// join puts what each pane names into one list without doubles. As in the prototype, a number alone gives way to the
-// same number with its repository.
-func join(beside []core.Pane, of map[core.PaneID][]core.Mention) (out []core.Mention) {
-	repo := func(m core.Mention) (name, number string) {
-		if m.Ref.Kind == core.RefIssue {
-			name, number, _ = strings.Cut(m.Ref.Name, "#")
-		}
-		return path.Base("/" + strings.TrimSpace(name)), number
-	}
-	for _, p := range beside {
-		for _, m := range of[p.ID] {
-			name, number := repo(m)
-			alone := name == "/"
-			if slices.ContainsFunc(out, func(o core.Mention) bool {
-				other, same := repo(o)
-				return strings.EqualFold(o.Text, m.Text) || number != "" && number == same && (alone || strings.EqualFold(name, other))
-			}) {
-				continue
-			}
-			if number != "" {
-				out = slices.DeleteFunc(out, func(o core.Mention) bool { other, same := repo(o); return other == "/" && same == number })
-			}
-			out = append(out, m)
-		}
-	}
-	return out
-}

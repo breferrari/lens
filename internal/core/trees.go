@@ -8,9 +8,26 @@ type Tree struct {
 	Branch  string // or the commit, if it is on none
 	Main    bool   // the folder of the repository itself
 	Changed int    // files, where a new folder counts as one
-	Gone    bool   // its folder is missing
-	Err     error  // why its changes could not be counted
+	Files   []Change
+	Gone    bool  // its folder is missing
+	Err     error // why its changes could not be counted
 }
+
+// Change is a file of a worktree that is not as it was committed. Its path begins at the worktree, and that of a new
+// folder ends in a slash. One that got another name is there twice, as changed and as deleted.
+type Change struct {
+	Path string
+	How  How
+}
+
+// How is what happened to a file, in a word to show.
+type How string
+
+const (
+	Edited  How = "changed"
+	Added   How = "new"
+	Deleted How = "deleted"
+)
 
 // Pull finds the open pull request of a branch.
 func (r Repo) Pull(branch string) (Pull, bool) {

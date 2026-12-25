@@ -163,9 +163,10 @@ func TestHomeIsAsInThePrototype(t *testing.T) {
 			same(t, f, want, 0, 0, w, row(ours, "WAITING ON YOU")+1)
 			sameBar(t, f, want)
 			// The cards of pull requests (LENS-54) and of sessions (LENS-55) are not those of the prototype any more, and may
-			// be taller. Their headings are, and what follows.
+			// be taller. Their headings are, and what follows up to the mentions. Those are lines and chips now (LENS-67).
 			all := want.Cells
-			for name, rows := range map[string]int{"PULL REQUESTS": 1, "SESSIONS": 1, "WORKTREES": h} {
+			trees := row(theirs, "MENTIONED") - row(theirs, "WORKTREES") + 1
+			for name, rows := range map[string]int{"PULL REQUESTS": 1, "SESSIONS": 1, "WORKTREES": trees} {
 				at, down := row(ours, name), row(ours, name)-row(theirs, name)
 				want.Cells = slices.Concat(make([][]reference.Cell, max(0, down)), all[max(0, -down):])
 				same(t, f, want, 0, at, w, min(at+rows, h-4, at+h-row(theirs, name)-4))

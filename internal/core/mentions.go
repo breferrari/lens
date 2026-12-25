@@ -3,13 +3,192 @@ package core
 import (
 	"errors"
 	"fmt"
+	"path"
 	"slices"
+	"strconv"
+	"strings"
+	"time"
 )
 
-// Mention is something that another pane names and that is there.
+// Mention is something that another pane names, with what can be said about it without the rest of the Picture.
 type Mention struct {
-	Text string // as it was written, for the button
-	Ref  Ref
+	Text   string // as it was written, to be shown
+	Ref    Ref
+	Pane   PaneID    // that names it
+	Folder string    // of that pane
+	Seen   time.Time // when Lens first saw it there, or zero if it can have been there before
+	Commit Commit    // if it is one
+	Lost   string    // the whole path of a file that is not where it should be, or cannot be looked at
+}
+
+// Commit is what git says about one.
+type Commit struct {
+	In      []string // the folders whose repository has it
+	Subject string
+	On      string // the main branch, if it is on that
+}
+
+// Named is a mention with what the rest of the Picture says about it.
+type Named struct {
+	Mention
+	From string // the session that named it, or ""
+	Pull *Pull  // if it is a pull request that is open
+
+	Trees []Tree // for a file, the worktrees in which it is not as it was committed
+	How   How    // and what happened to it there
+	Tree  *Tree  // for a folder, the worktree that it is
+}
+
+// Listed says whether Lens knows more than the name.
+func (n Named) Listed() bool {
+	return n.Pull != nil || n.Tree != nil || len(n.Trees) > 0 || n.Commit.Subject != ""
+}
+
+// Named gives what the other panes mention, each thing once: what came last is first, and then what was there before Lens
+// looked, in the order of the panes.
+func (p Picture) Named() (out []Named) {
+	list := slices.Clone(p.Mentions.Value)
+	slices.SortStableFunc(list, func(a, b Mention) int { return b.Seen.Compare(a.Seen) })
+	var of []string // for each of them, the repository of a number, or the place of a file in its repository
+	for _, m := range list {
+		n, at := Named{Mention: m}, ""
+		if i := slices.IndexFunc(p.Sessions.Value, func(s Session) bool { return m.Pane != "" && s.Pane == m.Pane }); i >= 0 {
+			n.From = p.Sessions.Value[i].Name
+		}
+		switch m.Ref.Kind {
+		case RefIssue:
+			at, n.Pull = p.number(m)
+		case RefFile:
+			at = p.file(&n)
+		}
+		same := -1
+		for i, o := range out {
+			number := m.Ref.Kind == RefIssue && o.Ref.Kind == RefIssue
+			if o.Ref == n.Ref ||
+				!number && strings.EqualFold(o.Text, n.Text) && (of[i] == at || !o.Listed() && !n.Listed()) ||
+				number && digits(o.Ref) == digits(m.Ref) && (of[i] == "" || at == "" || sameRepo(of[i], at)) {
+				same = i
+				break
+			}
+		}
+		switch {
+		case same < 0:
+			out, of = append(out, n), append(of, at)
+		case m.Ref.Kind == RefIssue && of[same] == "" && at != "": // a number of nobody knows what gives way to one with its repository
+			out[same], of[same] = n, at
+		}
+	}
+	for i, n := range out {
+		twin := func(o Named) bool { return o.Ref.Kind == RefIssue && o.Ref.Name == n.Ref.Name && o.Ref != n.Ref }
+		if n.Ref.Kind == RefIssue && of[i] != "" && slices.ContainsFunc(out, twin) {
+			out[i].Text = path.Base(of[i]) + " " + n.Text
+		}
+	}
+	return out
+}
+
+func digits(r Ref) string {
+	_, number, _ := strings.Cut(r.Name, "#")
+	return number
+}
+
+// sameRepo compares two names, of which one can be without its owner.
+func sameRepo(a, b string) bool {
+	if strings.Contains(a, "/") && strings.Contains(b, "/") {
+		return strings.EqualFold(a, b)
+	}
+	return strings.EqualFold(path.Base(a), path.Base(b))
+}
+
+// number tells the repository that a number belongs to, or "", and its pull request, if that is open. A number alone
+// means the repository of the pane.
+func (p Picture) number(m Mention) (repo string, open *Pull) {
+	repo, _, _ = strings.Cut(m.Ref.Name, "#")
+	repo = strings.TrimSpace(repo)
+	for _, r := range p.Repos {
+		on := ""
+		if len(r.Pulls.Value) > 0 {
+			on = r.Pulls.Value[0].Ref.In
+		}
+		switch {
+		case repo == "" && !p.within(r, m.Folder):
+			continue
+		case strings.Contains(repo, "/") && !strings.EqualFold(repo, on):
+			continue
+		case repo != "" && !strings.Contains(repo, "/") && repo != r.Name && !slices.ContainsFunc(r.Trees.Value, func(t Tree) bool { return path.Base(t.Folder) == repo }):
+			continue
+		}
+		if on == "" {
+			on = r.Name
+		}
+		for _, q := range r.Pulls.Value {
+			if strconv.Itoa(q.Number) == digits(m.Ref) {
+				return on, &q
+			}
+		}
+		return on, nil
+	}
+	return repo, nil
+}
+
+func (p Picture) within(r Repo, folder string) bool {
+	in, _, ok := p.treeOf(Session{Folder: folder})
+	return folder != "" && (slices.Contains(r.Folders, folder) || ok && in.Dir == r.Dir)
+}
+
+// file finds the worktrees in which a file is not as it was committed, its own first, and what a tap on it opens: the
+// file as it is there, or the changes if it was deleted. It tells the place of the file in its repository.
+func (p Picture) file(n *Named) (place string) {
+	at := n.Ref.Name
+	if n.Lost != "" {
+		at = n.Lost
+	}
+	r, own, ok := p.treeOf(Session{Folder: at})
+	if !ok {
+		return ""
+	}
+	if at == own.Folder {
+		n.Tree = &own
+		return r.Dir
+	}
+	in := strings.TrimPrefix(at, own.Folder+"/")
+	for _, t := range r.Trees.Value {
+		how := t.changed(in)
+		if how == "" {
+			continue
+		}
+		if n.How == "" {
+			n.How = how
+		} else if n.How != how {
+			n.How = Edited
+		}
+		if n.Trees = append(n.Trees, t); t.Folder == own.Folder {
+			copy(n.Trees[1:], n.Trees)
+			n.Trees[0] = t
+		}
+	}
+	if n.How == Deleted {
+		n.Ref = Ref{Kind: RefChanges, Name: n.Trees[0].Folder}
+	} else if i := slices.IndexFunc(n.Trees, func(t Tree) bool { return t.changed(in) != Deleted }); i >= 0 {
+		n.Ref.Name = path.Join(n.Trees[i].Folder, in)
+	}
+	return r.Dir + "/" + in
+}
+
+// changed says what happened to a file, or "".
+func (t Tree) changed(file string) How {
+	for _, c := range t.Files {
+		if c.Path == file || strings.HasSuffix(c.Path, "/") && strings.HasPrefix(file+"/", c.Path) {
+			return c.How
+		}
+	}
+	return ""
+}
+
+// WasDeleted says whether the file with this path was committed and is not there any more.
+func (p Picture) WasDeleted(file string) bool {
+	_, t, ok := p.treeOf(Session{Folder: file})
+	return ok && t.changed(strings.TrimPrefix(file, t.Folder+"/")) == Deleted
 }
 
 // Beside gives the panes that are read for what they name: those in the terminal's session that Lens is in, or in the

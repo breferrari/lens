@@ -138,9 +138,9 @@ func TestHomeHasAButtonForThePictures(t *testing.T) {
 		t.Error("there is one before the folder was looked into")
 	}
 	v.Picture.Pictures.Set(9, nil, now)
-	has(t, Draw(v, 50, 60), " MORE ", "│ 9 pictures ", "│ cart.ts ")
+	has(t, Draw(v, 50, 60), " MORE ", "· 9 pictures ", "│ cart.ts ")
 	v.Picture.Pictures.Set(1, nil, now)
-	if has(t, Draw(v, 50, 60), "│ 1 picture "); !button(v) {
+	if has(t, Draw(v, 50, 60), "· 1 picture "); !button(v) {
 		t.Error("there is no button")
 	}
 	v.Picture.Pictures.Set(0, nil, now)

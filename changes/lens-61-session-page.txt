@@ -1,0 +1,1 @@
+Better: The page of a session has cards for its question, answers and what it does.

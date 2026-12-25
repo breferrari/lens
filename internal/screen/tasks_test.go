@@ -147,7 +147,7 @@ func TestABoardShowsOneColumn(t *testing.T) {
 	}
 	for _, w := range []int{40, 46, 50, 95, 104} {
 		f := Draw(onBoard(b, 1), w, 40)
-		has(t, f, "To Do 1", "In Progress 2", "Done 1", "◐ WEB-12", "Keep the basket", "session docs", "2 of 3 checked", "○ WEB-15", "high", "waits for WEB-1, WEB-12, WEB-9", "(not", "open ›")
+		has(t, f, "To Do 1", "In Progress 2", "Done 1", "◐ WEB-12", "Keep the basket", "session docs", "2 of 3 checked", "◐ WEB-15", "high", "waits for WEB-1, WEB-12, WEB-9", "(not", "open ›")
 		if text := f.String(); strings.Contains(text, "Weigh") || strings.Contains(text, "Print") || strings.Contains(text, "…") {
 			t.Errorf("at %d columns there is more than one column, or something is cut:\n%s", w, text)
 		}
@@ -245,7 +245,7 @@ func TestALowPaneNamesBrokenFilesAfterWhoWaits(t *testing.T) {
 	v = View{Picture: withBoards(v.Picture, broken, one, none, other)}
 	v.Picture.Grounds = append(v.Picture.Grounds, core.Ground{Name: "odd"})
 	v.Picture.Grounds[1].Boards.Err = bad
-	waits := title(v.Picture.Sessions.Value[slices.IndexFunc(v.Picture.Sessions.Value, core.Session.Waiting)])
+	waits := "● " + title(v.Picture.Sessions.Value[slices.IndexFunc(v.Picture.Sessions.Value, core.Session.Waiting)]).text
 	f := Draw(v, 46, 120)
 	v.Scroll = 0
 	low := Draw(v, 46, 12)

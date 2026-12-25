@@ -2,6 +2,7 @@
 //
 //	go run ./internal/world/invent prototype/lens
 //	go run ./internal/world/invent -storefront draft prototype/lens
+//	go build -o /tmp/lens . && go run ./internal/world/invent -signs /tmp/lens
 package main
 
 import (
@@ -37,6 +38,7 @@ func run() int {
 	for _, name := range []string{"shop-api", "storefront", "docs-site"} {
 		kinds[name] = flag.String(name, "", fmt.Sprintf("what this session is doing: %q", world.Kinds))
 	}
+	signs := flag.Bool("signs", false, "show every sign that moves: a fourth session, and checks that run after one has failed")
 	flag.Parse()
 	fail := func(err error) int { fmt.Fprintln(os.Stderr, "invent:", err); return 1 }
 	if flag.NArg() == 0 {
@@ -57,6 +59,11 @@ func run() int {
 		return fail(err)
 	}
 	defer w.Close()
+	if *signs {
+		if err := w.Signs(); err != nil {
+			return fail(err)
+		}
+	}
 	for name, kind := range kinds {
 		if *kind != "" {
 			if err := w.Show(name, world.Kind(*kind)); err != nil {

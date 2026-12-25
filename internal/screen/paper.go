@@ -58,12 +58,13 @@ func (f *Frame) paper(v View) {
 func (s *sheet) top(p *core.Paper) panel {
 	const indent = "  "
 	w, stage, state := s.inside(1)-len(indent), core.Draft, strings.ToLower(p.State)
-	look, sign := tone(stage), "○ "
+	look, sign := tone(stage), bit{"○ ", tone(stage)}
 	if q := s.v.Doc.Pull; q != nil {
 		stage, state = q.Stage, q.State
-		look, sign = tone(stage), mark(stage)+" "
+		look, sign = tone(stage), s.v.sign(ofPull(*q))
 	} else if p.State == "MERGED" {
-		look, sign = Style{Bold: true, FG: lilac}, "✓ "
+		look = Style{Bold: true, FG: lilac}
+		sign = bit{"✓ ", look}
 	}
 	word := tinted(state, look.FG)
 	var lines []ends
@@ -75,7 +76,7 @@ func (s *sheet) top(p *core.Paper) panel {
 	for i, l := range titles {
 		e := left(bit{indent, look}, bit{l, strong})
 		if i == 0 {
-			e.left[0].text = sign
+			e.left[0] = sign
 			if !alone {
 				e.right = []bit{word}
 			}
@@ -122,7 +123,7 @@ func (v View) about() []core.Session {
 // origins are the sessions and the tasks that a pull request comes from. Each is a tile that leads there.
 func (s *sheet) origins(p *core.Paper) (out []panel) {
 	n := 1
-	tasks := s.tasksOf()
+	tasks := tasksOf(s.v.Picture, s.v.Doc.Ref)
 	at := s.v.about()
 	if s.W >= 70 && len(tasks)+len(at) > 1 {
 		n = 2
@@ -144,13 +145,7 @@ func (s *sheet) sessionTile(x core.Session, w int) panel {
 	if x.Pane != "" && s.v.Can.Why(core.Focus) == "" {
 		to, t.do = "go to its pane ›", Action{Kind: GoToPane, Session: x.ID}
 	}
-	sign := bit{"○ ", soft}
-	switch {
-	case x.Waiting():
-		sign = s.waits()
-	case x.State == core.Working:
-		sign = s.works()
-	}
+	sign := s.v.sign(ofSession(x, s.v.Picture.Now))
 	t.lines = []ends{leads("SESSION", to)}
 	for i, r := range pack(append([]bit{{oneLine(x.Name), strong}}, standing(s.v.Picture.Now, x)...), " · ", w-2, 0) {
 		if i > 0 {
@@ -178,11 +173,11 @@ type boardTask struct {
 	task  core.Task
 }
 
-// tasksOf are the tasks on whose branch the pull request is.
-func (s *sheet) tasksOf() (out []boardTask) {
-	for _, b := range s.v.Picture.Boards() {
+// tasksOf are the tasks on whose branch a pull request is.
+func tasksOf(p core.Picture, pull core.Ref) (out []boardTask) {
+	for _, b := range p.Boards() {
 		for _, t := range b.Tasks {
-			if q, there := s.v.Picture.PullFor(b, t); there && q.Ref == s.v.Doc.Ref {
+			if q, there := p.PullFor(b, t); there && q.Ref == pull {
 				out = append(out, boardTask{b, t})
 			}
 		}
@@ -290,7 +285,7 @@ func (s *sheet) checks(p *core.Paper, x, w int) {
 	case len(list) == 0:
 		facts = []bit{{"none", soft}}
 	case len(facts) == 0:
-		facts = []bit{{fmt.Sprintf("all %d passed", len(list)), Style{FG: good}}}
+		facts = []bit{{fmt.Sprintf("✓ all %d passed", len(list)), Style{FG: good}}}
 		if len(list) == 1 {
 			facts[0].text = "it passed"
 		}
@@ -322,17 +317,14 @@ func (s *sheet) checks(p *core.Paper, x, w int) {
 	s.gap()
 	passed := 0
 	for i, c := range list {
-		look, sign, time := Style{FG: good}, "✓ ", took(c.Took(now))
+		sign, time := s.v.sign(ofCheck(c.How)), took(c.Took(now))
 		switch c.How {
 		case core.Broken:
-			look, sign = Style{FG: bad}, "✗ "
 			if time != "" {
 				time = "failed after " + time
 			}
 		case core.GivenUp:
-			look, sign, time = soft, "○ ", "cancelled"
-		case core.Runs:
-			look, sign = s.works().Style, "◌ "
+			time = "cancelled"
 		case core.Passed:
 			if left := len(list) - i; passed == slowest && left > 1 {
 				rest := fmt.Sprintf("  and %d more, all passed", left)
@@ -348,9 +340,9 @@ func (s *sheet) checks(p *core.Paper, x, w int) {
 		names := wrap(c.Name, max(8, w-3-length(right)))
 		for k, l := range names {
 			if k > 0 {
-				sign, right = "  ", nil
+				sign.text, right = "  ", nil
 			}
-			row(ends{left: []bit{{sign, look}, {l, normal}}, right: right})
+			row(ends{left: []bit{sign, {l, normal}}, right: right})
 		}
 	}
 }

@@ -50,7 +50,7 @@ func (s *sheet) box(p core.Paragraph, e core.Edit, word string, room, x, w int) 
 	case s.v.Marked:
 		do.Kind, edge, says = Confirm, calm, "tap again to "+name+" it"
 	case s.v.Editing:
-		edge, says = calm, name+"ing…"
+		edge, says = calm, s.v.busy(name+"ing…")
 	}
 	inner := s.Rows[from+1 : s.y-1]
 	var keep [][]Cell
@@ -89,7 +89,7 @@ func (v View) answerActs() (out []act) {
 			a.name = fmt.Sprintf("Answer Q%d", q.Number)
 		}
 		if now := v.Editing; now.Kind == e.Kind && now.At == e.At {
-			a.name = "answering…"
+			a.name = v.busy("answering…")
 		}
 		if a.off {
 			a.main = false

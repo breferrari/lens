@@ -149,6 +149,11 @@ func (s *sheet) labelled(label string, list []chip, most int) (over int) {
 			x = in
 		}
 		s.fill(x, s.y, w, chipBG, line{c.text, c.Style}, false)
+		if c.sign.text != "" {
+			look := c.Style
+			look.FG, look.BG = c.sign.FG, chipBG
+			s.put(x+1, s.y, c.sign.text, look)
+		}
 		s.Taps = append(s.Taps, Tap{X: x, Y: s.y, W: w + 1, H: 1, Do: c.do})
 		x += w + 1
 	}

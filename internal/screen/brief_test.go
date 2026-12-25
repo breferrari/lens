@@ -123,12 +123,12 @@ func TestTheTilesOfATask(t *testing.T) {
 		b := *v.Doc.Board
 		first, _ := b.Task("WEB-2")
 		second, _ := b.Task("WEB-15")
-		has(t, f, "◐ docs", "Writing the help page", "◌ #87 Show dates", "6 of 9", "✓ WEB-2 Answer quickly", "○ WEB-15 Store an answer", "still holds this task", "WEB-3", "off the board", "WEB-9", "not read")
+		has(t, f, "◐ docs", "Writing the help page", "◐ #87 Show dates", "6 of 9", "✓ WEB-2 Answer quickly", "○ WEB-15 Store an answer", "still holds this task", "WEB-3", "off the board", "WEB-9", "not read")
 		if n := strings.Count(f.String(), "NEEDS FIRST"); n != 4 {
 			t.Errorf("%d tiles for 4 tasks:\n%s", n, f)
 		}
 		for text, want := range map[string]Action{
-			"◐ docs": {Kind: OpenSession, Session: works.ID}, "◌ #87": {Kind: OpenRef, Ref: core.Ref{Kind: core.RefIssue, Name: "acme/web#87"}},
+			"◐ docs": {Kind: OpenSession, Session: works.ID}, "◐ #87": {Kind: OpenRef, Ref: core.Ref{Kind: core.RefIssue, Name: "acme/web#87"}},
 			"✓ WEB-2": openTask(b, first), "○ WEB-15": openTask(b, second), "WEB-3": {}, "WEB-9": {},
 		} {
 			if got := does1(t, f, text); got != want {

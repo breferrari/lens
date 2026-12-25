@@ -163,7 +163,7 @@ func TestTheCountsAreABarInThreeParts(t *testing.T) {
 	}
 }
 
-// Only the sign of a task that somebody works on moves, as that of a session does.
+// Only the signs of a task that somebody works on move: that of itself, of its session, and before its number.
 func TestNothingRunsInTheCardOfTheTasks(t *testing.T) {
 	t.Parallel()
 	x := works
@@ -177,7 +177,7 @@ func TestNothingRunsInTheCardOfTheTasks(t *testing.T) {
 		for i := range was[min(y, len(was)):min(y+14, len(was))] {
 			for k, c := range f.Rows[y+i] {
 				if c != was[y+i][k] && c.Text != " " {
-					if c.Text != "◐" {
+					if !strings.Contains("◐◓◑◒◕", c.Text) {
 						t.Fatalf("%q moves in row %d:\n%s", c.Text, i, f)
 					}
 					moved++
@@ -187,7 +187,7 @@ func TestNothingRunsInTheCardOfTheTasks(t *testing.T) {
 		was = f.Rows
 	}
 	if moved == 0 {
-		t.Error("the sign does not breathe")
+		t.Error("no sign moves")
 	}
 }
 

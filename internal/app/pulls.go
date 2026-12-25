@@ -42,8 +42,15 @@ func (l *loop) repos() {
 				}
 				is := func(b core.Repo) bool { return b.Dir == r.Dir }
 				if l.Pulls != nil && (pulls || !slices.ContainsFunc(before, is)) { // a new one does not wait for its turn
+					if l.hub++; l.hub == 1 {
+						l.view.Asking = l.view.Beat
+					}
 					ask(l, r, l.Pulls, func(r *core.Repo) *core.Source[[]core.Pull] { return &r.Pulls }, func(r core.Repo) {
 						l.numbers(r.Same)
+					}, func() {
+						if l.hub--; l.hub == 0 {
+							l.view.Asking = 0
+						}
 					})
 				}
 			}
@@ -51,8 +58,8 @@ func (l *loop) repos() {
 	})
 }
 
-// ask fills one source of a repository, and then goes on with it.
-func ask[T any](l *loop, r core.Repo, get func(context.Context, core.Repo) (T, error), source func(*core.Repo) *core.Source[T], then func(core.Repo)) {
+// ask fills one source of a repository, and then goes on with it. ended hears of the answer also if the repository is gone.
+func ask[T any](l *loop, r core.Repo, get func(context.Context, core.Repo) (T, error), source func(*core.Repo) *core.Source[T], then func(core.Repo), ended ...func()) {
 	l.asking++
 	l.start(func(ctx context.Context) func() {
 		ctx, end := context.WithTimeout(ctx, patience)
@@ -63,6 +70,9 @@ func ask[T any](l *loop, r core.Repo, get func(context.Context, core.Repo) (T, e
 		}
 		return func() {
 			l.asking--
+			for _, f := range ended {
+				f()
+			}
 			l.calmly(func() {
 				for i := range l.view.Picture.Repos {
 					if p := &l.view.Picture.Repos[i]; p.Dir == r.Dir {

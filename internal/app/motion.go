@@ -2,7 +2,6 @@ package app
 
 import (
 	"math"
-	"slices"
 	"time"
 
 	"github.com/charmbracelet/harmonica"
@@ -25,41 +24,13 @@ var spring = harmonica.NewSpring(harmonica.FPS(screen.Beats), 9, 0.8)
 // moves says whether anything on the screen does: on Home the name always does.
 func (l *loop) moves() bool {
 	v := &l.view
-	return l.home || l.turns() || l.chosen != nil || l.writing != nil || l.motion.off != 0 || l.runs() || v.Toast != "" || v.Quitting && v.Beat-v.QuitAt < screen.Beats/2
+	return l.home || l.signs() || l.sending || l.editing != nil || l.opening.loud || l.chosen != nil || l.writing != nil || l.motion.off != 0 || v.Toast != "" || v.Quitting && v.Beat-v.QuitAt < screen.Beats/2
 }
 
-// runs says whether the open page is a pull request with a check or a session at work, or a task with a session at work
-// or with something that waits on the user.
-func (l *loop) runs() bool {
-	if l.home {
-		return false
-	}
-	d := l.pages[l.at].doc
-	if d != nil && d.Task != nil && d.Board != nil {
-		at := l.view.Picture.At(*d.Board, *d.Task)
-		return len(d.Task.Asks) > 0 && d.Board.Phase(d.Task.Status) != core.Done || slices.ContainsFunc(at, moving)
-	}
-	if d == nil || d.Paper == nil {
-		return false
-	}
-	repo, _ := l.view.Picture.Repo(d.Ref.In)
-	return slices.ContainsFunc(d.Paper.Checks, func(c core.Run) bool { return c.How == core.Runs }) ||
-		slices.ContainsFunc(l.view.Picture.In(repo), moving)
-}
-
-// moving says whether the sign of a session breathes.
-func moving(s core.Session) bool { return s.State == core.Working || s.Waiting() }
-
-// turns says whether the open board has a task that a session works on.
-func (l *loop) turns() bool {
+// signs says whether a sign on the open page turns or breathes.
+func (l *loop) signs() bool {
 	p := l.pages[l.at]
-	if p.ref.Kind != core.RefBoard || p.doc == nil || p.doc.Board == nil {
-		return false
-	}
-	all := p.doc.Board.Columns()
-	return p.doc.Column < len(all) && all[p.doc.Column].Phase != core.Done && slices.ContainsFunc(all[p.doc.Column].Tasks, func(t core.Task) bool {
-		return slices.ContainsFunc(l.view.Picture.At(*p.doc.Board, t), func(s core.Session) bool { return s.State == core.Working })
-	})
+	return screen.SignsMove(l.view.Picture, p.session, p.doc)
 }
 
 // keepMoving lets the next step come, if there is one to take.

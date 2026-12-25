@@ -306,24 +306,28 @@ func TestAnOpenTaskWhoseFileBreaks(t *testing.T) {
 	})
 }
 
-// A board moves for a task that somebody works on. What is done has a mark that stands still.
+// A board moves for a task that somebody works on, and for one with a question. What is done has a mark that stands still.
 func TestABoardOfDoneTasksStandsStill(t *testing.T) {
 	t.Parallel()
-	for name, status := range map[string]string{"done": "Done", "at work": "In Progress"} {
+	for name, status := range map[string]string{"done": "Done", "at work": "In Progress", "a question": "To Do"} {
 		t.Run(name, func(t *testing.T) {
-			b := core.Join("/shop", "shop", []core.Copy{{Tree: core.Tree{Folder: "/shop", Branch: "shop-1-weigh"}, Works: []string{"/shop"}, Statuses: []string{"To Do", "In Progress", "Done"}, Tasks: []core.Task{job("SHOP-1", status, "Weigh a parcel")}}})
+			k, does := job("SHOP-1", status, "Weigh a parcel"), core.Working
+			if name == "a question" {
+				k.Asks, does = []core.Question{{Text: "Now?"}}, core.AtRest
+			}
+			b := core.Join("/shop", "shop", []core.Copy{{Tree: core.Tree{Folder: "/shop", Branch: "shop-1-weigh"}, Works: []string{"/shop"}, Statuses: []string{"To Do", "In Progress", "Done"}, Tasks: []core.Task{k}}})
 			s := &disk{all: map[string][]core.Board{"/shop/.git": {b}}}
 			runMoving(t, app.App{Boards: s.boards, Repositories: new(hub).repositories}, func(p *pane, a *agent, _ *counting) {
-				a.say(in("/shop", session("a", core.Working)))
+				a.say(in("/shop", session("a", does)))
 				p.wait(35 * time.Second)
 				p.tap(openBoard("/shop"))
 				p.wait(time.Second)
-				p.tap(column(map[string]int{"done": 2, "at work": 1}[name]))
+				p.tap(column(map[string]int{"done": 2, "at work": 1, "a question": 0}[name]))
 				p.wait(2 * time.Second)
 				p.shows("Weigh a parcel")
 				was := p.worked()
 				p.wait(10 * time.Second)
-				if n := p.worked() - was; (n > 100) != (name == "at work") {
+				if n := p.worked() - was; (n > 100) != (name != "done") {
 					t.Errorf("in ten seconds the loop worked %d times", n)
 				}
 			})

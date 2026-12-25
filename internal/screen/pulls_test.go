@@ -56,15 +56,15 @@ func TestTheCardOfAPullRequest(t *testing.T) {
 		has  []string
 		edge Color
 	}{
-		"ready":     {of(core.Ready, 5, 5, nil), "✓", []string{" ready ", "all 5 checks passed"}, good},
+		"ready":     {of(core.Ready, 5, 5, nil), "✓", []string{" ready ", "✓ all 5 checks passed"}, good},
 		"one check": {of(core.Ready, 1, 1, nil), "✓", []string{"its check passed"}, good},
 		"none":      {of(core.Ready, 0, 0, nil), "✓", []string{" ready ", "no checks"}, good},
-		"running": {of(core.Running, 9, 6, func(q *core.Pull) { q.Since = now.Add(-4*time.Minute - time.Second) }), "◌",
+		"running": {of(core.Running, 9, 6, func(q *core.Pull) { q.Since = now.Add(-4*time.Minute - time.Second) }), "◐",
 			[]string{" 3 running ", "▄ 6 of 9 · 4 min  open"}, calm},
-		"for long": {of(core.Running, 11, 10, func(q *core.Pull) { q.Since = now.Add(-72 * time.Minute) }), "◌",
+		"for long": {of(core.Running, 11, 10, func(q *core.Pull) { q.Since = now.Add(-72 * time.Minute) }), "◐",
 			[]string{" 1 running ", " 10 of 11 · 1 h 12 min  open"}, calm},
-		"just begun":           {of(core.Running, 9, 0, func(q *core.Pull) { q.Since = now }), "◌", []string{"0 of 9 · <1 min"}, calm},
-		"it does not say when": {of(core.Running, 9, 6, nil), "◌", []string{"▄ 6 of 9  open"}, calm},
+		"just begun":           {of(core.Running, 9, 0, func(q *core.Pull) { q.Since = now }), "◐", []string{"0 of 9 · <1 min"}, calm},
+		"it does not say when": {of(core.Running, 9, 6, nil), "◐", []string{"▄ 6 of 9  open"}, calm},
 		"failing": {of(core.Failing, 9, 6, func(q *core.Pull) { q.Failing, q.Failed = 1, "e2e (macos)" }), "✗",
 			[]string{" 1 failing ", "  e2e (macos) · 3 running"}, bad},
 		"cancelled": {of(core.Failing, 5, 5, func(q *core.Pull) { q.Cancelled, q.Failed = 2, "lint" }), "✗", []string{" 2 cancelled ", "┃   lint  "}, bad},
@@ -72,12 +72,12 @@ func TestTheCardOfAPullRequest(t *testing.T) {
 			[]string{" 1 failing ", "test all · 1 cancelled"}, bad},
 		"ready, one cancelled": {of(core.Ready, 5, 5, func(q *core.Pull) { q.Cancelled, q.Failed = 1, "lint" }), "✓", []string{" ready ", "┃   lint  "}, good},
 		"GitHub names none":    {of(core.Failing, 5, 5, nil), "✗", []string{" not passed ", "a check did not pass"}, bad},
-		"conflicts":            {of(core.Conflicts, 5, 5, nil), "✗", []string{" conflicts ", "all 5 checks passed"}, bad},
+		"conflicts":            {of(core.Conflicts, 5, 5, nil), "✗", []string{" conflicts ", "✓ all 5 checks passed"}, bad},
 		"behind":               {of(core.Behind, 5, 5, nil), "!", []string{" behind ", "behind its base branch"}, quiet},
 		"blocked":              {of(core.Blocked, 5, 5, nil), "!", []string{" blocked ", "by the repository rules"}, quiet},
 		"unsettled":            {of(core.Unsettled, 0, 0, nil), "○", []string{" not settled ", "GitHub "}, quiet},
 		"draft":                {of(core.Draft, 0, 0, nil), "○", []string{" draft ", "no checks"}, quiet},
-		"draft, running":       {of(core.Draft, 9, 6, nil), "○", []string{" draft ", "6 of 9 checks done"}, quiet},
+		"draft, running":       {of(core.Draft, 9, 6, nil), "○", []string{" draft ", "◕ 6 of 9 checks done"}, quiet},
 		"draft, conflicts":     {of(core.Draft, 5, 5, func(q *core.Pull) { q.Conflicts = true }), "○", []string{" draft ", "has conflicts"}, quiet},
 	} {
 		p := picture()
@@ -165,7 +165,7 @@ func TestInvariant8HomeSaysWhatGitHubDidNotSay(t *testing.T) {
 	second.ID = "e"
 	short := picture(asks, second, rests)
 	short.Repos, short.NoRepos = []core.Repo{late("shop", "no network", one)}, errors.New("odd")
-	has(t, Draw(View{Picture: short}, 50, 12), "Some repositories may be missing: odd", "shop since 09:50: no network", "● shop: has", "✓ #1 can be merged: Title b", "● site")
+	has(t, Draw(View{Picture: short}, 50, 12), "Some repositories may be missing: odd", "shop since 09:50: no network", "● shop: has", "✓ #1 can be merged: Title b", "○ site")
 	// With room for it, the heading has the time as well.
 	p := picture()
 	p.Repos = []core.Repo{late("shop", "no network", one)}

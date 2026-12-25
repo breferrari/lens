@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -34,8 +35,20 @@ type facts struct {
 	asked   string // what the user wrote last
 	askedAt time.Time
 
-	over, sized bool // whether the end of a turn was found, and whether tokens is known
+	answer string   // the name of the newest answer
+	calls  []call   // what it began to use and has no result of, as far as that is certain
+	given  []string // the calls that got a result
+
+	over, sized, told bool // whether the end of a turn was found, whether tokens is known, and whether calls is complete
 }
+
+// call is a tool that an answer uses.
+type call struct {
+	id, tool string
+	at       time.Time
+}
+
+var resultOf = regexp.MustCompile(`"tool_use_id":"([^"]+)"`)
 
 const tail = 768 << 10 // how much of a conversation is read at a time, from its end
 
@@ -79,6 +92,11 @@ func (a Agent) talk(f file, before, now map[string]talk) (t talk, name string, e
 	if t.asked == "" {
 		t.asked, t.askedAt = was.asked, was.askedAt
 	}
+	if !t.over && (t.answer == "" && !t.told || t.answer == was.answer) {
+		t.answer, t.calls = was.answer, append(slices.Clone(was.calls), t.calls...)
+	}
+	t.calls = slices.DeleteFunc(t.calls, func(c call) bool { return slices.Contains(t.given, c.id) })
+	t.given = nil
 	now[h.Name()] = t
 	return t, h.Name(), nil
 }
@@ -117,8 +135,15 @@ var aside = []string{"<command-name>", "<local-command", "<bash-"}
 // before adds what the line before all others says. A line cut in half, or of another kind, says nothing.
 func (f *facts) before(line []byte) {
 	has := func(word string) bool { return bytes.Contains(line, []byte(word)) }
+	if !f.over && !f.told && has(`"tool_result"`) { // it is not read as a whole, because there can be a picture in it
+		ids := resultOf.FindAllSubmatch(line, -1)
+		for _, id := range ids {
+			f.given = append(f.given, string(id[1]))
+		}
+		f.told = len(ids) == 0 // nobody can say which calls have ended
+	}
 	switch {
-	case has(`"assistant"`) && (f.last == "" || !f.sized):
+	case has(`"assistant"`) && (f.last == "" || !f.sized || !f.over && !f.told):
 	case has(`"user"`) && (!f.over || f.asked == "" && has(`"human"`)) && !has(`"tool_result"`):
 	case has(`"turn_duration"`), has(`"compact_boundary"`):
 	default:
@@ -129,6 +154,7 @@ func (f *facts) before(line []byte) {
 		IsSidechain, IsCompactSummary bool
 		Origin                        struct{ Kind string }
 		Message                       struct {
+			ID      string
 			Model   string
 			Content json.RawMessage
 			Usage   struct {
@@ -147,6 +173,9 @@ func (f *facts) before(line []byte) {
 	case e.Type == "system" && e.Subtype == "compact_boundary":
 		f.sized = true // what was in the context before does not count any more
 	case e.Type == "assistant":
+		if !f.over && !f.told {
+			f.uses(e.Message.ID, e.Timestamp, e.Message.Content)
+		}
 		if f.last == "" {
 			f.last = strings.TrimSpace(core.Clean(wrote(e.Message.Content)))
 		}
@@ -171,6 +200,53 @@ func (f *facts) before(line []byte) {
 			f.began = at
 		}
 	}
+}
+
+// uses adds what a part of an answer uses. Claude Code sends the results of all calls of an answer before it gets the next
+// one, so only the newest answer can have a call without a result.
+func (f *facts) uses(answer, clock string, content json.RawMessage) {
+	if answer == "" || f.answer != "" && f.answer != answer {
+		f.told = true
+		return
+	}
+	f.answer = answer
+	var parts []struct{ Type, ID, Name string }
+	at, err := time.Parse(time.RFC3339, clock)
+	if json.Unmarshal(content, &parts) != nil || err != nil {
+		return
+	}
+	for _, p := range parts {
+		if p.Type == "tool_use" && p.ID != "" {
+			f.calls = append(f.calls, call{p.ID, p.Name, at})
+		}
+	}
+}
+
+const long = time.Minute // a command that runs for so long is slow
+
+// slow is from when on a session that works waits on something slow, or zero if nothing says that it does.
+func (f file) slow(calls []call) (from time.Time) {
+	since := time.UnixMilli(f.StatusUpdatedAt)
+	if f.Status == "shell" {
+		return since
+	}
+	for _, c := range calls {
+		at := c.at
+		if since.After(at) { // until then it waited for a permission
+			at = since
+		}
+		switch c.tool {
+		case "Bash":
+			at = at.Add(long)
+		case "Agent", "Task": // the second one is its older name
+		default:
+			continue
+		}
+		if from.IsZero() || at.Before(from) {
+			from = at
+		}
+	}
+	return from
 }
 
 // wrote is the text of a message, which is either all of it or in parts.

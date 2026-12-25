@@ -1,0 +1,1 @@
+New: Small dots turn while Lens itself sends, opens or asks GitHub.

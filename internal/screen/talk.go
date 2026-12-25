@@ -130,7 +130,7 @@ func (f *Frame) answers(v View, t talk) (out []act) {
 	}
 	if send.name != "" {
 		if v.Sending {
-			send.name, send.off = "sending…", true
+			send.name, send.off = v.busy("sending…"), true
 		}
 		send.main = !send.off
 		out = append(out, send)
@@ -250,14 +250,14 @@ func (s *sheet) about(x core.Session) panel {
 	const indent = "  " // as wide as the sign
 	w, now := s.inside(1)-len(indent), s.v.Picture.Now
 	out := panel{edge: rules, side: quiet, foot: none}
-	sign, state, word := bit{"○ ", soft}, bit{does(x), soft}, bit{}
+	sign, state, word := s.v.sign(ofSession(x, now)), bit{does(x), soft}, bit{}
 	switch {
 	case x.Waiting():
-		sign, state.Style = s.waits(), Style{FG: blue}
+		state.Style = Style{FG: blue}
 		word = pill("waits on you "+lasting(now, x.Since), ink, warm)
 		out.edge, out.side = mix(darker(warm, 0.35), warm, pulse(s.v.Beat)), warm
 	case x.State == core.Working:
-		sign, state.Style, out.side = s.works(), Style{FG: calm}, calm
+		state.Style, out.side = Style{FG: calm}, calm
 		word = tinted("working", calm)
 		if state.text = "last prompt " + agoText(now, x.Since); !x.Began.IsZero() {
 			state.text = "for " + lasting(now, x.Began)
@@ -314,7 +314,7 @@ func (s *sheet) context(x core.Session) []bit {
 	}
 	look := Style{FG: quiet}
 	switch {
-	case x.Full >= 90:
+	case x.Full >= fullContext:
 		look = Style{FG: bad, Bold: true}
 	case x.Full >= 75:
 		look = Style{FG: warn, Bold: true}
@@ -674,7 +674,7 @@ func (s *sheet) places(x core.Session) (out []panel) {
 	tree, trees := p.TreeOf(x)
 	w := s.inside(s.placed(min(1, len(tasks)) + btoi(pulls) + btoi(trees)))
 	if pulls {
-		out = append(out, pullTile(pull, w))
+		out = append(out, s.pullTile(pull, w))
 	}
 	switch len(tasks) {
 	case 0:
@@ -709,21 +709,22 @@ func (s *sheet) places(x core.Session) (out []panel) {
 }
 
 // pullTile leads to an open pull request.
-func pullTile(pull core.Pull, w int) panel {
+func (s *sheet) pullTile(pull core.Pull, w int) panel {
 	look, t := tone(pull.Stage), panel{edge: rules, foot: none, do: Action{Kind: OpenRef, Ref: pull.Ref}, lines: []ends{leads("PULL REQUEST", "open ›")}}
 	for i, l := range wrap(fmt.Sprintf("#%d %s", pull.Number, oneLine(pull.Title)), w-2) {
 		sign := bit{"  ", look}
 		if i == 0 {
-			sign.text = mark(pull.Stage) + " "
+			sign = s.v.sign(ofPull(pull))
 		}
 		t.lines = append(t.lines, left(sign, bit{l, normal}))
 	}
-	facts := []bit{{stands(pull), Style{FG: look.FG}}}
+	facts, signs := []bit{{stands(pull), Style{FG: look.FG}}}, []bit{{}, {}}
 	if pull.Checks > 0 && pull.Stage == core.Running {
-		facts = append(facts, bit{fmt.Sprintf("%d of %d", pull.Done, pull.Checks), soft})
+		signs[1] = s.v.sign(howFull(pull.Done, pull.Checks, true))
+		facts = append(facts, bit{signs[1].text + fmt.Sprintf("%d of %d", pull.Done, pull.Checks), soft})
 	}
 	for _, r := range pack(facts, " · ", w-2, 0) {
-		t.lines = append(t.lines, left(append([]bit{{"  ", soft}}, r...)...))
+		t.lines = append(t.lines, left(append([]bit{{"  ", soft}}, led(r, facts, signs)...)...))
 	}
 	return t
 }
@@ -739,7 +740,7 @@ func (s *sheet) taskTile(b core.Board, t core.Task, w int) panel {
 	for i, l := range wrap(t.ID+" "+oneLine(t.Title), w) {
 		out.lines = append(out.lines, taskLine(t.ID, l, i))
 	}
-	far, next := criteria(t, w, nil)
+	far, next := s.criteria(b, t, w, false)
 	out.lines = append(append(out.lines, far...), next...)
 	return out
 }

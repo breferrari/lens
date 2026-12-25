@@ -2,6 +2,7 @@ package claude
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -224,5 +225,70 @@ func TestTheNameOfAModel(t *testing.T) {
 		if got := modelName(id); got != want {
 			t.Errorf("%q is %q, want %q", id, got, want)
 		}
+	}
+}
+
+// calls is a part of an answer that begins to use a tool.
+func calls(clock, answer, id, tool string) string {
+	return fmt.Sprintf(`{"type":"assistant","timestamp":"2026-01-02T%sZ","message":{"id":%q,"content":[{"type":"tool_use","id":%q,"name":%q,"input":{"command":"make"}}]}}`, clock, answer, id, tool)
+}
+
+func gives(id string) string {
+	return fmt.Sprintf(`{"type":"user","timestamp":"2026-01-02T09:59:00Z","message":{"content":[{"type":"tool_result","tool_use_id":%q,"content":"x"}]}}`, id)
+}
+
+// A session waits on something slow if it began a command over a minute ago or an agent, and has no result yet. Where the
+// conversation does not say that clearly, nobody says it.
+func TestFromWhenASessionWaitsOnSomethingSlow(t *testing.T) {
+	t.Parallel()
+	begin := prompted("09:00:00", "do it")
+	bash := calls("09:01:00", "m1", "t1", "Bash")
+	for name, c := range map[string]struct {
+		change map[string]any
+		lines  []string
+		want   string
+	}{
+		"a command":                  {nil, []string{begin, bash}, "09:02:00"},
+		"that has ended":             {nil, []string{begin, bash, gives("t1")}, ""},
+		"an agent":                   {nil, []string{begin, calls("09:01:00", "m1", "t1", "Agent")}, "09:01:00"},
+		"an agent of an older one":   {nil, []string{begin, calls("09:01:00", "m1", "t1", "Task")}, "09:01:00"},
+		"another tool":               {nil, []string{begin, calls("09:01:00", "m1", "t1", "Read")}, ""},
+		"one of two":                 {nil, []string{begin, bash, calls("09:01:10", "m1", "t2", "Bash"), gives("t1")}, "09:02:10"},
+		"two, and the older counts":  {nil, []string{begin, bash, calls("09:01:10", "m1", "t2", "Bash")}, "09:02:00"},
+		"the next one":               {nil, []string{begin, bash, gives("t1"), calls("09:05:00", "m2", "t2", "Bash")}, "09:06:00"},
+		"it went on without it":      {nil, []string{begin, bash, says("ok")}, ""},
+		"it was interrupted":         {nil, []string{begin, bash, `{"type":"user","timestamp":"2026-01-02T09:05:00Z","message":{"content":[{"type":"text","text":"[Request interrupted by user]"}]}}`}, ""},
+		"of a turn that has ended":   {nil, []string{begin, bash, ended, prompted("09:30:00", "go on")}, ""},
+		"after a permission":         {map[string]any{"statusUpdatedAt": at("09:20:00").UnixMilli()}, []string{begin, bash}, "09:21:00"},
+		"of a subagent":              {nil, []string{begin, strings.Replace(bash, `{`, `{"isSidechain":true,`, 1)}, ""},
+		"no name of the answer":      {nil, []string{begin, strings.Replace(bash, `"id":"m1",`, "", 1)}, ""},
+		"no name of the call":        {nil, []string{begin, strings.Replace(bash, `"id":"t1",`, "", 1)}, ""},
+		"no time":                    {nil, []string{begin, strings.Replace(bash, `"timestamp":"2026-01-02T09:01:00Z",`, "", 1)}, ""},
+		"a result nobody can assign": {nil, []string{begin, bash, result}, ""},
+		"a command runs on":          {map[string]any{"status": "shell", "statusUpdatedAt": at("09:20:00").UnixMilli()}, []string{begin, says("done"), ended}, "09:20:00"},
+		"at rest":                    {map[string]any{"status": "idle"}, []string{begin, bash}, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			var want time.Time
+			if c.want != "" {
+				want = at(c.want)
+			}
+			dir := t.TempDir()
+			a := New(dir)
+			for n := range c.lines { // it is looked at again after each line, and that must come to the same
+				change := map[string]any{"status": "busy", "statusUpdatedAt": at("09:00:00").UnixMilli()}
+				maps.Copy(change, c.change)
+				put(t, dir, change, strings.Join(c.lines[:n+1], "\n")+"\n")
+				one, err := a.Sessions(t.Context())
+				two, err2 := Agent{Dir: dir}.Sessions(t.Context())
+				if err != nil || err2 != nil || !one[0].Slow.Equal(two[0].Slow) {
+					t.Fatalf("after %d lines: %v and %v, %v, %v", n+1, one[0].Slow, two[0].Slow, err, err2)
+				}
+				if n == len(c.lines)-1 && !one[0].Slow.Equal(want) {
+					t.Errorf("got %v, want %v", one[0].Slow, want)
+				}
+			}
+		})
 	}
 }

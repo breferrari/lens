@@ -17,6 +17,10 @@ import (
 // clearing, moving the cursor as Bubble Tea does, and pictures by the kitty protocol. Anything else is an error, so that no saved screen is wrong in
 // silence. It is an io.Writer, so a screen can be drawn into it and then compared.
 type Terminal struct {
+	Keep bool              // keep Part in the cells, with the number of its picture as the colour, for who draws the pictures
+	Sent map[string][]byte // then: what came for each picture that is drawn by its parts, still in base64
+
+	sending    string // the picture that more is to come for
 	cells      [][]Cell
 	pictures   []Picture
 	cols, rows int
@@ -95,8 +99,8 @@ func (t *Terminal) Write(p []byte) (int, error) {
 // Lens counts these as two columns. None of the invented screens has one.
 var wide = regexp.MustCompile(`[\x{1100}-\x{115f}\x{2e80}-\x{a4cf}\x{ac00}-\x{d7a3}\x{f900}-\x{faff}\x{ff00}-\x{ff60}\x{1f000}-\x{1faff}]`)
 
-// part is the character that Bubble Tea writes where a part of a picture goes.
-const part = '\U0010eeee'
+// Part is the character that Bubble Tea writes where a part of a picture goes.
+const Part = '\U0010eeee'
 
 func (t *Terminal) put(r rune) error {
 	switch r {
@@ -120,17 +124,17 @@ func (t *Terminal) put(r rune) error {
 	if r == '\u00a0' { // a blank like any other
 		r = ' '
 	}
-	if t.before == part && unicode.Is(unicode.M, r) { // says which part of the picture it is
+	if t.before == Part && unicode.Is(unicode.M, r) { // says which part of the picture it is
 		return nil
 	}
-	if r != part && (!unicode.IsPrint(r) || unicode.Is(unicode.M, r) || wide.MatchString(string(r))) {
+	if r != Part && (!unicode.IsPrint(r) || unicode.Is(unicode.M, r) || wide.MatchString(string(r))) {
 		return fmt.Errorf("the terminal does not know how to draw %q", r)
 	}
 	if t.row < 1 || t.row > len(t.cells) || t.col < 1 || t.col > len(t.cells[0]) {
 		return fmt.Errorf("%q was written outside the screen, at row %d, column %d", r, t.row, t.col)
 	}
 	t.cells[t.row-1][t.col-1] = Cell{string(r), t.style}
-	if r == part {
+	if r == Part && !t.Keep {
 		t.cells[t.row-1][t.col-1] = Cell{Text: " "}
 	}
 	t.col++
@@ -362,9 +366,19 @@ func (t *Terminal) graphics(args, data string) error {
 		t.pictures = nil
 		return nil
 	case "": // more of the picture before
+		if t.Keep {
+			t.Sent[t.sending] = append(t.Sent[t.sending], data...)
+		}
 		return nil
 	case "T":
 		if set["U"] == "1" { // it is shown where its parts are written
+			if t.Keep {
+				if t.Sent == nil {
+					t.Sent = map[string][]byte{}
+				}
+				t.sending = set["i"]
+				t.Sent[t.sending] = []byte(data)
+			}
 			return nil
 		}
 	default:

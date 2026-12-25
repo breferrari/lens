@@ -1,0 +1,7 @@
+# The board of a project.
+size 72 25
+wait WAITING ON YOU 2
+hold 1.5
+find 2 to do · 2 in progress
+tap 2 to do · 2 in progress
+hold 3

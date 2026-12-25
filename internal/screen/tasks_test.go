@@ -360,3 +360,43 @@ func TestASessionLeadsToItsTask(t *testing.T) {
 		}
 	}
 }
+
+// In a dialog with several questions the way to the task is there on every page, also on the last and a refused one, and
+// takes nothing else away.
+func TestADialogLeadsToTheTaskToo(t *testing.T) {
+	t.Parallel()
+	pages := map[string]core.Prompt{}
+	for i, name := range []string{"first", "second", "last"} {
+		p := core.Prompt{Steps: []core.Step{{Title: "Pages", Answered: true}, {Title: "Colour", Answered: true}}, At: i + 1, Moves: true}
+		if p.Last() {
+			p.Review, p.Answers = []string{"Search", "Blue"}, []core.Answer{{Key: "1", Text: "Submit answers"}}
+		} else {
+			p.Request, p.Answers = "Which one?", []core.Answer{{Key: "1", Text: "Blue"}, {Key: "2", Text: "Green"}}
+			p.Blank, p.ByHand = core.Blank{Name: "Type something else", Key: "3"}, []string{"Type something else"}
+		}
+		pages[name] = p
+	}
+	pages["refused"] = core.Prompt{Steps: pages["second"].Steps, At: 2, Moves: true, Refusal: "Lens cannot read this"}
+	for name, p := range pages {
+		for _, size := range [][2]int{{46, 44}, {50, 45}, {95, 44}} {
+			v := asking()
+			v.Fresh = false
+			p.Seen = v.Picture.Prompts[v.Session].Seen
+			v.Picture.Prompts = map[string]core.Prompt{v.Session: p}
+			v.Picture.Sessions.Value = slices.Clone(v.Picture.Sessions.Value)
+			at := slices.IndexFunc(v.Picture.Sessions.Value, func(s core.Session) bool { return s.ID == v.Session })
+			v.Picture.Sessions.Value[at].Folder = "/work"
+			without := Draw(v, size[0], size[1])
+			v.Picture = withBoards(v.Picture, web)
+			f := Draw(v, size[0], size[1])
+			if got := does1(t, f, "WEB-12"); got != openTask(web, web.Tasks[2]) {
+				t.Errorf("%s at %v: the button does %+v\n%s", name, size, got, f)
+			}
+			for _, b := range without.Taps {
+				if !slices.ContainsFunc(f.Taps, func(x Tap) bool { return x.Do == b.Do }) {
+					t.Errorf("%s at %v: %+v is gone\n%s", name, size, b.Do, f)
+				}
+			}
+		}
+	}
+}

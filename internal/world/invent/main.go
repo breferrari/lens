@@ -68,7 +68,7 @@ func run() int {
 		}
 	}
 	if *newer {
-		if err := w.Release("v99.0.0", world.Now); err != nil {
+		if err := w.Release("v99.0.0", world.Now, nil); err != nil {
 			return fail(err)
 		}
 	}

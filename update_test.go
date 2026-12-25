@@ -25,7 +25,7 @@ func TestWhatThisLensIsToldAboutReleases(t *testing.T) {
 		}
 	}
 	says("v0.1.0", core.Update{}) // no release at all
-	if err := w.Release("v0.2.0", time.Date(2026, 1, 3, 12, 0, 0, 0, time.UTC)); err != nil {
+	if err := w.Release("v0.2.0", time.Date(2026, 1, 3, 12, 0, 0, 0, time.UTC), nil); err != nil {
 		t.Fatal(err)
 	}
 	says("v0.1.0", core.Update{Version: "v0.2.0", This: "v0.1.0"})
@@ -34,7 +34,7 @@ func TestWhatThisLensIsToldAboutReleases(t *testing.T) {
 	says("v0.0.0-20260104120000-0123456789ab", core.Update{})
 	says("v0.2.1-0.20260104120000-0123456789ab+dirty", core.Update{})
 
-	if err := w.Release("nightly", time.Now()); err != nil {
+	if err := w.Release("nightly", time.Now(), nil); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := newer(about("v0.1.0"), true, hub)(t.Context()); err == nil || got != (core.Update{}) {

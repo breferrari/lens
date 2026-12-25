@@ -1,12 +1,13 @@
 ---
 id: LENS-38
 title: Update Lens with a tap
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-24T15:31:55Z'
-updated_date: '2026-12-25T15:57:56Z'
+updated_date: '2026-12-25T23:28:57Z'
 field_updated_at:
   content: '2026-12-25T15:57:56.042Z'
+  status: '2026-12-25T23:28:57.975Z'
 labels: []
 dependencies:
   - LENS-37
@@ -19,6 +20,9 @@ ordinal: 36000
 workflow_history:
   - at: '2026-12-24T15:31:57Z'
     status: To Do
+  - at: '2026-12-25T23:28:57Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

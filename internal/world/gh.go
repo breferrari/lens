@@ -210,7 +210,44 @@ func numbers(args []string, repo string, list []pull) int {
 	return min(len(failed), 1)
 }
 
-// gh answers "pr list", "pr view NUMBER", "pr diff NUMBER", "issue view NUMBER", and "api graphql" with a question about numbers, the old pull requests of some branches or the newest release of Lens, for the project it runs in or that --repo names, and
+// download copies the files of a release that fit one of the patterns. Like the real one, it fails only if none does.
+func download(version string, args []string) int {
+	fail := func(text string) int { fmt.Fprintln(os.Stderr, text); return 1 }
+	dir, patterns := ".", []string{}
+	for i := 0; i+1 < len(args); i++ {
+		switch args[i] {
+		case "--dir":
+			dir = args[i+1]
+		case "--pattern":
+			patterns = append(patterns, args[i+1])
+		}
+	}
+	from := filepath.Join(os.Getenv(stateVar), releases, version)
+	list, err := os.ReadDir(from)
+	if err != nil {
+		return fail("release not found")
+	}
+	n := 0
+	for _, e := range list {
+		if !slices.ContainsFunc(patterns, func(p string) bool { ok, _ := filepath.Match(p, e.Name()); return ok }) {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(from, e.Name()))
+		if err == nil {
+			err = os.WriteFile(filepath.Join(dir, e.Name()), b, 0o600)
+		}
+		if err != nil {
+			return fail(err.Error())
+		}
+		n++
+	}
+	if n == 0 {
+		return fail("no assets match the file pattern")
+	}
+	return 0
+}
+
+// gh answers "release download VERSION" for Lens, "pr list", "pr view NUMBER", "pr diff NUMBER", "issue view NUMBER", and "api graphql" with a question about numbers, the old pull requests of some branches or the newest release of Lens, for the project it runs in or that --repo names, and
 // refuses the rest. It fails with the words of the real one.
 func gh(args []string) int {
 	fail := func(text string) int { fmt.Fprintln(os.Stderr, text); return 1 }
@@ -250,6 +287,9 @@ func gh(args []string) int {
 			return fail("failed to run git: fatal: not a git repository (or any of the parent directories): .git")
 		}
 		repo = "acme/" + filepath.Base(filepath.Dir(strings.TrimSpace(string(o))))
+	}
+	if len(args) >= 3 && args[0] == "release" && args[1] == "download" && repo == "breferrari/lens" {
+		return download(args[2], args[3:])
 	}
 	owner, name, _ := strings.Cut(repo, "/")
 	if api && repo == "breferrari/lens" && slices.ContainsFunc(args, func(a string) bool { return strings.Contains(a, "latestRelease") }) {

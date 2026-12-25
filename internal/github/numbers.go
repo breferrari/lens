@@ -89,7 +89,7 @@ func (c Client) Numbers(parent context.Context, about core.Lookup) (core.Told, e
 }
 
 func (t told) numbers(numbers []int, commits []string) (out core.Told, err error) {
-	missing := map[string]bool{}
+	missing, refused := map[string]bool{}, map[string]bool{}
 	for _, e := range t.Errors {
 		switch gone := e.Type == "NOT_FOUND"; {
 		case gone && len(e.Path) == 2:
@@ -97,6 +97,9 @@ func (t told) numbers(numbers []int, commits []string) (out core.Told, err error
 		case gone && len(e.Path) == 1:
 			return out, fs.ErrNotExist
 		default:
+			if len(e.Path) > 1 { // perhaps only something in it, and then the rest looks like an answer
+				refused[fmt.Sprint(e.Path[1])] = true
+			}
 			err = cmp.Or(err, errors.New("GitHub did not answer: "+line(e.Message)))
 		}
 	}
@@ -125,7 +128,7 @@ func (t told) numbers(numbers []int, commits []string) (out core.Told, err error
 		key := fmt.Sprintf("c%d", i)
 		said, there := t.Data.Repository[key]
 		var x *owned
-		if !there || json.Unmarshal(said, &x) != nil || x == nil && err != nil && !missing[key] {
+		if !there || refused[key] || json.Unmarshal(said, &x) != nil || x == nil && err != nil && !missing[key] {
 			err = cmp.Or(err, errors.New("GitHub did not answer for a commit"))
 			continue
 		}

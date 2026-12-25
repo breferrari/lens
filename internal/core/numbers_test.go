@@ -127,8 +127,14 @@ func TestCommitsAreAskedAboutToo(t *testing.T) {
 	if of := p.Repos[0].Of; of[hash(0)].Number != 40 || of[hash(4)].Number != 42 {
 		t.Errorf("a failure takes what was known: %v", of)
 	}
+	if p.Repos[0].Numbers.Err == nil {
+		t.Error("only commits are asked about, and the failure is forgotten")
+	}
 	p.Mentions.Value = nil
-	if p.Forget(); len(p.Repos[0].Of) != 0 {
-		t.Errorf("nobody names them, and it keeps %v", p.Repos[0].Of)
+	if p.Forget(); len(p.Repos[0].Of) != 1 || p.Repos[0].Of[hash(0)].Number != 40 {
+		t.Errorf("nobody names them, and only what is merged stays so: %v", p.Repos[0].Of)
+	}
+	if p.Repos[0].Numbers.Err != nil {
+		t.Error("nothing is asked, and it still says that it failed")
 	}
 }

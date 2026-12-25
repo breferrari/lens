@@ -49,8 +49,13 @@ func (l *loop) repos() {
 	})
 }
 
-// askPulls asks GitHub for the open pull requests of a repository.
+// askPulls asks GitHub for the open pull requests of a repository, unless it is being asked: of two answers the older one
+// could come last.
 func (l *loop) askPulls(r core.Repo) {
+	if l.looked.lists[r.Dir] {
+		return
+	}
+	l.looked.lists[r.Dir] = true
 	if l.hub++; l.hub == 1 {
 		l.view.Asking = l.view.Beat
 	}
@@ -58,6 +63,7 @@ func (l *loop) askPulls(r core.Repo) {
 		l.noticePulls(r)
 		l.numbers(r.Same)
 	}, func() {
+		delete(l.looked.lists, r.Dir)
 		if l.hub--; l.hub == 0 {
 			l.view.Asking = 0
 		}

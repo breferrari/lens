@@ -110,7 +110,7 @@ func TestWhatIsKnownAboutAMention(t *testing.T) {
 		"not changed":                    {[]Mention{file("a.go", "/shop/a.go")}, "a.go > /shop/a.go"},
 		"a worktree":                     {[]Mention{file("shop.b", "/shop.b")}, "shop.b is the worktree b > /shop.b"},
 		"in no project":                  {[]Mention{file("a.go", "/x/a.go")}, "a.go > /x/a.go"},
-		"one name in two projects":       {[]Mention{file("README.md", "/shop/README.md"), file("README.md", "/docs/README.md")}, "README.md > /shop/README.md; README.md changed in main > /docs/README.md"},
+		"one name in two projects":       {[]Mention{file("README.md", "/shop/README.md"), file("README.md", "/docs/README.md")}, "shop README.md > /shop/README.md; docs README.md changed in main > /docs/README.md"},
 		"one name, and nothing about it": {[]Mention{file("a.go", "/shop/a.go"), file("a.go", "/docs/a.go")}, "a.go > /shop/a.go"},
 		"one file from two worktrees":    {[]Mention{file("both.go", "/shop/both.go"), file("both.go", "/shop.b/both.go")}, "both.go changed in main and b > /shop/both.go"},
 	} {
@@ -198,6 +198,9 @@ func TestAMentionHasNoWholePath(t *testing.T) {
 	file := func(text, at string, line int) Mention {
 		return Mention{Text: text, Ref: Ref{Kind: RefFile, Name: at, Line: line}}
 	}
+	lost := func(text, at string) Mention {
+		return Mention{Text: text, Ref: Ref{Kind: RefFile, Name: text}, Lost: at}
+	}
 	for want, list := range map[string][]Mention{
 		"shop.b":               {file("/shop.b", "/shop.b", 0)},
 		"cart/one.go:7":        {file("/shop.b/cart/one.go:7", "/shop.b/cart/one.go", 7)},
@@ -205,8 +208,32 @@ func TestAMentionHasNoWholePath(t *testing.T) {
 		"a.md":                 {file("~/x/a.md", "/h/x/a.md", 0)},
 		"y/plan.md, z/plan.md": {file("/x/y/plan.md", "/x/y/plan.md", 0), file("/x/z/plan.md", "/x/z/plan.md", 0)},
 		"cart/one.go":          {file("cart/one.go", "/shop.b/cart/one.go", 0), file("/shop.b/cart/one.go", "/shop.b/cart/one.go", 0)},
+
+		// Two repositories have a file with one name.
+		"shop src/main.go, docs src/main.go":     {file("/shop/src/main.go", "/shop/src/main.go", 0), file("/docs/src/main.go", "/docs/src/main.go", 0)},
+		"shop src/main.go:7, docs src/main.go:7": {file("src/main.go:7", "/shop/src/main.go", 7), file("/docs/src/main.go:7", "/docs/src/main.go", 7)},
+		"docs src/main.go, shop src/main.go":     {file("/docs/src/main.go", "/docs/src/main.go", 0), file("src/main.go", "/shop/src/main.go", 0)},
+		"shop plan.md, x/plan.md":                {file("/shop/plan.md", "/shop/plan.md", 0), file("/x/plan.md", "/x/plan.md", 0)},
+
+		// One file is one mention, from whatever worktree and however it was written.
+		"src/a.go":       {file("/shop/src/a.go", "/shop/src/a.go", 0), file("src/a.go", "/shop.b/src/a.go", 0)},
+		"src/b.go":       {file("src/b.go", "/shop.b/src/b.go", 0), file("/shop/src/b.go", "/shop/src/b.go", 0)},
+		"src/c.go":       {file("/shop/src/c.go", "/shop/src/c.go", 0), file("/shop.b/src/c.go", "/shop.b/src/c.go", 0)},
+		"both.go":        {file("/shop/both.go", "/shop/both.go", 0), file("/shop.b/both.go", "/shop.b/both.go", 0)},
+		"d.go:1, d.go:2": {file("/shop/d.go:1", "/shop/d.go", 1), file("/shop.b/d.go:2", "/shop.b/d.go", 2)},
+
+		// In one repository the place says which is which, and outside of all of them as many folders as it takes.
+		"cart/one.go, new/one.go":  {file("one.go", "/shop.b/cart/one.go", 0), file("one.go", "/shop.b/new/one.go", 0)},
+		"v/y/plan.md, w/y/plan.md": {file("/x/v/y/plan.md", "/x/v/y/plan.md", 0), file("/x/w/y/plan.md", "/x/w/y/plan.md", 0)},
+		"y/shop.b, shop.b":         {file("/x/y/shop.b", "/x/y/shop.b", 0), file("/shop.b", "/shop.b", 0)},
+
+		// What was deleted has its place too.
+		"old/gone.go":                        {lost("/shop/old/gone.go", "/shop/old/gone.go"), file("old/gone.go", "/shop.b/old/gone.go", 0)},
+		"shop old/gone.go, docs old/gone.go": {lost("/shop/old/gone.go", "/shop/old/gone.go"), file("/docs/old/gone.go", "/docs/old/gone.go", 0)},
+		"old/gone.go, old/here.go":           {lost("/shop/old/gone.go", "/shop/old/gone.go"), lost("/shop/old/here.go", "/shop/old/here.go")},
 	} {
 		p := shops()
+		p.Repos[0].Trees.Value[0].Files = append(p.Repos[0].Trees.Value[0].Files, Change{"old/gone.go", Deleted}, Change{"old/here.go", Deleted})
 		p.Mentions.Value = list
 		var got []string
 		for _, n := range p.Named() {
@@ -215,5 +242,20 @@ func TestAMentionHasNoWholePath(t *testing.T) {
 		if got := strings.Join(got, ", "); got != want {
 			t.Errorf("got %s, want %s", got, want)
 		}
+	}
+}
+
+// Two repositories can have one name too.
+func TestTwoRepositoriesWithOneName(t *testing.T) {
+	t.Parallel()
+	var p Picture
+	for _, in := range []string{"/a/shop", "/b/shop"} {
+		r := Repo{Dir: in + "/.git", Name: "shop"}
+		r.Trees.Value = []Tree{{Folder: in, Main: true}}
+		p.Repos = append(p.Repos, r)
+		p.Mentions.Value = append(p.Mentions.Value, Mention{Text: in + "/main.go", Ref: Ref{Kind: RefFile, Name: in + "/main.go"}})
+	}
+	if got := p.Named(); len(got) != 2 || got[0].Text != "a/shop main.go" || got[1].Text != "b/shop main.go" {
+		t.Errorf("got %+v", got)
 	}
 }

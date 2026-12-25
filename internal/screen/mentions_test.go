@@ -290,11 +290,11 @@ func TestMoreThanSixLinesAreCounted(t *testing.T) {
 		v.Picture.Mentions.Value = append(v.Picture.Mentions.Value, core.Mention{Text: name, Ref: core.Ref{Kind: core.RefFile, Name: "/front/" + name}})
 	}
 	f := Draw(v, 137, 120)
-	if has(t, f, "8 more", "src/0.ts"); strings.Contains(f.String(), "src/1.ts") {
+	if has(t, f, "7 more", "src/0.ts", "src/1.ts"); strings.Contains(f.String(), "src/2.ts") {
 		t.Errorf("more than six:\n%s", f)
 	}
 	v.AllMentions = true
-	has(t, Draw(v, 137, 120), "src/1.ts", "src/8.ts")
+	has(t, Draw(v, 137, 120), "src/2.ts", "src/8.ts")
 }
 
 func TestALongPathKeepsItsEnd(t *testing.T) {
@@ -336,5 +336,20 @@ func TestWhatHasACardIsOnlyAChip(t *testing.T) {
 	v.Picture.Mentions.Value = []core.Mention{quiet} // it is only counted under Worktrees
 	if got := section(137); !strings.Contains(got, "front.quiet a worktree, quiet") || strings.Contains(got, "/front.quiet") {
 		t.Errorf("one without a place: %s", got)
+	}
+}
+
+// A pane so low that each thing has one row shows no worktrees, only how many there are. So one that is mentioned has no
+// place there, and is said.
+func TestAWorktreeHasNoPlaceInALowPane(t *testing.T) {
+	t.Parallel()
+	v := mixed()
+	tree := v.Picture.Mentions.Value[6]
+	v.Picture.Mentions.Set([]core.Mention{tree}, nil, now)
+	if got := smallMentions(v); len(got) != 1 || !strings.Contains(got[0].text, "a worktree, button") {
+		t.Errorf("in a low pane: %+v", got)
+	}
+	if lines, cards, _ := mentioned(v, true); len(lines) != 0 || len(cards) != 1 {
+		t.Errorf("in a high one: %+v, %+v", lines, cards)
 	}
 }

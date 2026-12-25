@@ -128,33 +128,33 @@ func (p *Picture) Tell(q Lookup, t Told, err error, at time.Time) {
 }
 
 // Forget drops what GitHub said about numbers that nobody names any more. It is not asked about them again, so it would
-// get old. What is merged stays so.
+// get old. What is merged stays so, also for a commit.
 func (p *Picture) Forget() {
 	asked, commits := p.Lookups(), map[string]bool{}
 	for _, m := range p.Mentions.Value {
 		commits[m.Commit.Hash] = true
 	}
-	named := func(r Repo) []int {
+	named := func(r Repo) (q Lookup) {
 		if i := slices.IndexFunc(asked, func(q Lookup) bool { return q.Repo.Same(r) }); i >= 0 {
-			return asked[i].Numbers
+			q = asked[i]
 		}
-		return nil
+		return q
 	}
 	tidy := func(list []Repo) []Repo {
 		list = slices.Clone(list)
 		for i, r := range list {
 			list[i].Of = maps.Clone(r.Of)
-			maps.DeleteFunc(list[i].Of, func(hash string, _ Number) bool { return !commits[hash] })
+			maps.DeleteFunc(list[i].Of, func(hash string, n Number) bool { return !n.Merged() && !commits[hash] })
 			now := named(r)
-			if len(now) == 0 {
+			if len(now.Numbers)+len(now.Commits) == 0 {
 				list[i].Numbers.Err = nil // nothing is asked, so nothing fails
 			}
 			list[i].Numbers.Value = slices.DeleteFunc(slices.Clone(r.Numbers.Value), func(n Number) bool {
-				return !n.Merged() && !slices.Contains(now, n.Number)
+				return !n.Merged() && !slices.Contains(now.Numbers, n.Number)
 			})
 		}
 		return list
 	}
 	p.Repos = tidy(p.Repos)
-	p.Others = slices.DeleteFunc(tidy(p.Others), func(r Repo) bool { return len(named(r))+len(r.Numbers.Value) == 0 })
+	p.Others = slices.DeleteFunc(tidy(p.Others), func(r Repo) bool { return len(named(r).Numbers)+len(r.Numbers.Value) == 0 })
 }

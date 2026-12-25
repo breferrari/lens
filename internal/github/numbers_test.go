@@ -143,8 +143,20 @@ func TestThePullRequestOfACommit(t *testing.T) {
 			t.Errorf("%s belongs to %+v, want #%d", c, n, want)
 		}
 	}
-	s.Command = s.script(`echo '{"data":{"repository":{"nameWithOwner":"acme/shop","c0":null}},"errors":[{"type":"FORBIDDEN","path":["repository","c0"],"message":"no"}]}'`)
-	if got, err := s.Numbers(t.Context(), core.Lookup{Repo: q.Repo, Commits: q.Commits[:1]}); err == nil || len(got.Of) != 0 {
-		t.Errorf("a refused one is taken for one without a pull request: %+v, %v", got, err)
+	for name, c := range map[string]struct{ said, at string }{
+		"all of it":         {`null`, `["repository","c0"]`},
+		"its pull requests": {`{"associatedPullRequests":null}`, `["repository","c0","associatedPullRequests"]`},
+		"one of them":       {`{"associatedPullRequests":{"nodes":[null]}}`, `["repository","c0","associatedPullRequests","nodes",0]`},
+	} {
+		for _, kind := range []string{"FORBIDDEN", "NOT_FOUND"} {
+			if name == "all of it" && kind == "NOT_FOUND" { // that is an answer
+				continue
+			}
+			s.Command = s.script(`echo '{"data":{"repository":{"nameWithOwner":"acme/shop","c0":` + c.said + `,"c1":` + in() + `}},"errors":[{"type":"` + kind + `","path":` + c.at + `,"message":"no"}]}'`)
+			got, err := s.Numbers(t.Context(), core.Lookup{Repo: q.Repo, Commits: q.Commits[:2]})
+			if _, there := got.Of[id("a")]; err == nil || there || len(got.Of) != 1 {
+				t.Errorf("%s is refused as %s, and taken for no pull request: %+v, %v", name, kind, got, err)
+			}
+		}
 	}
 }

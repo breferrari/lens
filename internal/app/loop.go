@@ -160,7 +160,7 @@ type done func()
 func (a App) Run(ctx context.Context) error {
 	ctx, stop := context.WithCancel(ctx)
 	var running sync.WaitGroup
-	l := &loop{App: a, can: a.Terminal.Abilities(), home: true}
+	l := &loop{App: a, can: a.Terminal.Abilities(), home: true, looked: newLookups()}
 	defer func() { // after everything else has ended, so that the last calls have their lines
 		if !errors.Is(l.ended, ErrReload) { // whoever restarts it writes that
 			l.Log.Stop("the end of Lens")

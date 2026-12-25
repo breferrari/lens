@@ -71,6 +71,7 @@ func runTelling(t *testing.T, test func(p *pane, a *agent, s *telling)) {
 }
 
 func TestAChangeIsShownAtOnce(t *testing.T) {
+	t.Parallel()
 	runTelling(t, func(p *pane, a *agent, s *telling) {
 		start := time.Now()
 		p.shows("nothing waiting")
@@ -84,6 +85,7 @@ func TestAChangeIsShownAtOnce(t *testing.T) {
 }
 
 func TestManyChangesCostFewLooks(t *testing.T) {
+	t.Parallel()
 	runTelling(t, func(_ *pane, _ *agent, s *telling) {
 		before := s.times()
 		for range 100 {
@@ -103,6 +105,7 @@ func TestManyChangesCostFewLooks(t *testing.T) {
 }
 
 func TestAChangeDuringALookIsNotLost(t *testing.T) {
+	t.Parallel()
 	runTelling(t, func(p *pane, a *agent, s *telling) {
 		s.slow.Store(int64(700 * time.Millisecond))
 		s.tell()
@@ -117,6 +120,7 @@ func TestAChangeDuringALookIsNotLost(t *testing.T) {
 }
 
 func TestLensListensAgainAfterThatEnded(t *testing.T) {
+	t.Parallel()
 	runTelling(t, func(p *pane, a *agent, s *telling) {
 		s.fail <- errors.New("no server")
 		a.say(session("a", core.Asking))
@@ -139,6 +143,7 @@ func TestLensListensAgainAfterThatEnded(t *testing.T) {
 
 // Whoever zooms Lens or restores the layout, and wherever, the button says what is true.
 func TestAZoomFromElsewhereIsShownAtOnce(t *testing.T) {
+	t.Parallel()
 	runTelling(t, func(p *pane, _ *agent, s *telling) {
 		set := func(on bool, group string) {
 			s.mu.Lock()
@@ -174,6 +179,7 @@ func TestAZoomFromElsewhereIsShownAtOnce(t *testing.T) {
 
 // The tap goes where the button says, also when somebody else was faster.
 func TestATapRestoresOnlyWhenTheButtonSaysSo(t *testing.T) {
+	t.Parallel()
 	runTelling(t, func(p *pane, _ *agent, s *telling) {
 		zoomed := func() bool {
 			synctest.Wait()

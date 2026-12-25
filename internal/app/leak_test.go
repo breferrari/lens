@@ -121,6 +121,7 @@ func (o *outside) Events(ctx context.Context, to func(core.Event)) error {
 // Lens runs all day, so what it starts has to end. This does everything that can be done in it, with its real parts.
 // It is not parallel, because it looks at all that runs.
 func TestNothingIsLeftRunning(t *testing.T) {
+	t.Parallel()
 	w, err := world.New(t.TempDir())
 	if err != nil {
 		t.Fatal(err)

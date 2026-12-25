@@ -73,6 +73,7 @@ func names(p *pane) string {
 }
 
 func TestWhatTheOtherPanesNameIsOnHomeTheNewestFirst(t *testing.T) {
+	t.Parallel()
 	texts := [3]string{
 		"Guest carts are done, see #42 and src/search.ts:1\n#1 is first. src/gone.ts is not there any more, 1.5 is no file.\nThen acme/storefront#87, https://github.com/acme/shop-api/pull/42 and [[guest carts]].",
 		"shop-api #42, nothing #55, other-api #56 and src/search.ts",
@@ -102,6 +103,7 @@ func TestWhatTheOtherPanesNameIsOnHomeTheNewestFirst(t *testing.T) {
 }
 
 func TestACommitIsThereOnlyIfARepositoryHasIt(t *testing.T) {
+	t.Parallel()
 	w, _ := projects(t)
 	r := lastCommit(t, w, "docs-site") // the same in every invented world
 	long := r.Name + "00000000000000000000000000000000"
@@ -117,6 +119,7 @@ func TestACommitIsThereOnlyIfARepositoryHasIt(t *testing.T) {
 }
 
 func TestOtherPanesAreReadOnlyWhileHomeIsOpen(t *testing.T) {
+	t.Parallel()
 	beside(t, nil, [3]string{"#11"}, func(p *pane, _ *world.World, c *counting) {
 		times := func() int {
 			p.now()
@@ -148,6 +151,7 @@ func TestOtherPanesAreReadOnlyWhileHomeIsOpen(t *testing.T) {
 }
 
 func TestLensWatchNamesTheSessionToRead(t *testing.T) {
+	t.Parallel()
 	for watch, want := range map[string]string{"": "issue:#11", "play": "issue:#13", "s2": "issue:#13"} {
 		beside(t, func(a *app.App, _ *world.World) { a.Watch = watch }, [3]string{"#11", "", "#13"}, func(p *pane, _ *world.World, c *counting) {
 			c.mu.Lock()
@@ -170,6 +174,7 @@ func TestLensWatchNamesTheSessionToRead(t *testing.T) {
 
 // Invariant 8: a pane that cannot be read keeps what it named, and Home says so. One that was closed names nothing.
 func TestInvariant8APaneThatCannotBeReadIsNotEmpty(t *testing.T) {
+	t.Parallel()
 	beside(t, nil, [3]string{"#11", "#12", "#13"}, func(p *pane, w *world.World, c *counting) {
 		c.mu.Lock()
 		c.Texts["0"], c.Texts["1"], c.Texts["2"] = core.Text{Err: errors.New("made up")}, core.Text{Err: core.ErrGone}, core.Text{Text: "#14"}
@@ -201,6 +206,7 @@ func TestInvariant8APaneThatCannotBeReadIsNotEmpty(t *testing.T) {
 
 // Invariant 5: what a pane shows is a text and nothing else, also as the name on a button.
 func TestInvariant5APaneCannotReachTheTerminal(t *testing.T) {
+	t.Parallel()
 	w, _ := projects(t)
 	if err := w.Show("docs-site", world.Busy); err != nil {
 		t.Fatal(err)
@@ -232,6 +238,7 @@ func TestInvariant5APaneCannotReachTheTerminal(t *testing.T) {
 
 // A number alone means the repository of the pane that names it, and not another one that has the same number.
 func TestANumberMeansTheRepositoryOfItsPane(t *testing.T) {
+	t.Parallel()
 	beside(t, working, [3]string{"See #42", "See #39", ""}, func(p *pane, _ *world.World, _ *counting) {
 		p.wait(time.Minute)
 		rows := strings.Split(p.now().String(), "\n")
@@ -262,6 +269,7 @@ func working(a *app.App, _ *world.World) {
 }
 
 func TestWhatIsNotWorthAPlace(t *testing.T) {
+	t.Parallel()
 	away, short := t.TempDir(), "/tmp/lens-test-"+strconv.Itoa(os.Getpid())
 	if err := errors.Join(os.WriteFile(filepath.Join(away, "scratch.txt"), nil, 0o600), os.WriteFile(short+".md", nil, 0o600)); err != nil {
 		t.Fatal(err)
@@ -290,6 +298,7 @@ func TestWhatIsNotWorthAPlace(t *testing.T) {
 }
 
 func TestADeletedFileOpensTheChanges(t *testing.T) {
+	t.Parallel()
 	texts := [3]string{"", "", "I removed src/search.ts."}
 	gone := func(a *app.App, w *world.World) {
 		working(a, w)
@@ -314,6 +323,7 @@ func TestADeletedFileOpensTheChanges(t *testing.T) {
 
 // How long ago something was named is only said of what Lens saw coming.
 func TestHowLongAgoSomethingWasNamed(t *testing.T) {
+	t.Parallel()
 	change := func(a *app.App, w *world.World) {
 		working(a, w)
 		a.Now = time.Now

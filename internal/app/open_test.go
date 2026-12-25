@@ -123,6 +123,7 @@ func (p *pane) open(name string) {
 }
 
 func TestOpenAFileThatASessionNamed(t *testing.T) {
+	t.Parallel()
 	read(t, func(p *pane, l *library, _ *agent) {
 		p.tap(openRef("a.md"))
 		p.shows("looking…", "See a.md")
@@ -142,6 +143,7 @@ func TestOpenAFileThatASessionNamed(t *testing.T) {
 }
 
 func TestBackAndNextComeToTheSamePlace(t *testing.T) {
+	t.Parallel()
 	read(t, func(p *pane, l *library, _ *agent) {
 		p.key("j")
 		p.open("a.md")
@@ -176,6 +178,7 @@ func TestBackAndNextComeToTheSamePlace(t *testing.T) {
 }
 
 func TestAListOpensByKeyAndByTap(t *testing.T) {
+	t.Parallel()
 	read(t, func(p *pane, _ *library, _ *agent) {
 		p.key("1") // no list, so nothing
 		p.open("list.d")
@@ -198,6 +201,7 @@ func TestAListOpensByKeyAndByTap(t *testing.T) {
 }
 
 func TestAResultThatComesTooLateChangesNothing(t *testing.T) {
+	t.Parallel()
 	for name, away := range map[string]func(p *pane){
 		"home":          func(p *pane) { p.key("h") },
 		"back":          func(p *pane) { p.key("left") },
@@ -238,6 +242,7 @@ func TestAResultThatComesTooLateChangesNothing(t *testing.T) {
 }
 
 func TestScrollingDoesNotStopWhatIsOpening(t *testing.T) {
+	t.Parallel()
 	read(t, func(p *pane, _ *library, _ *agent) {
 		p.tap(openRef("a.md"))
 		p.key("j", "k", "page down")
@@ -247,6 +252,7 @@ func TestScrollingDoesNotStopWhatIsOpening(t *testing.T) {
 }
 
 func TestWhatCannotBeOpenedSaysSo(t *testing.T) {
+	t.Parallel()
 	read(t, func(p *pane, l *library, _ *agent) {
 		p.open("none.md")
 		p.shows("See a.md", "nothing found for none.md")
@@ -261,6 +267,7 @@ func TestWhatCannotBeOpenedSaysSo(t *testing.T) {
 
 // Invariant 8: a page that can no longer be read keeps what it showed, and says that this is not current.
 func TestInvariant8APageThatCanNoLongerBeReadSaysSo(t *testing.T) {
+	t.Parallel()
 	read(t, func(p *pane, l *library, _ *agent) {
 		p.open("a.md")
 		p.open("c.md")
@@ -279,6 +286,7 @@ func TestInvariant8APageThatCanNoLongerBeReadSaysSo(t *testing.T) {
 }
 
 func TestHomeOpensAgainWhatWasOpenedEarlier(t *testing.T) {
+	t.Parallel()
 	read(t, func(p *pane, l *library, _ *agent) {
 		p.open("a.md")
 		p.key("page down")
@@ -329,6 +337,7 @@ func TestHomeOpensAgainWhatWasOpenedEarlier(t *testing.T) {
 
 // Lens stays open all day, so it does not keep everything that was ever read.
 func TestAPageFarBackIsReadAgain(t *testing.T) {
+	t.Parallel()
 	read(t, func(p *pane, l *library, _ *agent) {
 		const deep = 14
 		name := func(i int) string { return fmt.Sprintf("n%d.md", i) }
@@ -358,6 +367,7 @@ func appWith(o core.Opener) app.App {
 
 // Home opens the same page again, so it can stand in the order many times, near and far.
 func TestAPageThatIsAlsoFarBackKeepsItsText(t *testing.T) {
+	t.Parallel()
 	read(t, func(p *pane, l *library, _ *agent) {
 		p.open("a.md")
 		p.key("left")
@@ -385,6 +395,7 @@ func TestAPageThatIsAlsoFarBackKeepsItsText(t *testing.T) {
 
 // Two files with one name are two things. The one that was opened again counts from then on.
 func TestTwoPagesWithOneTitleAreBothOffered(t *testing.T) {
+	t.Parallel()
 	w, openers := projects(t)
 	runApp(t, app.App{Openers: openers, Home: w.Home, Now: time.Now}, func(p *pane, a *agent, _ *counting) {
 		one, two := filepath.Join(w.Home, "dev/shop-api/src/search.ts"), filepath.Join(w.Home, "dev/storefront/src/search.ts")
@@ -414,6 +425,7 @@ func TestTwoPagesWithOneTitleAreBothOffered(t *testing.T) {
 
 // What was read about a page is said also when its document is not in memory any more, but only what cannot change.
 func TestWhatIsSaidAboutAPageThatWasOpen(t *testing.T) {
+	t.Parallel()
 	done, commit := page("#7 fix: count again"), page("abcdef012", "Weigh every parcel", "")
 	done.Paper = &core.Paper{State: "MERGED"}
 	closed := page("#8 feat: guess")

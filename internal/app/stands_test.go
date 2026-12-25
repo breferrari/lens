@@ -21,6 +21,7 @@ import (
 
 // The card of the worktrees with the real git, from an invented project to the screen.
 func TestTheCardOfTheWorktreesOnHome(t *testing.T) {
+	t.Parallel()
 	w, _ := projects(t)
 	dir := filepath.Join(w.Home, "dev/storefront")
 	x := exec.Command("git", "worktree", "add", "-q", "-b", "old-banner", dir+".old-banner")
@@ -62,6 +63,7 @@ func (k *rest) count(n *int) { k.mu.Lock(); defer k.mu.Unlock(); *n++ }
 
 // Old pull requests are asked for rarely, but at once for a new branch, and the room is measured only of what is left over.
 func TestHowOftenItAsksAboutTheRest(t *testing.T) {
+	t.Parallel()
 	h, wood, k := &hub{}, &woods{}, &rest{}
 	trunk, one := core.Tree{Folder: "/shop", Branch: "main", Main: true}, core.Tree{Folder: "/shop.one", Branch: "one"}
 	wood.set(nil, trunk, one)

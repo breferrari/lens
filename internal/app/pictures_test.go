@@ -73,6 +73,7 @@ func withPictures(t *testing.T, f *folder, test func(p *pane)) {
 }
 
 func TestHomeCountsThePictures(t *testing.T) {
+	t.Parallel()
 	f := &folder{holds: 9}
 	withPictures(t, f, func(p *pane) {
 		p.shows("· 9 pictures ", "open ›")
@@ -94,6 +95,7 @@ func TestHomeCountsThePictures(t *testing.T) {
 
 // Invariant 8, and a disk that hangs holds nothing up.
 func TestInvariant8AFolderOfPicturesThatFails(t *testing.T) {
+	t.Parallel()
 	f := &folder{holds: 9}
 	withPictures(t, f, func(p *pane) {
 		f.set(0, errors.New("permission denied"), 0)
@@ -115,6 +117,7 @@ func TestInvariant8AFolderOfPicturesThatFails(t *testing.T) {
 
 // A picture lies over the cells, so a page without pictures has to have none in its frame.
 func TestAPictureGoesWhenThePageDoes(t *testing.T) {
+	t.Parallel()
 	withPictures(t, &folder{holds: 2}, func(p *pane) {
 		is := func(step string, n int) {
 			t.Helper()
@@ -144,6 +147,7 @@ func TestAPictureGoesWhenThePageDoes(t *testing.T) {
 }
 
 func TestTheShapeOfACellReachesTheScreen(t *testing.T) {
+	t.Parallel()
 	withPictures(t, &folder{holds: 2}, func(p *pane) {
 		p.resize(50, 40, 10, 10)
 		p.tap(openPictures)

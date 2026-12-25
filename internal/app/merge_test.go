@@ -114,6 +114,7 @@ func (p *pane) action(kind screen.ActionKind, answer, session string) screen.Act
 
 // Invariant 4: the button that sends names the pull request by its number, and the session. Invariant 3: two taps.
 func TestInvariant4MergeNamesNumberAndSession(t *testing.T) {
+	t.Parallel()
 	merging(t, world.RealRest, []string{"storefront"}, func(p *pane, w *world.World, _ *one) {
 		p.shows("Merge #42", "What's left?", "Go to pane")
 		p.tap(p.button(screen.Choose, "Merge #42."))
@@ -142,6 +143,7 @@ func TestInvariant4MergeNamesNumberAndSession(t *testing.T) {
 }
 
 func TestWithTwoSessionsTheUserChooses(t *testing.T) {
+	t.Parallel()
 	merging(t, world.RealRest, []string{"storefront", "shop-api"}, func(p *pane, w *world.World, _ *one) {
 		p.shows("Go to pane")
 		if p.has(screen.Choose) {
@@ -185,6 +187,7 @@ func TestWithTwoSessionsTheUserChooses(t *testing.T) {
 }
 
 func TestNobodyToAskMeansNoButton(t *testing.T) {
+	t.Parallel()
 	merging(t, world.RealRest, nil, func(p *pane, _ *world.World, _ *one) {
 		p.shows("can be merged · no session open for it")
 		for _, k := range []screen.ActionKind{screen.Choose, screen.Which, screen.GoToPane} {
@@ -196,6 +199,7 @@ func TestNobodyToAskMeansNoButton(t *testing.T) {
 }
 
 func TestOnlyWhatCanBeMergedOffersIt(t *testing.T) {
+	t.Parallel()
 	merging(t, world.RealRest, []string{"storefront"}, func(p *pane, w *world.World, o *one) {
 		p.tap(p.button(screen.Choose, "Merge #42."))
 		time.Sleep(time.Second)
@@ -218,6 +222,7 @@ func TestOnlyWhatCanBeMergedOffersIt(t *testing.T) {
 
 // Invariants 2 and 13 hold here as on the page of a session.
 func TestInvariant2And13NoMergeOverADraftOrWhileItWorks(t *testing.T) {
+	t.Parallel()
 	merging(t, world.RealRest, []string{"storefront"}, func(p *pane, w *world.World, _ *one) {
 		w.Program("storefront").Draw(strings.Repeat("─", 40) + "\n❯\u00a0hello\n" + strings.Repeat("─", 40) + "\x1b[2;8H")
 		p.tap(p.button(screen.Choose, "Merge #42."))
@@ -242,6 +247,7 @@ func TestInvariant2And13NoMergeOverADraftOrWhileItWorks(t *testing.T) {
 
 // "What's left?" changes nothing, so it may go to a session that works. Not to one that asks: there it could be an answer.
 func TestWhatIsLeftReachesASessionThatWorks(t *testing.T) {
+	t.Parallel()
 	merging(t, world.RealWork, []string{"storefront"}, func(p *pane, w *world.World, _ *one) {
 		p.tap(p.button(screen.Choose, whatIsLeft))
 		p.shows("Send it to storefront")
@@ -274,6 +280,7 @@ func TestWhatIsLeftReachesASessionThatWorks(t *testing.T) {
 
 // The button always names the whole session, however long its name is, or there is none.
 func TestInvariant4ALongNameIsNotCut(t *testing.T) {
+	t.Parallel()
 	s := session("a", core.AtRest)
 	s.Folder, s.PID = "/shop", 1
 	q := pull("acme/shop", 12345, core.Ready, "can be merged")

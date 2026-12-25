@@ -95,6 +95,7 @@ func want(t *testing.T, w *world.World, keys string) {
 }
 
 func TestADialogIsAnsweredOneQuestionAfterTheOther(t *testing.T) {
+	t.Parallel()
 	inDialog(t, world.RealSeveral, func(p *pane, w *world.World, _ *steered) {
 		p.says("● Pages  ○ Colour  ○ Name  ○ Submit", "Which page should be ready first?", "Colour ›")
 		p.tap(p.button(screen.Choose, "1"))
@@ -133,6 +134,7 @@ func TestADialogIsAnsweredOneQuestionAfterTheOther(t *testing.T) {
 
 // Invariant 1: the record is the same for all questions of a dialog, so the page counts too.
 func TestInvariant1AChoiceForAnotherPageSendsNothing(t *testing.T) {
+	t.Parallel()
 	for name, turned := range map[string]string{"the page is turned": toR, "it is answered there": "2"} {
 		inDialog(t, world.RealSeveral, func(p *pane, w *world.World, _ *steered) { // Lens has seen it
 			p.tap(p.button(screen.Choose, "1"))
@@ -181,6 +183,7 @@ func TestInvariant1AChoiceForAnotherPageSendsNothing(t *testing.T) {
 
 // Invariant 10 and 13: a key that did nothing is said, and no key is typed again by itself.
 func TestInvariant13NoKeyIsTypedTwice(t *testing.T) {
+	t.Parallel()
 	for _, x := range []struct {
 		name, choose, shows string
 		first               []string // steps before
@@ -229,6 +232,7 @@ func TestInvariant13NoKeyIsTypedTwice(t *testing.T) {
 
 // Invariant 12: a second tap at the same place is not for the question that has just come.
 func TestInvariant12ATapRightAfterThePageTurnedDoesNothing(t *testing.T) {
+	t.Parallel()
 	inDialog(t, world.RealSeveral, func(p *pane, w *world.World, _ *steered) {
 		do := p.button(screen.Choose, "1")
 		p.tap(do)
@@ -250,6 +254,7 @@ func TestInvariant12ATapRightAfterThePageTurnedDoesNothing(t *testing.T) {
 }
 
 func TestLensFollowsTheDialogInItsPane(t *testing.T) {
+	t.Parallel()
 	inDialog(t, world.RealSeveral, func(p *pane, w *world.World, _ *steered) {
 		there := w.Program("storefront")
 		for _, x := range []struct{ key, shows string }{{"2", "✓ Pages  ● Colour"}, {toL, "✓ your answer"}, {toR, "Which colour?"}, {toR, "Garden"}, {toR, "It can be submitted once Colour and Name have an answer."}} {
@@ -275,6 +280,7 @@ func TestLensFollowsTheDialogInItsPane(t *testing.T) {
 
 // What was chosen here and what the dialog has are told apart on the last page.
 func TestTheLastPageIsComparedWithWhatWasChosenHere(t *testing.T) {
+	t.Parallel()
 	inDialog(t, world.RealSeveral, func(p *pane, w *world.World, _ *steered) {
 		p.step("1")
 		p.step("2")
@@ -289,6 +295,7 @@ func TestTheLastPageIsComparedWithWhatWasChosenHere(t *testing.T) {
 // A regular look can end while Lens still waits to see what became of a key. The page must not come before Lens knows what
 // was chosen on the one before, or the last page would say something wrong for a moment.
 func TestNoPageComesBeforeItsStepIsOver(t *testing.T) {
+	t.Parallel()
 	for wait := range 20 {
 		inDialog(t, world.RealSeveral, func(p *pane, w *world.World, _ *steered) {
 			p.step("1")
@@ -308,6 +315,7 @@ func TestNoPageComesBeforeItsStepIsOver(t *testing.T) {
 
 // Whoever has scrolled down to an answer sees the next question from its beginning, or would answer what was never drawn.
 func TestEachPageBeginsAtItsTop(t *testing.T) {
+	t.Parallel()
 	down := slices.Repeat([]string{"down"}, 30)
 	for _, h := range []int{16, 20, 30} {
 		inDialog(t, world.RealSeveral, func(p *pane, w *world.World, _ *steered) {
@@ -342,6 +350,7 @@ func TestEachPageBeginsAtItsTop(t *testing.T) {
 
 // What one look said does not hold any more when a later one fails, or cannot be read.
 func TestAnOlderLookDecidesNothing(t *testing.T) {
+	t.Parallel()
 	fails := func(core.Seen) (core.Seen, error) { return core.Seen{}, errors.New("rex did not answer in time") }
 	noTop := func(s core.Seen) (core.Seen, error) {
 		if i := slices.IndexFunc(s.Lines, func(l core.Line) bool { return strings.Contains(l.Text, "Ask  ") }); i >= 0 {
@@ -401,6 +410,7 @@ func TestAnOlderLookDecidesNothing(t *testing.T) {
 
 // One look may be at a page that is half drawn, also after a submit that did nothing.
 func TestAPageAfterASubmitNeedsTwoLooksToo(t *testing.T) {
+	t.Parallel()
 	inDialog(t, world.RealSeveral, func(p *pane, _ *world.World, s *steered) {
 		p.step("1")
 		p.step("1")
@@ -433,6 +443,7 @@ func TestAPageAfterASubmitNeedsTwoLooksToo(t *testing.T) {
 }
 
 func TestOwnWordsAnswerOneQuestion(t *testing.T) {
+	t.Parallel()
 	inDialog(t, world.RealSeveral, func(p *pane, w *world.World, _ *steered) {
 		p.step("1")
 		p.step("1")
@@ -479,6 +490,7 @@ func TestOwnWordsAnswerOneQuestion(t *testing.T) {
 }
 
 func TestSeveralAnswersToOneQuestion(t *testing.T) {
+	t.Parallel()
 	inDialog(t, world.RealTicks, func(p *pane, w *world.World, _ *steered) {
 		p.tap(p.button(screen.Choose, "3"))
 		time.Sleep(time.Second)

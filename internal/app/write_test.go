@@ -29,6 +29,7 @@ func openField(p *pane) {
 }
 
 func TestWritingToASession(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealRest, func(p *pane, w *world.World) {
 		openField(p)
 		p.types("1 quick") // these are keys of their own elsewhere
@@ -51,6 +52,7 @@ func TestWritingToASession(t *testing.T) {
 }
 
 func TestWhatWasWrittenIsKept(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealRest, func(p *pane, w *world.World) {
 		openField(p)
 		p.types("later")
@@ -73,6 +75,7 @@ func TestWhatWasWrittenIsKept(t *testing.T) {
 
 // Invariant 1: while the user writes, the session may ask something. No key may answer that.
 func TestInvariant1WritingAnswersNoQuestion(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealRest, func(p *pane, w *world.World) {
 		openField(p)
 		if err := w.Show("storefront", world.RealQuestion); err != nil {
@@ -96,6 +99,7 @@ func TestInvariant1WritingAnswersNoQuestion(t *testing.T) {
 
 // Invariant 1: what was written is for what the user read. After something new, one more look is needed.
 func TestInvariant1WrittenWordsAreForWhatWasSaid(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealRest, func(p *pane, w *world.World) {
 		openField(p)
 		p.types("go on")
@@ -124,6 +128,7 @@ func openAnswer(p *pane) {
 
 // Invariant 1: the 2 is part of the words and chooses nothing.
 func TestInvariant1OwnWordsAnswerAQuestion(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealQuestion, func(p *pane, w *world.World) {
 		openAnswer(p)
 		p.types("2 of them, please")
@@ -142,6 +147,7 @@ func TestInvariant1OwnWordsAnswerAQuestion(t *testing.T) {
 
 // Another answer can be tapped while the user writes. That puts the words away, and they are not sent with it.
 func TestAnotherAnswerPutsTheWordsAway(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealQuestion, func(p *pane, w *world.World) {
 		openAnswer(p)
 		p.types("both")
@@ -158,6 +164,7 @@ func TestAnotherAnswerPutsTheWordsAway(t *testing.T) {
 }
 
 func TestInvariant1OwnWordsAreForOneQuestion(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealQuestion, func(p *pane, w *world.World) {
 		openAnswer(p)
 		p.types("2 of them, please")
@@ -178,6 +185,7 @@ func TestInvariant1OwnWordsAreForOneQuestion(t *testing.T) {
 
 // If the row does not open, the words must not be typed: a digit in them would choose.
 func TestInvariant1OwnWordsNeedTheOpenRow(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealQuestion, func(p *pane, w *world.World) {
 		openAnswer(p)
 		p.types("1 of them") // the row opens, but the stand-in does not know these words
@@ -191,6 +199,7 @@ func TestInvariant1OwnWordsNeedTheOpenRow(t *testing.T) {
 }
 
 func TestABackslashAtTheEndIsNotSent(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealRest, func(p *pane, w *world.World) {
 		openField(p)
 		p.types(`go on\`)
@@ -205,6 +214,7 @@ func TestABackslashAtTheEndIsNotSent(t *testing.T) {
 
 // A session that works takes a message and reads it when it can. Its record changes with each step.
 func TestWritingToASessionThatWorks(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealWork, func(p *pane, w *world.World) {
 		p.shows("The cart page is next.", "working: it reads what you write when it can")
 		p.hides("No answers")
@@ -227,6 +237,7 @@ func TestWritingToASessionThatWorks(t *testing.T) {
 
 // Invariants 1 and 2: a prompt that opens between the tap and the typing gets nothing, and a draft is left alone.
 func TestInvariant1NothingIsTypedIntoAWorkingSessionThatAsks(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealWork, func(p *pane, w *world.World) {
 		openField(p)
 		p.types("2 now")
@@ -249,6 +260,7 @@ func TestInvariant1NothingIsTypedIntoAWorkingSessionThatAsks(t *testing.T) {
 }
 
 func TestInvariant2NothingIsTypedOverADraftWhileItWorks(t *testing.T) {
+	t.Parallel()
 	inWorld(t, world.RealWork, func(p *pane, w *world.World) {
 		openField(p)
 		p.types("go on")

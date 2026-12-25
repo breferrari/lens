@@ -79,6 +79,7 @@ func withTasks(t *testing.T, s *disk, test func(p *pane, a *agent, h *hub)) {
 func in(folder string, s core.Session) core.Session { s.Folder = folder; return s }
 
 func TestHomeFollowsTheTasks(t *testing.T) {
+	t.Parallel()
 	s := &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", job("SHOP-1", "To Do", "Weigh a parcel"))}}}
 	withTasks(t, s, func(p *pane, a *agent, _ *hub) {
 		a.say(in("/shop", session("a", core.Working)))
@@ -118,6 +119,7 @@ func TestHomeFollowsTheTasks(t *testing.T) {
 }
 
 func TestASlowDiskHoldsUpNoOtherProject(t *testing.T) {
+	t.Parallel()
 	s := &disk{takes: map[string]time.Duration{"/far/.git": time.Hour}, all: map[string][]core.Board{"/shop/.git": {planned("/shop", job("SHOP-1", "To Do", "x"))}}}
 	withTasks(t, s, func(p *pane, a *agent, _ *hub) {
 		a.say(in("/shop", session("a", core.Working)), in("/far", session("b", core.Working)))
@@ -131,6 +133,7 @@ func TestASlowDiskHoldsUpNoOtherProject(t *testing.T) {
 // A workspace says where else tasks are. Its projects are not among the worktrees and the pull requests, because nobody
 // works in them.
 func TestAWorkspaceLeadsToItsProjects(t *testing.T) {
+	t.Parallel()
 	all := planned("/all")
 	all.Projects = []string{"/all/api", "/all/web"}
 	s := &disk{all: map[string][]core.Board{
@@ -151,6 +154,7 @@ func TestAWorkspaceLeadsToItsProjects(t *testing.T) {
 
 // Without git, and in a folder that is in no repository, the tasks are there too.
 func TestTasksOutsideARepository(t *testing.T) {
+	t.Parallel()
 	s := &disk{all: map[string][]core.Board{"/shop": {planned("/shop", job("SHOP-1", "To Do", "x"))}}}
 	for name, with := range map[string]app.App{
 		"no git":        {Boards: s.boards},
@@ -185,6 +189,7 @@ func many(status string, n int) (out []core.Task) {
 }
 
 func TestABoardAndBack(t *testing.T) {
+	t.Parallel()
 	s := &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", append(many("Done", 20), job("SHOP-30", "In Progress", "Now"))...)}}}
 	withTasks(t, s, func(p *pane, a *agent, _ *hub) {
 		a.say(in("/shop", session("a", core.Working)))
@@ -221,6 +226,7 @@ func TestABoardAndBack(t *testing.T) {
 }
 
 func TestAnOpenTaskFollowsItsFile(t *testing.T) {
+	t.Parallel()
 	k := job("SHOP-1", "In Progress", "Weigh a parcel")
 	k.Criteria = []core.Check{{Number: 1, Text: "It says grams"}}
 	for i := range 60 {
@@ -273,6 +279,7 @@ func TestAnOpenTaskFollowsItsFile(t *testing.T) {
 
 // An agent that merges leaves a broken file for a while, and two agents can take one number. The page stays with its file.
 func TestAnOpenTaskWhoseFileBreaks(t *testing.T) {
+	t.Parallel()
 	k := job("SHOP-1", "In Progress", "Weigh a parcel")
 	k.File = "shop-1 - Weigh.md"
 	other := job("SHOP-1", "To Do", "Print a label")
@@ -301,6 +308,7 @@ func TestAnOpenTaskWhoseFileBreaks(t *testing.T) {
 
 // A board moves for a task that somebody works on. What is done has a mark that stands still.
 func TestABoardOfDoneTasksStandsStill(t *testing.T) {
+	t.Parallel()
 	for name, status := range map[string]string{"done": "Done", "at work": "In Progress"} {
 		t.Run(name, func(t *testing.T) {
 			b := core.Join("/shop", "shop", []core.Copy{{Tree: core.Tree{Folder: "/shop", Branch: "shop-1-weigh"}, Works: []string{"/shop"}, Statuses: []string{"To Do", "In Progress", "Done"}, Tasks: []core.Task{job("SHOP-1", status, "Weigh a parcel")}}})
@@ -325,6 +333,7 @@ func TestABoardOfDoneTasksStandsStill(t *testing.T) {
 
 // The page of a task moves for a session that works there and for a question, and stands still without them.
 func TestThePageOfATaskMovesOnlyWithAReason(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		status, branch string
 		asks           []core.Question
@@ -360,6 +369,7 @@ func TestThePageOfATaskMovesOnlyWithAReason(t *testing.T) {
 
 // A board moves by itself. So a tap just after that does nothing, as on every page.
 func TestInvariant12ATapOnABoardThatChanged(t *testing.T) {
+	t.Parallel()
 	s := &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", many("In Progress", 3)...)}}}
 	withTasks(t, s, func(p *pane, a *agent, _ *hub) {
 		a.say(in("/shop", session("a", core.Working)))
@@ -378,6 +388,7 @@ func TestInvariant12ATapOnABoardThatChanged(t *testing.T) {
 }
 
 func TestWhatATaskSays(t *testing.T) {
+	t.Parallel()
 	k := core.Task{
 		ID: "SHOP-1", Title: "Weigh a parcel", Status: "In Progress", Priority: "high", Milestone: "m-1", Parent: "SHOP-9",
 		Assignees: []string{"@ana", "@bo"}, Labels: []string{"mail"}, Needs: []string{"SHOP-2", "SHOP-7"},

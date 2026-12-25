@@ -13,6 +13,7 @@ import (
 )
 
 func TestAVersionThatCannotStartChangesNothing(t *testing.T) {
+	t.Parallel()
 	try := func(context.Context) error { return errors.New("made up") }
 	err := withTry(t, world.RealRest, try, func(p *pane, w *world.World, send func(core.Request)) {
 		send(sign(w))
@@ -32,6 +33,7 @@ func TestAVersionThatCannotStartChangesNothing(t *testing.T) {
 
 // Whenever the reload comes, an answer is sent once if it was confirmed, and not at all if it was not.
 func TestAReloadNeverSendsTwice(t *testing.T) {
+	t.Parallel()
 	const slow = 2 * time.Second
 	for name, c := range map[string]struct {
 		try     time.Duration

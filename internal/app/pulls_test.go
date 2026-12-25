@@ -83,6 +83,7 @@ func withPulls(t *testing.T, test func(p *pane, a *agent, h *hub)) {
 }
 
 func TestHomeAsksForPullRequestsByItself(t *testing.T) {
+	t.Parallel()
 	withPulls(t, func(p *pane, a *agent, h *hub) {
 		p.shows("About shop", "shop #42", " ready ", "its session is still working", "docs #7", " draft ")
 		h.change(func() { h.lists["docs"] = []core.Pull{pull("docs", 7, core.Ready, "can be merged")} })
@@ -114,6 +115,7 @@ func TestHomeAsksForPullRequestsByItself(t *testing.T) {
 
 // Invariant 8, FR-004: what GitHub said last stays, with the time of that answer, and it says who did not answer.
 func TestInvariant8TheLastListStaysWithItsAge(t *testing.T) {
+	t.Parallel()
 	withPulls(t, func(p *pane, _ *agent, h *hub) {
 		last := func() string { // the time in the heading
 			_, after, _ := strings.Cut(p.now().String(), "as of ")
@@ -151,6 +153,7 @@ func TestInvariant8TheLastListStaysWithItsAge(t *testing.T) {
 
 // The list does not change under a finger.
 func TestPullRequestsWaitForAFinger(t *testing.T) {
+	t.Parallel()
 	withPulls(t, func(p *pane, _ *agent, h *hub) {
 		x, y := p.find(screen.Action{Kind: screen.OpenRef, Ref: core.Ref{Kind: core.RefIssue, Name: "shop", In: "shop"}})
 		h.change(func() { h.lists["docs"] = []core.Pull{pull("docs", 7, core.Ready, "can be merged")} })
@@ -235,6 +238,7 @@ func TestThePageOfAPullRequest(t *testing.T) {
 
 // Open on GitHub asks the computer Lens runs on for the address, and says so with the address beside it.
 func TestOpenOnGitHub(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		err  error
 		says string
@@ -286,6 +290,7 @@ func (a addressed) Open(ctx context.Context, r core.Ref, folders []string) (core
 
 // The program that opens an address takes a path or an option too, so nothing but an https address reaches it.
 func TestOnlyAnHTTPSAddressIsOpened(t *testing.T) {
+	t.Parallel()
 	for _, at := range []string{"-a", "/bin/ls", "file:///bin/ls", "http://github.com/x", ""} {
 		w, openers := projects(t)
 		openers[core.RefIssue] = addressed{openers[core.RefIssue], at}

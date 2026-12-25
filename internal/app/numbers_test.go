@@ -49,6 +49,7 @@ func (d *desk) questions() string {
 }
 
 func TestNumbersOfOtherPanesAreAskedAbout(t *testing.T) {
+	t.Parallel()
 	var d desk
 	texts := [3]string{"", "See #36, #99, #39 and #87. Also ada/cat#12.", "Closed #34 and #35, shop-api #36"}
 	beside(t, d.take, texts, func(p *pane, _ *world.World, c *counting) {
@@ -99,6 +100,7 @@ func TestNumbersOfOtherPanesAreAskedAbout(t *testing.T) {
 }
 
 func TestNothingNamedIsNothingAsked(t *testing.T) {
+	t.Parallel()
 	var d desk
 	beside(t, d.take, [3]string{"", "#42 is about src/search.ts", "#42"}, func(p *pane, _ *world.World, _ *counting) {
 		p.wait(5 * time.Minute)
@@ -112,6 +114,7 @@ func TestNothingNamedIsNothingAsked(t *testing.T) {
 
 // Invariant 8: a failure is said, and what was known stays.
 func TestInvariant8WhatWasKnownAboutANumberStays(t *testing.T) {
+	t.Parallel()
 	var d desk
 	beside(t, d.take, [3]string{"", "", "Closed #34"}, func(p *pane, _ *world.World, _ *counting) {
 		p.shows("A parcel is counted twice", "closed")
@@ -130,6 +133,7 @@ func TestInvariant8WhatWasKnownAboutANumberStays(t *testing.T) {
 }
 
 func TestAPageOpenedEarlierSaysHowItsNumberStands(t *testing.T) {
+	t.Parallel()
 	var d desk
 	beside(t, d.take, [3]string{"", "", "Closed #35"}, func(p *pane, _ *world.World, _ *counting) {
 		p.tap(openThis(core.Ref{Kind: core.RefIssue, Name: "acme/shop-api#35", In: "acme/shop-api"}))

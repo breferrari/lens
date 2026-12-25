@@ -16,6 +16,7 @@ import (
 // What Lens says is in the log only if it is in the list. So everything that begins a note, and every reason to offer no
 // answers, has to be there.
 func TestTheLogKnowsWhatLensSays(t *testing.T) {
+	t.Parallel()
 	var said []string
 	add := func(e ast.Expr) {
 		var first ast.Expr // the first text in it: what stands before may be a variable, as in name + "this pane is as large as before"
@@ -95,6 +96,7 @@ func TestTheLogKnowsWhatLensSays(t *testing.T) {
 
 // The kind of a page is a word of Lens, and what it is about is not.
 func TestTheLogNamesTheKindOfAPage(t *testing.T) {
+	t.Parallel()
 	for want, d := range map[string]*core.Document{
 		"home": nil, "document": {}, "pull request": {Pull: &core.Pull{}}, "board": {Board: &core.Board{}}, "task": {Board: &core.Board{}, Task: &core.Task{}},
 	} {
@@ -107,6 +109,7 @@ func TestTheLogNamesTheKindOfAPage(t *testing.T) {
 }
 
 func TestAReasonLeavesOutWhatIsFromOutside(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]string{
 		"could not open zanzibar: it is gone":                         "what=could not open\nrest=21:",
 		"could not open Follow-up.md":                                 "what=could not open\nrest=13:",

@@ -99,6 +99,7 @@ func (e *editor) times(t *testing.T, want ...core.Edit) {
 }
 
 func TestTwoTapsTickACriterion(t *testing.T) {
+	t.Parallel()
 	onATask(t, func(p *pane, _ *agent, e *editor) {
 		p.tap(chooses(pounds))
 		p.shows("tap again to tick it")
@@ -135,6 +136,7 @@ func TestTwoTapsTickACriterion(t *testing.T) {
 }
 
 func TestWhyACriterionWasNotTicked(t *testing.T) {
+	t.Parallel()
 	onATask(t, func(p *pane, _ *agent, e *editor) {
 		e.change(func() {
 			e.err = core.Unmade{How: core.Refused, Why: "Backlog.md refused: Task SHOP-1 has different text here."}
@@ -159,6 +161,7 @@ func TestWhyACriterionWasNotTicked(t *testing.T) {
 
 // While a line is marked, somebody else writes the task.
 func TestAMarkIsGoneWhenTheTaskChanges(t *testing.T) {
+	t.Parallel()
 	onATask(t, func(p *pane, _ *agent, e *editor) {
 		p.tap(chooses(pounds))
 		p.wait(time.Second)
@@ -178,6 +181,7 @@ func TestAMarkIsGoneWhenTheTaskChanges(t *testing.T) {
 }
 
 func TestWithoutBacklogNothingCanBeTicked(t *testing.T) {
+	t.Parallel()
 	onATask(t, func(p *pane, _ *agent, e *editor) {
 		e.change(func() { e.gone = true })
 		p.wait(3 * time.Second)
@@ -189,6 +193,7 @@ func TestWithoutBacklogNothingCanBeTicked(t *testing.T) {
 }
 
 func TestTheAnswerGoesToTheQuestionOfTheTask(t *testing.T) {
+	t.Parallel()
 	onATask(t, func(p *pane, _ *agent, e *editor) {
 		write := screen.Action{Kind: screen.Write, Edit: scale}
 		p.tap(write)
@@ -226,6 +231,7 @@ func TestTheAnswerGoesToTheQuestionOfTheTask(t *testing.T) {
 
 // The question gets its answer elsewhere while the user writes one.
 func TestAnAnswerIsNotSentOnceTheQuestionIsGone(t *testing.T) {
+	t.Parallel()
 	onATask(t, func(p *pane, _ *agent, e *editor) {
 		p.key("w")
 		p.wait(time.Second)

@@ -149,6 +149,7 @@ func TestTheGalleryLooksLikeThePrototype(t *testing.T) {
 
 // The whole way: a session names a file and its line, and a tap opens it.
 func TestTheWayToAFileLooksLikeThePrototype(t *testing.T) {
+	t.Parallel()
 	_, f := shelf(t, true)
 	runApp(t, appWith(f), func(p *pane, a *agent, _ *counting) {
 		s := session("a", core.Working)

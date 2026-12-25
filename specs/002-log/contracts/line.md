@@ -56,7 +56,7 @@ The date is only in `start`. A file can hold several recordings, one after the o
 |---|---|---|
 | `start` | a recording begins, or goes on in a new file | `date`, `lens`, `commit`, `terminal`, `terminal-version`, `goes-on`, then all of `pane` |
 | `pane` | one of these changed, such as when the user goes from the phone to the computer | `cols`, `rows`, `colours`, `pictures`, `app`, `app-version` |
-| `tap` | a finger was lifted | `what`, `page`, [`session`], [`kind`, `ref`], [`prompt`, [`at`]], [`text`, `keys` or `press`], [`why`], `x`, `y` |
+| `tap` | a finger was lifted | `what`, `page`, [`session`], [`kind`, `ref`], [`prompt`, [`at`]], [`edit`, `ref`, `line`, [`clear`]], [`text`, `keys` or `press`], [`why`], `x`, `y` |
 | `key` | a key was pressed, or a text was pasted | `what`, `page`, then the same in brackets as for a button of `tap` |
 | `opened` | another page is open, or the question before quitting | `page`, `about` |
 | `said` | Lens says something else above the bar, also why it refused | `what`, [`rest`] |
@@ -65,6 +65,7 @@ The date is only in `start`. A file can hold several recordings, one after the o
 | `prompt` | what Lens made of a prompt changed | `session`, `prompt`, `answers`, `rows`, `above`, [`no-answers`, [`rest`]] |
 | `rex` | a script or command of the terminal ended | `script` or `command`, `ms`, `result`, [`why`] |
 | `typed` | an attempt to type ended | `text`, `enter`, `working`, `dry`, `outcome`, `stopped-by` |
+| `edited` | a change of a task ended | `edit`, `ref`, `line`, [`clear`], [`text`], `outcome` |
 | `crash` | a fault ends Lens. The line with `stop` still comes after it | `what`, `at` |
 | `stop` | the recording ends | `by`: `the end of Lens` or `lens reload` |
 
@@ -77,6 +78,8 @@ The date is only in `start`. A file can hold several recordings, one after the o
 **`said`** has every sentence that Lens puts above the bar for something that happened. `what` is made of the fixed sentences of Lens. If it goes on with something else, such as a name, that is `rest`, as length and sign. A sentence that the log does not know is `something else`. What Lens shows there about a state, such as why the button for sending is off, is not a line.
 
 **`saw`.** `pane` says whether the pane of the session is certain. `records` is how many the terminal has for its program. `each` has the state, the kind and `with id` or `without id` of every one, and `counts` says which one Lens goes by: `first`, `second` and so on, or `none` if it is not certain. `no-typing` is why nothing can be typed there.
+
+**`edited`.** `edit` is `criterion`, `definition of done` or `answer`, `ref` a sign for the task, and `line` the place in the list or the number of the question. `clear` says whether a tick is taken away, and `text` stands for an answer. `outcome` is `done`, `not tried` (the task had changed, or there is no Backlog.md), `refused` or `not certain`. A tap that chooses or confirms such a change has the same facts.
 
 **`crash`.** `what` is the fault in the words of Go, such as `index out of range [46] with length 46`. A fault with words of its own is `something else`, because they may be from outside. `at` is the place in the code of Lens, such as `internal/screen/look.go:183`.
 

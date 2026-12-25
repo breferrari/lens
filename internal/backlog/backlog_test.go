@@ -64,8 +64,8 @@ func TestLoadReadsWhatBacklogWrote(t *testing.T) {
 		Created: at(t, "2026-12-24T21:56:10Z"),
 		Updated: at(t, "2026-12-24T21:56:21.112Z"),
 		Moved:   at(t, "2026-12-24T21:56:13.130Z"), Given: at(t, "2026-12-24T21:56:13.130Z"),
-		Criteria:  []core.Check{{Number: 1, Text: "The basket shows the new day", Checked: true}, {Number: 2, Text: "Without a new day it says that the carrier did not tell us"}},
-		Finishing: []core.Check{{Number: 1, Text: "The help page says it too"}},
+		Criteria:  []core.Check{{Number: 1, Place: 1, Text: "The basket shows the new day", Checked: true}, {Number: 2, Place: 2, Text: "Without a new day it says that the carrier did not tell us"}},
+		Finishing: []core.Check{{Number: 1, Place: 1, Text: "The help page says it too"}},
 		Parts: []core.Passage{
 			{Name: "Description", Text: "People write to us because the basket says nothing.\n\n## What they see today\n\nA date that is over.\n\n```\n## not a heading\n```"},
 			{Name: "Implementation Plan", Text: "1. Ask the carrier\n2. Show the day"},
@@ -73,7 +73,7 @@ func TestLoadReadsWhatBacklogWrote(t *testing.T) {
 			{Name: "Comments", Text: "author: @bo\ncreated: 2026-12-24T21:56:16Z\n\n---\n\nWhich day counts?\n\n---"},
 			{Name: "Questions & answers", Text: "### Q1\n\nAsked 2026-12-24T21:56:21Z\n\n> Which time zone?"},
 		},
-		Asks: []core.Question{{Text: "Which time zone?", At: at(t, "2026-12-24T21:56:21Z")}},
+		Asks: []core.Question{{Number: 1, Text: "Which time zone?", At: at(t, "2026-12-24T21:56:21Z")}},
 	}
 	want.Path = "testdata/shop/backlog/tasks/" + want.File
 	if !reflect.DeepEqual(k, want) {
@@ -204,7 +204,7 @@ func TestATaskWrittenByHand(t *testing.T) {
 	if want := []core.Passage{{Name: "", Text: "Loose words"}, {Name: "Description", Text: "Why\n```\n## code\n```\n### Small"}, {Name: "Acceptance criteria", Text: "- no box"}, {Name: "Risks", Text: "None"}}; !reflect.DeepEqual(k.Parts, want) {
 		t.Errorf("got %q, want %q", k.Parts, want)
 	}
-	if want := []core.Check{{Number: 1, Text: "up", Checked: true}, {Number: 7, Text: "a long one"}}; !reflect.DeepEqual(k.Criteria, want) {
+	if want := []core.Check{{Number: 1, Place: 1, Text: "up", Checked: true}, {Number: 7, Text: "a long one"}}; !reflect.DeepEqual(k.Criteria, want) {
 		t.Errorf("got %v, want %v", k.Criteria, want)
 	}
 }
@@ -323,7 +323,7 @@ func TestNothingOfATextIsLeftOut(t *testing.T) {
 	if got := k.Passage("Implementation Notes"); got != "first\n\nsecond" {
 		t.Errorf("the notes are %q", got)
 	}
-	if !reflect.DeepEqual(k.Criteria, []core.Check{{Number: 1, Text: "one goes on", Checked: true}}) || k.Passage("Acceptance Criteria") != "Must be fast.\n- two" || k.Passage("Definition of Done") != "when it works" {
+	if !reflect.DeepEqual(k.Criteria, []core.Check{{Number: 1, Place: 1, Text: "one goes on", Checked: true}}) || k.Passage("Acceptance Criteria") != "Must be fast.\n- two" || k.Passage("Definition of Done") != "when it works" {
 		t.Errorf("got %+v and %+v", k.Criteria, k.Parts)
 	}
 	if k, _ = ParseTask([]byte("---\nid: A-1\n---\n## Acceptance Criteria\n<!-- AC:BEGIN -->\n- [ ] #1 one\n<!-- AC:END -->\n<!-- something -->\n")); len(k.Parts) != 0 {
@@ -385,16 +385,34 @@ func TestTheOpenQuestionsOfATask(t *testing.T) {
 		text string
 		want []core.Question
 	}{
-		"open":            {begin + "### Q1\n\nAsked 2026-12-25T13:21:32Z\n\n> Is it wide enough?\n" + end, []core.Question{{Text: "Is it wide enough?", At: at(t, "2026-12-25T13:21:32Z")}}},
-		"answered":        {begin + "### Q1\n\nAsked 2026-12-25T13:21:32Z\n\n> Is it wide enough?\n\nAnswered 2026-12-25T13:21:36Z\n\n> Yes.\n" + end, nil},
-		"one of two":      {begin + "### Q1\n\nAsked 2026-12-25T13:21:32Z\n\n> One?\n\nAnswered 2026-12-25T13:21:36Z by @sam\n\n> Yes.\n\n### Q2\n\nAsked 2026-12-25T13:21:33Z by @sam\n\n> Which colour?\n>\n> Blue or green.\n" + end, []core.Question{{Text: "Which colour? Blue or green.", By: "@sam", At: at(t, "2026-12-25T13:21:33Z")}}},
-		"it only says so": {begin + "### Q1\n\nAsked 2026-12-25T13:21:32Z\n\n> What is this?\n>\n> Answered 2026-12-25T13:21:36Z\n>\n> ### Q2\n" + end, []core.Question{{Text: "What is this? Answered 2026-12-25T13:21:36Z ### Q2", At: at(t, "2026-12-25T13:21:32Z")}}},
-		"no time":         {begin + "### Q1\n\nAsked soon\n\n> Now?\n" + end, []core.Question{{Text: "Now?"}}},
-		"no words":        {begin + "### Q1\n\nAsked 2026-12-25T13:21:32Z\n" + end, nil},
-		"another part":    {"---\nid: A-1\n---\n## Description\n\n### Q1\n\nAsked 2026-12-25T13:21:32Z\n\n> Waits on you?\n", nil},
+		"open":             {begin + "### Q1\n\nAsked 2026-12-25T13:21:32Z\n\n> Is it wide enough?\n" + end, []core.Question{{Number: 1, Text: "Is it wide enough?", At: at(t, "2026-12-25T13:21:32Z")}}},
+		"answered":         {begin + "### Q1\n\nAsked 2026-12-25T13:21:32Z\n\n> Is it wide enough?\n\nAnswered 2026-12-25T13:21:36Z\n\n> Yes.\n" + end, nil},
+		"one of two":       {begin + "### Q1\n\nAsked 2026-12-25T13:21:32Z\n\n> One?\n\nAnswered 2026-12-25T13:21:36Z by @sam\n\n> Yes.\n\n### Q2\n\nAsked 2026-12-25T13:21:33Z by @sam\n\n> Which colour?\n>\n> Blue or green.\n" + end, []core.Question{{Number: 2, Text: "Which colour? Blue or green.", By: "@sam", At: at(t, "2026-12-25T13:21:33Z")}}},
+		"it only says so":  {begin + "### Q1\n\nAsked 2026-12-25T13:21:32Z\n\n> What is this?\n>\n> Answered 2026-12-25T13:21:36Z\n>\n> ### Q2\n" + end, []core.Question{{Number: 1, Text: "What is this? Answered 2026-12-25T13:21:36Z ### Q2", At: at(t, "2026-12-25T13:21:32Z")}}},
+		"no time":          {begin + "### Q1\n\nAsked soon\n\n> Now?\n" + end, []core.Question{{Number: 1, Text: "Now?"}}},
+		"one number twice": {begin + "### Q1\n\n> One?\n\n### Q1\n\n> Two?\n" + end, []core.Question{{Text: "One?"}, {Text: "Two?"}}},
+		"no number":        {begin + "### Quick\n\n> One?\n" + end, []core.Question{{Text: "One?"}}},
+		"no words":         {begin + "### Q1\n\nAsked 2026-12-25T13:21:32Z\n" + end, nil},
+		"another part":     {"---\nid: A-1\n---\n## Description\n\n### Q1\n\nAsked 2026-12-25T13:21:32Z\n\n> Waits on you?\n", nil},
 	} {
 		if k, err := ParseTask([]byte(c.text)); err != nil || !slices.Equal(k.Asks, c.want) {
 			t.Errorf("%s: got %+v, %v, want %+v", name, k.Asks, err, c.want)
 		}
+	}
+}
+
+// Backlog.md is told the place of a line, and it counts only the lines in its own form. These were tried with 2.0.6.
+func TestThePlaceOfALineIsThatOfBacklog(t *testing.T) {
+	t.Parallel()
+	k, err := ParseTask([]byte("---\nid: A-1\n---\n## Acceptance Criteria\n- [ ] outside\n<!-- AC:BEGIN -->\n- [ ] #1 one\n  goes on\n  - [ ] #2 moved in\n* [ ] #3 a star\n- [ ]no space\n- [x]   #9 wide\n<!-- AC:END -->\n\n## Notes\n\n## Acceptance Criteria\n- [ ] #1 second\n\n## Definition of Done\n- [ ] #4 its own\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, c := range slices.Concat(k.Criteria, k.Finishing) {
+		got = append(got, fmt.Sprintf("%d %s", c.Place, c.Text))
+	}
+	if want := []string{"1 outside", "2 one goes on", "0 moved in", "0 a star", "3 wide", "4 second", "1 its own"}; !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

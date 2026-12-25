@@ -56,9 +56,11 @@ func (l *loop) tasks() {
 			if err != nil {
 				err = errors.New(why(err))
 			}
+			can := l.Edit != nil && l.Edits != nil && l.Edits()
 			return func() {
 				delete(t.runs, g.Dir)
 				l.calmly(func() {
+					l.view.Edits = can
 					for i := range l.view.Picture.Grounds {
 						if at := &l.view.Picture.Grounds[i]; at.Dir == g.Dir {
 							at.Boards.Set(list, err, l.Now())

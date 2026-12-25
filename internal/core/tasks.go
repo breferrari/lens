@@ -36,14 +36,16 @@ type Task struct {
 
 // Question is one that somebody asked on a task.
 type Question struct {
-	Text string
-	By   string    // who asked, or "" if the file does not say it
-	At   time.Time // when, or zero
+	Number int // that Backlog.md knows it by, or 0 if it says none, or one that another question has too
+	Text   string
+	By     string    // who asked, or "" if the file does not say it
+	At     time.Time // when, or zero
 }
 
 // Check is one line of a list with boxes.
 type Check struct {
-	Number  int
+	Number  int // as it is written
+	Place   int // as Backlog.md counts, from 1. It is 0 for a line that Backlog.md does not take for one of the list
 	Text    string
 	Checked bool
 }

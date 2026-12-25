@@ -80,7 +80,7 @@ func (l *loop) restart() {
 
 // answering says whether something is open that nothing may replace.
 func (l *loop) answering() bool {
-	if l.chosen != nil || l.sending || l.which != nil || l.writing != nil {
+	if l.chosen != nil || l.sending || l.which != nil || l.writing != nil || l.picked != nil || l.editing != nil {
 		return true
 	}
 	if l.home {

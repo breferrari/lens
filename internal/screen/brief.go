@@ -50,16 +50,16 @@ func (f *Frame) brief(v View) {
 	}
 	f.show(s, top, end)
 	if list := v.briefActs(); len(list) > 0 {
-		f.acts(list, f.paperRow(), "", end)
+		f.acts(list, f.briefRow(v), "", end)
 	}
 }
 
-// briefActs are the buttons that do something with a task. None of them changes it.
+// briefActs are the buttons that do something with a task. While the user writes, the one that sends is there instead.
 func (v View) briefActs() []act {
-	if v.Doc.Task.Path == "" {
+	if v.Doc.Task.Path == "" || v.Writing != nil {
 		return nil
 	}
-	return []act{{name: "Open its file", do: Action{Kind: OpenRef, Ref: core.Ref{Kind: core.RefFile, Name: v.Doc.Task.Path}}}}
+	return append(v.answerActs(), act{name: "Open its file", do: Action{Kind: OpenRef, Ref: core.Ref{Kind: core.RefFile, Name: v.Doc.Task.Path}}})
 }
 
 // asksNow says whether a task waits on the user. A question on one that is done holds up nothing, and stands in its text.
@@ -152,8 +152,15 @@ func (s *sheet) askedOn(t core.Task) panel {
 		if i > 0 {
 			out.lines = append(out.lines, ends{})
 		}
-		for _, l := range wrap(oneLine(q.Text), s.inside(1)) {
-			out.lines = append(out.lines, left(bit{l, strong}))
+		number := ""
+		if len(t.Asks) > 1 && q.Number > 0 {
+			number = fmt.Sprintf("Q%d ", q.Number)
+		}
+		for k, l := range wrap(oneLine(q.Text), s.inside(1)-Width(number)) {
+			if k > 0 {
+				number = strings.Repeat(" ", Width(number))
+			}
+			out.lines = append(out.lines, left(bit{number, Style{FG: warm, Bold: true}}, bit{l, strong}))
 		}
 		who := "asked"
 		if q.By != "" {
@@ -166,6 +173,12 @@ func (s *sheet) askedOn(t core.Task) panel {
 			continue
 		}
 		for _, l := range wrap(who, s.inside(1)) {
+			out.lines = append(out.lines, left(bit{l, soft}))
+		}
+	}
+	if why := s.v.uneditable(t); why != "" {
+		out.lines = append(out.lines, ends{})
+		for _, l := range wrap(why+"answer this", s.inside(1)) {
 			out.lines = append(out.lines, left(bit{l, soft}))
 		}
 	}
@@ -262,25 +275,29 @@ func (s *sheet) lists(t core.Task, say core.Brief, x, w int) {
 			s.y++
 		}
 		s.gap()
-		s.boxes(t.Criteria, say.Criteria, true, x, w)
+		s.boxes(t, core.TickCriterion, t.Criteria, say.Criteria, x, w)
 	}
 	if len(t.Finishing) > 0 {
 		if len(t.Criteria) > 0 {
 			s.gap()
 		}
 		head("DONE MEANS", t.Finishing, "")
-		s.boxes(t.Finishing, say.Finishing, false, x, w)
+		s.boxes(t, core.TickFinishing, t.Finishing, say.Finishing, x, w)
+	}
+	if why := s.v.uneditable(t); why != "" {
+		s.gap()
+		s.wordsAt(x, []core.Paragraph{{Spans: []core.Span{{Text: why + "tick this", Style: soft}}}}, w)
 	}
 }
 
 // boxes draws the lines of a list. What is met is ticked and quiet. If they are done one after the other, the first one
 // that is not met is the next, and the others wait. All of them leave room for that word, or a text would get another
-// number of rows when it is met.
-func (s *sheet) boxes(list []core.Check, says []core.Paragraph, inTurn bool, x, w int) {
+// number of rows when it is met. Each one that Backlog.md can change is a card.
+func (s *sheet) boxes(t core.Task, kind core.EditKind, list []core.Check, says []core.Paragraph, x, w int) {
 	const word = "next"
-	next := -1
-	if inTurn {
-		w -= Width(word) + 2
+	next, room := -1, 0
+	if kind == core.TickCriterion {
+		room = Width(word) + 2
 		next = slices.IndexFunc(list, func(c core.Check) bool { return !c.Checked })
 	}
 	var rows []core.Paragraph
@@ -301,17 +318,30 @@ func (s *sheet) boxes(list []core.Check, says []core.Paragraph, inTurn bool, x, 
 			}
 			p.Spans = append(p.Spans, a)
 		}
-		if i != next {
+		card := c.Place > 0 && s.v.uneditable(t) == ""
+		if i != next && !card {
 			rows = append(rows, p)
 			continue
 		}
-		s.wordsAt(x, rows, w)
+		if len(rows) > 0 {
+			s.wordsAt(x, rows, w-room)
+			rows = nil
+		}
+		if card {
+			says := ""
+			if i == next {
+				says = word
+			}
+			s.box(p, ticks(kind, t, c), says, room, x, w)
+			continue
+		}
 		at := s.y
-		s.wordsAt(x, []core.Paragraph{p}, w)
-		s.put(x+w, at, word, Style{FG: calm})
-		rows = nil
+		s.wordsAt(x, []core.Paragraph{p}, w-room)
+		s.put(x+w-room, at, word, Style{FG: calm})
 	}
-	s.wordsAt(x, rows, w)
+	if len(rows) > 0 {
+		s.wordsAt(x, rows, w-room)
+	}
 }
 
 // dates says when a task was made, and when it changed since then.

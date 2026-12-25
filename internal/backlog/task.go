@@ -15,6 +15,8 @@ import (
 var (
 	id     = regexp.MustCompile(`^[A-Z]+-\d+(?:\.\d+)*$`)
 	begins = regexp.MustCompile(`^<!-- ([A-Z_:]+):BEGIN -->$`)
+	counts = regexp.MustCompile(`^- \[[ xX]\] `)       // what Backlog.md takes for a line of a list
+	asked  = regexp.MustCompile(`^### Q(\d{1,6})\s*$`) // the heading of a question
 	remark = regexp.MustCompile(`^\s*<!--.*-->\s*$`)
 	item   = regexp.MustCompile(`^\s*[-*+] \[([ xX])\]\s+(?:#(\d{1,6})\s+)?(.*)$`)
 
@@ -99,6 +101,7 @@ func conflict(all []string) bool {
 // body cuts the text into its parts. Between the marks that Backlog.md writes, a heading belongs to the text.
 func body(t *core.Task, all []string) {
 	name, from, code := "", 0, false
+	criteria, finishing := 0, 0 // how many of them Backlog.md counts: also if there are two lists, they are one for it
 	var part []string
 	ends := map[string]int{} // the last row that is the end of each piece, so that nobody looks for one that is not there
 	for i, l := range all {
@@ -110,10 +113,10 @@ func body(t *core.Task, all []string) {
 		var boxes []core.Check
 		switch strings.ToLower(name) {
 		case "acceptance criteria":
-			boxes, part = items(part)
+			boxes, part = items(part, &criteria)
 			t.Criteria = append(t.Criteria, boxes...)
 		case "definition of done":
-			boxes, part = items(part)
+			boxes, part = items(part, &finishing)
 			t.Finishing = append(t.Finishing, boxes...)
 		case "questions & answers":
 			t.Asks = append(t.Asks, asks(part)...)
@@ -154,6 +157,7 @@ func asks(rows []string) (out []core.Question) {
 	var said []string
 	var q core.Question
 	answered := false
+	times := map[int]int{} // how many have each number
 	flush := func() {
 		if text := line(strings.Join(said, " ")); text != "" && !answered {
 			q.Text = text
@@ -166,6 +170,10 @@ func asks(rows []string) (out []core.Question) {
 		switch {
 		case strings.HasPrefix(l, "### Q"):
 			flush()
+			if m := asked.FindStringSubmatch(l); m != nil {
+				q.Number, _ = strconv.Atoi(m[1]) // at most six digits
+				times[q.Number]++
+			}
 		case strings.HasPrefix(l, "Asked ") && len(said) == 0:
 			at, by, _ := strings.Cut(strings.TrimPrefix(l, "Asked "), " by ")
 			q.At, _ = time.Parse(time.RFC3339, strings.TrimSpace(at)) // without one, nobody says when
@@ -177,12 +185,17 @@ func asks(rows []string) (out []core.Question) {
 		}
 	}
 	flush()
+	for i, q := range out {
+		if times[q.Number] > 1 {
+			out[i].Number = 0
+		}
+	}
 	return out
 }
 
 // items reads a list with boxes, and gives the rows that are not in it. A row that is moved in goes on with the one above
-// it.
-func items(rows []string) (out []core.Check, rest []string) {
+// it. So many lines were counted before.
+func items(rows []string, counted *int) (out []core.Check, rest []string) {
 	var said []string // all of the open one
 	flush := func() {
 		if said != nil {
@@ -199,7 +212,12 @@ func items(rows []string) (out []core.Check, rest []string) {
 			if err != nil {
 				n = len(out) + 1
 			}
-			out, said = append(out, core.Check{Number: n, Checked: m[1] != " "}), []string{line(m[3])}
+			place := 0
+			if counts.MatchString(l) {
+				*counted++
+				place = *counted
+			}
+			out, said = append(out, core.Check{Number: n, Place: place, Checked: m[1] != " "}), []string{line(m[3])}
 		case said != nil && strings.HasPrefix(l, " ") && strings.TrimSpace(l) != "":
 			said = append(said, line(l))
 		default:

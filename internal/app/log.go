@@ -85,6 +85,9 @@ func (l *loop) did(a screen.Action, where record.Fact) []record.Fact {
 			out = append(out, record.Count("at", at))
 		}
 	}
+	if a.Edit != (core.Edit{}) {
+		return append(out, about(a.Edit)...)
+	}
 	_, at := core.PageOf(a.Prompt)
 	keys, writes := digits(a.Answer), l.writing != nil && a.Kind == screen.Confirm // then it is the words of the user
 	switch {
@@ -319,6 +322,11 @@ var sentences = []record.Word{
 	"folder is missing",
 	"not read",
 	"that question is not open any more",
+	"this task changed, look again",
+	"Backlog.md is not installed",
+	"Backlog.md refused",
+	"Backlog.md took too long, and the file does not have it yet",
+	"Backlog.md says that it is done, but the file does not have it",
 	"that is too long to paste here",
 	"it has said something new: read it, then send",
 	"the row for your words did not open: they were not sent",

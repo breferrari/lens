@@ -1,5 +1,5 @@
 // Package world builds an invented world for tests and pictures: projects, Claude Code sessions, and stand-ins
-// for rex, gh and claude. Nothing in it is real, and nothing done in it reaches anything real.
+// for rex, gh, backlog and claude. Nothing in it is real, and nothing done in it reaches anything real.
 package world
 
 import (
@@ -75,7 +75,7 @@ const lensPane = "block:00000000-0000-4000-8000-000000000000"
 
 func itoa(n int) string { return strconv.Itoa(n) }
 
-// StandIn turns this program into rex, gh or claude when it was started under that name.
+// StandIn turns this program into rex, gh, backlog or claude when it was started under that name.
 // Call it first in main, or in TestMain. Otherwise it returns and does nothing.
 func StandIn() {
 	dir := os.Getenv(stateVar)
@@ -85,6 +85,8 @@ func StandIn() {
 		os.Exit(rextest.Store(filepath.Join(dir, "rex.json")).Main(os.Args[1:]))
 	case name == "gh":
 		os.Exit(gh(os.Args[1:]))
+	case name == "backlog":
+		os.Exit(backlog(dir, os.Args[1:]))
 	case name == "open": // no browser: only what it was asked for
 		if err := os.WriteFile(filepath.Join(dir, "opened"), []byte(strings.Join(os.Args[1:], " ")), 0o600); err != nil {
 			os.Exit(1)
@@ -128,7 +130,7 @@ func (w *World) build() error {
 			return err
 		}
 	}
-	for _, name := range []string{rextest.Name, "gh", "claude", "open"} {
+	for _, name := range []string{rextest.Name, "gh", "claude", "backlog", "open"} {
 		if err := os.Symlink(self, filepath.Join(w.Bin, name)); err != nil {
 			return err
 		}

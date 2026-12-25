@@ -95,11 +95,7 @@ func (f *Frame) field(v View) (all bool) {
 		f.Rows[top+y][c].Style = Style{BG: cursorBG, Bold: true}
 	}
 	if v.Writing.Before+v.Writing.After == "" {
-		hint := "write to it"
-		if v.Answers != nil {
-			hint = "write your answer"
-		}
-		f.put(4, top, clip(hint, f.W-6), Style{BG: tileBG, Dim: true})
+		f.put(4, top, clip(v.hint(), f.W-6), Style{BG: tileBG, Dim: true})
 	}
 	return all
 }

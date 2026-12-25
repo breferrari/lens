@@ -141,6 +141,8 @@ func lens(self string) (a app.App, err error) {
 		Numbers:      hub.Numbers,
 		Trees:        repos.Trees,
 		Boards:       new(backlog.Reader).Boards,
+		Edit:         backlog.Command{}.Edit,
+		Edits:        backlog.Command{}.There,
 	}, nil
 }
 

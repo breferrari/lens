@@ -45,6 +45,21 @@ Lens already asks git for the worktrees of each project. So the first two cases 
 
 `backlog workspace add ./api ./web` writes `projects: ["./api", "./web"]` into the settings of the outer project, and nothing into the inner ones. In an inner project, `workspace list` says "No projects configured". So Lens can go from a workspace to its projects, but not back without searching the folders above.
 
+## Changing a task
+
+Tried on 2026-12-25 with version 2.0.6, in projects made for it.
+
+| Tried | Seen |
+|---|---|
+| `task edit ID --check-ac 2` | The second line is ticked, whatever number stands in its text, and all lines get new numbers. Ticking twice is no error |
+| Lines moved in, with `*`, or with more than one space before the box | They are not counted. A second list under the same heading is |
+| `--check-ac 9` of three | It refuses, with exit code 1. There is no option for the words that are expected |
+| `task answer ID 1 "-x"` | It is taken for an option. After `--` it is a text, also with quotes and several lines |
+| `task answer` with the number of a question | The number of its heading counts, not its place. If two have the same one, it does not find the task. An answered question is refused |
+| Another worktree or branch has a newer text | It refuses and names the branch. In the worktree with that text it works |
+| `BACKLOG_CWD` is set | It counts more than the folder, so Lens takes it out |
+| `npx` with no network | It took 70 seconds. An installed one took 0.25 |
+
 ## Noticing a change
 
 Go's library cannot tell when a file changes, and a module for that needs a decision. Lens looks at the names, sizes and times of the files again and reads only what is different, as it does for the files of sessions.

@@ -32,10 +32,11 @@ type Cell struct {
 type Action struct {
 	Kind    ActionKind
 	Session string
-	Ref     core.Ref // for OpenRef
-	Page    int      // for OpenEarlier
-	Prompt  string   // for Choose and Confirm: which question it was meant for, or "" for a message
-	Answer  string   // and the key of the answer, or the words of the message
+	Ref     core.Ref  // for OpenRef
+	Page    int       // for OpenEarlier
+	Prompt  string    // for Choose and Confirm: which question it was meant for, or "" for a message
+	Answer  string    // and the key of the answer, or the words of the message
+	Edit    core.Edit // for Choose, Write and Confirm, if they are about a task and not a session
 }
 
 // ActionKind names an action.

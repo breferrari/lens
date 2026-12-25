@@ -51,7 +51,11 @@ type App struct {
 	// Numbers gives what GitHub says about these numbers of a repository: one question for all. nil if nobody can.
 	Numbers func(context.Context, core.Repo, []int) (core.Told, error)
 	// Boards reads the tasks of the projects in a ground. nil if nobody can.
-	Boards   func(context.Context, core.Ground) ([]core.Board, error)
+	Boards func(context.Context, core.Ground) ([]core.Board, error)
+	// Edit makes a change to a task, and its error says why not in words for the user. Edits says whether there is a program
+	// for that. nil if nobody can.
+	Edit     func(context.Context, core.Edit) error
+	Edits    func() bool
 	Known    Known                                                   // what tells whether something is there that another pane names
 	Watch    string                                                  // the session of the terminal whose panes are read; "" means the one Lens is in
 	Folders  []string                                                // where a name is looked for after the folders of the panes
@@ -118,12 +122,14 @@ type loop struct {
 	tasked   tasked
 	heard    heard
 	tries    int                // to listen to the terminal
+	picked   *core.Edit         // what the first tap on a line of a task marked
+	editing  *core.Edit         // what is being changed
 	sending  bool               // an answer is on its way
 	stepping string             // the session whose dialog a step is going on in
 	steps    int                // that were done in a dialog with several questions
 	gave     map[string]answers // what was chosen in it here, by the id of the session
 	writing  *writing
-	drafts   map[string]screen.Field // what was written and not sent, by the id of the session
+	drafts   map[string]screen.Field // what was written and not sent, by what it is for
 	trying   bool                    // the installed version is being tried
 	reload   bool                    // it can start, and does when nothing is being sent
 	start    func(func(context.Context) func())
@@ -251,7 +257,7 @@ func (l *loop) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 	}
-	if l.reload && !l.sending && l.writing == nil && !l.quit {
+	if l.reload && !l.sending && l.editing == nil && l.writing == nil && !l.quit {
 		l.quit, l.ended = true, ErrReload
 	}
 	if l.quit {
@@ -435,6 +441,14 @@ func (l *loop) draw() {
 	l.show()
 	v.Home, v.Chosen, v.For, v.Which, v.Sending = l.Home, "", "", l.which, l.sending
 	v.NotYet = ""
+	l.forgets()
+	v.Marked, v.Editing, v.Replies = core.Edit{}, core.Edit{}, nil
+	if l.picked != nil {
+		v.Marked = *l.picked
+	}
+	if l.editing != nil {
+		v.Editing = *l.editing
+	}
 	_, v.Records = l.Log.On()
 	if l.chosen != nil {
 		v.Chosen, v.For = l.chosen.key, l.chosen.session
@@ -451,6 +465,7 @@ func (l *loop) draw() {
 		if v.Writing, v.NotYet = &w.text, l.unwritten(w); w.prompt != nil {
 			v.Answers = w.prompt
 		}
+		v.Replies = w.replies
 	}
 	f := screen.Draw(*v, l.w, l.h)
 	l.shown(f.Scroll, f.Above)
@@ -586,6 +601,9 @@ func (l *loop) key(name string) {
 				if l.question() != nil { // by its own number, because not all of them may be on the screen
 					return a.Kind == screen.Choose && strings.HasPrefix(a.Answer, name+". ")
 				}
+				if a.Edit != (core.Edit{}) { // the lines of a task have places of their own
+					return false
+				}
 				if a.Kind == screen.Choose && a.Prompt == "" || a.Kind == screen.Which { // a message has no key of its own, so they are counted
 					n--
 					return n == 0
@@ -606,10 +624,22 @@ func (l *loop) do(a screen.Action) {
 		l.leave()
 		l.open(l.session(a.Session))
 	case screen.Choose:
+		if a.Edit != (core.Edit{}) {
+			l.mark(a.Edit)
+			return
+		}
 		l.choose(a)
 	case screen.Write:
+		if a.Edit != (core.Edit{}) {
+			l.answers(a.Edit)
+			return
+		}
 		l.write(a)
 	case screen.Confirm, screen.TypeOnly:
+		if a.Edit != (core.Edit{}) {
+			l.edits(a.Edit)
+			return
+		}
 		if l.writing != nil {
 			l.sendWritten(a)
 			return

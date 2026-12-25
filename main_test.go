@@ -1171,8 +1171,10 @@ func TestTheTasksOfAProject(t *testing.T) {
 	l.touch("Keep the basket", "2 of 3 checked")
 	l.touch("Open its file", "- [x] #1 What was in both")
 	l.touch("Back", "2 of 3 checked")
+	l.end()
 	l.touch("src/search.ts", "export const search = 1")
-	l.touch("Back", "2 of 3 checked")
+	l.touch("Back", "Save the result")
+	l.send("\x1b[5~\x1b[5~")
 	l.touch("board ›", "In Progress 1")
 	l.touch("Home", "PULL REQUESTS")
 	l.send("\x1b[5~\x1b[5~\x1b[5~")
@@ -1189,5 +1191,68 @@ func TestTheTasksOfAProject(t *testing.T) {
 	}
 	if k := w.Typed(); len(k) > 0 {
 		t.Errorf("it typed %v", k)
+	}
+}
+
+// A criterion is ticked and a question answered with the real parts of Lens, real files and the invented Backlog.md. The
+// log has every step of it and no word.
+func TestATaskIsChangedFromLens(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	l := start(t, w, "debug")
+	l.rowOf("#42", "#87")
+	l.end()
+	l.rowOf("SHOP-4", "1 worktree ") // all of it is there, so nothing moves any more
+	l.send("\x1b[5~")
+	l.touch("May the page leave out", "Answer the question")
+	l.touch("Answer the question", "write your answer")
+	l.send("--author zanzibar")
+	l.rowOf("--author zanzibar")
+	l.touch("Answer WEB-15", "0 of 2 checked")
+	l.rowOf("Open its file")
+	l.end()
+	l.touch("Words are there before pictures", "tap again to tick it")
+	l.touch("Words are there before pictures", "1 of 2 checked")
+	if err := w.Refuses("zanzibar says no"); err != nil {
+		t.Fatal(err)
+	}
+	l.touch("Words are there before pictures", "tap again to untick it")
+	l.touch("Words are there before pictures", "Backlog.md refused: zanzibar says no")
+	l.send("qq")
+	if err := l.Wait(); err != nil {
+		t.Errorf("%v: %s", err, l.said)
+	}
+	want := []string{`storefront ["task" "answer" "--" "WEB-15" "1" "--author zanzibar"]`, `storefront ["task" "edit" "WEB-15" "--check-ac" "1"]`, `storefront ["task" "edit" "WEB-15" "--uncheck-ac" "1"]`}
+	if got := w.Changed(); !slices.Equal(got, want) {
+		t.Errorf("it ran %q, want %q", got, want)
+	}
+	b, err := os.ReadFile(world.TaskFile(filepath.Join(w.Home, "dev/storefront"), world.Planned("WEB-15")))
+	if err != nil || !strings.Contains(string(b), "> --author zanzibar") || !strings.Contains(string(b), "- [x] #1 Words are there") {
+		t.Errorf("the file has %s, %v", b, err)
+	}
+	if k := w.Typed(); len(k) > 0 {
+		t.Errorf("it typed %v", k)
+	}
+	b, err = os.ReadFile(filepath.Join(w.Home, "Library/Logs/Lens/lens.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range []string{
+		` tap what="write to it" page=task edit=answer ref=\w{8} line=1 x=`,
+		` tap what=confirm page=task edit=answer ref=\w{8} line=1 text=17:\w{8} x=`,
+		` edited edit=answer ref=\w{8} line=1 text=17:\w{8} outcome=done\n`,
+		` tap what=choose page=task edit=criterion ref=\w{8} line=1 clear=no x=`,
+		` edited edit=criterion ref=\w{8} line=1 clear=no outcome=done\n`,
+		` edited edit=criterion ref=\w{8} line=1 clear=yes outcome=refused\n`,
+		` said what="Backlog.md refused" rest=16:\w{8}\n`,
+	} {
+		if !regexp.MustCompile(line).Match(b) {
+			t.Errorf("there is no line like %s in\n%s", line, b)
+		}
+	}
+	for _, private := range []string{"zanzibar", "WEB-15", "pictures on", "Words are", "storefront"} {
+		if strings.Contains(string(b), private) {
+			t.Errorf("%q is in the log", private)
+		}
 	}
 }

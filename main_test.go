@@ -907,7 +907,7 @@ func TestNoPictureIsLeft(t *testing.T) {
 			l := start(t, w, "yes", "LENS_PICTURES="+album, "TMPDIR="+temp)
 			l.rowOf("#42", "#87")
 			l.end()
-			l.opens("Snow", func() int { return l.rowOf("WEB-15", "1 worktree ", "9 pictures") }) // the button is the last thing
+			l.opens("Snow", func() int { return l.rowOf("WEB-16", "1 worktree ", "9 pictures") }) // the button is the last thing
 			l.waitFor("a=T")
 			end(l)
 			_ = l.Wait() // how it ended is told by TestThePaneIsUsableAgain

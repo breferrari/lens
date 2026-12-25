@@ -217,3 +217,19 @@ func TestATaskToDoHasOneRow(t *testing.T) {
 		t.Errorf("got\n%s", text)
 	}
 }
+
+// A project with a task that waits on the user comes first. The others stay where they were.
+func TestAProjectThatWaitsComesFirst(t *testing.T) {
+	t.Parallel()
+	ask := job("C-1", "To Do", "One", 0, 1)
+	ask.Asks = []string{"Now?"}
+	a, b, c := board("aa", "x", job("A-1", "To Do", "One", 0, 1)), board("bb", "x", job("B-1", "In Progress", "One", 0, 1)), board("cc", "x", ask)
+	var at []int
+	text := Draw(View{Picture: withBoards(picture(), a, b, c)}, 50, 90).String()
+	for _, id := range []string{"C-1", "A-1", "B-1"} {
+		at = append(at, strings.Index(text, id))
+	}
+	if at[0] < 0 || !slices.IsSorted(at) {
+		t.Errorf("they stand at %v:\n%s", at, text)
+	}
+}

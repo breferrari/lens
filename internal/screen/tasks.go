@@ -106,23 +106,32 @@ func (s *sheet) with(b core.Board, t core.Task) string {
 	return "sessions " + strings.Join(names, ", ")
 }
 
-// tasks has a card for each project of Backlog.md: how much there is to do, and all that is in progress.
+func hasQuestion(t core.Task) bool { return len(t.Asks) > 0 }
+
+// tasksAsking are the tasks that wait on the user: those with a question on them, in progress or to do.
+func tasksAsking(b core.Board) (out []core.Task) {
+	for _, t := range slices.Concat(b.In(core.Doing), b.In(core.ToDo)) {
+		if hasQuestion(t) {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// tasks has a card for each project of Backlog.md: how much there is to do, and all that is in progress. Those with a
+// task that waits on the user come first.
 func (s *sheet) tasks() {
 	p := s.v.Picture
 	list, failed := p.Boards(), taskFailures(p)
 	if len(list)+len(failed) == 0 {
 		return
 	}
+	slices.SortStableFunc(list, func(a, b core.Board) int { return btoi(len(tasksAsking(a)) == 0) - btoi(len(tasksAsking(b)) == 0) })
 	n, doing, asks := inRow(s.W, len(list)), 0, 0
 	var cards []panel
 	for _, b := range list {
 		cards = append(cards, s.project(b, n))
-		doing += len(b.In(core.Doing))
-		for _, t := range append(b.In(core.Doing), b.In(core.ToDo)...) {
-			if len(t.Asks) > 0 {
-				asks++
-			}
-		}
+		doing, asks = doing+len(b.In(core.Doing)), asks+len(tasksAsking(b))
 	}
 	about := fmt.Sprintf("%d in progress", doing)
 	if asks > 0 {
@@ -170,21 +179,8 @@ func (s *sheet) project(b core.Board, n int) panel {
 		}
 		add(openBoard(b), ends{}, left(bit{name, Style{FG: look, Bold: true}}, bit{text, soft}))
 	}
-	var asks, doing, todo []core.Task
-	for _, t := range b.In(core.Doing) {
-		if len(t.Asks) > 0 {
-			asks = append(asks, t)
-		} else {
-			doing = append(doing, t)
-		}
-	}
-	for _, t := range b.In(core.ToDo) {
-		if len(t.Asks) > 0 {
-			asks = append(asks, t)
-		} else {
-			todo = append(todo, t)
-		}
-	}
+	asks := tasksAsking(b)
+	doing, todo := slices.DeleteFunc(slices.Clone(b.In(core.Doing)), hasQuestion), slices.DeleteFunc(slices.Clone(b.In(core.ToDo)), hasQuestion)
 	if len(asks) > 0 {
 		group("WAITS ON YOU", len(asks), 0, warm)
 	}

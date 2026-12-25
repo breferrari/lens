@@ -131,7 +131,7 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 
 - **FR-008**: Home MUST have one section, "Tasks", between the sessions and the worktrees. It has a card for each project: its name, how many tasks are to do, in progress and done, and every task in progress with its id, its title, how many criteria are met, and the sessions in its worktree.
   - The three numbers are one bar in three parts, with the words beside it, or below it where there is no room.
-  - The tasks stand in four groups by whose move it is: waits on you, in progress, to do, done today. Each group says how many it has, and one with nothing in it is not there. The heading of the section says first how many wait on the user.
+  - The tasks stand in four groups by whose move it is: waits on you, in progress, to do, done today. Each group says how many it has, and one with nothing in it is not there. The heading of the section says first how many wait on the user, and the projects with one that does come first.
   - A task that waits on the user is only in that group, whether it is in progress or to do. It has its question, and "answer" where it is opened.
   - In progress, those that a session works on come first, then those whose session waits on the user, then the rest. The open pull request of a task stands at the end of its title as a sign and a number, and the sessions in its worktree beside its criteria, each with its sign.
   - The criteria of a task are a bar with one piece for each, beside the words. It stands still. When all are met the gaps close, it is green, and the words say so. Below it stands the first criterion that is not met, after "next:", on two rows at most.

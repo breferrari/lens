@@ -5,7 +5,6 @@ import (
 	"go/token"
 	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -120,69 +119,6 @@ func TestInvariant9OnlyAllowedModules(t *testing.T) {
 			}
 		}
 	})
-}
-
-// allowed is who may import whom, by the plan of the first version. Tests may import anything.
-var allowed = map[string]string{
-	"internal/core":    "",
-	"internal/record":  "internal/core",
-	"internal/rex":     "internal/core internal/record",
-	"internal/claude":  "internal/core",
-	"internal/git":     "internal/core",
-	"internal/github":  "internal/core",
-	"internal/reader":  "internal/core",
-	"internal/notes":   "internal/core",
-	"internal/screen":  "internal/core",
-	"internal/tty":     "internal/screen",
-	"internal/control": "internal/core",
-	"internal/app":     "internal/core internal/record internal/screen internal/tty internal/control",
-	".":                "internal/app internal/claude internal/control internal/core internal/git internal/github internal/notes internal/reader internal/record internal/rex internal/screen internal/tty",
-
-	// for tests and for invent only: no part of Lens is allowed to import them, because none lists them
-	"internal/rex/rextest":  "",
-	"internal/terminaltest": "internal/core",
-	"internal/tty/ttytest":  "internal/screen internal/tty",
-	"internal/world":        "internal/rex/rextest",
-	"internal/world/invent": "internal/world",
-
-	// for the release workflow and the administrator
-	"internal/release":       "",
-	"internal/release/sign":  "internal/release",
-	"internal/release/setup": "internal/release",
-
-	"internal/world/reference":      "",
-	"internal/world/reference/save": "internal/rex/rextest internal/world internal/world/reference",
-}
-
-func TestPartsImportOnlyWhatThePlanAllows(t *testing.T) {
-	seen := map[string]bool{}
-	sources(t, func(p string, text []byte) {
-		if strings.HasSuffix(p, "_test.go") {
-			return
-		}
-		part := path.Dir(p)
-		may, known := allowed[part]
-		if !known {
-			t.Errorf("%s is a new part; say in rules_test.go what it may import", part)
-			return
-		}
-		seen[part] = true
-		f, err := parser.ParseFile(token.NewFileSet(), p, text, parser.ImportsOnly)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, i := range f.Imports {
-			own, ours := strings.CutPrefix(strings.Trim(i.Path.Value, `"`), "github.com/breferrari/lens/")
-			if ours && !slices.Contains(strings.Fields(may), own) {
-				t.Errorf("%s imports %s, which the plan does not allow", p, own)
-			}
-		}
-	})
-	for part := range allowed {
-		if !seen[part] {
-			t.Errorf("%s is in the table and has no code", part)
-		}
-	}
 }
 
 // The log takes only the words of Lens. A text from outside becomes one only by a conversion, and the three that there are

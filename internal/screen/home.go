@@ -186,9 +186,10 @@ var Name = []string{"█   █▀▀ █▄ █ █▀▀", "█   █▀▀ █
 func NameColour(column, beat int) Color { return shade(column, len([]rune(Name[0])), beat) }
 
 // header has the name, the sum of it all, and the chip that quits. On a phone the sum is one row of signs. In a low pane it
-// says only who waits, because its rows are needed for the sessions.
+// says only how many wait, because its rows are needed for the sessions.
 func (s *sheet) header(waiting, others []core.Session) {
-	p, n := s.v.Picture, len(waiting)
+	p, all := s.v.Picture, s.v.allWaiting(waiting)
+	n := len(all)
 	first := bit{strconv.Itoa(n) + " waiting on you", Style{FG: warm, Bold: true}}
 	switch {
 	case !p.Sessions.Known():
@@ -214,7 +215,7 @@ func (s *sheet) header(waiting, others []core.Session) {
 		first.Style = soft
 		room, sum := chip-1-x, []bit{first}
 		if !s.low {
-			sum = s.signs(first, waiting, others, room)
+			sum = s.signs(first, n, others, room)
 		}
 		s.ends(x, 0, room, left(sum...))
 		if s.W >= noChip {
@@ -235,9 +236,9 @@ func (s *sheet) header(waiting, others []core.Session) {
 	const beside = 22
 	room := s.W - beside - 2
 	sum := []bit{first}
-	if n > 0 {
+	if n > 0 && p.Sessions.Known() {
 		sum = []bit{s.v.sign(waits), first}
-		sum = append(sum, s.v.who(waiting, room-length(sum))...)
+		sum = append(sum, s.v.who(all, room-length(sum))...)
 	}
 	s.ends(beside, 0, room, left(sum...))
 
@@ -260,10 +261,9 @@ func (s *sheet) header(waiting, others []core.Session) {
 
 // signs is the sum on a phone: each count is its sign and the number. That nothing waits gives way to them, because it
 // stands right below too.
-func (s *sheet) signs(first bit, waiting, others []core.Session, room int) []bit {
+func (s *sheet) signs(first bit, n int, others []core.Session, room int) []bit {
 	list := s.v.goesOn(others)
-	if len(waiting) > 0 {
-		n := len(waiting)
+	if n > 0 && s.v.Picture.Sessions.Known() {
 		return s.v.tallied(append([]counted{{waits, n, shorter(n, "", "")}}, list...), nil, 2, 2, room)
 	}
 	least := 0

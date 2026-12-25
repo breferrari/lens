@@ -3,6 +3,7 @@ package screen
 import (
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/breferrari/lens/internal/core"
 )
@@ -129,15 +130,34 @@ func in(list []core.Session, does core.State) (out []core.Session) {
 	return out
 }
 
-// who says which sessions wait and for how long, in the order of their cards, as many as there is room for. How many
+// whoWaits is a session or a task that waits on the user, and since when, or zero.
+type whoWaits struct {
+	name  string
+	since time.Time
+}
+
+// allWaiting is all that waits on the user: these sessions, and then the tasks with a question, by their numbers.
+func (v View) allWaiting(sessions []core.Session) (out []whoWaits) {
+	for _, x := range sessions {
+		out = append(out, whoWaits{oneLine(x.Name), x.Since})
+	}
+	for _, b := range v.Picture.Boards() {
+		for _, t := range tasksAsking(b) {
+			out = append(out, whoWaits{oneLine(t.ID), t.Asks[0].At})
+		}
+	}
+	return out
+}
+
+// who says who waits and for how long, in the order of their cards, as many as there is room for. How many
 // there are stands before it. The first one is there in any case, with a shorter name if need be.
-func (v View) who(waiting []core.Session, room int) (out []bit) {
+func (v View) who(waiting []whoWaits, room int) (out []bit) {
 	for i, x := range waiting {
 		long, gap := "", bit{between, soft}
-		if !x.Since.IsZero() {
-			long = " " + lasting(v.Picture.Now, x.Since)
+		if !x.since.IsZero() {
+			long = " " + lasting(v.Picture.Now, x.since)
 		}
-		name := oneLine(x.Name)
+		name := x.name
 		if i == 0 {
 			name = clip(name, room-Width(gap.text+long))
 		} else {

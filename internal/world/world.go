@@ -404,6 +404,11 @@ func (w *World) look(name string, kind Kind) (rextest.Look, error) {
 	if !ok {
 		return rextest.Look{}, fmt.Errorf("no kind %q", kind)
 	}
+	r := s.record
+	r.App = "claude-code"
+	if own, has := doing[name]; has && kind == Busy {
+		r.Msg, s.said, s.tokens = own.now, own.said, 0
+	}
 	cwd := filepath.Join(w.Home, "dev", name)
 	talk := filepath.Join(w.Home, ".claude/projects", notWord.ReplaceAllString(cwd, "-"))
 	if err := os.MkdirAll(talk, 0o700); err != nil {
@@ -435,11 +440,6 @@ func (w *World) look(name string, kind Kind) (rextest.Look, error) {
 			return rextest.Look{}, err
 		}
 		talked.Write(append(b, '\n'))
-	}
-	r := s.record
-	r.App = "claude-code"
-	if own := doing[name]; own != "" && kind == Busy {
-		r.Msg = own
 	}
 	return rextest.Look{Screen: s.screen, Record: &r, Files: map[string]string{
 		w.sessionFile(name):                     string(status),

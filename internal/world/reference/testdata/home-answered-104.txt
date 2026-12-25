@@ -42,8 +42,8 @@
     |.mmmmmmmm...............................................................................................|
  21 |  ● docs-site: working                                ● storefront: working                             |
     |.rwrwwwwwwwwwwrwwwwwwwrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr.rwrwwwwwwwwwwwrwwwwwwwrrrrrrrrrrrrrrrrrrrrrrrrrrrr.|
- 22 |  The search page now loads in half the time. Chec…   The search page now loads in half the time. Che…  |
-    |.ruuuruuuuuuruuuuruuuruuuuuruuruuuuruuuruuuuuruuuuur.ruuuruuuuuuruuuuruuuruuuuuruuruuuuruuuruuuuuruuuur.|
+ 22 |  The search page now loads in half the time. Chec…   The last order comes from the account. Now the …  |
+    |.ruuuruuuuuuruuuuruuuruuuuuruuruuuuruuuruuuuuruuuuur.ruuuruuuuruuuuuruuuuuruuuuruuuruuuuuuuuruuuruuurur.|
  23 |  last prompt 4 min ago                               last prompt 4 min ago                             |
     |.rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr.rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr.|
  24 |                                                                                                        |

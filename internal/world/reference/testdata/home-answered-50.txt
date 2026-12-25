@@ -52,8 +52,8 @@
     |..................................................|
  26 |  ● storefront: working                           |
     |.ejejjjjjjjjjjjejjjjjjjeeeeeeeeeeeeeeeeeeeeeeeeee.|
- 27 |  The search page now loads in half the time. C…  |
-    |.egggeggggggeggggegggegggggeggeggggegggegggggegge.|
+ 27 |  The last order comes from the account. Now th…  |
+    |.egggeggggegggggegggggeggggegggeggggggggegggeggge.|
  28 |  last prompt 4 min ago                           |
     |.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.|
  29 |                                                  |

@@ -6,7 +6,7 @@
     |.bbbbbbbbbbbbbbbb.b.bbbbbbb.............................................................................|
   3 |────────────────────────────────────────────────────────────────────────────────────────────────────────|
     |bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|
-  4 |  The search page now loads in half the time. Checking it on a slow connection next.                    |
+  4 |  The last order comes from the account. Now the button to buy it again.                                |
     |........................................................................................................|
   5 |                                                                                                        |
     |........................................................................................................|

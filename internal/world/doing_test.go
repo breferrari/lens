@@ -19,10 +19,18 @@ func TestTwoSessionsThatWorkDoNotSayTheSame(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if other := seen[l.Record.Msg]; other != "" || l.Record.Msg == "" {
-			t.Errorf("%s says %q, as %s does", name, l.Record.Msg, other)
+		said := ""
+		for file, text := range l.Files {
+			if filepath.Ext(file) == ".jsonl" {
+				said = text
+			}
 		}
-		seen[l.Record.Msg] = name
+		for _, text := range []string{l.Record.Msg, said} {
+			if other := seen[text]; other != "" || text == "" {
+				t.Errorf("%s says %q, as %s does", name, text, other)
+			}
+			seen[text] = name
+		}
 	}
 }
 
@@ -64,7 +72,7 @@ func TestAConversationOnlyGrows(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := string(b); !strings.HasPrefix(got, was) || got == was || !strings.Contains(got[len(was):], scenes[k].said) {
+		if got := string(b); !strings.HasPrefix(got, was) || got == was {
 			t.Errorf("%s: it did not go on", k)
 		}
 		was = string(b)

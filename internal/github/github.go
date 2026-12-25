@@ -289,27 +289,46 @@ var (
 )
 
 // tally counts the checks that are not green.
-type tally struct{ failing, cancelled, running, all int }
+type tally struct {
+	failing, cancelled, running, all int
+	first                            string    // the name of one that failed, or else was cancelled
+	since                            time.Time // when the oldest that still runs began
+}
 
 func count(list []check) (n tally) {
 	latest := map[string]check{} // a run replaces the one before it
+	var order []string
 	for _, c := range list {
 		k := c.WorkflowName + "/" + cmp.Or(c.Name, c.Context)
-		if old, ok := latest[k]; !ok || c.StartedAt >= old.StartedAt {
+		old, ok := latest[k]
+		if !ok {
+			order = append(order, k)
+		}
+		if !ok || c.StartedAt >= old.StartedAt {
 			latest[k] = c
 		}
 	}
 	n.all = len(latest)
-	for _, c := range latest {
+	cancelled := ""
+	for _, k := range order {
+		c := latest[k]
+		name := line(cmp.Or(c.Name, c.Context))
 		switch {
 		case bad.MatchString(cmp.Or(c.Conclusion, c.State)):
 			n.failing++
+			n.first = cmp.Or(n.first, name)
 		case c.Conclusion == "CANCELLED", c.Conclusion == "STALE": // GitHub itself gave up on a stale one
 			n.cancelled++
+			cancelled = cmp.Or(cancelled, name)
 		case c.Conclusion == "" && !done.MatchString(c.State):
 			n.running++
+			at, err := time.Parse(time.RFC3339, c.StartedAt) // one that waits for its turn has the year 1, which is zero
+			if err == nil && !at.IsZero() && (n.since.IsZero() || at.Before(n.since)) {
+				n.since = at
+			}
 		}
 	}
+	n.first = cmp.Or(n.first, cancelled)
 	return n
 }
 
@@ -397,6 +416,8 @@ func (t thing) pull(repo string) core.Pull {
 	q.Stage, q.State = t.stands()
 	n := count(t.Checks)
 	q.Checks, q.Done = n.all, n.all-n.running
+	q.Failing, q.Cancelled, q.Failed, q.Since = n.failing, n.cancelled, n.first, n.since
+	q.Conflicts = t.Merge == "DIRTY"
 	if !t.Fork || t.Head != t.Base { // the main branch of a fork is not the one here
 		q.Branch = core.Readable(t.Head)
 	}

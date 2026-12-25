@@ -85,10 +85,10 @@ func withPulls(t *testing.T, test func(p *pane, a *agent, h *hub)) {
 
 func TestHomeAsksForPullRequestsByItself(t *testing.T) {
 	withPulls(t, func(p *pane, a *agent, h *hub) {
-		p.shows("✓ #42 can be merged", "About shop", "its session is still working", "○ #7 draft")
+		p.shows("About shop", "shop #42", " ready ", "its session is still working", "docs #7", " draft ")
 		h.change(func() { h.lists["docs"] = []core.Pull{pull("docs", 7, core.Ready, "can be merged")} })
 		p.wait(61 * time.Second)
-		p.shows("✓ #7 can be merged")
+		p.shows("docs #7", " ready ")
 
 		// Only while Home can be seen.
 		p.tap(openA)
@@ -123,7 +123,7 @@ func TestInvariant8TheLastListStaysWithItsAge(t *testing.T) {
 		at := last()
 		h.change(func() { h.errs["shop"] = errors.New("GitHub did not answer: no network") })
 		p.wait(5 * time.Minute)
-		p.shows("GitHub did not answer", "shop since "+at+": no network", "✓ #42 can be merged", "○ #7 draft")
+		p.shows("GitHub did not answer", "shop since "+at+": no network", "shop #42", "docs #7", " draft ")
 
 		h.change(func() { delete(h.errs, "shop") })
 		p.wait(61 * time.Second)
@@ -139,14 +139,14 @@ func TestInvariant8TheLastListStaysWithItsAge(t *testing.T) {
 			h.lists["docs"] = []core.Pull{pull("docs", 7, core.Conflicts, "has conflicts")}
 		})
 		p.wait(65 * time.Second)
-		p.shows("✗ #7 has conflicts", "✓ #42 can be merged")
+		p.shows("docs #7", " conflicts ", "shop #42")
 		p.wait(15 * time.Second)
-		p.shows("shop since "+at+": it took too long", "✓ #42 can be merged")
+		p.shows("shop since "+at+": it took too long", "shop #42")
 
 		// Git cannot tell where somebody works: nothing goes.
 		h.change(func() { h.git = errors.New("git did not answer in time") })
 		p.wait(2 * time.Minute)
-		p.shows("Some repositories may be missing: git", "✓ #42 can be merged", "✗ #7 has conflicts")
+		p.shows("Some repositories may be missing: git", "shop #42", "docs #7", " conflicts ")
 	})
 }
 
@@ -160,9 +160,9 @@ func TestPullRequestsWaitForAFinger(t *testing.T) {
 			p.wait(5 * time.Second)
 			p.send(at(tty.Drag, x, y))
 		}
-		p.shows("○ #7 draft")
+		p.shows("docs #7", " draft ")
 		p.send(at(tty.Drag, x, y+3), at(tty.Release, x, y+3))
-		p.shows("✓ #7 can be merged")
+		p.shows("docs #7", " ready ")
 	})
 }
 

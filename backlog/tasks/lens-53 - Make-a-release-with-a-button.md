@@ -5,10 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-25T08:57:58Z'
-updated_date: '2026-12-25T08:58:15Z'
+updated_date: '2026-12-25T09:35:07Z'
 field_updated_at:
   status: '2026-12-25T08:58:15.672Z'
   assignee: '2026-12-25T08:58:15.672Z'
+  content: '2026-12-25T09:35:07.353Z'
 labels: []
 dependencies: []
 references:
@@ -20,6 +21,8 @@ workflow_history:
   - at: '2026-12-25T08:58:15Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-25T09:35:07Z'
+    checked: {ac: [1, 2, 3, 6]}
 ---
 
 ## Description
@@ -30,11 +33,11 @@ A release is a tag that the maintainer types by hand. A button on GitHub does th
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Bump and release can be started from the Actions tab with a choice of patch, minor or major
-- [ ] #2 It works out the next version from the newest release tag. Without one it is v0.1.0
-- [ ] #3 It runs only from main and one at a time, and builds for both kinds of Mac before it makes the tag
+- [x] #1 Bump and release can be started from the Actions tab with a choice of patch, minor or major
+- [x] #2 It works out the next version from the newest release tag. Without one it is v0.1.0
+- [x] #3 It runs only from main and one at a time, and builds for both kinds of Mac before it makes the tag
 - [ ] #4 A rehearsal says the version and builds, and leaves no tag and no release
 - [ ] #5 One command of the maintainer changes the setting on GitHub, and a release tag still cannot be moved or deleted
-- [ ] #6 A tag made by hand still releases, and docs/releasing.md has both ways and says who can release
+- [x] #6 A tag made by hand still releases, and docs/releasing.md has both ways and says who can release
 - [ ] #7 The first release was made with the button
 <!-- AC:END -->

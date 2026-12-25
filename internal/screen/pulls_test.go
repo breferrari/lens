@@ -30,7 +30,7 @@ func TestPullRequestsComeInTheOrderOfWhatCanBeDone(t *testing.T) {
 		repo("a", pull(5, core.Conflicts, "has conflicts"), pull(6, core.Behind, "behind its base branch"), pull(7, core.Running, "1 check running"), pull(8, core.Ready, "can be merged")),
 	}
 	text, last := home(p), 0
-	for _, want := range []string{"WAITING", "#8 can be merged", "#3 can be merged", "#7 1 check running", "#6 behind", "#4 2 checks failing", "#5 has conflicts", "#2 blocked", "#1 draft", "SESSIONS"} {
+	for _, want := range []string{"WAITING", "b #4   ", "a #5   ", "a #8   ", "b #3   ", "a #7   ", "a #6   ", "b #2   ", "b #1   ", "SESSIONS"} {
 		i := strings.Index(text, want)
 		if i <= last {
 			t.Errorf("%q is missing or too early:\n%s", want, text)
@@ -38,6 +38,73 @@ func TestPullRequestsComeInTheOrderOfWhatCanBeDone(t *testing.T) {
 		last = i
 	}
 	has(t, Draw(View{Picture: p}, 60, 100), "nothing waiting", "2 ready to merge")
+}
+
+// What the card says for each state, on a phone, with two in a row, and in the narrowest pane with three.
+func TestTheCardOfAPullRequest(t *testing.T) {
+	t.Parallel()
+	of := func(stage core.Stage, checks, done int, change func(q *core.Pull)) core.Pull {
+		q := pull(7, stage, "")
+		if q.Title, q.Checks, q.Done = "Show the search page on a slow connection", checks, done; change != nil {
+			change(&q)
+		}
+		return q
+	}
+	for name, c := range map[string]struct {
+		q    core.Pull
+		sign string
+		has  []string
+		edge Color
+	}{
+		"ready":     {of(core.Ready, 5, 5, nil), "✓", []string{" ready ", "all 5 checks passed"}, good},
+		"one check": {of(core.Ready, 1, 1, nil), "✓", []string{"its check passed"}, good},
+		"none":      {of(core.Ready, 0, 0, nil), "✓", []string{" ready ", "no checks"}, good},
+		"running": {of(core.Running, 9, 6, func(q *core.Pull) { q.Since = now.Add(-4*time.Minute - time.Second) }), "◌",
+			[]string{" 3 running ", "▄ 6 of 9 · 4 min  open"}, calm},
+		"for long": {of(core.Running, 11, 10, func(q *core.Pull) { q.Since = now.Add(-72 * time.Minute) }), "◌",
+			[]string{" 1 running ", " 10 of 11 · 1 h 12 min  open"}, calm},
+		"just begun":           {of(core.Running, 9, 0, func(q *core.Pull) { q.Since = now }), "◌", []string{"0 of 9 · <1 min"}, calm},
+		"it does not say when": {of(core.Running, 9, 6, nil), "◌", []string{"▄ 6 of 9  open"}, calm},
+		"failing": {of(core.Failing, 9, 6, func(q *core.Pull) { q.Failing, q.Failed = 1, "e2e (macos)" }), "✗",
+			[]string{" 1 failing ", "  e2e (macos) · 3 running"}, bad},
+		"cancelled": {of(core.Failing, 5, 5, func(q *core.Pull) { q.Cancelled, q.Failed = 2, "lint" }), "✗", []string{" 2 cancelled ", "┃   lint  "}, bad},
+		"both": {of(core.Failing, 5, 5, func(q *core.Pull) { q.Failing, q.Cancelled, q.Failed = 1, 1, "test all" }), "✗",
+			[]string{" 1 failing ", "test all · 1 cancelled"}, bad},
+		"ready, one cancelled": {of(core.Ready, 5, 5, func(q *core.Pull) { q.Cancelled, q.Failed = 1, "lint" }), "✓", []string{" ready ", "┃   lint  "}, good},
+		"GitHub names none":    {of(core.Failing, 5, 5, nil), "✗", []string{" not passed ", "a check did not pass"}, bad},
+		"conflicts":            {of(core.Conflicts, 5, 5, nil), "✗", []string{" conflicts ", "all 5 checks passed"}, bad},
+		"behind":               {of(core.Behind, 5, 5, nil), "!", []string{" behind ", "behind its base branch"}, quiet},
+		"blocked":              {of(core.Blocked, 5, 5, nil), "!", []string{" blocked ", "by the repository rules"}, quiet},
+		"unsettled":            {of(core.Unsettled, 0, 0, nil), "○", []string{" not settled ", "GitHub "}, quiet},
+		"draft":                {of(core.Draft, 0, 0, nil), "○", []string{" draft ", "no checks"}, quiet},
+		"draft, running":       {of(core.Draft, 9, 6, nil), "○", []string{" draft ", "6 of 9 checks done"}, quiet},
+		"draft, conflicts":     {of(core.Draft, 5, 5, func(q *core.Pull) { q.Conflicts = true }), "○", []string{" draft ", "has conflicts"}, quiet},
+	} {
+		p := picture()
+		p.Repos = []core.Repo{repo("shop", c.q)}
+		for _, w := range []int{46, 95, 118} {
+			f := Draw(View{Picture: p}, w, 60)
+			has(t, f, append(c.has, "┃ "+c.sign+" Show the search page on a", "┃   shop #7 ", " open › ")...)
+			text := f.String()
+			_, card, _ := strings.Cut(text, "PULL REQUESTS")
+			card, _, _ = strings.Cut(card, "╰")
+			if strings.Contains(card, "…") {
+				t.Errorf("%s at %d: something is cut:\n%s", name, w, card)
+			}
+			first, rows := strings.Count(text[:strings.Index(text, "┃")], "\n"), strings.Count(card, "┃")
+			for i := range rows {
+				if got := f.Rows[first+i][1]; got.Text != "┃" || got.FG != c.edge {
+					t.Errorf("%s at %d: the edge is %q in %+v", name, w, got.Text, got.FG)
+				}
+				if got := f.Rows[first+i][3].Text; i > 0 && strings.TrimSpace(got) != "" {
+					t.Errorf("%s at %d: row %d does not line up with the title", name, w, i)
+				}
+			}
+			if title := f.Rows[first][5]; title.Bold == (c.q.Stage == core.Draft) {
+				t.Errorf("%s at %d: the title is bold: %v", name, w, title.Bold)
+			}
+		}
+	}
 }
 
 func TestWhoStillWorksOnWhatCanBeMerged(t *testing.T) {
@@ -79,7 +146,7 @@ func TestInvariant8HomeSaysWhatGitHubDidNotSay(t *testing.T) {
 		"on its way":       {[]core.Repo{late("shop", "")}, nil, []string{"nothing waiting", "PULL REQUESTS", " asking GitHub…\n"}, []string{"ready"}},
 		"there are none":   {[]core.Repo{repo("shop")}, nil, []string{"nothing waiting"}, []string{"PULL", "ready"}},
 		"never answered":   {[]core.Repo{late("shop", "no network")}, nil, []string{"nothing waiting", "PULL REQUESTS", " GitHub did not answer\n", "✗ shop: no network"}, []string{"ready", "as of"}},
-		"late":             {[]core.Repo{late("shop", "no network", one), repo("docs")}, nil, []string{"1 ready", "PULL REQUESTS", "─ GitHub did not answer", "✗ shop since 09:50: no network", "#1 can be merged"}, nil},
+		"late":             {[]core.Repo{late("shop", "no network", one), repo("docs")}, nil, []string{"1 ready", "PULL REQUESTS", "─ GitHub did not answer", "✗ shop since 09:50: no network", " ready "}, nil},
 		"many are late":    {[]core.Repo{late("a", "no network", one), late("b", "no network"), late("c", "no network"), late("d", "slow")}, nil, []string{"3 repositories since 09:50: no network", "d: slow"}, nil},
 		"git failed":       {[]core.Repo{repo("shop", one)}, errors.New("odd"), []string{"─ as of 10:00\n", "Some repositories may be missing: odd"}, nil},
 	} {
@@ -115,15 +182,15 @@ func TestHomeHoldsBackSomePullRequests(t *testing.T) {
 	p.Repos = []core.Repo{repo("shop", list...)}
 	for _, size := range [][2]int{{60, 100}, {104, 60}} {
 		f := Draw(View{Picture: p}, size[0], size[1])
-		has(t, f, "11 ready to merge", "#8 can", "3 more pull requests")
-		if strings.Contains(f.String(), "#9 can") {
+		has(t, f, "11 ready to merge", "shop #8 ", "3 more pull requests")
+		if strings.Contains(f.String(), "shop #9 ") {
 			t.Errorf("too many:\n%s", f)
 		}
 		if !slices.ContainsFunc(f.Taps, func(a Tap) bool { return a.Do.Kind == AllPulls }) {
 			t.Error("the others cannot be reached")
 		}
 		f = Draw(View{Picture: p, AllPulls: true}, size[0], size[1])
-		if has(t, f, "#11 can"); strings.Contains(f.String(), "more pull") {
+		if has(t, f, "shop #11 "); strings.Contains(f.String(), "more pull") {
 			t.Errorf("all are there, and it says more:\n%s", f)
 		}
 	}

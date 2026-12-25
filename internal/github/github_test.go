@@ -294,6 +294,37 @@ func TestTheChecksInWords(t *testing.T) {
 	}
 }
 
+// What the card says beside the count.
+func TestWhichCheckFailedAndSinceWhenOthersRun(t *testing.T) {
+	t.Parallel()
+	c := func(name, conclusion, at string) check {
+		return check{Name: name, Conclusion: conclusion, StartedAt: at}
+	}
+	early, late, never := "2026-01-02T10:00:00Z", "2026-01-02T10:05:00Z", "0001-01-01T00:00:00Z"
+	for _, x := range []struct {
+		list  []check
+		first string
+		since string
+	}{
+		{nil, "", ""},
+		{[]check{c("lint", "SUCCESS", early), c("test", "FAILURE", early), c("e2e", "FAILURE", early)}, "test", ""},
+		{[]check{c("lint", "CANCELLED", early), c("test", "FAILURE", early)}, "test", ""},
+		{[]check{c("lint", "CANCELLED", early)}, "lint", ""},
+		{[]check{c("test", "FAILURE", early), c("test", "", late)}, "", late}, // it runs again
+		{[]check{c("lint", "SUCCESS", early), c("a", "", late), c("b", "", never)}, "", late},
+		{[]check{c("a", "", never), {Context: "outside", State: "PENDING"}}, "", ""},
+		{[]check{{Context: "outside", State: "ERROR"}}, "outside", ""},
+	} {
+		n, since := count(x.list), ""
+		if !n.since.IsZero() {
+			since = n.since.Format(time.RFC3339)
+		}
+		if n.first != x.first || since != x.since {
+			t.Errorf("%+v: got %q since %q", x.list, n.first, since)
+		}
+	}
+}
+
 // What can be done with one, in the words of the prototype.
 func TestWhereAPullRequestStands(t *testing.T) {
 	t.Parallel()
@@ -339,8 +370,8 @@ func TestTheOpenPullRequests(t *testing.T) {
 	s := made(t)
 	got, err := s.Pulls(t.Context(), s.repo("storefront"))
 	want := []core.Pull{
-		{Ref: number("acme/storefront#87", "acme/storefront"), Number: 87, Title: "feat: show delivery dates at checkout", Stage: core.Running, State: "2 checks running", Checks: 3, Done: 1, Branch: "delivery-dates"},
-		{Ref: number("acme/storefront#81", "acme/storefront"), Number: 81, Title: "chore: update the icon set", Stage: core.Failing, State: "1 check failing", Checks: 2, Done: 2, Branch: "icons"},
+		{Ref: number("acme/storefront#87", "acme/storefront"), Number: 87, Title: "feat: show delivery dates at checkout", Stage: core.Running, State: "2 checks running", Checks: 3, Done: 1, Since: world.Now.Add(-4 * time.Minute).UTC(), Branch: "delivery-dates"},
+		{Ref: number("acme/storefront#81", "acme/storefront"), Number: 81, Title: "chore: update the icon set", Stage: core.Failing, State: "1 check failing", Checks: 2, Done: 2, Failing: 1, Failed: "test", Branch: "icons"},
 	}
 	if err != nil || !slices.Equal(got, want) {
 		t.Errorf("got %+v, %v", got, err)

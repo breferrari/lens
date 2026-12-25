@@ -372,7 +372,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - **FR-025**: The page of a project MUST show for each worktree its branch, how many files changed, its pull request, and whether the folder is missing.
 - **FR-056**: A bar for something with parts MUST have a piece for each part, and all bars MUST end in the same way. This holds for the checks of a pull request, on Home and on its page, and for the criteria of a task.
   - *The pieces* of the checks are in GitHub's order. One that passed has the moving colours, and one that failed is red and stays red. One that waits is dark. One that was skipped or cancelled is still darker. All of them have the same shape. One that runs has a small light in it and never fills by itself, because nobody knows how far it is.
-  - All pieces of a bar are equally long, and so are all gaps. What is left over stays empty at the end. On Home the bars of all pull requests have the same place, also where nothing can be counted, so what stands beside them begins at one place.
+  - All pieces of a bar are equally long, and so are all gaps. What is left over stays empty at the end. On Home the bars of all pull requests have the same place, also where nothing can be counted, so what stands beside them begins at one place. The same holds for the criteria of all tasks there.
   - The last words say how the checks ended. One that was skipped is named as skipped, because "8 of 9 passed" would sound as if one had failed.
   - *Little room:* the gaps become half a column. More parts than columns are one smooth bar, with what failed in red at its left.
   - *While checks are open,* a soft light passes over the pieces that are done in about 4 seconds, and then rests.

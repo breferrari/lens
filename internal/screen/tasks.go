@@ -332,18 +332,18 @@ func tally(b core.Board, w int) []ends {
 	return []ends{left(bar...), left(words)}
 }
 
-// criteria is a bar with a piece for each criterion of a task, how many are met, and who is on it. After that comes the
-// next one that is not met, on two rows at most.
+// criteria is a bar with a piece for each criterion of a task, how many are met, and who is on it. The bar has as many
+// columns for every task, so all counts begin at one place. After that comes the next one that is not met, on two rows at
+// most.
 func (s *sheet) criteria(b core.Board, t core.Task, w int, whose bool) (out, next []ends) {
-	const indent = "  "
+	const indent, long = "  ", 17 // three pieces fill it
 	w -= len(indent)
-	n, met := len(t.Criteria), t.Met()
 	var who, signs []bit
 	if whose {
 		who, signs = s.withOf(b, t)
 	}
 	all := who
-	if n == 0 {
+	if len(t.Criteria) == 0 {
 		for i, r := range pack(append([]bit{{"no criteria yet", soft}}, who...), " · ", w, 0) {
 			if i == 0 || len(r) > 0 {
 				out = append(out, left(append([]bit{{indent, soft}}, led(r, all, signs)...)...))
@@ -352,22 +352,15 @@ func (s *sheet) criteria(b core.Board, t core.Task, w int, whose bool) (out, nex
 		return out, nil
 	}
 	words := s.howFar(b, t, t.Criteria, " checked")
-	room := w - length(words) - 2
-	bar := s.inPieces(b, t, min(room, 36), 3)
-	if length(bar) <= room {
-		row := slices.Concat([]bit{{indent, soft}}, bar, []bit{{indent, soft}}, words)
+	g := s.v.gauge(Bar{Ref: b.TaskRef(t)}, Criteria(t.Criteria), false)
+	if long+2+length(words) <= w {
+		row := slices.Concat([]bit{{indent, soft}}, g.bar(long), []bit{{indent, soft}}, words)
 		for len(who) > 0 && length(row)+Width(who[0].text)+3 <= w+len(indent) {
 			row, who = append(row, bit{" · ", soft}, who[0]), who[1:]
 		}
 		out = append(out, left(led(row, all, signs)...))
 	} else {
-		if met == n {
-			bar = []bit{{strings.Repeat("▄", w), Style{FG: good}}}
-		}
-		for some := range slices.Chunk(bar, w) {
-			out = append(out, left(append([]bit{{indent, soft}}, some...)...))
-		}
-		out = append(out, left(append([]bit{{indent, soft}}, words...)...))
+		out = append(out, left(append([]bit{{indent, soft}}, g.bar(w)...)...), left(append([]bit{{indent, soft}}, words...)...))
 	}
 	if len(who) > 0 {
 		for _, r := range pack(who, " · ", w, 0) {

@@ -269,7 +269,7 @@ func (s *sheet) lists(b core.Board, t core.Task, say core.Brief, x, w int) {
 	}
 	if len(t.Criteria) > 0 {
 		head("CRITERIA", t.Criteria, " checked")
-		for row := range slices.Chunk(s.inPieces(b, t, w-4, w-4), w-4) {
+		for row := range slices.Chunk(s.inPieces(b, t, w-4), w-4) {
 			s.grow(1)
 			s.ends(x+2, s.y, w-4, left(row...))
 			s.y++
@@ -387,11 +387,11 @@ func (s *sheet) howFar(b core.Board, t core.Task, list []core.Check, what string
 	return []bit{words}
 }
 
-// inPieces is the bar of the criteria of a task: a piece for each, at most so long and all of the same length. If there is
+// inPieces is the bar of the criteria of a task: a piece for each, all of the same length. If there is
 // no room for them all in a row, a piece is half a column, and the bar can be longer than that row. When all are met the
 // gaps close.
-func (s *sheet) inPieces(b core.Board, t core.Task, room, most int) []bit {
-	n, long := len(t.Criteria), min(most, (room+1)/len(t.Criteria)-1)
+func (s *sheet) inPieces(b core.Board, t core.Task, room int) []bit {
+	n, long := len(t.Criteria), (room+1)/len(t.Criteria)-1
 	at, w := make([][2]int, n), n
 	for i := range at {
 		at[i] = [2]int{2 * i, 2*i + 1} // the other half is the gap

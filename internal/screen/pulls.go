@@ -88,9 +88,9 @@ func (s *sheet) pulls() {
 			right = full
 		}
 	case asking:
-		right = "asking GitHub…"
+		right = s.v.busy("asking GitHub…")
 	case !stamp.IsZero():
-		right = as
+		right = s.v.again(s.v.Asking, as)
 	}
 	s.heading(name, 0, right)
 	s.warnings(failed)
@@ -118,7 +118,7 @@ func mark(s core.Stage) string {
 	case core.Ready:
 		return "✓"
 	case core.Running:
-		return "◌"
+		return "◐"
 	case core.Failing, core.Conflicts:
 		return "✗"
 	case core.Behind, core.Blocked:
@@ -143,7 +143,7 @@ func (s *sheet) pull(q core.RepoPull, n int) panel {
 	for i, l := range inTwo(q.Title, w) {
 		sign := bit{indent, look}
 		if i == 0 {
-			sign.text = mark(q.Stage) + " "
+			sign = s.v.sign(ofPull(q.Pull))
 		}
 		lines = append(lines, left(sign, bit{l, title}))
 	}
@@ -238,13 +238,15 @@ func (s *sheet) known(q core.RepoPull, w int) []bit {
 	case q.Stage == core.Failing:
 		return []bit{{fits(w, "a check did not pass", "a check failed"), soft}}
 	case running > 0:
-		return []bit{{fits(w, fmt.Sprintf("%d of %d checks done", q.Done, q.Checks), fmt.Sprintf("%d of %d done", q.Done, q.Checks)), soft}}
+		sign := s.v.sign(howFull(q.Done, q.Checks, true))
+		return []bit{sign, {fits(w-Width(sign.text), fmt.Sprintf("%d of %d checks done", q.Done, q.Checks), fmt.Sprintf("%d of %d done", q.Done, q.Checks)), soft}}
 	case q.Checks == 0:
 		return []bit{{"no checks", soft}}
 	case q.Checks == 1:
 		return []bit{{"its check passed", soft}}
 	}
-	return []bit{{fits(w, fmt.Sprintf("all %d checks passed", q.Checks), fmt.Sprintf("all %d passed", q.Checks)), soft}}
+	sign := s.v.sign(howFull(q.Checks, q.Checks, false))
+	return []bit{sign, {fits(w-Width(sign.text), fmt.Sprintf("all %d checks passed", q.Checks), fmt.Sprintf("all %d passed", q.Checks)), soft}}
 }
 
 // fits gives the first text that has room, or else the last one.

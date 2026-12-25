@@ -57,11 +57,6 @@ func breath(v View, c Color, seconds, deep float64) Color {
 	return mix(darker(c, deep), c, (math.Sin(2*math.Pi*float64(v.Beat)/(Beats*seconds))+1)/2)
 }
 
-// waits and works are the signs of what waits on the user, and of what a session works on.
-func (s *sheet) waits() bit { return bit{"● ", Style{FG: breath(s.v, warm, 1.2, 0.6)}} }
-
-func (s *sheet) works() bit { return bit{"◐ ", Style{FG: breath(s.v, calm, 4, 0.45)}} }
-
 // session is the card of one: a sign for its state and its name, how it stands and since when, what it asks or does or
 // said last, and what belongs to it. All rows line up with the name.
 func (s *sheet) session(x core.Session, n, rows int) panel {
@@ -70,16 +65,16 @@ func (s *sheet) session(x core.Session, n, rows int) panel {
 	row := func(bits ...bit) ends { return left(append([]bit{{indent, soft}}, bits...)...) }
 
 	out := panel{edge: rules, side: quiet, do: Action{Kind: OpenSession, Session: x.ID}}
-	sign, act := bit{"○ ", soft}, pill("open ›", softer, chipBG)
+	sign, act := s.v.sign(ofSession(x, p.Now)), pill("open ›", softer, chipBG)
 	switch {
 	case x.Waiting():
-		sign, act = s.waits(), pill("answer ›", ink, warm)
+		act = pill("answer ›", ink, warm)
 		out.edge, out.side = mix(darker(warm, 0.35), warm, pulse(s.v.Beat)), warm
 		if x.NoTyping != "" {
 			act = tinted("open ›", warm)
 		}
 	case x.State == core.Working:
-		sign, out.side = s.works(), calm
+		out.side = calm
 	}
 
 	names := wrap(oneLine(x.Name), w)
@@ -129,7 +124,8 @@ func (s *sheet) session(x core.Session, n, rows int) panel {
 	}
 
 	// The last row has the button, and what is short enough to stand beside it.
-	chips, more := s.chips(x), []bit{}
+	chips, signs := s.chips(x)
+	var more []bit
 	if q, why := p.Asked(x); x.State == core.Asking && why == "" {
 		more = append(more, bit{count(len(q.Answers), "answer"), soft})
 	}
@@ -141,7 +137,7 @@ func (s *sheet) session(x core.Session, n, rows int) panel {
 	above := func(pieces []bit, between string) {
 		for _, r := range pack(pieces, between, w, 0) {
 			if len(r) > 0 {
-				out.lines, own = append(out.lines, row(r...)), own+1
+				out.lines, own = append(out.lines, row(led(r, chips, signs)...)), own+1
 			}
 		}
 	}
@@ -152,6 +148,7 @@ func (s *sheet) session(x core.Session, n, rows int) panel {
 			last = nil
 		}
 	}
+	last = led(last, chips, signs)
 	out.foot = 1 + own
 	// Beside the last line, or it would be alone in a row. Where cards stand beside each other only a card of two rows does
 	// that, and none that has room to spare, or its text would go down with the button.
@@ -207,7 +204,7 @@ func standing(now time.Time, x core.Session) (out []bit) {
 	if x.Full > 0 {
 		look := soft
 		switch {
-		case x.Full >= 90:
+		case x.Full >= fullContext:
 			look = Style{FG: bad, Bold: true}
 		case x.Full >= 75:
 			look = Style{FG: warn, Bold: true}
@@ -217,17 +214,19 @@ func standing(now time.Time, x core.Session) (out []bit) {
 	return out
 }
 
-// chips name the tasks and the pull request that belong to a session, as far as its worktree says it.
-func (s *sheet) chips(x core.Session) (out []bit) {
+// chips name the tasks and the pull request that belong to a session, as far as its worktree says it, and their signs.
+func (s *sheet) chips(x core.Session) (out, signs []bit) {
 	p := s.v.Picture
-	_, tasks := p.TasksOf(x)
+	b, tasks := p.TasksOf(x)
 	for _, t := range tasks {
-		out = append(out, pill(t.ID, softer, chipBG))
+		chip, sign := s.v.taskChip(b, t)
+		out, signs = append(out, chip), append(signs, sign)
 	}
 	if q, ok := p.PullOf(x); ok {
-		out = append(out, pill(fmt.Sprintf("%s #%d", mark(q.Stage), q.Number), tone(q.Stage).FG, chipBG))
+		chip, sign := s.v.pullChip(q)
+		out, signs = append(out, chip), append(signs, sign)
 	}
-	return out
+	return out, signs
 }
 
 // pack puts pieces beside each other as long as there is room, with something between them, and begins a new row for the

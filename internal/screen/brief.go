@@ -34,7 +34,7 @@ func (f *Frame) brief(v View) {
 	if v.Above > 0 && v.Scroll > 0 { // a tile or a question that came or went must not move what the user reads
 		s.v.Scroll = max(0, v.Scroll+f.Above-v.Above)
 	}
-	s.tells(t, *v.Doc.Brief)
+	s.tells(b, t, *v.Doc.Brief)
 	if facts := s.dates(b, t); len(facts) > 0 {
 		s.gap()
 		for _, r := range pack(facts, " · ", s.W-4, 0) {
@@ -195,7 +195,7 @@ func (s *sheet) beginnings(b core.Board, t core.Task) (out []panel) {
 		out = append(out, s.sessionTile(x, w))
 	}
 	if there {
-		out = append(out, pullTile(pull, w))
+		out = append(out, s.pullTile(pull, w))
 	}
 	for _, x := range needs {
 		out = append(out, s.needTile(b, t, x, w))
@@ -237,11 +237,11 @@ func (s *sheet) needTile(b core.Board, t core.Task, x core.Wait, w int) panel {
 }
 
 // tells is the text of a task with its lists: beside it if there is room, and before it on a phone.
-func (s *sheet) tells(t core.Task, say core.Brief) {
+func (s *sheet) tells(b core.Board, t core.Task, say core.Brief) {
 	lists, text := len(t.Criteria)+len(t.Finishing) > 0, len(say.Text) > 0
 	if s.W < 110 || !lists {
 		if lists {
-			s.lists(t, say, 0, s.W)
+			s.lists(b, t, say, 0, s.W)
 		}
 		if lists && text {
 			s.gap()
@@ -256,15 +256,15 @@ func (s *sheet) tells(t core.Task, say core.Brief) {
 	}
 	end := s.y
 	s.y = from
-	s.lists(t, say, x, w)
+	s.lists(b, t, say, x, w)
 	s.y = max(s.y, end)
 }
 
 // lists are the criteria of a task with their bar, and below them its definition of done.
-func (s *sheet) lists(t core.Task, say core.Brief, x, w int) {
+func (s *sheet) lists(b core.Board, t core.Task, say core.Brief, x, w int) {
 	head := func(name string, list []core.Check, what string) {
 		s.grow(1)
-		s.ends(x+2, s.y, w-4, ends{left: []bit{{name, Style{FG: quiet, Bold: true}}}, right: []bit{howFar(list, what)}})
+		s.ends(x+2, s.y, w-4, ends{left: []bit{{name, Style{FG: quiet, Bold: true}}}, right: s.howFar(b, t, list, what)})
 		s.y++
 	}
 	if len(t.Criteria) > 0 {
@@ -370,16 +370,20 @@ func (s *sheet) dates(b core.Board, t core.Task) (out []bit) {
 	return out
 }
 
-// howFar says how many lines of a list are met.
-func howFar(list []core.Check, what string) bit {
+// howFar says how many lines of a list of a task are met, or nothing if it has none.
+func (s *sheet) howFar(b core.Board, t core.Task, list []core.Check, what string) []bit {
 	n, met := len(list), core.Met(list)
-	switch {
-	case met < n:
-		return bit{fmt.Sprintf("%d of %d%s", met, n, what), soft}
-	case n > 1:
-		return bit{fmt.Sprintf("all %d%s", n, what), Style{FG: good}}
+	if n == 0 {
+		return nil
 	}
-	return bit{fmt.Sprintf("%d of %d%s", met, n, what), Style{FG: good}}
+	words := bit{fmt.Sprintf("%d of %d%s", met, n, what), soft}
+	if met == n {
+		words.FG = good
+	}
+	if met == n && n > 1 {
+		words.text = fmt.Sprintf("all %d%s", n, what)
+	}
+	return []bit{words}
 }
 
 // inPieces is a bar with a piece for each line of a list, at most so long. If there is no room for them all in a row, a

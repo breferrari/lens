@@ -148,6 +148,7 @@ type Session struct {
 	Asked            string    // what the user wrote to it last, or ""
 	AskedAt          time.Time // when that was
 	Model            string    // the name of the model that it talks to, or ""
+	Slow             time.Time // from when on one that works waits on something slow, a command or an agent, or zero if nothing says so
 	Full             int       // how full its context is, in percent, or 0 if that is not known
 	Helpers          []string  // the names of all agents that it ever started
 	Now              string    // what one that works does right now, in its own words, or ""
@@ -162,6 +163,11 @@ func (s Session) MayType() bool { return s.placed && s.Pane != "" && s.NoTyping 
 
 // Waiting says whether it needs the user.
 func (s Session) Waiting() bool { return s.State == Asking || s.Question() != "" }
+
+// WaitsLong says whether it works, and waits on something slow meanwhile.
+func (s Session) WaitsLong(now time.Time) bool {
+	return s.State == Working && !s.Slow.IsZero() && !now.Before(s.Slow)
+}
 
 // Question is the last paragraph of what a session at rest said, if it ends in a question, or "". It is only shown:
 // nothing may be typed because of it.

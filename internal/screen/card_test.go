@@ -51,7 +51,7 @@ func TestTheCardOfASession(t *testing.T) {
 		not     []string
 	}{
 		"works": {with(works, func(s *core.Session) { s.Now, s.Agents, s.Full = "Running the tests", 3, 41 }), 2, core.Running, "◐", calm,
-			[]string{"working 12 min", "context 41%", "Running the tests · 3 agents", "The search is quicker now.", " ◌ #42 ", "open ›"}, []string{"last prompt", "not committed"}},
+			[]string{"working 12 min", "context 41%", "Running the tests · 3 agents", "The search is quicker now.", " ◐ #42 ", "open ›"}, []string{"last prompt", "not committed"}},
 		"one agent":             {with(works, func(s *core.Session) { s.Now, s.Agents = "Waiting", 1 }), 0, core.Ready, "◐", calm, []string{"Waiting · 1 agent ", " ✓ #42 "}, []string{"agents", "context"}},
 		"only an agent":         {with(works, func(s *core.Session) { s.Agents = 1 }), 0, core.Ready, "◐", calm, []string{"  1 agent "}, []string{"· 1 agent"}},
 		"began by itself":       {with(works, func(s *core.Session) { s.Since = ago(200) }), 0, core.Failing, "◐", calm, []string{"working 12 min", "last prompt 3 h 20 min ago", " ✗ #42 "}, nil},
@@ -138,22 +138,16 @@ func TestTheOrderOfTheSessions(t *testing.T) {
 	}
 }
 
-// The sign breathes: only its brightness changes. That of a session that waits does it faster and further.
-func TestTheSignBreathes(t *testing.T) {
+// What works and is worth a look breathes more slowly than what waits on the user, and the edge of the card stays as it is.
+func TestTheSignOfWhatWaitsBreathesFaster(t *testing.T) {
 	t.Parallel()
-	p := picture(core.Session{ID: "w", Name: "a", State: core.Asking, Since: now}, core.Session{ID: "b", Name: "b", State: core.Working, Since: now})
-	turns := func(id string, change func(*View)) (n int, darkest int) {
-		darkest = 999
+	p := picture(core.Session{ID: "w", Name: "a", State: core.Asking, Since: now}, core.Session{ID: "b", Name: "b", State: core.Working, Since: now, Full: 92})
+	breaths := func(id string) (n int) {
 		was, up := -1, false
-		for beat := range 8 * Beats {
-			v := View{Picture: p, Beat: beat, Moves: true}
-			change(&v)
-			f := Draw(v, 46, 60)
+		for beat := range 12 * Beats {
+			f := Draw(View{Picture: p, Beat: beat, Moves: true}, 46, 60)
 			_, at := card(t, f, id)
 			c := f.Rows[at.Y+1][at.X+2]
-			if want := map[string]string{"w": "●", "b": "◐"}[id]; c.Text != want {
-				t.Fatalf("at %d the sign is %q", beat, c.Text)
-			}
 			light := int(c.FG.R) + int(c.FG.G) + int(c.FG.B)
 			if was >= 0 && light != was {
 				if up && light < was {
@@ -161,22 +155,12 @@ func TestTheSignBreathes(t *testing.T) {
 				}
 				up = light > was
 			}
-			was, darkest = light, min(darkest, light)
+			was = light
 		}
-		return n, darkest
+		return n
 	}
-	same := func(*View) {}
-	works, dark := turns("b", same)
-	waits, darker := turns("w", same)
-	if works != 2 || waits <= 2*works || darker >= dark {
-		t.Errorf("in 8 seconds one that works breathes %d times down to %d, one that waits %d times down to %d", works, dark, waits, darker)
-	}
-	for name, change := range map[string]func(*View){"few colours": func(v *View) { v.Few = true }, "no motion": func(v *View) { v.Moves = false }} {
-		for _, id := range []string{"w", "b"} {
-			if n, _ := turns(id, change); n != 0 {
-				t.Errorf("%s: %s breathes", name, id)
-			}
-		}
+	if works, waits := breaths("b"), breaths("w"); works != 5 || waits != 10 {
+		t.Errorf("in 12 seconds one that works breathes %d times and one that waits %d times", works, waits)
 	}
 }
 

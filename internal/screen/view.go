@@ -37,6 +37,7 @@ type View struct {
 	AllFiles    bool             // a pull request shows every file that it changes, and not only the first ones
 	AllMentions bool             // Home shows all that is mentioned, and not only what fits into its place
 	Looking     bool             // something is being opened
+	Asking      int              // the frame since which GitHub is asked again about the pull requests, or 0
 	Scroll      int              // rows
 	Above       int              // Frame.Above when this page was drawn last, or 0
 	CellW       int              // the size of a cell in pixels, to keep the shape of a picture; 0 if it is not known
@@ -138,7 +139,7 @@ func (f *Frame) tell(v View) Style {
 	s, _ := v.Picture.Session(who)
 	small, look, note := barHeight(f.H) == 1, noteLook, v.Note
 	if v.Looking {
-		note = "looking…"
+		note = v.busy("looking…")
 	}
 	if v.Writing != nil {
 		if _, _, _, all := f.written(v); !all {

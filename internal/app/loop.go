@@ -121,6 +121,7 @@ type loop struct {
 	pulled   time.Time            // when the pull requests were asked for last
 	asked    time.Time            // and the repositories
 	asking   int                  // how much of that still runs
+	hub      int                  // how many questions about pull requests are not answered yet
 	past     map[string]pastAsked // by the Dir of the repository
 	measures bool                 // the room of a worktree is being measured
 	chosen   *choice

@@ -60,37 +60,6 @@ func taskFailures(p core.Picture) []string {
 	return out
 }
 
-// mark says whether somebody works on a task that is in progress, with the signs of a session, or whether it waits on the
-// user: a session on it does, or a question on it has no answer.
-func (s *sheet) mark(b core.Board, t core.Task) bit {
-	at := s.v.Picture.At(b, t)
-	m := bit{"○ ", soft}
-	switch {
-	case b.Phase(t.Status) == core.Done:
-		m = bit{"✓ ", Style{FG: good}}
-	case len(t.Asks) > 0, slices.ContainsFunc(at, core.Session.Waiting):
-		m = s.waits()
-	case slices.ContainsFunc(at, isWorking):
-		m = s.works()
-	case b.Phase(t.Status) == core.Doing:
-		m = bit{"○ ", Style{FG: calm}}
-	default:
-		return m
-	}
-	m.Bold = true
-	return m
-}
-
-func isWorking(x core.Session) bool { return x.State == core.Working }
-
-// checked is how far a task is, or "" if nothing says it.
-func checked(t core.Task) string {
-	if len(t.Criteria) == 0 {
-		return ""
-	}
-	return fmt.Sprintf("%d of %d checked", t.Met(), len(t.Criteria))
-}
-
 // with names the sessions in the worktrees of a task, or gives "".
 func (s *sheet) with(b core.Board, t core.Task) string {
 	var names []string
@@ -193,13 +162,18 @@ func (s *sheet) project(b core.Board, n int) panel {
 		if i > 0 {
 			add(openBoard(b), ends{})
 		}
-		add(openTask(b, t), s.named(b, t, w, append(s.pullOf(b, t), bit{"answer ›", Style{FG: softer}}))...)
+		right, act := s.pullOf(b, t), bit{"answer ›", Style{FG: softer}}
+		if len(right) > 0 {
+			act.text = "  " + act.text
+		}
+		right = append(right, act)
+		add(openTask(b, t), s.named(b, t, w, right)...)
 		for _, q := range t.Asks {
 			for _, l := range wrap(q.Text, w-2) {
 				add(openTask(b, t), left(bit{"  " + l, normal}))
 			}
 		}
-		far, _ := criteria(t, w, s.withOf(b, t))
+		far, _ := s.criteria(b, t, w, true)
 		add(openTask(b, t), far...)
 	}
 	slices.SortStableFunc(doing, func(x, y core.Task) int { return cmp.Compare(s.urge(b, x), s.urge(b, y)) })
@@ -211,10 +185,10 @@ func (s *sheet) project(b core.Board, n int) panel {
 			add(openBoard(b), ends{})
 		}
 		add(openTask(b, t), s.named(b, t, w, s.pullOf(b, t))...)
-		far, next := criteria(t, w, s.withOf(b, t))
+		far, next := s.criteria(b, t, w, true)
 		add(openTask(b, t), append(far, next...)...)
 	}
-	short := func(name string, list []core.Task, right func(core.Task) string) {
+	short := func(name string, list []core.Task, right func(core.Task) []bit) {
 		if len(list) == 0 {
 			return
 		}
@@ -225,10 +199,13 @@ func (s *sheet) project(b core.Board, n int) panel {
 		}
 	}
 	slices.SortStableFunc(todo, func(x, y core.Task) int { return cmp.Compare(s.urge(b, x), s.urge(b, y)) })
-	short("TO DO", todo, func(t core.Task) string {
-		return cmp.Or(strings.TrimSuffix(checked(t), " checked"), "no criteria")
+	short("TO DO", todo, func(t core.Task) []bit {
+		if len(t.Criteria) == 0 {
+			return []bit{{"no criteria", soft}}
+		}
+		return s.howFar(b, t, t.Criteria, "")
 	})
-	short("DONE TODAY", b.DoneOn(s.v.Picture.Now), func(t core.Task) string { return ago(s.v.Picture.Now, t.Moved) })
+	short("DONE TODAY", b.DoneOn(s.v.Picture.Now), func(t core.Task) []bit { return []bit{{ago(s.v.Picture.Now, t.Moved), soft}} })
 	return c
 }
 
@@ -247,31 +224,23 @@ func (s *sheet) urge(b core.Board, t core.Task) int {
 	return 2
 }
 
-// sign says in which group of a card a task is. That of one in progress breathes while a session works on it.
+// sign is that of a task, and how its id looks.
 func (s *sheet) sign(b core.Board, t core.Task) (m bit, id Style) {
-	id = Style{FG: calm, Bold: true}
+	x := ofTask(s.v.Picture, b, t)
+	m, id = s.v.sign(x), Style{FG: calm, Bold: true}
 	switch p := b.Phase(t.Status); {
 	case p == core.Done:
-		return bit{"✓ ", Style{FG: good, Bold: true}}, soft
-	case len(t.Asks) > 0:
-		m, id.FG = s.waits(), warm
-	case p != core.Doing:
-		return bit{"○ ", soft}, id
-	case slices.ContainsFunc(s.v.Picture.At(b, t), isWorking):
-		m = s.works()
-	default:
-		m = bit{"◐ ", Style{FG: calm}}
+		id = soft
+	case hasQuestion(t):
+		id.FG = warm
 	}
-	m.Bold = true
+	m.Bold = x.still != "○"
 	return m, id
 }
 
 // named is the sign of a task, its id and its whole title, with something at the right end of the first row.
 func (s *sheet) named(b core.Board, t core.Task, w int, right []bit) (out []ends) {
 	m, look := s.sign(b, t)
-	for i := 1; i < len(right); i++ {
-		right[i].text = "  " + right[i].text
-	}
 	room := w - 2
 	if len(right) > 0 {
 		room -= length(right) + 1
@@ -291,31 +260,30 @@ func (s *sheet) named(b core.Board, t core.Task, w int, right []bit) (out []ends
 }
 
 // oneRow is a task in one row. Its title is cut if it has to be, because the page of the task has all of it.
-func (s *sheet) oneRow(b core.Board, t core.Task, w int, right string) ends {
+func (s *sheet) oneRow(b core.Board, t core.Task, w int, right []bit) ends {
 	m, look := s.sign(b, t)
-	title := clip(oneLine(t.Title), max(0, w-Width(m.text)-Width(t.ID)-1-Width(right)-1))
-	return ends{left: []bit{m, {t.ID + " ", look}, {title, normal}}, right: []bit{{right, soft}}}
+	title := clip(oneLine(t.Title), max(0, w-Width(m.text)-Width(t.ID)-1-length(right)-1))
+	return ends{left: []bit{m, {t.ID + " ", look}, {title, normal}}, right: right}
 }
 
-// withOf names the sessions in the worktrees of a task, each with its sign.
-func (s *sheet) withOf(b core.Board, t core.Task) (out []bit) {
+// withOf names the sessions in the worktrees of a task, each with its sign, and gives the signs.
+func (s *sheet) withOf(b core.Board, t core.Task) (out, signs []bit) {
 	for _, x := range s.v.Picture.At(b, t) {
-		sign, look := "○ ", softer
-		switch {
-		case x.Waiting():
-			sign, look = "● ", warm
-		case isWorking(x):
-			sign, look = "◐ ", calm
+		st := ofSession(x, s.v.Picture.Now)
+		if !st.moves() {
+			st.Style = Style{FG: softer}
 		}
-		out = append(out, bit{sign + oneLine(x.Name), Style{FG: look}})
+		sign := s.v.sign(st)
+		out, signs = append(out, bit{sign.text + oneLine(x.Name), st.Style}), append(signs, sign)
 	}
-	return out
+	return out, signs
 }
 
 // pullOf is the pull request of a task: how it stands and its number.
 func (s *sheet) pullOf(b core.Board, t core.Task) []bit {
 	if q, ok := s.v.Picture.PullFor(b, t); ok {
-		return []bit{{fmt.Sprintf("%s #%d", mark(q.Stage), q.Number), Style{FG: tone(q.Stage).FG}}}
+		sign := s.v.sign(onChip(q))
+		return []bit{sign, {fmt.Sprintf("#%d", q.Number), Style{FG: tone(q.Stage).FG}}}
 	}
 	return nil
 }
@@ -356,27 +324,32 @@ func tally(b core.Board, w int) []ends {
 
 // criteria is a bar with a piece for each criterion of a task, how many are met, and who is on it. After that comes the
 // next one that is not met, on two rows at most.
-func criteria(t core.Task, w int, who []bit) (out, next []ends) {
+func (s *sheet) criteria(b core.Board, t core.Task, w int, whose bool) (out, next []ends) {
 	const indent = "  "
 	w -= len(indent)
 	n, met := len(t.Criteria), t.Met()
+	var who, signs []bit
+	if whose {
+		who, signs = s.withOf(b, t)
+	}
+	all := who
 	if n == 0 {
 		for i, r := range pack(append([]bit{{"no criteria yet", soft}}, who...), " · ", w, 0) {
 			if i == 0 || len(r) > 0 {
-				out = append(out, left(append([]bit{{indent, soft}}, r...)...))
+				out = append(out, left(append([]bit{{indent, soft}}, led(r, all, signs)...)...))
 			}
 		}
 		return out, nil
 	}
-	words := howFar(t.Criteria, " checked")
-	room := w - Width(words.text) - 2
+	words := s.howFar(b, t, t.Criteria, " checked")
+	room := w - length(words) - 2
 	bar := inPieces(t.Criteria, min(room, 36), 3)
 	if length(bar) <= room {
-		row := slices.Concat([]bit{{indent, soft}}, bar, []bit{{indent, soft}, words})
+		row := slices.Concat([]bit{{indent, soft}}, bar, []bit{{indent, soft}}, words)
 		for len(who) > 0 && length(row)+Width(who[0].text)+3 <= w+len(indent) {
 			row, who = append(row, bit{" · ", soft}, who[0]), who[1:]
 		}
-		out = append(out, left(row...))
+		out = append(out, left(led(row, all, signs)...))
 	} else {
 		if met == n {
 			bar = []bit{{strings.Repeat("▄", w), Style{FG: good}}}
@@ -384,11 +357,11 @@ func criteria(t core.Task, w int, who []bit) (out, next []ends) {
 		for some := range slices.Chunk(bar, w) {
 			out = append(out, left(append([]bit{{indent, soft}}, some...)...))
 		}
-		out = append(out, left(bit{indent, soft}, words))
+		out = append(out, left(append([]bit{{indent, soft}}, words...)...))
 	}
 	if len(who) > 0 {
 		for _, r := range pack(who, " · ", w, 0) {
-			out = append(out, left(append([]bit{{indent, soft}}, r...)...))
+			out = append(out, left(append([]bit{{indent, soft}}, led(r, all, signs)...)...))
 		}
 	}
 	if i := slices.IndexFunc(t.Criteria, func(c core.Check) bool { return !c.Checked }); i >= 0 {
@@ -517,13 +490,14 @@ func (s *sheet) column(b core.Board, list []core.Task) {
 
 // task is the card of a task on its board, with its whole title.
 func (s *sheet) task(b core.Board, t core.Task, n int) panel {
-	w, m := s.inside(n), s.mark(b, t)
+	w, x := s.inside(n), ofTask(s.v.Picture, b, t)
+	m := s.v.sign(x)
 	c := panel{edge: rules, do: openTask(b, t)}
 	name := t.ID
 	if b.Phase(t.Status) == core.NoPhase && t.Status != "" { // the name of the column does not say it
 		name += " · " + t.Status
 	}
-	c.lines = append(c.lines, ends{left: []bit{m, {name, Style{FG: m.FG, Bold: true}}}, right: []bit{{t.Priority, Style{FG: warn}}}})
+	c.lines = append(c.lines, ends{left: []bit{m, {name, Style{FG: x.FG, Bold: true}}}, right: []bit{{t.Priority, Style{FG: warn}}}})
 	for _, l := range wrap(oneLine(t.Title), w) {
 		c.lines = append(c.lines, left(bit{l, normal}))
 	}
@@ -539,16 +513,21 @@ func (s *sheet) task(b core.Board, t core.Task, n int) panel {
 			c.lines = append(c.lines, left(bit{l, Style{FG: warn}}))
 		}
 	}
-	open, done, with := pill("open ›", softer, chipBG), checked(t), s.with(b, t)
-	switch both := strings.Trim(done+" · "+with, " ·"); {
-	case Width(both)+1+Width(open.text) <= w:
+	open, done, with := pill("open ›", softer, chipBG), s.howFar(b, t, t.Criteria, " checked"), s.with(b, t)
+	between := bit{" · ", soft}
+	if len(done) == 0 {
+		between.text = ""
+	}
+	switch both := append(slices.Clone(done), between, bit{with, soft}); {
+	case with == "":
+	case length(both)+1+Width(open.text) <= w:
 		done = both
 	default:
 		for _, l := range wrap(with, w) {
 			c.lines = append(c.lines, left(bit{l, soft}))
 		}
 	}
-	c.lines = append(c.lines, ends{left: []bit{{done, soft}}, right: []bit{open}})
+	c.lines = append(c.lines, ends{left: done, right: []bit{open}})
 	return c
 }
 

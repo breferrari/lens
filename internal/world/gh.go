@@ -262,6 +262,9 @@ func gh(args []string) int {
 	}
 	list := []pull{}
 	for _, q := range pulls[name] {
+		if _, err := os.Stat(filepath.Join(os.Getenv(stateVar), signs)); err == nil && q.Number == 81 {
+			q.Checks = append(slices.Clone(q.Checks), ck("e2e", ""))
+		}
 		q.State, q.URL, q.Author = "OPEN", fmt.Sprintf("https://github.com/%s/pull/%d", repo, q.Number), login{"ada"}
 		q.Labels, q.Comments = []label{}, []comment{}
 		if _, err := os.Stat(passed(os.Getenv("HOME"), q.Number)); err == nil {

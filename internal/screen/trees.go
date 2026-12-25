@@ -75,7 +75,7 @@ func (s *sheet) wood(r core.Repo, n int) panel {
 	}
 	many := treeCount(r)
 	if !r.Trees.Known() {
-		add(openTrees(r), left(bit{r.Name, strong}), left(treeState(r)))
+		add(openTrees(r), left(bit{r.Name, strong}), left(s.v.treeState(r)))
 		return c
 	}
 	work := s.v.Picture.Work(r)
@@ -145,20 +145,33 @@ func roomText(n int64) string {
 	return fmt.Sprintf("about %.1f GB", float64(n)/1e9)
 }
 
-// whose is the sign that says whose move a worktree is: red if it does not merge or cannot be read, the sign of its session if that works or
+// whose says whose move a worktree is: red if it does not merge or cannot be read, the state of its session if that works or
 // waits, yellow if nobody has what is in it, and else grey.
-func (s *sheet) whose(at []core.Session, stuck, open bool) bit {
-	switch {
-	case stuck:
-		return bit{"✗ ", Style{FG: bad}}
-	case slices.ContainsFunc(at, core.Session.Waiting):
-		return s.waits()
-	case slices.ContainsFunc(at, isWorking):
-		return s.works()
-	case open && len(at) == 0:
-		return bit{"● ", Style{FG: warn}}
+func (s *sheet) whose(at []core.Session, stuck, open bool) state {
+	if stuck {
+		return state{still: "✗", FG: bad}
 	}
-	return bit{"○ ", soft}
+	first := func(a, b core.Session) int { // one that waits, then one that is worth a look, then one that works
+		rank := func(x core.Session) int {
+			switch how := ofSession(x, s.v.Picture.Now); {
+			case x.Waiting():
+				return 0
+			case how.look:
+				return 1
+			case how.turn != nil:
+				return 2
+			}
+			return 3
+		}
+		return cmp.Compare(rank(a), rank(b))
+	}
+	switch {
+	case len(at) > 0:
+		return ofSession(slices.MinFunc(at, first), s.v.Picture.Now)
+	case open:
+		return state{still: "●", FG: warn}
+	}
+	return state{still: "○", Style: soft}
 }
 
 // inLines breaks a text into rows of a card.
@@ -254,7 +267,7 @@ func (s *sheet) trunk(r core.Repo, t core.Tree, w int) (out []ends) {
 		when = s.touched(st)
 	}
 	name := bit{t.Label(), strong}
-	out = called(sign, name, when, w)
+	out = called(s.v.sign(sign), name, when, w)
 	if last := &out[len(out)-1]; length(last.left)+length(last.right)+len("  where you work")+1 <= w {
 		last.left = append(last.left, bit{"  where you work", soft})
 	} else {
@@ -284,9 +297,9 @@ func (s *sheet) tree(r core.Repo, t core.Tree, w int) (out []ends) {
 	st, at := r.Standing(t), s.v.Picture.Within(t)
 	sign := s.whose(at, len(st.Conflicts) > 0 || t.Err != nil, true)
 	if t.Gone {
-		sign = bit{"○ ", soft}
+		sign = state{still: "○", Style: soft}
 	}
-	out = called(sign, bit{t.Label(), strong}, s.touched(st), w)
+	out = called(s.v.sign(sign), bit{t.Label(), strong}, s.touched(st), w)
 	if on := t.Also(); on != "" {
 		out = append(out, inLines("on "+on, soft, w, inTree)...)
 	}
@@ -347,7 +360,7 @@ func (s *sheet) trouble(out []ends, r core.Repo, t core.Tree, at []core.Session,
 		out = append(out, inLines("not all of it read: "+st.Err.Error(), Style{FG: bad}, w, inTree)...)
 	}
 
-	var chips []bit
+	var chips, signs []bit
 	for _, x := range at {
 		look := softer
 		switch {
@@ -358,12 +371,14 @@ func (s *sheet) trouble(out []ends, r core.Repo, t core.Tree, at []core.Session,
 		}
 		chips = append(chips, pill(oneLine(x.Name), look, chipBG))
 	}
-	tasks := s.v.Picture.TasksIn(t)
-	for _, k := range tasks {
-		chips = append(chips, pill(k.ID, softer, chipBG))
+	signs = make([]bit, len(chips))
+	for b, k := range s.v.Picture.TasksIn(t) {
+		chip, sign := s.v.taskChip(b, k)
+		chips, signs = append(chips, chip), append(signs, sign)
 	}
 	if q, ok := r.Pull(t.Branch); ok {
-		chips = append(chips, pill(fmt.Sprintf("%s #%d", mark(q.Stage), q.Number), tone(q.Stage).FG, chipBG))
+		chip, sign := s.v.pullChip(q)
+		chips, signs = append(chips, chip), append(signs, sign)
 	}
 	if len(at) == 0 && !t.Main {
 		text := "no session"
@@ -372,7 +387,10 @@ func (s *sheet) trouble(out []ends, r core.Repo, t core.Tree, at []core.Session,
 		}
 		chips = append(chips, bit{text, Style{FG: warn}})
 	}
-	out = append(out, packed(w, " ", chips...)...)
+	signs = append(signs, make([]bit, len(chips)-len(signs))...)
+	for _, r := range packed(w, " ", chips...) {
+		out = append(out, left(led(r.left, chips, signs)...))
+	}
 	if t.Changed > 0 { // else it has none to show
 		act := pill("diff ›", softer, chipBG)
 		if length(out[len(out)-1].left)+1+Width(act.text) > w {
@@ -386,7 +404,7 @@ func (s *sheet) trouble(out []ends, r core.Repo, t core.Tree, at []core.Session,
 // leftTree is a worktree that can go.
 func (s *sheet) leftTree(r core.Repo, t core.Tree, w int) (out []ends) {
 	q := r.Standing(t).Left
-	out = called(s.whose(nil, false, false), bit{t.Label(), Style{FG: softer}}, roomText(r.Rooms[t.Folder].Bytes), w)
+	out = called(s.v.sign(s.whose(nil, false, false)), bit{t.Label(), Style{FG: softer}}, roomText(r.Rooms[t.Folder].Bytes), w)
 	if on := t.Also(); on != "" {
 		out = append(out, inLines("on "+on, soft, w, inTree)...)
 	}
@@ -408,7 +426,7 @@ func treeCount(r core.Repo) string {
 	}
 }
 
-func treeState(r core.Repo) bit {
+func (v View) treeState(r core.Repo) bit {
 	changed, unread := 0, 0
 	for _, t := range r.Trees.Value {
 		if t.Changed > 0 {
@@ -422,7 +440,7 @@ func treeState(r core.Repo) bit {
 	case r.Trees.Err != nil:
 		return bit{"✗ not read", Style{FG: bad}}
 	case !r.Trees.Known():
-		return bit{"looking…", soft}
+		return bit{v.busy("looking…"), soft}
 	case unread > 0 && changed > 0:
 		return bit{fmt.Sprintf("± %d, %d not read", changed, unread), Style{FG: bad}}
 	case unread > 0:
@@ -434,13 +452,13 @@ func treeState(r core.Repo) bit {
 }
 
 // counts says how many worktrees there are and how many of them have changes.
-func counts(r core.Repo) string {
+func (v View) counts(r core.Repo) string {
 	switch {
 	case r.Trees.Known():
 	case r.Trees.Err != nil:
 		return "its worktrees are not known"
 	default:
-		return "looking…"
+		return v.busy("looking…")
 	}
 	changed, unread := 0, 0
 	for _, t := range r.Trees.Value {

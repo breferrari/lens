@@ -159,7 +159,7 @@ func TestMentionsAreLinesAndChips(t *testing.T) {
 		"± decode/frame.rs changed in shop-api.cart changed shop-api 40 min ago ›",
 		"± storefront.button a worktree, button 3 changed 1 h 4 min ago ›", // the pane that named it has no session
 		"± src/old.ts deleted in storefront.button deleted storefront ›",
-		"has a card ✗ #76 ◌ #68", "earlier AGENTS.md #93 Guest carts src/gone.ts", "· 9 pictures in the folder of pictures ›",
+		"has a card ✗ #76 ◐ #68", "earlier AGENTS.md #93 Guest carts src/gone.ts", "· 9 pictures in the folder of pictures ›",
 	}
 	for w, want := range map[int][]string{
 		46: {
@@ -168,7 +168,7 @@ func TestMentionsAreLinesAndChips(t *testing.T) {
 			"± decode/frame.rs 40 min ago › changed in shop-api.cart shop-api",
 			"± storefront.button 1 h 4 min ago › a worktree, button 3 changed",
 			"± src/old.ts › deleted in storefront.but… storefront",
-			"has a card ✗ #76 ◌ #68", "earlier AGENTS.md #93 Guest carts src/gone.ts", "· 9 pictures › in the folder of pictures",
+			"has a card ✗ #76 ◐ #68", "earlier AGENTS.md #93 Guest carts src/gone.ts", "· 9 pictures › in the folder of pictures",
 		},
 		137: wide, 288: wide,
 	} {
@@ -207,12 +207,12 @@ func TestAPullRequestWithoutACardHasALine(t *testing.T) {
 		r.Pulls.Value = append(r.Pulls.Value, q)
 	}
 	f := Draw(v, 137, 120)
-	has(t, f, "◌ #68  ", "test: repair the scales", "1 running")
-	if strings.Contains(f.String(), "✗ #76   ◌ #68") {
+	has(t, f, "◐ #68  ", "test: repair the scales", "1 running")
+	if strings.Contains(f.String(), "✗ #76   ◐ #68") {
 		t.Errorf("it is a chip, as if it had a card:\n%s", f)
 	}
 	v.AllPulls = true
-	has(t, Draw(v, 137, 120), "✗ #76   ◌ #68")
+	has(t, Draw(v, 137, 120), "✗ #76   ◐ #68")
 }
 
 // withNumbers is Home with every answer that GitHub can give about a number.

@@ -92,7 +92,7 @@ func (a Agent) Sessions(ctx context.Context) ([]core.Session, error) {
 		s.Full = a.full(f, t)
 		s.Asked, s.AskedAt, s.Model = t.asked, t.askedAt, modelName(t.model)
 		if s.State == core.Working {
-			s.Began, s.Helpers = t.began, helpers(name)
+			s.Began, s.Slow, s.Helpers = t.began, f.slow(t.calls), helpers(name)
 		}
 		out = append(out, s)
 	}

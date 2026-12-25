@@ -23,6 +23,7 @@ type scene struct {
 	keys            []string      // what answers it
 	asks            []rextest.Ask // for a dialog that draws itself
 	tokens          int           // in its context, or 0 for some
+	runs            time.Duration // how long a command of it runs already
 }
 
 //go:embed testdata/claude-code-2.1.357/question.txt
@@ -134,6 +135,18 @@ var scenes = map[Kind]scene{
 		said:   "The search page now loads in half the time. Checking it on a slow connection next.",
 		status: "busy", ago: 4 * time.Minute,
 		record: rextest.Record{State: "working", Msg: "Checking the search page"}, tokens: 164_000,
+	},
+	Full: {
+		screen: "Working on src/basket.ts\n\n" + rule + "\n❯ \n" + rule,
+		said:   "Both baskets are read. Joining them next.",
+		status: "busy", ago: 26 * time.Minute,
+		record: rextest.Record{State: "working", Msg: "Joining the two baskets"}, tokens: 368_000,
+	},
+	Slow: {
+		screen: "Running npm run e2e\n\n" + rule + "\n❯ \n" + rule,
+		said:   "The help page is written. Trying all its links in a browser.",
+		status: "busy", ago: 9 * time.Minute, runs: 4 * time.Minute,
+		record: rextest.Record{State: "working", Msg: "Trying all links"}, tokens: 120_000,
 	},
 }
 

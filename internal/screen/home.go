@@ -129,8 +129,15 @@ func (s *sheet) short(waiting, others []core.Session) {
 		s.tile(1, s.y, s.W-2, 1, chipBG, []line{l}, do)
 		s.y++
 	}
+	signed := func(x state, l line, do Action) {
+		sign := s.v.signed(x)
+		l.text = sign.text + " " + l.text
+		button(l, do)
+		l.FG, l.BG = sign.FG, chipBG
+		s.put(2, s.y-1, sign.text, l.Style)
+	}
 	for _, x := range waiting {
-		button(line{title(x), Style{Bold: true, FG: warm}}, Action{Kind: OpenSession, Session: x.ID})
+		signed(ofSession(x, p.Now), title(x), Action{Kind: OpenSession, Session: x.ID})
 	}
 	for _, text := range groundFailures(p) {
 		s.line(1, left(bit{text, Style{FG: bad}}))
@@ -142,13 +149,13 @@ func (s *sheet) short(waiting, others []core.Session) {
 	}
 	list, more := pulls(s.v)
 	for _, q := range list {
-		button(line{fmt.Sprintf("%s #%d %s: %s", mark(q.Stage), q.Number, q.State, q.Title), tone(q.Stage)}, Action{Kind: OpenRef, Ref: q.Ref})
+		signed(ofPull(q.Pull), line{fmt.Sprintf("#%d %s: %s", q.Number, q.State, q.Title), tone(q.Stage)}, Action{Kind: OpenRef, Ref: q.Ref})
 	}
 	if more > 0 {
 		button(line{morePulls(more), strong}, Action{Kind: AllPulls})
 	}
 	for _, x := range others {
-		button(line{title(x), look(x)}, Action{Kind: OpenSession, Session: x.ID})
+		signed(ofSession(x, p.Now), title(x), Action{Kind: OpenSession, Session: x.ID})
 	}
 	for _, b := range p.Boards() {
 		if b.Err == nil {
@@ -159,7 +166,7 @@ func (s *sheet) short(waiting, others []core.Session) {
 		button(line{c.text, Style{Bold: true, FG: c.FG}}, c.do)
 	}
 	for _, r := range byName(p) {
-		button(line{r.Name + ": " + counts(r), strong}, openTrees(r))
+		button(line{r.Name + ": " + s.v.counts(r), strong}, openTrees(r))
 	}
 	for _, r := range s.allAgain() {
 		button(line{r.inOne(), r.name.Style}, r.do)
@@ -311,7 +318,14 @@ func (s *sheet) waiting(list []core.Session) {
 	s.cardsOf(list, n)
 }
 
-func title(s core.Session) string { return "● " + s.Name + ": " + does(s) }
+// title is a session in one row, behind its sign.
+func title(x core.Session) line {
+	st := look(x)
+	if x.Waiting() {
+		st = Style{Bold: true, FG: warm}
+	}
+	return line{x.Name + ": " + does(x), st}
+}
 
 // look is how the title of a session that does not wait looks.
 func look(s core.Session) Style {

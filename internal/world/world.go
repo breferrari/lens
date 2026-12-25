@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -54,10 +55,13 @@ const (
 	RealTicks      Kind = "several answers"   // the first question takes more than one
 	RealAlone      Kind = "one with several"  // one question that is alone and takes more than one
 	RealWork       Kind = "real work"         // the box of RealRest in a session that works, and spoke long ago
+
+	Full Kind = "nearly full" // it works, and its context is at 92 percent
+	Slow Kind = "slow"        // it works, and waits on a command that runs for four minutes already
 )
 
 // Kinds are all of them.
-var Kinds = []Kind{Question, Permission, MultiSelect, FreeText, Draft, Finished, JustDone, Busy, RealQuestion, RealPermission, RealRest, RealWork, RealSeveral, RealTicks, RealAlone}
+var Kinds = []Kind{Question, Permission, MultiSelect, FreeText, Draft, Finished, JustDone, Busy, RealQuestion, RealPermission, RealRest, RealWork, RealSeveral, RealTicks, RealAlone, Full, Slow}
 
 // Key is something typed into a session.
 type Key = rextest.Key
@@ -71,6 +75,11 @@ type World struct {
 }
 
 var names = []string{"shop-api", "storefront", "docs-site"}
+
+const (
+	fourth = "storefront.icons" // a session that is only there after Signs, in the worktree of that name
+	signs  = "signs"            // a file that tells the stand-in for gh the same
+)
 
 const lensPane = "block:00000000-0000-4000-8000-000000000000"
 
@@ -155,6 +164,26 @@ func (w *World) build() error {
 	return w.helper("docs-site", "a1")
 }
 
+// Signs changes the world so that Home has every sign that moves: a session that waits, one that works, one whose context is
+// nearly full and one that waits on a long command, and pull requests whose checks run, one of them with a failure already.
+func (w *World) Signs() error {
+	if err := put(filepath.Join(filepath.Dir(w.Bin), signs), ""); err != nil {
+		return err
+	}
+	if err := w.start(fourth); err != nil {
+		return err
+	}
+	for _, s := range []struct {
+		name string
+		kind Kind
+	}{{names[0], Permission}, {names[1], Full}, {names[2], Slow}, {fourth, Busy}} {
+		if err := w.Show(s.name, s.kind); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // helper gives a session an agent that works.
 func (w *World) helper(name, id string) error {
 	talk := filepath.Join(w.Home, ".claude/projects", notWord.ReplaceAllString(filepath.Join(w.Home, "dev", name), "-"), name+"-0000")
@@ -214,7 +243,7 @@ func (w *World) In(name string) []string { return append(w.Env(), rextest.PaneVa
 
 // Block is the pane a session runs in.
 func (w *World) Block(name string) string {
-	for i, n := range names {
+	for i, n := range append(slices.Clone(names), fourth) {
 		if n == name {
 			return fmt.Sprintf("block:00000000-0000-4000-8000-%012d", i+1)
 		}
@@ -438,6 +467,15 @@ func (w *World) look(name string, kind Kind) (rextest.Look, error) {
 			continue
 		}
 		b, err := json.Marshal(line)
+		if err != nil {
+			return rextest.Look{}, err
+		}
+		talked.Write(append(b, '\n'))
+	}
+	if s.runs > 0 {
+		b, err := json.Marshal(map[string]any{"type": "assistant", "timestamp": Now.Add(-s.runs).UTC().Format(time.RFC3339), "message": map[string]any{
+			"id": "msg-2", "content": []any{map[string]any{"type": "tool_use", "id": "call-1", "name": "Bash", "input": map[string]string{"command": "npm run e2e"}}},
+		}})
 		if err != nil {
 			return rextest.Look{}, err
 		}

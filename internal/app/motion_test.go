@@ -3,6 +3,7 @@ package app_test
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -108,10 +109,12 @@ func TestACardCanBeTappedOnItsWay(t *testing.T) {
 // On a page that rests nothing is counted, and so nothing is drawn: only Home always moves.
 func TestNothingMovesOnAPageAtRest(t *testing.T) {
 	t.Parallel()
-	runMoving(t, app.App{}, func(p *pane, _ *agent, _ *counting) {
+	runMoving(t, app.App{}, func(p *pane, a *agent, _ *counting) {
 		if n := changes(p.looks(screen.Beats)); n < 3 {
 			t.Errorf("the sign of a working session changed %d times in a second", n)
 		}
+		a.say(session("a", core.AtRest), session("bb", core.Working))
+		time.Sleep(5 * time.Second)
 		p.tap(openA)
 		time.Sleep(3 * time.Second)
 		at := p.worked()
@@ -123,6 +126,25 @@ func TestNothingMovesOnAPageAtRest(t *testing.T) {
 		time.Sleep(time.Second)
 		if n := changes(p.looks(screen.Beats)); n < 3 {
 			t.Error("Home does not move again")
+		}
+	})
+}
+
+// The sign of a session moves on its page as it does on Home, and stops when the session does.
+func TestTheSignMovesOnThePageOfASession(t *testing.T) {
+	t.Parallel()
+	runMoving(t, app.App{}, func(p *pane, a *agent, _ *counting) {
+		for state, moves := range map[core.State]bool{core.Working: true, core.Asking: true, core.AtRest: false} {
+			a.say(session("a", state))
+			time.Sleep(5 * time.Second)
+			p.tap(openA)
+			time.Sleep(3 * time.Second)
+			at := p.worked()
+			time.Sleep(10 * time.Second)
+			if n := p.worked() - at; (n > 200) != moves {
+				t.Errorf("%s: in ten seconds the loop worked %d times", state, n)
+			}
+			p.tap(home)
 		}
 	})
 }
@@ -233,6 +255,83 @@ func TestTheButtonThatSendsPulses(t *testing.T) {
 		p.steps(screen.Beats)
 		if n := p.worked() - before; n < screen.Beats/2 {
 			t.Errorf("the button was drawn only %d times in a second", n)
+		}
+	})
+}
+
+const busySign = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+
+// While GitHub takes long to answer again there is a sign that turns, until the last repository has its answer.
+func TestLensShowsThatItAsksGitHubAgain(t *testing.T) {
+	t.Parallel()
+	h := &hub{errs: map[string]error{}, takes: map[string]time.Duration{}, lists: map[string][]core.Pull{
+		"shop": {pull("shop", 42, core.Ready, "can be merged")}, "docs": {pull("docs", 7, core.Draft, "draft")},
+	}}
+	trees := func(context.Context, core.Repo) ([]core.Tree, error) { return nil, nil }
+	with := app.App{Repositories: h.repositories, Pulls: h.pulls, Trees: trees, Now: func() time.Time { return time.Now().UTC() }}
+	runMoving(t, with, func(p *pane, a *agent, _ *counting) {
+		one, two := session("a", core.Working), session("bb", core.Working)
+		one.Folder, two.Folder = "/shop", "/docs"
+		a.say(one, two)
+		time.Sleep(61 * time.Second)
+		signs := func() (n int) { // in seconds of the next two minutes, to a tenth
+			for range 1200 {
+				time.Sleep(100 * time.Millisecond)
+				if strings.ContainsAny(p.now().String(), busySign) {
+					n++
+				}
+			}
+			return n
+		}
+		if n := signs(); n != 0 {
+			t.Errorf("GitHub answers at once, and the sign is there %d times", n)
+		}
+		h.change(func() { h.takes["docs"] = 5 * time.Second })
+		if n := signs(); n < 45 || n > 100 { // it is asked once in full in that time, and maybe a second time
+			t.Errorf("the sign is there for %d tenths of a second, want 45 to 100", n)
+		}
+	})
+}
+
+// An answer that takes long to arrive: the page of a session moves until it has.
+func TestLensShowsThatItSends(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		p := &pane{t: t, w: 50, h: 40}
+		a := &colours{}
+		a.say(session("a", core.Asking))
+		term := &asking{id: "1", state: core.Asking}
+		term.send = func(x *asking) (core.Outcome, error) {
+			time.Sleep(3 * time.Second)
+			x.id, x.state = "2", core.AtRest
+			return core.Sent, nil
+		}
+		ctx, stop := context.WithCancel(t.Context())
+		ended := make(chan error, 1)
+		go func() { ended <- app.App{Terminal: term, Agent: a, Options: p.options()}.Run(ctx) }()
+		time.Sleep(time.Second)
+		p.tap(openA)
+		time.Sleep(time.Second)
+		p.key("2", "enter")
+		seen := map[rune]bool{}
+		for range 20 {
+			time.Sleep(100 * time.Millisecond)
+			for _, c := range p.now().String() {
+				if strings.ContainsRune(busySign, c) {
+					seen[c] = true
+				}
+			}
+		}
+		if len(seen) != len([]rune(busySign)) {
+			t.Errorf("while it sends, %d signs follow each other", len(seen))
+		}
+		time.Sleep(3 * time.Second)
+		if strings.ContainsAny(p.now().String(), busySign) {
+			t.Errorf("it has sent:\n%s", p.now())
+		}
+		stop()
+		if err := <-ended; err != nil {
+			t.Error(err)
 		}
 	})
 }

@@ -1186,7 +1186,7 @@ func TestTheTasksOfAProject(t *testing.T) {
 	l.rowOf("In Progress 1", "Done 3", "WEB-15")
 	l.rowOf("web-9 - Print-a-receipt.md")
 
-	l.touch("In Progress 1", "● WEB-12")
+	l.touch("In Progress 1", "◐ WEB-12")
 	l.touch("Keep the basket", "2 of 3 checked")
 	l.touch("Open its file", "- [x] #1 What was in both")
 	l.touch("Back", "2 of 3 checked")

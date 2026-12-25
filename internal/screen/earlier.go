@@ -36,7 +36,7 @@ func (s *sheet) again(e Earlier) row {
 	if !e.Opened.IsZero() {
 		r.when = ago(p.Now, e.Opened)
 	}
-	signed := func(m bit) bit { m.text = strings.TrimSpace(m.text); return m }
+	signed := s.v.signed
 	switch {
 	case e.Asked:
 		who := cmp.Or(e.Who, "an agent")
@@ -45,11 +45,11 @@ func (s *sheet) again(e Earlier) row {
 			r.name.text, r.state = who+" asked", bit{"answered", soft}
 			return r
 		}
-		r.name.FG, r.sign, r.inWhat = warm, signed(s.waits()), true
+		r.name.FG, r.sign, r.inWhat = warm, signed(waits), true
 		r.state, r.act = bit{"waits for you", Style{FG: warm}}, pill("answer ›", ink, warm)
 		return r
 	case e.New:
-		r.sign, r.state = signed(s.waits()), bit{"waits for you", Style{FG: warm}}
+		r.sign, r.state = signed(waits), bit{"waits for you", Style{FG: warm}}
 		return r
 	case e.Session != "":
 		r.kind = "session"
@@ -57,11 +57,11 @@ func (s *sheet) again(e Earlier) row {
 		switch {
 		case there:
 			r.name.text, r.what = x.Name, asked(p, x)
-			r.sign, r.state = bit{"○", soft}, bit{does(x), soft}
+			r.sign, r.state = signed(ofSession(x, p.Now)), bit{does(x), soft}
 			if x.Waiting() {
-				r.sign, r.state.Style = signed(s.waits()), Style{FG: warm}
+				r.state.Style = Style{FG: warm}
 			} else if x.State == core.Working {
-				r.sign, r.state.Style = signed(s.works()), Style{FG: calm}
+				r.state.Style = Style{FG: calm}
 			}
 		case p.Sessions.Known() && p.Sessions.Err == nil:
 			r.state = bit{"has ended", soft}
@@ -79,7 +79,7 @@ func (s *sheet) again(e Earlier) row {
 		}
 		if n.Pull != nil {
 			look := Style{FG: tone(n.Pull.Stage).FG}
-			r.sign, r.state = bit{mark(n.Pull.Stage), look}, bit{stands(*n.Pull), look}
+			r.sign, r.state = signed(ofPull(*n.Pull)), bit{stands(*n.Pull), look}
 		} else if n.Says != nil && !n.Says.Missing {
 			r.sign, r.state = onGitHub(*n.Says)
 		} else if e.Merged {
@@ -101,7 +101,7 @@ func (s *sheet) again(e Earlier) row {
 		r.what = "in " + path.Base(e.Ref.Name)
 	case core.RefTrees:
 		if i := slices.IndexFunc(p.Repos, func(o core.Repo) bool { return o.Dir == e.Ref.Name }); i >= 0 {
-			r.what, r.state = treeCount(p.Repos[i]), treeState(p.Repos[i])
+			r.what, r.state = treeCount(p.Repos[i]), View{}.treeState(p.Repos[i]) // its first word becomes the sign
 			if mark, says, ok := strings.Cut(r.state.text, " "); ok && Width(mark) == 1 {
 				r.sign, r.state.text = bit{mark, r.state.Style}, says
 			}
@@ -116,7 +116,7 @@ func (s *sheet) again(e Earlier) row {
 		}
 		if b, there := p.Board(e.Ref.In); there {
 			if t, there := b.Task(e.Ref.Name); there {
-				r.sign, r.state = signed(s.mark(b, t)), bit{t.Status, soft}
+				r.sign, r.state = signed(ofTask(p, b, t)), bit{t.Status, soft}
 			}
 		}
 	}

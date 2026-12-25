@@ -2,6 +2,7 @@ package world
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/breferrari/lens/internal/claude"
 	"github.com/breferrari/lens/internal/rex/rextest"
 )
 
@@ -316,5 +318,31 @@ func TestNothingRealLeaksIn(t *testing.T) {
 	user := regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(filepath.Base(os.Getenv("HOME"))) + `\b`)
 	if o := must(t, w, "", rex, "whoami", "--json"); user.MatchString(o) {
 		t.Errorf("Rex names the real user: %s", o)
+	}
+}
+
+// After Signs there is one session of each kind whose sign moves, and one pull request whose checks run after a failure.
+func TestEverySignThatMovesIsThere(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	if err := w.Signs(); err != nil {
+		t.Fatal(err)
+	}
+	list, err := claude.New(filepath.Join(w.Home, ".claude")).Sessions(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, s := range list {
+		got[s.Name] = fmt.Sprintf("%s %d%% %v", s.State, s.Full, s.WaitsLong(Now))
+	}
+	for name, want := range map[string]string{"shop-api": "asking 78% false", "storefront": "working 92% false", "docs-site": "working 30% true", fourth: "working 41% false"} {
+		if got[name] != want {
+			t.Errorf("%s is %q, want %q", name, got[name], want)
+		}
+	}
+	var checks struct{ StatusCheckRollup []check }
+	if err := json.Unmarshal([]byte(must(t, w, filepath.Join(w.Home, "dev", "storefront"), "gh", "pr", "view", "81")), &checks); err != nil || len(checks.StatusCheckRollup) != 3 || checks.StatusCheckRollup[2].Conclusion != "" {
+		t.Errorf("the checks are %+v, %v", checks, err)
 	}
 }

@@ -63,10 +63,14 @@ func (f *Frame) footOf(v View) (t foot, there bool) {
 	default:
 		return t, false
 	}
+	name = "➤  " + oneLine(name)
 	if v.Sending {
-		name = "sending…"
+		name = "➤  sending…"
+		if v.Moves {
+			name = v.busy(" sending…")
+		}
 	}
-	t.name = wrap("➤  "+oneLine(name), f.W-6)
+	t.name = wrap(name, f.W-6)
 	return t, true
 }
 

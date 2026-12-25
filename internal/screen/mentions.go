@@ -21,13 +21,14 @@ const (
 type chip struct {
 	text string
 	Style
-	do Action
+	do   Action
+	sign bit // which text begins with, if it has one
 }
 
 func (c chip) width(w int) int { return min(w-4, Width(oneLine(c.text))+2) }
 
 func moreMentions(n int) chip {
-	return chip{fmt.Sprintf("%d more", n), Style{FG: softer}, Action{Kind: AllMentions}}
+	return chip{text: fmt.Sprintf("%d more", n), FG: softer, do: Action{Kind: AllMentions}}
 }
 
 func mentionFailures(p core.Picture) (out []string) {
@@ -50,10 +51,11 @@ func mentionFailures(p core.Picture) (out []string) {
 func mentioned(v View) (lines []row, cards, rest []chip) {
 	shown, _ := pulls(v)
 	for _, n := range v.Picture.Named() {
-		c := chip{n.Text, colour(n), Action{Kind: OpenRef, Ref: n.Ref}}
+		c := chip{text: n.Text, Style: colour(n), do: Action{Kind: OpenRef, Ref: n.Ref}}
 		switch {
 		case n.Pull != nil && slices.ContainsFunc(shown, func(q core.RepoPull) bool { return q.Ref == n.Pull.Ref }):
-			c.text, c.do.Ref = mark(n.Pull.Stage)+" "+c.text, n.Pull.Ref
+			c.sign = v.signed(ofPull(*n.Pull))
+			c.text, c.do.Ref = c.sign.text+" "+c.text, n.Pull.Ref
 			cards = append(cards, c)
 		case n.Listed():
 			lines = append(lines, describe(v, n))
@@ -75,7 +77,7 @@ func describe(v View, n core.Named) row {
 	switch {
 	case n.Pull != nil:
 		look := Style{FG: tone(n.Pull.Stage).FG}
-		r.sign, r.what, r.state, r.do.Ref = bit{mark(n.Pull.Stage), look}, n.Pull.Title, bit{stands(*n.Pull), look}, n.Pull.Ref
+		r.sign, r.what, r.state, r.do.Ref = v.signed(ofPull(*n.Pull)), n.Pull.Title, bit{stands(*n.Pull), look}, n.Pull.Ref
 	case n.Says != nil:
 		r.sign, r.state = onGitHub(*n.Says)
 		r.what, r.do.Ref = n.Says.Title, n.Says.Ref
@@ -166,7 +168,7 @@ func colour(n core.Named) Style {
 func smallMentions(v View) (out []chip) {
 	lines, cards, rest := mentioned(v)
 	for _, r := range lines {
-		out = append(out, chip{r.inOne(), r.name.Style, r.do})
+		out = append(out, chip{text: r.inOne(), Style: r.name.Style, do: r.do})
 	}
 	out = slices.Concat(out, cards, rest)
 	if n := len(out) - fewMentions; n > 0 && !v.AllMentions {

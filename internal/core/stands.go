@@ -2,6 +2,7 @@ package core
 
 import (
 	"cmp"
+	"iter"
 	"maps"
 	"path"
 	"slices"
@@ -165,20 +166,21 @@ func (p Picture) Within(t Tree) (out []Session) {
 
 // TasksIn are the tasks that belong to a worktree: those that its branch names, or else those in progress whose newest
 // status is only there.
-func (p Picture) TasksIn(t Tree) (out []Task) {
-	for _, b := range p.Boards() {
-		for _, w := range b.Trees {
-			if w.Folder != t.Folder {
-				continue
-			}
-			for _, k := range w.Tasks() {
-				if x, ok := b.Task(k); ok {
-					out = append(out, x)
+func (p Picture) TasksIn(t Tree) iter.Seq2[Board, Task] {
+	return func(yield func(Board, Task) bool) {
+		for _, b := range p.Boards() {
+			for _, w := range b.Trees {
+				if w.Folder != t.Folder {
+					continue
+				}
+				for _, k := range w.Tasks() {
+					if x, ok := b.Task(k); ok && !yield(b, x) {
+						return
+					}
 				}
 			}
 		}
 	}
-	return out
 }
 
 // Label is what a worktree is called: its folder, and the main checkout by its branch.

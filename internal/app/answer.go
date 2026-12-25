@@ -61,14 +61,22 @@ func (l *loop) choose(a screen.Action) {
 		l.chosen = &c
 		return
 	}
-	p, why := l.view.Picture.Asked(s)
-	switch {
+	p, why := l.asksFor(s, a.Answer)
+	key, c := a.Answer, l.chosen
+	switch id, at := core.PageOf(a.Prompt); {
+	case p.Page() != a.Prompt && at > 0 && p.ID() == id:
+		l.view.Note = pageTurned
 	case why != "":
 		l.view.Note = "No answers: " + why
-	case p.ID() != a.Prompt:
+	case p.Page() != a.Prompt:
 		l.view.Note = questionChanged
 	default:
-		l.chosen = &choice{session: a.Session, prompt: p, key: a.Answer}
+		if l.chosen = nil; p.Many && !turns(key) && c != nil && c.session == a.Session && c.prompt.Same(p) && !turns(c.key) {
+			key = toggled(c.key, key)
+		}
+		if key != "" {
+			l.chosen = &choice{session: a.Session, prompt: p, key: key}
+		}
 	}
 }
 
@@ -112,9 +120,9 @@ func (l *loop) recheck() {
 		}
 		return
 	}
-	if p, why := l.view.Picture.Asked(s); why != "" || !p.Same(c.prompt) {
+	if p, why := l.asksFor(s, c.key); why != "" || !p.Same(c.prompt) {
 		l.chosen = nil
-		l.view.Note = questionChanged
+		l.view.Note = other(c.prompt, p)
 	}
 }
 
@@ -122,7 +130,7 @@ func (l *loop) recheck() {
 // ever sent again without two new taps.
 func (l *loop) confirm(a screen.Action) {
 	c := l.chosen
-	if c == nil || l.sending || c.session != a.Session || c.prompt.ID() != a.Prompt || c.key != a.Answer {
+	if c == nil || l.sending || c.session != a.Session || c.prompt.Page() != a.Prompt || c.key != a.Answer {
 		return
 	}
 	s, _ := l.view.Picture.Session(c.session)
@@ -140,9 +148,17 @@ func (l *loop) confirm(a screen.Action) {
 		}
 		return
 	}
-	p, why := l.view.Picture.Asked(s)
+	p, why := l.asksFor(s, c.key)
 	if why != "" || !p.Same(c.prompt) {
 		l.recheck()
+		return
+	}
+	if p.At > 0 {
+		l.sending, l.stepping, l.view.Note = true, s.ID, "sending…"
+		l.start(func(ctx context.Context) func() {
+			r := l.step(ctx, s, p, c.key)
+			return func() { l.calmly(func() { l.arrived(s, p, r) }) }
+		})
 		return
 	}
 	text := ""

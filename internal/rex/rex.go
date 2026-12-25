@@ -226,8 +226,21 @@ type cell struct {
 // With Dry, everything is checked the same way, but the file gets the input, and the outcome is errDry.
 func (t Terminal) SendIf(ctx context.Context, id core.PaneID, seen core.Seen, part core.Part, in core.Input) (core.Outcome, error) {
 	out, by, err := t.sendIf(ctx, id, seen, part, in)
-	t.Log.Add("typed", record.Text("text", in.Text), record.Yes("enter", in.Enter), record.Yes("working", in.Working),
-		record.Yes("dry", t.Dry != ""), record.Is("outcome", outcomes[out]), record.Is("stopped-by", cmp.Or(by, "nothing")))
+	what := []record.Fact{record.Text("text", in.Text)}
+	if in.At > 0 {
+		what = append([]record.Fact{record.Count("at", in.At), record.ID("sign", in.Ask)}, what...)
+		if n, err := strconv.Atoi(in.Text); err == nil && len(in.Text) == 1 && !in.Enter {
+			what[2] = record.Count("key", n)
+		}
+	}
+	switch in.Press {
+	case core.Left:
+		what[len(what)-1] = record.Is("press", "left")
+	case core.Right:
+		what[len(what)-1] = record.Is("press", "right")
+	}
+	t.Log.Add("typed", append(what, record.Yes("enter", in.Enter), record.Yes("working", in.Working),
+		record.Yes("dry", t.Dry != ""), record.Is("outcome", outcomes[out]), record.Is("stopped-by", cmp.Or(by, "nothing")))...)
 	return out, err
 }
 
@@ -243,14 +256,16 @@ func (t Terminal) sendIf(ctx context.Context, id core.PaneID, seen core.Seen, pa
 		Asking string   `json:"asking"`
 		Part   []string `json:"part"`
 		Text   string   `json:"text"`
+		Press  string   `json:"press,omitempty"`
 		Enter  bool     `json:"enter"`
 		Dry    bool     `json:"dry"`
+		Page   bool     `json:"page"` // of a dialog: the record is the same for all of them, so the screen has the last word
 		Shows  string   `json:"shows,omitempty"`
 		Cursor cell     `json:"cursor"` // its row in the part
 		Above  int      `json:"above"`
 		Calm   []string `json:"calm,omitempty"` // the states in which a message may go to a session that works
 		PID    int      `json:"pid"`
-	}{Asking: asking, Above: seen.Above, Text: in.Text, Enter: in.Enter, Dry: t.Dry != ""}
+	}{Asking: asking, Above: seen.Above, Text: in.Text, Press: string(in.Press), Enter: in.Enter, Dry: t.Dry != "", Page: in.At > 0}
 
 	r, held := seen.Record()
 	if in.Working {
@@ -270,8 +285,10 @@ func (t Terminal) sendIf(ctx context.Context, id core.PaneID, seen core.Seen, pa
 		err = errors.New("it is not certain what was open when Lens looked")
 	case !whole:
 		err = errors.New("the lines to compare are not all there")
-	case in == core.Input{}:
+	case in.Text == "" && !in.Enter && in.Press == "":
 		err = errors.New("there is nothing to type")
+	case in.Press != "" && (in.Text != "" || in.Enter || in.Press != core.Left && in.Press != core.Right):
+		err = errors.New("only left and right can be pressed, and alone")
 	case strings.Contains(in.Text, "\n") || core.Clean(in.Text) != in.Text:
 		err = errors.New("the text has a line end or a control code in it") // which could press a key nobody asked for
 	}
@@ -329,6 +346,9 @@ func (t Terminal) note(in core.Input) (err error) {
 	var said string
 	if in.Text != "" {
 		said = "send " + in.Text + "\n"
+	}
+	if in.Press != "" {
+		said = "send-key " + string(in.Press) + "\n"
 	}
 	if in.Enter {
 		said += "send-key enter\n"

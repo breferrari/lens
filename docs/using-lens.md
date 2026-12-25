@@ -24,7 +24,7 @@ The first line says which Lens and which terminal it was. A line `pane` often fo
 
 ## What each part does
 
-- **Waiting on you.** Every Claude Code session that has a question or a permission prompt open, with its answers as buttons. **Type something else** opens a field for your own answer. A new file or a change is shown whole, even if it is longer than its pane.
+- **Waiting on you.** Every Claude Code session that has a question or a permission prompt open, with its answers as buttons. **Type something else** opens a field for your own answer. If it asks several questions at once, you answer them one after the other, can go back, and see all answers before you submit them. A new file or a change is shown whole, even if it is longer than its pane.
 - **Write to a session.** **Write** opens a field for a message. A session that works reads it when it can. For one at rest there are buttons for **Yes**, **No** and **Status?** too. All of them show what will be typed before you send it.
 - **Pull requests.** The checks of each open one. **Merge #42** does not merge anything itself: it asks the session working in that repository to do it. **What's left?** asks what is missing.
 - **Sessions and worktrees.** What each session said last, and what has changed in each worktree. **Browse the files** opens a project.

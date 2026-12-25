@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -37,6 +38,8 @@ func inTime(s core.Session, seen core.Seen) core.Prompt {
 	return Agent{}.Prompt(s, seen)
 }
 
+var gaps = regexp.MustCompile(`\x1b\[(\d*)C`)
+
 // FuzzAnyScreen feeds the reader any screen, any record and any session. Each bit of look changes which records are seen
 // before and after the screen.
 func FuzzAnyScreen(f *testing.F) {
@@ -57,6 +60,16 @@ func FuzzAnyScreen(f *testing.F) {
 		if i := strings.LastIndex(text, "\n────"); i >= 0 && c.refuse == "" {
 			f.Add(text[i+1:], r.Kind, r.Msg, c.session.Folder, c.session.PID, r.PID, look, true)
 		}
+	}
+	pages := several(f)
+	for _, name := range slices.Sorted(maps.Keys(pages)) {
+		seen := pages[name].seen
+		var raw []string
+		for _, l := range seen.Lines {
+			raw = append(raw, l.Raw)
+		}
+		r := seen.Before[0]
+		f.Add(strings.TrimLeft(strings.Join(raw, "\n"), "\n"), r.Kind, r.Msg, "/shop", r.PID, r.PID, byte(3), false)
 	}
 	// Spaces are left out of every comparison, so a record can hide a line end in what it names.
 	for name, msg := range map[string]string{
@@ -98,7 +111,10 @@ func FuzzAnyScreen(f *testing.F) {
 			}
 		}
 		for l := range strings.SplitSeq(text, "\n") {
-			line := core.Line{Text: core.Clean(l), Raw: l}
+			line := core.Line{Text: core.Clean(gaps.ReplaceAllStringFunc(l, func(s string) string {
+				n, _ := strconv.Atoi(gaps.FindStringSubmatch(s)[1])
+				return strings.Repeat(" ", max(1, min(n, 1000)))
+			})), Raw: l}
 			if raw {
 				line.Text = l
 			}
@@ -397,6 +413,9 @@ func wrong(s core.Session, seen core.Seen, p core.Prompt) string {
 			}
 		}
 	}
+	if p.Steps != nil || p.At != 0 || p.Moves {
+		return wrongPage(s, seen, p)
+	}
 	if p.Refusal != "" {
 		if len(p.Answers)+len(p.ByHand) > 0 || p.Request != "" || p.Part != (core.Part{}) {
 			return "a refusal comes with something to answer"
@@ -507,9 +526,68 @@ func wrong(s core.Session, seen core.Seen, p core.Prompt) string {
 	return ""
 }
 
+// wrongPage is wrong for a page of a dialog with several questions.
+func wrongPage(s core.Session, seen core.Seen, p core.Prompt) string {
+	if r, held := seen.Record(); !held || r.State != core.Asking || r.PID != s.PID || r.Kind != "question" {
+		return "it reads a page without the record of this session"
+	}
+	if len(p.Steps) < 2 || len(p.Steps) > 4 || p.At < 1 || p.At > len(p.Steps)+1 {
+		return fmt.Sprintf("page %d of %d", p.At, len(p.Steps))
+	}
+	if _, there := p.Part.Of(seen); there != p.Moves || !p.Moves && len(p.Answers) > 0 {
+		return "it can go on without a part, or has one and cannot"
+	}
+	if p.Refusal != "" {
+		if len(p.Answers)+len(p.ByHand) > 0 || p.Request != "" {
+			return "a refusal comes with something to answer"
+		}
+		return ""
+	}
+	if len(p.Answers) == 0 {
+		return "there is neither an answer nor a refusal"
+	}
+	page := squeeze(texts(seen.Lines[p.Part.From:p.Part.To]))
+	given := 0
+	for i, a := range p.Answers {
+		if a.Given {
+			given++
+		}
+		row := squeeze(a.Key + "." + a.Text)
+		if a.Key != fmt.Sprint(i+1) || squeeze(a.Text) == "" || !strings.Contains(page, row) && !strings.Contains(page, a.Key+".[]"+squeeze(a.Text)) && !strings.Contains(page, a.Key+".[✔]"+squeeze(a.Text)) {
+			return fmt.Sprintf("%+v is not on the page", a)
+		}
+	}
+	if p.Last() {
+		if len(p.Review) != len(p.Steps) || len(p.Unanswered()) > 0 || len(p.Answers) != 1 || p.Answers[0].Key != "1" {
+			return "it would submit what is not complete"
+		}
+		return ""
+	}
+	if p.Own != "" {
+		given++
+	}
+	if (given > 0) != p.Steps[p.At-1].Answered || given > 1 && !p.Many {
+		return "the mark of the title does not fit the answers"
+	}
+	r, _ := seen.Record()
+	if p.At == 1 {
+		var labels []string
+		for _, a := range p.Answers {
+			labels = append(labels, a.Text)
+		}
+		if squeeze(r.Msg) != squeeze("answer:"+p.Request+"("+strings.Join(labels, "·")+")") {
+			return "the first question is not that of the record"
+		}
+	}
+	return ""
+}
+
 // shown gives every text that Lens would put on its own screen.
 func shown(p core.Prompt) map[string]string {
-	out := map[string]string{"request": p.Request, "refusal": p.Refusal, "rows for the pane": strings.Join(p.ByHand, "")}
+	out := map[string]string{"request": p.Request, "refusal": p.Refusal, "rows for the pane": strings.Join(p.ByHand, "") + p.Own, "review": strings.Join(p.Review, "")}
+	for _, s := range p.Steps {
+		out["titles"] += s.Title
+	}
 	for _, a := range p.Answers {
 		out["answers"] += a.Key + a.Text + a.More
 		out["rules"] += a.Rule

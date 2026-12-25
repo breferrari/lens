@@ -1,0 +1,412 @@
+package claude
+
+import (
+	"regexp"
+	"slices"
+	"strings"
+	"unicode"
+
+	"github.com/breferrari/lens/internal/core"
+)
+
+// This file reads one page of a dialog that asks several questions, by the rules in docs/reading-a-question.md. The
+// record names the first question only, so for the others the colours have to say which one is open, and what of it is a
+// label. What no capture shows is refused: the page if its titles are certain, and otherwise the dialog.
+
+const (
+	severalTitles = "  Ask  "
+	mark          = "✔"
+
+	// The keys that a page names while a digit chooses and an arrow turns the page. A narrow pane names fewer.
+	selects = "↑/↓ to navigate · ←/→ to switch · enter to select · " + last
+	toggles = "↑/↓ to navigate · ←/→ to switch · space to toggle · " + last
+	narrow  = "enter to select · " + last
+	ticks   = "space to toggle · " + last // the same as toggles, in a narrow pane
+)
+
+// page reads it. What is certain of a page that is refused comes with the reason.
+func (d dialog) page(seen core.Seen, msg string) (p core.Prompt, why string) {
+	at := d.part.From + 1 // the line of the screen that the first of above is
+	empty := slices.Index(d.above, "")
+	if empty < 1 {
+		return p, unreadable
+	}
+	steps, open, why := titles(seen.Lines[at : at+empty])
+	if why != "" {
+		return p, why
+	}
+	turns := d.keys == selects || d.keys == narrow || d.ticks()
+	p = core.Prompt{Steps: steps, At: open, Part: d.part, Moves: turns && d.numbered() && (open > len(steps) || !d.rows[len(d.rows)-1].cursor)}
+	text, rows := d.above[empty+1:], seen.Lines[at+len(d.above):]
+	if p.Last() {
+		why = d.review(&p, text, seen.Lines[at+empty+1:], rows)
+		return p, why
+	}
+	if why = d.one(&p, seen, text, rows); why != "" {
+		if why == typed && d.ticks() || why == onFreeText || why == onNext { // an arrow would move in the text there
+			p.Moves = false
+		}
+		if why == onFreeText {
+			if _, first := match(msg, text, d.rows[:len(d.rows)-1]); first != (p.At == 1) {
+				return core.Prompt{}, whichOpen
+			}
+		}
+		return p, why
+	}
+	switch same, first := match(msg, text, stripped(p)); {
+	case first != (p.At == 1):
+		return core.Prompt{}, whichOpen
+	case first && !slices.EqualFunc(same, p.Answers, func(a, b core.Answer) bool { return a.Text == b.Text && a.More == b.More }):
+		return core.Prompt{}, mismatch
+	}
+	return p, ""
+}
+
+// ticks says whether a digit ticks an answer here, so that the page takes several.
+func (d dialog) ticks() bool { return d.keys == toggles || d.keys == ticks }
+
+// stripped is the answers as rows without their marks, to compare them with the record.
+func stripped(p core.Prompt) (out []row) {
+	for _, a := range p.Answers {
+		r := row{key: a.Key, lines: []string{a.Text}}
+		if a.More != "" {
+			r.lines = append(r.lines, a.More)
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
+// titles reads the lines above the question: "Ask", a title for each question, and "Submit". A narrow pane breaks them
+// between two titles. The open one is bold and inverse, together with a space on both sides.
+func titles(lines []core.Line) (steps []core.Step, open int, why string) {
+	var opened, inverse, n int
+	for i, l := range lines {
+		c := cells(l.Raw)
+		if text(c) != strings.TrimRight(l.Text, " ") {
+			return nil, 0, unreadable
+		}
+		at := len(severalTitles)
+		if i > 0 {
+			at = 3
+		}
+		for k, x := range c {
+			if x.inverse {
+				inverse++
+			}
+			if i > 0 && k < at && x.r != ' ' {
+				return nil, 0, unreadable
+			}
+		}
+		if len(c) <= at || c[at].r == ' ' {
+			return nil, 0, unreadable
+		}
+		for t := range strings.SplitSeq(text(c[at:]), "   ") {
+			from, to := at, at+len([]rune(t))
+			at = to + 3
+			title, answered := strings.CutSuffix(t, " "+mark)
+			words := strings.Fields(title)
+			if len(words) == 0 || strings.TrimSpace(title) != title || cut(title) {
+				return nil, 0, unreadable
+			}
+			if r := []rune(words[len(words)-1]); len(r) == 1 && unicode.IsSymbol(r[0]) {
+				return nil, 0, unreadable // it may be another mark
+			}
+			steps = append(steps, core.Step{Title: title, Answered: answered})
+			whole := true
+			for k := from - 1; k <= to; k++ {
+				whole = whole && k < len(c) && c[k].inverse && c[k].bold
+			}
+			if whole {
+				open, opened, n = len(steps), opened+1, to-from+2
+			}
+		}
+	}
+	end := len(steps) - 1
+	switch {
+	case end < 2 || end > 4 || steps[end] != core.Step{Title: "Submit"}:
+		return nil, 0, unreadable
+	case opened != 1 || inverse != n:
+		return nil, 0, whichOpen
+	}
+	return steps[:end], open, ""
+}
+
+// one reads the page of a question. The rows of the screen begin with its first answer.
+func (d dialog) one(p *core.Prompt, seen core.Seen, asks []string, rows []core.Line) string {
+	if strings.HasSuffix(strings.Join(d.above, "\n"), "\n  "+sign+"    Next") {
+		return onNext
+	}
+	n := len(d.rows) - 1
+	many, answered := d.ticks(), p.Steps[p.At-1].Answered
+	if n < 1 || !slices.ContainsFunc(asks, func(l string) bool { return l != "" }) {
+		return unreadable
+	}
+	if !p.Moves {
+		empty := d.numbered() && !answered && d.rows[n].cursor && submits.MatchString(d.keys)
+		if empty {
+			if p.Blank = d.blank(seen); p.Blank.Ready {
+				return onFreeText
+			}
+		}
+		if d.rows[n].cursor {
+			return typed
+		}
+		if strings.Contains(d.keys, "space to toggle") { // with other keys than the captures have
+			return pickMany
+		}
+		return unreadable
+	}
+	given := 0
+	for i, r := range d.rows {
+		from := len("  > 1. ")
+		var ticked bool
+		if many {
+			ticked = strings.HasPrefix(r.lines[0], "["+mark+"] ")
+			if !ticked && !strings.HasPrefix(r.lines[0], "[ ] ") {
+				return unreadable
+			}
+			from += len("[ ] ")
+		}
+		lines := rows[:len(r.lines)]
+		rows = rows[len(r.lines):]
+		if i == n && many { // "Next" stands below the last row and has no number
+			if len(lines) != 2 || strings.TrimSpace(lines[1].Text) != "Next" {
+				return unreadable
+			}
+			lines = lines[:1]
+		}
+		label, more, chosen, ok := labelled(lines, from)
+		switch {
+		case !ok:
+			return unreadable
+		case i < n:
+			if label == "" || chosen && many {
+				return unreadable
+			}
+			if chosen || ticked {
+				given++
+			}
+			p.Answers = append(p.Answers, core.Answer{Key: r.key, Text: label, More: more, Given: chosen || ticked})
+		case label == "" && (more == "Type something else" || more == "Type something") && !ticked:
+			p.ByHand = append(p.ByHand, more)
+		case ticked: // what is typed now goes into the row
+			return typed
+		case label == "": // such as "Chat about this"
+			return unreadable
+		case chosen && more == "" && !many:
+			given++
+			p.Own, p.ByHand = label, append(p.ByHand, label)
+		default:
+			return typed
+		}
+	}
+	if answered != (given > 0) || given > 1 && !many {
+		return unreadable
+	}
+	p.Many, p.Request = many, request(asks)
+	if !many && !answered {
+		p.Blank = d.blank(seen)
+	}
+	return ""
+}
+
+// labelled reads what stands in a row from a column on: a label, and below it a description, which looks like the number
+// of the row. The answer that was chosen before has a mark behind its label, in a look of its own.
+func labelled(lines []core.Line, from int) (label, more string, chosen, ok bool) {
+	var labels, mores []string
+	var number style
+	for i, l := range lines {
+		c := cells(l.Raw)
+		if t := text(c); t != strings.TrimRight(l.Text, " ") || len([]rune(t)) <= from {
+			return "", "", false, false
+		}
+		if i == 0 {
+			number = c[len("  > ")].style
+		} else if strings.TrimSpace(text(c[:from])) != "" {
+			return "", "", false, false
+		}
+		c = c[from:]
+		is, seen := style{}, false
+		said := strings.TrimSpace(text(c))
+		if t, marked := strings.CutSuffix(said, " "+mark); marked && c[len([]rune(text(c)))-1].style != number {
+			if chosen {
+				return "", "", false, false
+			}
+			said, chosen, c = t, true, c[:len([]rune(text(c)))-1]
+		} else if chosen && len(mores) == 0 { // the mark is at the end of the label
+			marked = c[firstOf(c)].style != number
+			if marked {
+				return "", "", false, false
+			}
+		}
+		for _, x := range c {
+			if x.r == ' ' {
+				continue
+			}
+			if seen && x.style != is {
+				return "", "", false, false
+			}
+			is, seen = x.style, true
+		}
+		switch {
+		case is == number:
+			mores = append(mores, said)
+		case len(mores) > 0:
+			return "", "", false, false
+		default:
+			labels = append(labels, said)
+		}
+	}
+	return strings.Join(labels, " "), strings.Join(mores, " "), chosen, true
+}
+
+func firstOf(c []cell) int {
+	return max(0, slices.IndexFunc(c, func(x cell) bool { return x.r != ' ' }))
+}
+
+// review reads the last page: each question with its answer, and the two rows. Whether a question has an answer is said
+// twice, by its title and here, and both have to agree.
+func (d dialog) review(p *core.Prompt, asks []string, lines, rows []core.Line) string {
+	for len(asks) > 0 && asks[len(asks)-1] == "" {
+		asks = asks[:len(asks)-1]
+	}
+	switch {
+	case !p.Moves || d.ticks() || len(d.rows) != 2 || !d.rows[0].cursor || d.rows[0].text() != "Submit answers" || d.rows[1].text() != "Cancel" || len(asks) < len(p.Steps):
+		return unreadable
+	case len(asks) > len(p.Steps):
+		return longAnswer
+	}
+	none := cells(rows[0].Raw)[len("  > ")].style // as faint as the number of a row
+	var all []string
+	for i, s := range p.Steps {
+		c, name := cells(lines[i].Raw), "  "+s.Title+":  "
+		n := len([]rune(name))
+		if text(c) != asks[i] || !strings.HasPrefix(asks[i], name) || !c[2].bold || c[len(c)-1].bold {
+			return unreadable
+		}
+		said := strings.TrimSpace(text(c[n:]))
+		at := n + firstOf(c[n:])
+		switch empty := said == "Not answered" && c[at].style == none; {
+		case said == "" || empty == s.Answered:
+			return unreadable
+		case cut(said):
+			return longAnswer
+		case empty:
+			said = ""
+		}
+		all = append(all, said)
+	}
+	p.Review = all
+	if len(p.Unanswered()) > 0 {
+		return notAll
+	}
+	p.Answers = []core.Answer{{Key: d.rows[0].key, Text: d.rows[0].text()}}
+	return ""
+}
+
+// ends finds what the screen says about dialogs that are over, in their order.
+func ends(seen core.Seen) (out []bool) {
+	for _, l := range seen.Lines {
+		switch strings.TrimSpace(l.Text) {
+		case "⏺ Answered Claude's questions:":
+			out = append(out, true)
+		case "⏺ Declined to answer Claude's questions:":
+			out = append(out, false)
+		}
+	}
+	return out
+}
+
+// cell is one letter of a line with its look.
+type cell struct {
+	r rune
+	style
+}
+
+type style struct {
+	colour               string
+	bold, faint, inverse bool
+}
+
+func text(c []cell) string {
+	var b strings.Builder
+	for _, x := range c {
+		b.WriteRune(x.r)
+	}
+	return strings.TrimRight(b.String(), " ")
+}
+
+var codes = regexp.MustCompile(`\x1b\[([0-9;:]*)([A-Za-z])`)
+
+// cells reads a line as the terminal gave it. Cells that the program left empty are spaces without a look.
+func cells(raw string) (out []cell) {
+	var st style
+	at := 0
+	put := func(s string) {
+		for _, r := range s {
+			out = append(out, cell{r, st})
+		}
+	}
+	for _, m := range codes.FindAllStringSubmatchIndex(raw, -1) {
+		put(raw[at:m[0]])
+		at = m[1]
+		switch args := raw[m[2]:m[3]]; raw[m[4]:m[5]] {
+		case "C":
+			for range max(1, min(number(args), 1000)) {
+				out = append(out, cell{r: ' '})
+			}
+		case "m":
+			st = st.after(args)
+		}
+	}
+	put(raw[at:])
+	return out
+}
+
+func number(s string) (n int) {
+	for _, r := range s {
+		if r < '0' || r > '9' || n > 1000 {
+			return n
+		}
+		n = n*10 + int(r-'0')
+	}
+	return n
+}
+
+func (s style) after(args string) style {
+	list := strings.Split(args, ";")
+	for i := 0; i < len(list); i++ {
+		switch x := list[i]; x {
+		case "", "0":
+			s = style{}
+		case "1":
+			s.bold = true
+		case "2":
+			s.faint = true
+		case "7":
+			s.inverse = true
+		case "22":
+			s.bold, s.faint = false, false
+		case "27":
+			s.inverse = false
+		case "39":
+			s.colour = ""
+		case "38", "48", "58":
+			n := 2
+			if i+1 < len(list) && list[i+1] == "2" {
+				n = 4
+			}
+			end := min(i+n+1, len(list))
+			if x == "38" {
+				s.colour = strings.Join(list[i:end], ";")
+			}
+			i = end - 1
+		default:
+			if len(x) == 2 && (x[0] == '3' || x[0] == '9') {
+				s.colour = x
+			}
+		}
+	}
+	return s
+}

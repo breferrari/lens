@@ -14,6 +14,16 @@ local function split(text)
 	for l in (text .. "\r\n"):gmatch("(.-)\r\n") do lines[#lines + 1] = l end
 	return lines
 end
+local function format() return ask("format", { format = "vt", extra_cursor = true, max_bytes = 65536 }) end
+local function tail(f, at) -- of a text that comes in pieces, from a byte on
+	local text = ""
+	repeat
+		local b = ask("blob_read", { id = f.id, offset = at + #text, max_bytes = 983040 })
+		text = text .. b.data
+	until b.eof or b.data == ""
+	return text
+end
+local drawn -- what screen read last, as Rex gave it: the text with the cursor, or the end of a long one
 -- Rex 1.0.1 gives the scrollback and the visible rows as one text, a line for each row, empty ones too. So the
 -- visible rows are the last ones, as many as the pane is high. A long text comes in pieces: only its end is read.
 -- After them comes where the cursor is, counted from 1. With above, so many rows of the scrollback stand before them, or
@@ -21,16 +31,14 @@ end
 local function screen(above)
 	above = above or 0
 	for _ = 1, 3 do
-		local size, f = ask("size"), ask("format", { format = "vt", extra_cursor = true, max_bytes = 65536 })
+		local size, f = ask("size"), format()
 		local lines = not f.id and split(f.content)
+		drawn = { text = f.content }
 		local bytes = 65536
 		while not lines do
-			local at, text = math.max(0, f.total - bytes), ""
-			repeat
-				local b = ask("blob_read", { id = f.id, offset = at + #text, max_bytes = 983040 })
-				text = text .. b.data
-			until b.eof or b.data == ""
-			lines = split(text)
+			local at = math.max(0, f.total - bytes)
+			drawn = { text = tail(f, at), at = at, total = f.total }
+			lines = split(drawn.text)
 			if at > 0 then
 				table.remove(lines, 1) -- it may have begun in the middle
 				if #lines < size.rows + above then lines, bytes = nil, bytes * 8 end

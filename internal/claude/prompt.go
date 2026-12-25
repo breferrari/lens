@@ -29,7 +29,11 @@ const (
 	doesNotFit    = "part of it is hidden, and what is above does not fit: the pane may have changed its size"
 	manyQuestions = "it asks several questions in one"
 	pickMany      = "it takes several answers at once"
+	whichOpen     = "Lens cannot tell which of its questions is open"
+	notAll        = "not every question has an answer yet"
+	longAnswer    = "an answer does not fit into its line on the last page, so Lens cannot read it"
 	onFreeText    = "the cursor is on a row for typing, where a key would be typed as text"
+	onNext        = "the cursor is on Next, where Lens does not know what a key does"
 	typed         = "something has already been typed into the question"
 	mismatch      = "what is on screen is not what the terminal says is being asked"
 	unreadable    = "Lens cannot read this question: this version of Claude Code may draw it in another way"
@@ -40,9 +44,12 @@ const (
 func (Agent) Prompt(s core.Session, seen core.Seen) core.Prompt {
 	p, why := prompt(s, seen)
 	if why != "" {
-		p = core.Prompt{Refusal: why, Blank: p.Blank, Above: p.Above}
+		p = core.Prompt{Refusal: why, Blank: p.Blank, Above: p.Above, Part: p.Part, Steps: p.Steps, At: p.At, Moves: p.Moves, Review: p.Review}
+		if !p.Moves { // nothing may be typed for it
+			p.Part = core.Part{}
+		}
 	}
-	p.Seen, p.Short = seen, short(seen)
+	p.Seen, p.Short, p.Ends = seen, short(seen), ends(seen)
 	return p
 }
 
@@ -80,6 +87,9 @@ func prompt(s core.Session, seen core.Seen) (core.Prompt, string) {
 	}
 	if why != "" {
 		return core.Prompt{}, why
+	}
+	if r.Kind == "question" && len(d.above) > 0 && strings.HasPrefix(d.above[0], severalTitles) {
+		return d.page(seen, r.Msg)
 	}
 	p := core.Prompt{Part: d.part, Request: request(d.above)}
 	if r.Kind == "question" {

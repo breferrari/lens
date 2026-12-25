@@ -256,6 +256,8 @@ func (p Picture) Asked(s Session) (Prompt, string) {
 		return q, cmp.Or(s.NoTyping, "its pane is not certain")
 	case !read:
 		return q, "Lens has not read it yet"
+	case q.Refusal == "" && q.Last() && len(q.Unanswered()) > 0:
+		return q, "not every question has an answer yet"
 	case q.Refusal == "" && (q.ID() == "" || len(q.Answers) == 0):
 		return q, "Lens found no answers in it"
 	}

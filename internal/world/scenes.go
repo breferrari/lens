@@ -20,7 +20,8 @@ type scene struct {
 	status, waiting string
 	ago             time.Duration
 	record          rextest.Record
-	keys            []string // what answers it
+	keys            []string      // what answers it
+	asks            []rextest.Ask // for a dialog that draws itself
 }
 
 //go:embed testdata/claude-code-2.1.357/question.txt
@@ -74,6 +75,23 @@ var scenes = map[Kind]scene{
 		screen: realQuestion, said: "Working on it.", status: "waiting", waiting: "input needed", ago: 2 * time.Minute,
 		record: rextest.Record{State: "blocked", Kind: "question", Msg: "answer: What should the empty cart show? (Products they might like · Their last order · A friendly message)"},
 		keys:   []string{"1", "2", "3"},
+	},
+	RealSeveral: {
+		said: "Working on it.", status: "waiting", waiting: "input needed", ago: 2 * time.Minute,
+		record: rextest.Record{State: "blocked", Kind: "question"},
+		asks: []rextest.Ask{
+			{Title: "Pages", Text: "Which page should be ready first?", Rows: [][2]string{{"Search", "Build the product search page first."}, {"Cart", "Build the shopping cart page first."}, {"Checkout", "Build the checkout page first."}}},
+			{Title: "Colour", Text: "Which colour?", Rows: [][2]string{{"Blue", "A cool, calm blue theme."}, {"Green", "A fresh, natural green theme."}}},
+			{Title: "Name", Text: "What should the shop be called?", Rows: [][2]string{{"Garden", `Name the shop "Garden".`}, {"Little shop", `Name the shop "Little shop".`}}},
+		},
+	},
+	RealTicks: {
+		said: "Working on it.", status: "waiting", waiting: "input needed", ago: 2 * time.Minute,
+		record: rextest.Record{State: "blocked", Kind: "question"},
+		asks: []rextest.Ask{
+			{Title: "Pages", Text: "Which pages should be ready first?", Many: true, Rows: [][2]string{{"Search", "The product search page"}, {"Cart", "The shopping cart page"}, {"Checkout", "The checkout and payment page"}}},
+			{Title: "Colour", Text: "Which colour?", Rows: [][2]string{{"Blue", "Blue colour scheme"}, {"Green", "Green colour scheme"}}},
+		},
 	},
 	RealRest: {
 		screen: restScreen(), said: "The cart page is done.\n\nShould I open a pull request?", status: "idle", ago: 6 * time.Minute,

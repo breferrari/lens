@@ -349,17 +349,20 @@ func types(t *testing.T, whole Case) {
 			part core.Part
 			in   core.Input
 		}{
-			"two different records": {t.Context(), c.id, with(func(q *core.Seen) { q.After = []core.Record{{ID: "other", State: core.Asking}} }), p, one},
-			"no record":             {t.Context(), c.id, with(func(q *core.Seen) { q.Before, q.After = nil, nil }), p, one},
-			"seen in another pane":  {t.Context(), c.id, with(func(q *core.Seen) { q.Pane = "other" }), p, one},
-			"a pane that is gone":   {t.Context(), c.id + "0", with(func(q *core.Seen) { q.Pane += "0" }), p, one},
-			"no part":               {t.Context(), c.id, s, core.Part{}, one},
-			"a part too long":       {t.Context(), c.id, s, core.Part{From: p.From, To: len(s.Lines) + 1}, one},
-			"nothing to type":       {t.Context(), c.id, s, p, core.Input{}},
-			"Enter within the text": {t.Context(), c.id, s, p, core.Input{Text: "1\r"}},
-			"a line end in it":      {t.Context(), c.id, s, p, core.Input{Text: "1\n2"}},
-			"an escape code in it":  {t.Context(), c.id, s, p, core.Input{Text: "\x1b[A"}},
-			"told to stop already":  {stopped, c.id, s, p, one},
+			"two different records":  {t.Context(), c.id, with(func(q *core.Seen) { q.After = []core.Record{{ID: "other", State: core.Asking}} }), p, one},
+			"no record":              {t.Context(), c.id, with(func(q *core.Seen) { q.Before, q.After = nil, nil }), p, one},
+			"seen in another pane":   {t.Context(), c.id, with(func(q *core.Seen) { q.Pane = "other" }), p, one},
+			"a pane that is gone":    {t.Context(), c.id + "0", with(func(q *core.Seen) { q.Pane += "0" }), p, one},
+			"no part":                {t.Context(), c.id, s, core.Part{}, one},
+			"a part too long":        {t.Context(), c.id, s, core.Part{From: p.From, To: len(s.Lines) + 1}, one},
+			"nothing to type":        {t.Context(), c.id, s, p, core.Input{}},
+			"Enter within the text":  {t.Context(), c.id, s, p, core.Input{Text: "1\r"}},
+			"a line end in it":       {t.Context(), c.id, s, p, core.Input{Text: "1\n2"}},
+			"an escape code in it":   {t.Context(), c.id, s, p, core.Input{Text: "\x1b[A"}},
+			"a key it does not know": {t.Context(), c.id, s, p, core.Input{Press: "up"}},
+			"a key after a text":     {t.Context(), c.id, s, p, core.Input{Text: "1", Press: core.Right}},
+			"a key and Enter":        {t.Context(), c.id, s, p, core.Input{Press: core.Right, Enter: true}},
+			"told to stop already":   {stopped, c.id, s, p, one},
 		} {
 			if o, err := c.Terminal.SendIf(x.ctx, x.pane, x.seen, x.part, x.in); o != core.Failed || err == nil {
 				t.Errorf("%s: got %v, %v", name, o, err)
@@ -367,6 +370,92 @@ func types(t *testing.T, whole Case) {
 		}
 		if got := c.arrived(t, n); got != "" {
 			t.Errorf("%q was typed", got)
+		}
+	})
+
+	// Rule 16. The keys are a closed list, so that a text never becomes one.
+	t.Run("presses left and right, once, under the same checks", func(t *testing.T) {
+		for press, want := range map[core.Press]string{core.Left: "\x1b[D", core.Right: "\x1b[C"} {
+			for _, x := range []struct {
+				name   string
+				change func()
+				want   core.Outcome
+				typed  string
+			}{
+				{"nothing changed", func() {}, core.Sent, want},
+				{"only a colour differs", func() { c.draw(t, above+strings.Replace(marked, "[36m", "[35m", 1)+below) }, core.Changed, ""},
+				{"the same was asked again", func() { c.ask(t, screen) }, core.Changed, ""},
+			} {
+				s, n := c.ask(t, screen), len(c.Program.Typed())
+				x.change()
+				if o, err := c.Terminal.SendIf(t.Context(), c.id, s, part(t, s), core.Input{Press: press}); o != x.want || err != nil {
+					t.Errorf("%s, %s: got %v, %v, want %v", press, x.name, o, err, x.want)
+				}
+				if got := c.arrived(t, n); got != x.typed {
+					t.Errorf("%s, %s: %q was typed, want %q", press, x.name, got, x.typed)
+				}
+			}
+		}
+	})
+
+	// Rule 17. The record is the same for all pages of a dialog, so the screen has the last word.
+	t.Run("a page of a dialog is looked at once more, right before each key", func(t *testing.T) {
+		turned := above + strings.Replace(marked, "colour", "shape", 1) + below
+		for _, x := range []struct {
+			in    core.Input
+			typed string
+		}{{core.Input{Text: "1", At: 2}, "1"}, {core.Input{Press: core.Left, At: 2}, "\x1b[D"}} {
+			s, n := c.ask(t, screen), len(c.Program.Typed())
+			if o, err := c.Terminal.SendIf(t.Context(), c.id, s, part(t, s), x.in); o != core.Sent || err != nil {
+				t.Errorf("%+v: got %v, %v", x.in, o, err)
+			}
+			if got := c.arrived(t, n); got != x.typed {
+				t.Errorf("%+v: %q was typed", x.in, got)
+			}
+			if c.Late == nil {
+				continue
+			}
+			for _, late := range []string{turned, screen + "\x1b[2;3H"} { // another page, or only another place for the cursor
+				s, n = c.ask(t, screen), len(c.Program.Typed())
+				c.Late(late)
+				if o, err := c.Terminal.SendIf(t.Context(), c.id, s, part(t, s), x.in); o != core.Changed || err != nil {
+					t.Errorf("%+v: got %v, %v after the page was turned", x.in, o, err)
+				}
+				if got := c.arrived(t, n); got != "" {
+					t.Errorf("%+v: %q was typed on another page", x.in, got)
+				}
+			}
+		}
+		const top, bottom = "== box\n", "== end of box\n"
+		box := func(text string) string {
+			return above + top + "> " + text + "\n" + bottom + below + fmt.Sprintf("\x1b[3;%dH", 3+len(text))
+		}
+		for _, x := range []struct {
+			late  []string
+			want  core.Outcome
+			typed string
+		}{{nil, core.Sent, "yes sir\r"}, {[]string{turned}, core.Changed, ""}, {[]string{"", turned}, core.Unclear, "yes sir"}} {
+			if x.late != nil && c.Late == nil {
+				continue
+			}
+			c.ask(t, box(""))
+			var s core.Seen
+			until(t, "the cursor is there", func() bool { s = c.look(t); return s.Cursor == core.Cell{Row: 3, Col: 3} })
+			n, wait := len(c.Program.Typed()), func() {}
+			if x.typed != "" {
+				wait = c.after(n, func() { c.Program.Draw(box("yes sir")) })
+			}
+			if x.late != nil {
+				c.Late(x.late...)
+			}
+			o, err := c.Terminal.SendIf(t.Context(), c.id, s, core.Part{From: 1, To: 4}, core.Input{Text: "yes sir", Enter: true, Shows: "> yes sir", At: 2})
+			wait()
+			if o != x.want || (err != nil) != (x.want == core.Unclear) {
+				t.Errorf("own words, turned %d: got %v, %v, want %v", len(x.late), o, err, x.want)
+			}
+			if got := c.arrived(t, n); got != x.typed {
+				t.Errorf("own words, turned %d: %q was typed, want %q", len(x.late), got, x.typed)
+			}
 		}
 	})
 

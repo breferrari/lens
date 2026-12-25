@@ -33,6 +33,11 @@ local function shown()
 	if n ~= 1 or not a.shows then return n == 1 end
 	return cursor ~= nil and cursor.row - at == a.cursor.row and cursor.col == a.cursor.col
 end
+local function still() -- whether the pane shows what screen read last. One call, or two if the text is long
+	local f = format()
+	if not drawn.at then return not f.id and f.content == drawn.text end
+	return f.id ~= nil and f.total == drawn.total and tail(f, drawn.at) == drawn.text
+end
 local function holds() -- whether the box has exactly the text that was typed. White space is where the pane broke it
 	local rows, from, to = (screen())
 	for i = #rows, 1, -1 do
@@ -52,8 +57,10 @@ local function write(text)
 	if a.dry then return end
 	if ask("write", { data = text }).bytes_written ~= #text then error("write: not all of it was taken", 0) end
 end
+local keys = { left = "\27[D", right = "\27[C" }
 local by -- which check stopped it, for the log
 local function type_it()
+	if a.press then write(keys[a.press]) return end
 	if a.text ~= "" then write(a.text) end
 	if not a.enter then return end
 	if a.text ~= "" then
@@ -68,15 +75,19 @@ local function type_it()
 			if not ok then by = "box" error("typed, but not sent: the box has more in it", 0) end
 		end
 		if not same() then by = "record" error("typed, but not sent: something else was asked", 0) end
+		if a.page and a.shows and not a.dry and not still() then by = "screen" error("typed, but not sent: the screen changed", 0) end
 	end
 	write("\r")
 end
 
--- The record comes last: reading a long scrollback takes time, and between the record and the key there is nothing.
+-- The record comes last: reading a long scrollback takes time, and between the record and the key there is nothing. But
+-- all pages of a dialog have one record, so for them the screen is read once more after it.
 local ok, open = pcall(function()
+	if a.press and not keys[a.press] then error("a key that Lens does not know", 0) end
 	attach()
 	if not shown() then by = "screen" return false end
 	if not same() then by = "record" return false end
+	if a.page and not still() then by = "screen" return false end
 	return true
 end)
 if not ok then return { outcome = "failed", why = tostring(open), by = "terminal" } end

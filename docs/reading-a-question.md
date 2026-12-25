@@ -4,7 +4,7 @@ The result of LENS-4 and LENS-7, measured on 2026-12-23 with Claude Code 2.1.357
 
 **Every session ran in safe mode:** without a status line, hooks, plugins or the user's own settings, and with one small model. Real sessions can draw more around a prompt, and a status line can change by itself. What that does is in [Real sessions](#real-sessions).
 
-**Yes, for questions with one answer and for permission prompts, if Lens answers only when Rex and the screen agree.** Everything else has to be answered in its own pane for now. One small risk cannot be removed: see [The gap](#the-gap).
+**Yes, for questions with one answer, for permission prompts and for [several questions in one dialog](#several-questions-in-one-dialog), if Lens answers only when Rex and the screen agree.** Everything else has to be answered in its own pane for now. One small risk cannot be removed: see [The gap](#the-gap).
 
 ## The rule
 
@@ -46,7 +46,7 @@ Damage to what is on screen only cannot always be seen. Lens refuses if the line
 
 ## A prompt longer than the pane
 
-Measured on 2026-12-24 with Claude Code 2.1.358, in throwaway sessions, mostly at 50×45. The captures are `long-file`, `long-change`, `long-command` and `long-file-resized`.
+Measured on 2026-12-24 and 25 with Claude Code 2.1.358, in throwaway sessions, mostly at 50×45. The captures are `long-file`, `long-change`, `long-command` and `long-file-resized`.
 
 - **The hidden lines are in the scrollback, in order.** Below the answers Claude Code says how many there are: "↑ 87 more lines". Counted back from the first visible line, that is exactly the first line of the prompt. So Lens reads that many lines more, and offers answers only if the prompt begins right there.
 - **After a change of the pane's size** while the prompt is open, the scrollback has lines of both sizes, and the count leads somewhere else. Lens then offers nothing and says why. Opening the pane in an app changes its size too.
@@ -72,40 +72,51 @@ Measured on 2026-12-24 with Claude Code 2.1.358, in a throwaway session, at 100 
 
 ## Several questions in one dialog
 
-Claude Code can ask two to four questions in one dialog. Lens refuses it today. Three captures of one dialog with two questions show how it looks: `multi`, `multi-tab2` and `multi-one-picked`, all at 100 columns and without colours.
+Claude Code can ask two to four questions in one dialog. Measured on 2026-12-24 with Claude Code 2.1.358, in throwaway sessions at 100 and 46 columns. The captures are in `several-questions`, and the older ones without colours are `multi`, `multi-tab2` and `multi-one-picked`.
 
 ```text
-  Ask  Pages ✔   Colour   Submit
+  Ask  Pages ✔   Colour   Name   Submit
 
   Which colour?
   ❯ 1. Blue
-       Blue colour scheme
+       A cool, calm blue theme.
 ```
 
-**What they prove:**
+**Which question is open:**
 
-| | |
-|---|---|
-| The first line | `Ask`, the title of each question in order, then `Submit`. A dialog with one question has `Ask · Title` instead |
-| `✔` behind a title | That question has an answer. A question that takes several has it from the first tick on, while it is still open, so it does not mean "finished" |
-| Going to another question | It is possible with some answered and some not, and the ticks before it stay |
-| The keys, as Claude Code names them | `←/→ to switch` everywhere. `enter to select` for one answer, `space to toggle` for several |
-| A question that takes several | `[ ]` and `[✔]` before each answer, also before the row for own words. Below the rows is `Next`, without a number |
-| The record | It names the first question all the time, with the same `updated_at` |
-| The end without answers | "Declined to answer Claude's questions", for all of them together. It stands in `freetext` |
+- **The title of the open one is bold and inverse**, with the space on both sides of it. That holds for "Submit" on the last page too, and where the titles take two rows. No other title is inverse.
+- **The record names the first question all the time**, with the same `updated_at`. So it proves the first page only. Lens refuses the dialog if the record and the colours do not agree about that one. The same dialog asked again has another `updated_at`.
+- **Two questions with the same text cannot be in one dialog:** Claude Code refuses them. Lens tells pages apart by their place all the same.
+- **`✔` behind a title** means that the question has an answer. One that takes several has it from the first tick on, so it does not mean "finished".
+- **The same page can come with other bytes** after it is drawn again. Lens compares what the bytes look like when it reads, and the bytes themselves just before a key. So a page that was drawn again can be refused once, and never the other way round.
 
-**What they do not prove:**
+**What a key does:**
 
-- **Which question is open.** The text alone does not say it. If the question and answers are those of the record, it is the first. For any other, the line of titles would have to show it by its colours, and no capture has those.
-- **Where a label ends and its description begins,** for every question but the first. The record names only that one's answers.
-- **What a digit does:** whether it chooses at once, and whether the dialog then moves on by itself. Which key made the tick and which key opened the second question was not written down.
-- **How a chosen answer looks** when one comes back to a question with one answer.
-- **The last page.** Nobody has captured it: what it lists, its rows and keys, and what it does while a question has no answer.
-- **What `Next` does,** and own words in such a dialog.
-- **A narrow pane,** where the titles do not fit into one row, and a dialog with three or four questions.
-- **Whether the session's own log has all the questions** while the dialog is open.
+| Key | On a question with one answer | On one with several answers | On the last page |
+|---|---|---|---|
+| A digit | Chooses, and goes on to the next question or the last page at once | Ticks or takes the tick away. The page stays | `1` submits, `2` declines everything |
+| The digit of the row for own words | Moves the cursor there. Then a digit is text, and the arrows move inside the text | Ticks the row, and what is typed goes into it | |
+| `←` `→` | The question beside it. Nothing is chosen | The question beside it. The ticks stay | `←` goes back |
+| Enter | In the row for own words: takes the text and goes on | On `Next`: goes on | |
 
-The captures that are missing, with the steps to make them, are in the [research for this feature](../specs/003-several-questions/research.md).
+- **An answer that was given** has `✔` behind its label when its question is open again, and the cursor is on it. Own words stand in their row with the `✔`, and the cursor is on the first answer. Choosing again changes the answer and goes on.
+- **The last page** has `Title:  answer` for each question, or `Not answered`, then `1. Submit answers` and `2. Cancel`. **`1` submits also while questions have no answer**, so Lens has to refuse that itself. Several answers are in the order in which they were ticked.
+- **Afterwards** the screen has "Answered Claude's questions:" with each question and its answer, or "Declined to answer". Older ones can still be on the screen, so Lens counts them before the key.
+- **At 46 columns** the titles break between two titles, and the last line is only `enter to select · esc to cancel`, or `space to toggle · esc to cancel` if the question takes several answers. The arrows work there too.
+- **In a low pane** the first row of the titles goes out of the pane, and `↑ 2 more lines` is above the last line. Lens refuses that.
+- **The session's own log** has all questions while the dialog is open. Lens does not use it: the screen says which one is open, and that is what it needs.
+
+**What Lens leaves to the pane, because no capture shows it:**
+
+- own words in a question that takes several answers, or in a row that has text already
+- an answer on the last page that is longer than its line
+- "Chat about this", answers with a preview, and plan mode
+
+**Two titles are read wrongly, and both are refused:** one with three spaces in it looks like two, and one that ends in `✔` looks answered.
+
+**A listed answer in place of own words:** no capture shows whether the old words stay in their row. If they do, that question is answered in its pane, and the way to the others stays open.
+
+**Not seen, and checked after the key instead:** whether the mark behind the title goes with the last tick. If the dialog does something else, Lens says so and types nothing more.
 
 ## What was tried
 
@@ -115,7 +126,8 @@ The captures that are missing, with the steps to make them, are in the [research
 | Shell command to approve | Works, also from a subagent, in a resumed session, and with numbered lines in the command |
 | Permission for a file, a page, a search or an MCP tool | Works |
 | The same command asked again | Told apart |
-| Multi-select, or several questions in one | Refuses |
+| Several questions in one | Works in the invented world, against captures of each page. No fresh dialogs were counted. See [above](#several-questions-in-one-dialog) |
+| One question that takes several answers | Refuses. The page has "Submit" where a dialog has "Next", and Enter there submits without a last page |
 | Free text row | Offers no answers while the cursor is there, because a digit is typed as text. For own words see [below](#own-words-as-the-answer) |
 | Plan to approve | Refuses. The record says only "approve plan" |
 | Pane too small to show it all | Refused at 50×20, 40×12, 100×10 and 30×8, worked at 50×40. Files are now read [with the scrollback](#a-prompt-longer-than-the-pane) |
@@ -140,7 +152,7 @@ Lens checks, then sends, and Rex has no way to send only if nothing changed. The
 - another prompt opened: the key answers it. `1` usually means yes.
 - no prompt opened: the digit lands in the message box, unsent, in front of whatever is typed next.
 
-This needs someone to answer in the pane itself in the same 33 ms, or Claude Code to close the prompt by itself then. **Lens can make it about a hundred times smaller,** by checking and sending inside one Rex script. The key then follows the check after about 0.3 ms. The [research for the first version](../specs/001-first-version/research.md) compares both ways. Lens can also notice afterwards, because the record changes, and say so. It cannot take the key back.
+This needs someone to answer in the pane itself in the same 33 ms, or Claude Code to close the prompt by itself then. **Lens can make it about a hundred times smaller,** by checking and sending inside one Rex script. The key then follows the check after about 0.3 ms. The [research for the first version](../specs/001-first-version/research.md) compares both ways. Lens can also notice afterwards, because the record changes, and say so. It cannot take the key back. All pages of a dialog with several questions have one record, so for them the script reads the screen once more last: [the plan](../specs/003-several-questions/plan.md#the-gap-before-the-key) has the numbers.
 
 ## Real sessions
 

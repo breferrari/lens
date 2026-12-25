@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"runtime/debug"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -163,6 +164,9 @@ func (l *started) opens(text string, row func() int) {
 		for waiting := true; waiting || !on("tap again"); {
 			if on(text) {
 				return
+			}
+			if l.odd != nil {
+				l.t.Fatal(l.odd)
 			}
 			select {
 			case s := <-l.got:
@@ -530,6 +534,226 @@ func TestTheLogSaysWhatHappened(t *testing.T) {
 		}
 	}
 	t.Log("\n" + got) // go test -v shows it
+}
+
+// The whole of Lens goes through a dialog with three questions: answer all, go back, change one, submit. From the lines of
+// the log alone it can be proven, question by question, that what was tapped is what was sent.
+func TestADialogWithSeveralQuestionsFromTheFirstTapToTheSubmit(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	if err := w.Show("storefront", world.RealSeveral); err != nil {
+		t.Fatal(err)
+	}
+	l := start(t, w, "debug")
+	l.rowOf("debug: Lens writes down")
+	l.opens("Colour ›", func() int { return l.rowOf("● storefront") }) // its question is on Home too
+	pick := func(answer, button, then string) {
+		t.Helper()
+		l.opens(button, func() int { return l.rowOf(answer) })
+		l.opens(then, func() int { return l.rowOf(button) })
+	}
+	pick("○ Search", "Choose it", "Which colour?")
+	pick("○ Green", "Choose it", "What should the shop be called?")
+	pick("○ Little shop", "Choose it", "These answers go to storefront:")
+	pick("‹ Name", "Open Name again", "✓ your answer")
+	pick("‹ Colour", "Open Colour again", "Which colour?")
+	pick("○ Blue", "Choose it", "What should the shop be called?")
+	pick("○ Garden", "Choose it", "These answers go to storefront:")
+	l.rowOf("Blue", "Garden")
+	pick("○ Submit answers", "Submit 3 answers", "PULL REQUESTS")
+	want := "122\x1b[D\x1b[D111"
+	if got := w.Program("storefront").Typed(); got != want {
+		t.Errorf("typed %q, want %q", got, want)
+	}
+	l.send("qq")
+	if err := l.Wait(); err != nil {
+		t.Errorf("%v: %s", err, l.said)
+	}
+	b, err := os.ReadFile(filepath.Join(w.Home, "Library/Logs/Lens/lens.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(b)
+	for _, line := range []string{
+		` dialog session=\w{8} id=\w{8} questions=3 titles=\w{8},\w{8},\w{8}\n`,
+		` question id=\w{8} at=1 sign=\w{8} answers=3 picked=none marked=none by="record and titles"\n`,
+		` question id=\w{8} at=2 sign=\w{8} answers=2 picked=2 marked=1,2,3 by=titles\n`,
+		` tap what=choose page=session session=\w{8} prompt=\w{8} at=1 keys=1 x=`,
+		` chose id=\w{8} at=4 sign=none press=left\n`,
+		` typed at=4 sign=none press=left enter=no working=no dry=no outcome=sent stopped-by=nothing\n`,
+		` moved id=\w{8} from=4 to=3 outcome=moved\n`,
+		` shows id=\w{8} after=1 at=2 marked=1 picked=none screen=\w{8} outcome=taken\n`,
+		` submitted id=\w{8} questions=3 outcome=submitted\n`,
+	} {
+		if !regexp.MustCompile(line).MatchString(got) {
+			t.Errorf("there is no line like %s", line)
+		}
+	}
+	if why := proves(got, 3); why != "" {
+		t.Error(why)
+	}
+	for _, line := range []string{" chose ", " typed ", " review "} { // a log that lacks one, or has another key, proves nothing
+		at := strings.LastIndex(got, line)
+		if at < 0 {
+			t.Fatalf("no line with %q", line)
+		}
+		end := at + strings.Index(got[at:], "\n")
+		if proves(got[:at]+got[end:], 3) == "" {
+			t.Errorf("it is proven without the last line with %q", line)
+		}
+	}
+	if proves(strings.Replace(got, " key=1 ", " key=2 ", 1), 3) == "" {
+		t.Error("another key was sent, and it is proven")
+	}
+	for _, private := range []string{"storefront", "Pages", "Colour", "Search", "Green", "Blue", "Garden", "Little", "Which", "called", "Submit", w.Home} {
+		if strings.Contains(got, private) {
+			t.Errorf("%q is in it", private)
+		}
+	}
+	t.Log("\n" + got)
+}
+
+// The same for a question with several ticks and one in own words, where one confirm leads to more than one key.
+func TestTicksAndOwnWordsFromTheFirstTapToTheSubmit(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	if err := w.Show("storefront", world.RealTicks); err != nil {
+		t.Fatal(err)
+	}
+	l := start(t, w, "debug")
+	l.rowOf("debug: Lens writes down")
+	l.opens("Colour ›", func() int { return l.rowOf("● storefront") })
+	l.opens("Tick Checkout", func() int { return l.rowOf("○ Checkout") })
+	l.opens("Tick Checkout and Search", func() int { return l.rowOf("○ Search") })
+	l.opens("sent to storefront: Search, Checkout", func() int { return l.rowOf("Tick Checkout and Search") })
+	l.opens("Open Colour", func() int { return l.rowOf("Colour ›") })
+	l.opens("Which colour?", func() int { return l.rowOf("Open Colour") })
+	l.opens("Enter sends it", func() int { return l.rowOf("○ Type something else") })
+	l.send("2 zanzibar")
+	l.rowOf("2 zanzibar")
+	l.opens("These answers go to storefront:", func() int { return l.rowOf("Choose it") })
+	l.opens("Submit 2 answers", func() int { return l.rowOf("○ Submit answers") })
+	l.opens("PULL REQUESTS", func() int { return l.rowOf("Submit 2 answers") })
+	want := "31\x1b[C32 zanzibar\r1"
+	if got := w.Program("storefront").Typed(); got != want {
+		t.Errorf("typed %q, want %q", got, want)
+	}
+	l.send("qq")
+	if err := l.Wait(); err != nil {
+		t.Errorf("%v: %s", err, l.said)
+	}
+	b, err := os.ReadFile(filepath.Join(w.Home, "Library/Logs/Lens/lens.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(b)
+	if why := proves(got, 2); why != "" {
+		t.Error(why)
+	}
+	for old, with := range map[string]string{" key=3 enter": " key=2 enter", "picked=1,3 screen": "picked=1,2 screen", "keys=3,1": "keys=3"} {
+		if !strings.Contains(got, old) || proves(strings.Replace(got, old, with, 1), 2) == "" {
+			t.Errorf("it is proven with %q in place of %q", with, old)
+		}
+	}
+	for _, private := range []string{"storefront", "Pages", "Search", "zanzibar", w.Home} {
+		if strings.Contains(got, private) {
+			t.Errorf("%q is in it", private)
+		}
+	}
+	t.Log("\n" + got)
+}
+
+// proves reads the lines of a dialog as somebody does who has only the log. It says what is not proven.
+func proves(log string, questions int) string {
+	type fact map[string]string
+	pairs := regexp.MustCompile(`([\w-]+)=("[^"]*"|\S*)`)
+	var tap, chose, typed fact
+	var keys []string             // of the tap that confirmed, and not typed yet
+	answer := map[string]string{} // the sign of the text that was typed or chosen last, for each question
+	ticks := map[string][]string{}
+	review, shows := map[string]fact{}, map[string]fact{}
+	submitted := false
+	for l := range strings.Lines(log) {
+		words := strings.Fields(l)
+		if len(words) < 2 {
+			continue
+		}
+		f := fact{}
+		for _, m := range pairs.FindAllStringSubmatch(l, -1) {
+			f[m[1]] = strings.Trim(m[2], `"`)
+		}
+		switch at := f["at"]; words[1] {
+		case "tap":
+			if tap, keys = f, nil; f["what"] == "confirm" && f["keys"] != "" {
+				keys = strings.Split(f["keys"], ",")
+			}
+		case "chose":
+			switch {
+			case chose != nil:
+				return "something was chosen, and nothing was typed: " + chose["at"]
+			case tap["what"] != "confirm" || tap["prompt"] != f["id"] || tap["at"] != at:
+				return "nobody confirmed what was chosen at " + at
+			case f["answer"] == "own": // the key of the row, and then the words
+				if tap["text"] == "" || f["text"] != "" && f["text"] != tap["text"] {
+					return "other words were chosen at " + at
+				}
+			case f["press"] != "":
+				if f["press"] != tap["press"] {
+					return "another way was chosen at " + at
+				}
+			case len(keys) == 0 || keys[0] != f["key"]:
+				return "another key was chosen at " + at
+			default:
+				keys = keys[1:]
+			}
+			chose = f
+		case "typed":
+			if chose == nil {
+				return "something was typed that nobody chose"
+			}
+			compare := []string{"at", "sign", "key", "press"}
+			if chose["answer"] == "own" {
+				compare = append(compare, "text")
+			}
+			for _, k := range compare {
+				if f[k] != chose[k] {
+					return "what was typed is not what was chosen: " + k + " at " + at
+				}
+			}
+			if typed = f; f["outcome"] == "sent" && chose["text"] != "" {
+				answer[at] = chose["text"]
+				if i := slices.Index(ticks[at], chose["answer"]); i >= 0 {
+					ticks[at] = slices.Delete(ticks[at], i, i+1)
+				} else {
+					ticks[at] = append(ticks[at], chose["answer"])
+				}
+			}
+			chose = nil
+		case "shows":
+			shows[f["after"]] = f
+		case "review":
+			review[at] = f
+		case "submitted":
+			submitted = f["outcome"] == "submitted" && typed["at"] == strconv.Itoa(questions+1)
+		}
+	}
+	if !submitted || chose != nil || len(keys) > 0 {
+		return "it was not submitted, or not all that was confirmed was typed"
+	}
+	for i := range questions {
+		at := strconv.Itoa(i + 1)
+		if answer[at] == "" || review[at] == nil || review[at]["same"] != "yes" {
+			return "question " + at + " does not show what was chosen"
+		}
+		if shows[at]["at"] == at { // the page stayed, so it takes several answers, and the last page has them in one text
+			if slices.Sort(ticks[at]); strings.Join(ticks[at], ",") != shows[at]["picked"] {
+				return "question " + at + " does not have the ticks that were chosen"
+			}
+		} else if review[at]["text"] != answer[at] {
+			return "question " + at + " has another answer"
+		}
+	}
+	return ""
 }
 
 func TestTheLogGoesOnAfterAReload(t *testing.T) {

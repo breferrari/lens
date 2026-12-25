@@ -54,6 +54,8 @@ type Pane struct {
 	Now           Look
 	Beside        map[string]Record // what the program reports under a name of its own, as for a subagent
 	Next          map[string]Look   // what one typed text leads to
+	Late          []string          // what it draws right after the script that types has read the records, one for each time
+	Dialog        *Dialog           // draws the screen and takes the keys, until it is over
 }
 
 // Key is something that was typed.
@@ -168,6 +170,9 @@ func (l Look) write() error {
 // Put adds a pane, or replaces the one with the same id.
 func (s Store) Put(p Pane) error {
 	return s.with(true, func(st *state) error {
+		if p.Dialog != nil {
+			p.Now.Screen, p.Now.Record.Msg = p.Dialog.screen(), p.Dialog.msg()
+		}
 		st.stamp(&p.Now)
 		if err := p.Now.write(); err != nil {
 			return err
@@ -204,6 +209,31 @@ func (s Store) Draw(id, screen string, r *Record) error {
 		}
 		return fmt.Errorf("no pane %q", id)
 	})
+}
+
+// Late has a pane draw a screen right after the script that types has read its records, one for each time that it does. ""
+// draws nothing.
+func (s Store) Late(id string, screens ...string) error {
+	return s.with(true, func(st *state) error {
+		for _, p := range st.Panes {
+			if p.ID == id {
+				p.Late = screens
+				return nil
+			}
+		}
+		return fmt.Errorf("no pane %q", id)
+	})
+}
+
+// late does that.
+func (s Store) late(id string, all []string) error {
+	if len(all) == 0 {
+		return nil
+	}
+	if err := s.Late(id, all[1:]...); err != nil || all[0] == "" {
+		return err
+	}
+	return s.Draw(id, all[0], nil)
 }
 
 // Copy tells that a text left a pane. The name is that of the event: "selection_copied", "clipboard_written" or
@@ -362,6 +392,9 @@ func (s Store) answer(args []string) error {
 	typed := func(text string) error {
 		return pane(true, func(st *state, p *Pane) error {
 			st.Keys = append(st.Keys, Key{p.Name, text})
+			if p.Dialog != nil {
+				return p.press(st, text)
+			}
 			if next, ok := p.Next[text]; ok {
 				if was := p.Now.Record; was != nil && next.Record != nil && next.Record.State == was.State && next.Next != nil {
 					next.Record = was // text that only appears in a message box is nothing to report
@@ -517,14 +550,14 @@ func (s Store) answer(args []string) error {
 
 // input is what the scripts look and send are given.
 type input struct {
-	Session, Block, ID, Text, Asking string
-	Part                             []string
-	Enter, Dry                       bool
-	Above                            int
-	Shows                            string
-	Cursor                           cell
-	Calm                             []string
-	PID                              int
+	Session, Block, ID, Text, Asking, Press string
+	Part                                    []string
+	Enter, Dry, Page                        bool
+	Above                                   int
+	Shows                                   string
+	Cursor                                  cell
+	Calm                                    []string
+	PID                                     int
 }
 
 // holds copies holds in send.lua.
@@ -554,7 +587,7 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 		}
 		return ok && r.At == in.ID
 	}
-	ok, by := false, "screen"
+	ok, by, accepted := false, "screen", ""
 	if err := pane(false, func(_ *state, p *Pane) error {
 		n, at := 0, 0
 		lines, above := p.visible(in.Above)
@@ -564,12 +597,35 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 			}
 		}
 		c := p.cursor()
-		if ok = n == 1 && (in.Shows == "" || c.Row+above-at == in.Cursor.Row && c.Col == in.Cursor.Col); ok && !same(p) {
-			ok, by = false, "record"
-		}
+		accepted = p.Now.Screen // all that the terminal gives, with the cursor
+		ok = n == 1 && (in.Shows == "" || c.Row+above-at == in.Cursor.Row && c.Col == in.Cursor.Col)
 		return nil
 	}); err != nil {
 		return say(result{"failed", err.Error(), "terminal"})
+	}
+	record := func() error { // whether it still counts, by a call of its own. The pane can change before and after it
+		var late []string
+		if err := pane(false, func(_ *state, p *Pane) error { ok, late = same(p), p.Late; return nil }); err != nil {
+			return err
+		}
+		return s.late(in.Block, late)
+	}
+	still := func() error { // the last read of the screen, for a page of a dialog
+		return pane(false, func(_ *state, p *Pane) error { ok = p.Now.Screen == accepted; return nil })
+	}
+	if ok {
+		if err := pane(false, func(*state, *Pane) error { return nil }); err != nil { // the size once more
+			return say(result{"failed", err.Error(), "terminal"})
+		}
+		if err := record(); err != nil {
+			return say(result{"failed", err.Error(), "terminal"})
+		}
+		if by = "record"; ok && in.Page {
+			by = "screen"
+			if err := still(); err != nil {
+				return say(result{"failed", err.Error(), "terminal"})
+			}
+		}
 	}
 	if !ok {
 		return say(result{Outcome: "changed", By: by})
@@ -579,6 +635,11 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 			return nil
 		}
 		return typed(text)
+	}
+	if key := map[string]string{"left": "\x1b[D", "right": "\x1b[C"}[in.Press]; key != "" {
+		if err := write(key); err != nil {
+			return say(result{"unclear", err.Error(), "terminal"})
+		}
 	}
 	if in.Text != "" {
 		if err := write(in.Text); err != nil {
@@ -596,7 +657,7 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 					}
 					if err := pane(false, func(_ *state, p *Pane) error {
 						rows, _ := p.visible(0)
-						full = in.holds(rows)
+						full, accepted = in.holds(rows), p.Now.Screen
 						return nil
 					}); err != nil {
 						return say(result{"unclear", err.Error(), "terminal"})
@@ -606,9 +667,13 @@ func (s Store) send(in input, pane func(bool, func(*state, *Pane) error) error, 
 					return say(result{"unclear", "typed, but not sent: the box has more in it", "box"})
 				}
 			}
-			ok = false
-			if err := pane(false, func(_ *state, p *Pane) error { ok = same(p); return nil }); err != nil || !ok {
+			if err := record(); err != nil || !ok {
 				return say(result{"unclear", "typed, but not sent: something else was asked", "record"})
+			}
+			if in.Page && in.Shows != "" && !in.Dry {
+				if err := still(); err != nil || !ok {
+					return say(result{"unclear", "typed, but not sent: the screen changed", "screen"})
+				}
 			}
 		}
 		if err := write("\r"); err != nil {

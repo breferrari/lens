@@ -11,4 +11,4 @@
 - [x] Success criteria can be measured and name no technology
 - [x] Acceptance scenarios and edge cases are defined
 - [x] The scope has clear limits, and assumptions are named
-- [ ] The real dialog is known well enough: the captures in [research.md](../research.md) are still missing
+- [x] The real dialog is known well enough: [research.md](../research.md) says what the captures show

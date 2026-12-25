@@ -1,6 +1,10 @@
 package core
 
-import "slices"
+import (
+	"slices"
+	"strconv"
+	"strings"
+)
 
 // The types that a terminal, an agent and the screens share when something is asked or typed.
 
@@ -91,10 +95,22 @@ func (p Part) Of(s Seen) ([]Line, bool) {
 	return s.Lines[p.From:p.To], true
 }
 
+// Press is a key that is no text. There are only these, so nothing from outside can become one.
+type Press string
+
+const (
+	Left  Press = "left"
+	Right Press = "right"
+)
+
 // Input is what gets typed.
 type Input struct {
 	Text  string
-	Enter bool // press Enter after it
+	Enter bool  // press Enter after it
+	Press Press // in place of both
+
+	At  int    // the place of the question in a dialog that asks several. All have one record, so the screen is read again last
+	Ask string // for the log only: what it asks
 
 	// Shows is for a message box and a Blank, "" for a key. Then the cursor must still be where it was, and before Enter exactly
 	// this must stand between the first and the last line of the Part, leaving out white space.
@@ -138,6 +154,57 @@ type Prompt struct {
 	Refusal string
 	Above   int   // so many lines above the visible ones belong to it too. Look again with them
 	Blank   Blank // the row for the user's own words. A refused prompt has it too if the cursor is there already
+
+	// These are for a dialog that asks several questions, one on each page. A page that is refused has them too if they
+	// are certain.
+	Steps  []Step   // its questions, in their order. nil for everything else
+	At     int      // the page that is open, from 1. After the last question comes the page that submits
+	Many   bool     // the question that is open takes several answers. Those that are Given are ticked
+	Own    string   // the answer that it has, if that is the user's own words
+	Review []string // on the last page, the answer to each question as the dialog shows it, or "" for one without
+	Moves  bool     // a key can go to the page beside it. Then there is a Part, also if the question is refused
+
+	Ends []bool // the dialogs of that sort that are over and still on screen, the newest last: whether they were answered
+}
+
+// Step is one question of a dialog that asks several.
+type Step struct {
+	Title    string
+	Answered bool
+}
+
+// Last says whether the page is the one that submits.
+func (p Prompt) Last() bool { return p.At > 0 && p.At == len(p.Steps)+1 }
+
+// Unanswered is the titles of the questions without an answer.
+func (p Prompt) Unanswered() (titles []string) {
+	for _, s := range p.Steps {
+		if !s.Answered {
+			titles = append(titles, s.Title)
+		}
+	}
+	return titles
+}
+
+// Page is what a tap belongs to: the ID, which is the same for all questions of a dialog, with the place of the one that
+// is open.
+func (p Prompt) Page() string {
+	id := p.ID()
+	if id == "" || p.At == 0 {
+		return id
+	}
+	return id + pageSign + strconv.Itoa(p.At)
+}
+
+const pageSign = "#"
+
+// PageOf takes a Page apart. The place is 0 if it is not that of a dialog.
+func PageOf(page string) (id string, at int) {
+	id, n, found := strings.Cut(page, pageSign)
+	if at, err := strconv.Atoi(n); found && err == nil {
+		return id, at
+	}
+	return page, 0
 }
 
 // ID changes each time something is asked. It is empty if it is not certain what was open.
@@ -146,9 +213,10 @@ func (p Prompt) ID() string {
 	return r.ID
 }
 
-// Same says whether a later look found the same question with the same answers.
+// Same says whether a later look found the same question with the same answers, on the same page.
 func (p Prompt) Same(q Prompt) bool {
-	return p.ID() != "" && p.ID() == q.ID() && p.Request == q.Request && p.Refusal == q.Refusal && slices.Equal(p.Answers, q.Answers)
+	return p.ID() != "" && p.Page() == q.Page() && p.Request == q.Request && p.Refusal == q.Refusal && slices.Equal(p.Answers, q.Answers) &&
+		slices.Equal(p.Steps, q.Steps) && p.Many == q.Many && p.Own == q.Own && p.Moves == q.Moves && slices.Equal(p.Review, q.Review)
 }
 
 // Blank is the empty row of a question in which the user can write an answer of their own. Without a Name there is none.
@@ -169,6 +237,7 @@ type Answer struct {
 	Key, Text, More string
 	Lasting         bool   // grants more than this one request
 	Rule            string // for a lasting one: all that it grants, with the name of the tool, folder or site
+	Given           bool   // the question has this answer already. In a dialog that asks several, it can be changed until the submit
 }
 
 // Box is the message box of a session.

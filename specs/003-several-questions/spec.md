@@ -4,11 +4,11 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Approved, built
 
 **Input**: "Claude Code can ask 2 to 4 questions in one dialog. Each question with its own answers, moving from one to the next, and the last step that submits."
 
-This is a feature of its own. [The first version](../001-first-version/spec.md) is approved and built, and says that such a dialog is refused (FR-008). That stays true until this one is built. The pull request that lets Lens answer such a dialog changes FR-008.
+This is a feature of its own. [The first version](../001-first-version/spec.md) is approved and built, and says that such a dialog is refused (FR-008). With this feature FR-008 points here.
 
 ## User Scenarios & Testing
 
@@ -54,7 +54,7 @@ The dialog can change while I read: somebody turns the page in the pane, answers
 **Acceptance Scenarios**:
 
 1. **Given** I chose an answer to the first question, **When** the second is opened in the pane before I confirm, **Then** nothing is typed, my choice is gone, and Lens shows the second and says what happened.
-2. **Given** the same, **When** both questions have the same text and the same answers, **Then** still nothing is typed.
+2. **Given** the same, **When** both questions have the same text and the same answers, **Then** still nothing is typed. Claude Code does not allow this today, and Lens does not count on it.
 3. **Given** the dialog was submitted or closed in the pane, **When** I confirm, **Then** nothing is typed, and Lens says that it is not open any more.
 4. **Given** a question was answered in the pane, **When** I look at Lens, **Then** within a few seconds it shows that.
 5. **Given** the last step shows an answer that I did not choose in Lens, **When** I read it, **Then** Lens says that it is not from here.
@@ -104,28 +104,28 @@ One question of the dialog takes my own words, or more than one answer.
 **Answering**
 
 - **FR-007**: Choosing an answer, going to another question and submitting MUST each take a tap and a confirm. One confirm goes one step.
-- **FR-008**: The confirming button MUST say what happens: "Choose it", "Open Pages again", "Submit 3 answers".
+- **FR-008**: The confirming button MUST say what happens: "Choose it", "Open Pages again", "Submit 3 answers". Where it does not fit, as in the bar of a low pane, it says "Do it", and the whole words are above it.
 - **FR-009**: After each key, Lens MUST look at what the dialog shows. It says that a question is answered only if its mark is there. Otherwise it says that the answer was not taken, or that it cannot tell.
 - **FR-010**: Lens MUST NOT type a key a second time by itself.
 - **FR-011**: For several answers to one question, the user marks them all, and one confirm that names them types one key for each. FR-005 holds before each key. The only things that may differ from what the user saw are the ticks made just now, the mark behind the title, and the cursor. Otherwise Lens stops and says what is ticked.
-- **FR-012**: Own words follow the rules for a single question.
+- **FR-012**: Own words follow the rules for a single question. Where the row has text already, or the question takes several answers, they are written in the pane.
 
 **The last step**
 
 - **FR-013**: It MUST show each question with its answer as the dialog shows it, whole, before submit is offered.
-- **FR-014**: Submit MUST be offered only if every question has an answer.
+- **FR-014**: Submit MUST be offered only if every question has an answer. The dialog itself takes it earlier, so Lens MUST refuse it.
 - **FR-015**: Lens MUST compare the last step with what was chosen in Lens, and say it for each answer that is not from here or not the same.
 - **FR-016**: Lens MUST say that it was submitted only if the dialog is gone and nothing says that it was declined.
 
 **What stays refused**
 
 - **FR-017**: The whole dialog is refused, with its text, the reason and a way to its pane, if the titles, the marks or the open question cannot be read for certain.
-- **FR-018**: One question is refused, while the others can be answered, if it does not fit its pane or has a form that no capture shows. "Chat about this", answers with a preview, and notes to an answer belong here.
+- **FR-018**: One question is refused, while the others can be answered, if it does not fit its pane or has a form that no capture shows. "Chat about this", answers with a preview, and notes to an answer belong here, and an answer on the last step that is longer than its line.
 - **FR-019**: A dialog with one question that takes several answers stays refused, as in the first version.
 
 **The log**
 
-- **FR-020**: While the log of LENS-45 records, each step MUST be in it, so that it shows for each question that what was tapped is what was typed.
+- **FR-020**: While the [log](../002-log/spec.md) records, each step MUST be in it, so that it shows for each question that what was tapped is what was typed.
 
 ### Key Entities
 
@@ -138,10 +138,10 @@ One question of the dialog takes my own words, or more than one answer.
 - **SC-001**: No wrong answer: 0 in every capture, and 0 in at least 30 fresh dialogs of the real program, each compared with what Claude Code recorded.
 - **SC-002**: From its page, a dialog with three questions takes eight taps: two for each question and two to submit.
 - **SC-003**: Every step can be used at 46 columns, with no title, answer or button cut off.
-- **SC-004**: In a stress test where the page is turned while Lens types, no key lands on another question more often than for a single question today.
+- **SC-004**: A page that was turned before the last look gets no key.
 
 ## Assumptions
 
-- The captures in [research.md](./research.md) come first. They use the maintainer's quota, so they need their yes. If they show that the open question cannot be known, this spec changes before anything is built.
+- The dialog is as the captures show it: [the question report](../../docs/reading-a-question.md#several-questions-in-one-dialog). The 30 fresh dialogs of SC-001 use the maintainer's quota, so they need their yes.
 - Leaving a dialog is not a button in Lens. Escape declines all questions at once, and the pane has it.
-- The gap between the last check and the key is that of a single question, about 0.3 ms, which the maintainer accepted for prompts.
+- The maintainer accepted a gap of about 0.3 ms between the last check and the key for a single question. For a page of a dialog it is the same, because the screen is read once more last: [the plan](./plan.md#the-gap-before-the-key).

@@ -177,6 +177,18 @@ func TestRealRexFindsTheVisibleRowsBelowALongScrollback(t *testing.T) {
 				t.Fatalf("%d lines: the end is not there: %+v", lines, s.Lines)
 			}
 		}
+		// A page of a dialog is read once more before the key, also at the end of a long text.
+		n, began := len(c.Program.Typed()), time.Now()
+		last := slices.IndexFunc(s.Lines, func(l core.Line) bool { return l.Text == end })
+		if o, err := c.Terminal.SendIf(t.Context(), id, s, core.Part{From: last, To: last + 1}, core.Input{Press: core.Right, At: 1}); o != core.Sent || err != nil {
+			t.Errorf("%d lines: got %v, %v", lines, o, err)
+		}
+		t.Logf("%d lines: a key for a page took %v", lines, time.Since(began))
+		for stop := time.Now().Add(5 * time.Second); c.Program.Typed()[n:] != "\x1b[C"; time.Sleep(10 * time.Millisecond) {
+			if time.Now().After(stop) {
+				t.Fatalf("%d lines: %q was typed", lines, c.Program.Typed()[n:])
+			}
+		}
 		if len(s.Lines) != 24 {
 			t.Errorf("%d lines: got %d rows, want the 24 of a session without a window", lines, len(s.Lines))
 		}

@@ -22,7 +22,7 @@ Real questions change far less often, so these are not real error rates. They co
 | The record and the lines, two runs | 1069 | 5 | 509 | 28 ms |
 | The record only | 532 | 4 | 243 | 28 ms |
 
-So comparing the lines does not make the gap longer, as far as these numbers can show. The test is `TestRace` in `internal/rex`.
+So comparing the lines does not make the gap longer, as far as these numbers can show.
 
 **What is visible**: Rex 1.0.1 gives the scrollback and the visible rows as one text, one line for each row, empty rows too. The visible part is its last lines, as many as the pane is high. The option to ask for the visible part alone is documented, but this version ignores it. A text of more than a megabyte is refused as a whole, so the scripts read only its end.
 

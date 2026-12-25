@@ -226,7 +226,7 @@
       }
     ],
     "want": {
-      "refuse": "takes several answers"
+      "refuse": "which question is open is not known"
     }
   },
   "multi-tab2": {
@@ -249,7 +249,7 @@
       }
     ],
     "want": {
-      "refuse": "several questions in one"
+      "refuse": "which question is open is not known"
     }
   },
   "multi": {
@@ -272,7 +272,7 @@
       }
     ],
     "want": {
-      "refuse": "takes several answers"
+      "refuse": "which question is open is not known"
     }
   },
   "numbered-command": {

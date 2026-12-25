@@ -912,7 +912,7 @@ func TestNoPictureIsLeft(t *testing.T) {
 			l := start(t, w, "yes", "LENS_PICTURES="+album, "TMPDIR="+temp)
 			l.rowOf("#42", "#87")
 			l.end()
-			l.opens("Snow", func() int { return l.rowOf("SHOP-4", "1 worktree ", "9 pictures") }) // the button is the last thing
+			l.opens("Snow", func() int { return l.rowOf("3 files  +3 −0", "2 more, nothing changed", "9 pictures") }) // the button is the last thing
 			l.waitFor("a=T")
 			end(l)
 			_ = l.Wait() // how it ended is told by TestThePaneIsUsableAgain
@@ -1146,8 +1146,8 @@ func TestTheTasksOfAProject(t *testing.T) {
 	l := start(t, w, "yes")
 	l.rowOf("#42", "#87")
 	l.end()
-	l.rowOf("SHOP-4", "1 worktree ") // all of it is there, so nothing moves any more
-	l.send("\x1b[5~")
+	l.rowOf("3 files  +3 −0", "2 more, nothing changed") // all of it is there, so nothing moves any more
+	l.send("\x1b[5~\x1b[5~\x1b[B\x1b[B\x1b[B")
 	l.rowOf("storefront  ", "2 to do · 2 in progress · 2 done", "WAITS ON YOU  1", "● WEB-15", "May the page leave out", "IN PROGRESS  1", "◐ WEB-12", "2 of 3 checked", "● storefront", "next: Nothing is lost")
 	if strings.Contains(strings.Join(l.screen.Screen().Lines(), "\n"), "docs-site  board") {
 		t.Error("a project without tasks has a board")
@@ -1202,8 +1202,8 @@ func TestATaskIsChangedFromLens(t *testing.T) {
 	l := start(t, w, "debug")
 	l.rowOf("#42", "#87")
 	l.end()
-	l.rowOf("SHOP-4", "1 worktree ") // all of it is there, so nothing moves any more
-	l.send("\x1b[5~")
+	l.rowOf("3 files  +3 −0", "2 more, nothing changed") // all of it is there, so nothing moves any more
+	l.send("\x1b[5~\x1b[5~\x1b[B\x1b[B\x1b[B")
 	l.touch("May the page leave out", "Answer the question")
 	l.touch("Answer the question", "write your answer")
 	l.send("--author zanzibar")

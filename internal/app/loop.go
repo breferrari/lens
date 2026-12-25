@@ -25,6 +25,8 @@ const (
 	hears    = 12 * time.Second       // listening for so long means that the terminal is there: Rex gives up after 10
 	retree   = 30 * time.Second       // between looks at the worktrees
 	repull   = 60 * time.Second       // between looks at the pull requests
+	repast   = 10 * time.Minute       // between looks at the pull requests that are not open any more
+	reroom   = time.Hour              // between measures of the room that a worktree takes
 	recount  = 30 * time.Second       // between looks into the folder of pictures
 	lost     = 10 * time.Second       // a finger that is silent for so long was lifted where nobody saw it
 	keep     = 60                     // pages to go back to
@@ -50,6 +52,11 @@ type App struct {
 	Trees        func(context.Context, core.Repo) ([]core.Tree, error)
 	// Numbers gives what GitHub says about these numbers of a repository: one question for all. nil if nobody can.
 	Numbers func(context.Context, core.Repo, []int) (core.Told, error)
+	// Stands tells how the worktrees that are in the Repo stand to its server, Past gives the old pull requests of those
+	// that nobody uses any more, and Room is what a folder takes on the disk. nil if nobody can.
+	Stands func(context.Context, core.Repo) (core.Stands, error)
+	Past   func(context.Context, core.Repo) ([]core.Past, error)
+	Room   func(ctx context.Context, folder string) (int64, error)
 	// Boards reads the tasks of the projects in a ground. nil if nobody can.
 	Boards func(context.Context, core.Ground) ([]core.Board, error)
 	// Edit makes a change to a task, and its error says why not in words for the user. Edits says whether there is a program
@@ -109,11 +116,13 @@ type loop struct {
 	quit     bool
 	ended    error // what Run gives back
 	w, h     int
-	counted  time.Time // when the pictures were counted last
-	counts   bool      // it is being done
-	pulled   time.Time // when the pull requests were asked for last
-	asked    time.Time // and the repositories
-	asking   int       // how much of that still runs
+	counted  time.Time            // when the pictures were counted last
+	counts   bool                 // it is being done
+	pulled   time.Time            // when the pull requests were asked for last
+	asked    time.Time            // and the repositories
+	asking   int                  // how much of that still runs
+	past     map[string]pastAsked // by the Dir of the repository
+	measures bool                 // the room of a worktree is being measured
 	chosen   *choice
 	which    *string // set while the user chooses a session: what to say to it, or "" to go there
 	said     said

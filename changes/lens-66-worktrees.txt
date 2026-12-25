@@ -1,0 +1,1 @@
+Better: The card of a project says whose move each of its worktrees is.

@@ -297,10 +297,12 @@ func TestADeletedFileOpensTheChanges(t *testing.T) {
 			t.Error(err)
 		}
 	}
-	beside(t, gone, texts, func(p *pane, _ *world.World, _ *counting) {
+	beside(t, gone, texts, func(p *pane, w *world.World, _ *counting) {
 		p.wait(time.Minute)
 		p.shows("± src/search.ts ", "deleted in shop-api")
-		at := slices.IndexFunc(buttons(p), func(r core.Ref) bool { return r.Kind == core.RefChanges })
+		at := slices.IndexFunc(buttons(p), func(r core.Ref) bool {
+			return r.Kind == core.RefChanges && r.Name == filepath.Join(w.Home, "dev/shop-api")
+		})
 		if at < 0 {
 			t.Fatalf("got %v", buttons(p))
 		}

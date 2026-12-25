@@ -182,16 +182,20 @@ An agent mentions an issue, a file or a commit. I tap it and read it in Lens, in
 
 ### User Story 6 - See the work in each worktree (Priority: P3)
 
-I see how many worktrees each project has and which have changes, and I can read the changes.
+I see on Home whose move each worktree of a project is: mine, that of a session, or nobody's any more. I can read the changes in each.
 
 **Why this priority**: It answers "what did they leave behind", which is useful but rarely urgent.
 
-**Independent Test**: In the invented world, check the counts, the order and the changes of each worktree.
+**Independent Test**: In the invented world, check the rows, their order and the changes of each worktree.
 
 **Acceptance Scenarios**:
 
 1. **Given** a project with four worktrees, one of them changed, **When** I open it, **Then** the changed one is first, with its number of changed files and its pull request.
 2. **Given** a worktree's folder is gone, **When** I open the project, **Then** Lens says the folder is missing.
+3. **Given** a worktree with changes and no session, **When** I open Home, **Then** its row has a yellow sign, how much is changed, when it was last touched, and "no session".
+4. **Given** a branch with a commit that does not merge into the main branch, **When** I open Home, **Then** its row comes right after the main checkout, is red and names the file.
+5. **Given** a worktree whose pull request was merged and that has no work of its own, **When** I open Home, **Then** it is called left over, with the number of the pull request and about how much room it takes.
+6. **Given** a new branch with the name of an old one that was merged, **When** I open Home, **Then** its worktree is not called left over.
 
 ---
 
@@ -345,7 +349,14 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - **FR-049**: The page of a session MUST show each thing once: its card from Home, with a bar for its context that is yellow from 75 and red from 90 percent; what the user asked last and when; and a tile for its pull request, its task and its worktree, which leads there. In the middle stands what matters in its state: its question with a card for each answer and one for the user's own words, the permission with what it wants to run, what it does now and what it last said, or all that it last said. What Lens cannot know is left out.
 - **FR-050**: What can be tapped on that page MUST be a card or a button of full height, and nothing is offered twice. The buttons stay in place while the page scrolls, and their words are never cut: they take another row instead. A session that Lens cannot type into, or that has ended, says why and offers only what works.
 - **FR-024**: Merging MUST be asked of a session open for that repository, by number. With more than one, the user chooses which, and the confirming button names the session and the pull request. Lens MUST NOT merge.
-- **FR-025**: Worktrees MUST show their branch, how many files changed, their pull request, and whether the folder is missing.
+- **FR-025**: The page of a project MUST show for each worktree its branch, how many files changed, its pull request, and whether the folder is missing.
+- **FR-053**: The card of a project's worktrees on Home MUST say whose move each one is.
+  - *Order:* the main checkout, called "where you work", with its changed files and how far it is behind origin and since when that is known. Then each worktree that has changes or commits not pushed, or does not merge: first what does not merge, then what shares a file, then what no session has, and then by when it was last touched. What cannot be read comes after these. Then those that are left over, and at the end how many others there are.
+  - *A row* has the name of the folder, and the branch if that says something else; when it was last touched; how many files and lines are changed, new files too; the commits that are not pushed, and how far it is behind the main branch; the files in the way; and its sessions, its tasks and its pull request. It opens its changes.
+  - *The sign* is red if it does not merge cleanly into the main branch or cannot be read, that of its session if that works or waits, yellow if no session has it, and else grey. A session has a worktree as long as it is open there. Commits that are not pushed are yellow only if no session has it.
+  - *Files:* what does not merge, and what another worktree changed too, is named, each file in rows of its own and never cut. Of several, two are named and the rest counted. A file that two branches have with the same content is not changed twice.
+  - *Left over* is only a worktree without changes whose last commit is in a merged or closed pull request of its branch. The head counts them, with about how much room they take. Lens deletes none.
+  - *What Lens does not know is left out:* whether changes that are not committed would merge, what origin has since the last fetch, the lines of a file without lines, and, without a server or a known main branch, what depends on those.
 
 **From other panes and from agents**
 
@@ -377,7 +388,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - **Prompt**: what a session asks. It has an identity that changes each time something is asked, the request, its answers, and either "can be answered here" or the reason why not.
 - **Answer**: one choice, with the words that are shown and what is sent. It says whether it grants something lasting.
 - **Pull request**: number, title, state in words, repository, and the sessions open for that repository.
-- **Worktree**: branch, folder, number of changes, and its pull request.
+- **Worktree**: branch, folder, its changes, how it stands to the main branch and to origin, and its pull request, open or not.
 - **Reference**: something named in a text that can be opened: an issue, file, commit or note, and where it was seen.
 - **Source**: where facts come from, when it last answered, and whether it failed.
 - **Terminal**: where panes live, and what it can do.

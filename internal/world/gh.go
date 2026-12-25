@@ -98,6 +98,11 @@ var changed = map[int][]file{
 	81: {{"icons/set.svg", 9, 9}},
 }
 
+// past is the branches whose pull request is not open any more. Its last commit is where the branch is now.
+var past = map[string]map[string]pull{
+	"storefront": {"old-banner": {Number: 79, State: "MERGED"}, "gift-notes": {Number: 74, State: "CLOSED"}},
+}
+
 // theIssue is in every project, so that a number can be in several.
 var theIssue = issue{
 	Number: 39, Title: "The cart is empty after signing in", State: "OPEN",
@@ -182,7 +187,7 @@ func numbers(args []string, repo string, list []pull) int {
 	return min(len(failed), 1)
 }
 
-// gh answers "pr list", "pr view NUMBER", "pr diff NUMBER", "issue view NUMBER", and "api graphql" with a question about numbers, for the project it runs in or that --repo names, and
+// gh answers "pr list", "pr view NUMBER", "pr diff NUMBER", "issue view NUMBER", and "api graphql" with a question about numbers or about the old pull requests of some branches, for the project it runs in or that --repo names, and
 // refuses the rest. It fails with the words of the real one.
 func gh(args []string) int {
 	fail := func(text string) int { fmt.Fprintln(os.Stderr, text); return 1 }
@@ -228,6 +233,32 @@ func gh(args []string) int {
 			return fail("gh: Could not resolve to a Repository with the name '" + repo + "'.")
 		}
 		return fail("GraphQL: Could not resolve to a Repository with the name '" + repo + "'. (repository)")
+	}
+	if api && slices.ContainsFunc(args, func(a string) bool { return strings.Contains(a, "headRefName:") }) {
+		type node struct {
+			Number int    `json:"number"`
+			State  string `json:"state"`
+			URL    string `json:"url"`
+			Head   string `json:"headRefOid"`
+		}
+		found := map[string]map[string][]node{}
+		for _, a := range args[2:] {
+			key, branch, ok := strings.Cut(a, "=")
+			if !ok || !strings.HasPrefix(key, "b") {
+				continue
+			}
+			found[key] = map[string][]node{"nodes": {}}
+			q, there := past[name][branch]
+			if !there {
+				continue
+			}
+			o, err := exec.Command("git", "rev-parse", "refs/heads/"+branch).Output()
+			if err != nil {
+				return fail("the stand-in has no branch " + branch)
+			}
+			found[key]["nodes"] = []node{{q.Number, q.State, fmt.Sprintf("https://github.com/%s/pull/%d", repo, q.Number), strings.TrimSpace(string(o))}}
+		}
+		return say(map[string]any{"data": map[string]any{"repository": found}})
 	}
 	list := []pull{}
 	for _, q := range pulls[name] {

@@ -131,7 +131,7 @@ func TestThePageOfAProjectUpdatesByItself(t *testing.T) {
 		s.Folder = "/shop"
 		a.say(s)
 		p.wait(65 * time.Second)
-		p.shows("WORKTREES", "2 worktrees ", "✓ clean")
+		p.shows("WORKTREES", "2 worktrees ", "1 more, nothing changed")
 		p.tap(openTrees("/shop/.git"))
 		p.shows("shop worktrees", "Browse the files", "clean · shop ", "clean · #7 draft · shop.icons")
 

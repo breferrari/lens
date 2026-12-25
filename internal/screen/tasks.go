@@ -142,7 +142,14 @@ func (s *sheet) tasks() {
 	}
 	s.heading("TASKS", 0, about)
 	s.warnings(failed)
-	for some := range slices.Chunk(cards, n) { // each row of a card does something, so the shorter one is filled up
+	level(cards, n)
+	s.panels(cards, n)
+	s.gap()
+}
+
+// level fills up the shorter cards of a row, because each row of a card does something.
+func level(cards []panel, n int) {
+	for some := range slices.Chunk(cards, n) {
 		tall := 0
 		for _, c := range some {
 			tall = max(tall, len(c.lines))
@@ -153,8 +160,6 @@ func (s *sheet) tasks() {
 			}
 		}
 	}
-	s.panels(cards, n)
-	s.gap()
 }
 
 // someTasks is how many tasks to do, and how many done today, a card names. Their heading says how many there are.

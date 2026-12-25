@@ -272,7 +272,7 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		open(core.RefCommit)
 		p.shows("commit in docs-site")
 		tap(screen.GoBack, screen.GoHome)
-		for !strings.Contains(p.now().String(), "OPENED EARLIER") {
+		for !p.has(screen.OpenEarlier) {
 			tap(screen.PageDown)
 		}
 		tap(screen.OpenEarlier, screen.GoBack)

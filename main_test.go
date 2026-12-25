@@ -1141,7 +1141,7 @@ func TestTheTasksOfAProject(t *testing.T) {
 	l := start(t, w, "yes")
 	l.rowOf("#42", "#87")
 	l.end()
-	l.rowOf("storefront  ", "2 to do · 2 in progress · 2 done", "● WEB-12", "2 of 3 checked · session storefront", "○ WEB-15")
+	l.rowOf("storefront  ", "2 to do · 2 in progress · 2 done", "● WEB-12", " ● storefront ", "2 of 3 checked", "next: Nothing is lost", "● WEB-15", "waits on you", "May the page leave out")
 	if strings.Contains(strings.Join(l.screen.Screen().Lines(), "\n"), "docs-site  board") {
 		t.Error("a project without tasks has a board")
 	}

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"time"
 )
 
 // Repo is a repository that somebody works in, with its open pull requests.
@@ -24,6 +25,12 @@ type Pull struct {
 	State  string // in words
 	Checks int    // how many there are
 	Done   int    // and how many of them have ended
+
+	Failing, Cancelled int
+	Failed             string    // the name of the first that failed or was cancelled
+	Since              time.Time // when the oldest that still runs began, if GitHub says so
+	Conflicts          bool
+
 	Branch string // or "" if its name says nothing about the branches here
 }
 
@@ -40,12 +47,12 @@ func (q Pull) Messages() (out []Message) {
 type Stage int
 
 const (
-	Ready     Stage = iota + 1
-	Running         // its checks are
-	Unsettled       // GitHub has not decided yet
-	Behind          // its base branch
-	Failing
+	Failing Stage = iota + 1
 	Conflicts
+	Ready
+	Running   // its checks are
+	Unsettled // GitHub has not decided yet
+	Behind    // its base branch
 	Blocked
 	Draft
 )
@@ -56,7 +63,7 @@ type RepoPull struct {
 	Repo Repo
 }
 
-// Pulls is every known pull request, what can be merged first. Those that are alike stay in one order, whoever works
+// Pulls is every known pull request, what fails first, because that is what somebody has to look at. Those that are alike stay in one order, whoever works
 // or waits at the moment.
 func (p Picture) Pulls() (out []RepoPull) {
 	for _, r := range p.Repos {

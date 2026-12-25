@@ -57,7 +57,11 @@ type issue struct {
 }
 
 func ck(name, conclusion string) check {
-	return check{name, "ci", conclusion, Now.Add(-time.Hour).UTC().Format(time.RFC3339)}
+	ago := time.Hour
+	if conclusion == "" {
+		ago = 4 * time.Minute
+	}
+	return check{name, "ci", conclusion, Now.Add(-ago).UTC().Format(time.RFC3339)}
 }
 
 var pulls = map[string][]pull{

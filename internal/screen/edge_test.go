@@ -38,7 +38,7 @@ func broken(f *Frame) (out []string) {
 					continue
 				}
 				n := 1
-				for at(x, y+n*c.by) == "│" {
+				for slices.Contains([]string{"│", "┃"}, at(x, y+n*c.by)) {
 					n++
 				}
 				if at(x, y+n*c.by) != c.other && (n < 3 || !list(x, y+c.by)) {

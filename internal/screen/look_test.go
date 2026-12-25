@@ -152,8 +152,20 @@ func TestHomeIsAsInThePrototype(t *testing.T) {
 			w, h := size[0], size[1]
 			f := Draw(likeThePrototype(), w, h)
 			want := prototype(t, fmt.Sprintf("home-%d", w), w, h)
-			same(t, f, want, 0, 0, w, h-4)
+			row := func(lines []string, heading string) int {
+				y := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, heading) })
+				if y < 0 {
+					t.Fatalf("there is no %s:\n%s", heading, strings.Join(lines, "\n"))
+				}
+				return y
+			}
+			ours, theirs := strings.Split(f.String(), "\n"), want.Lines()
+			same(t, f, want, 0, 0, w, row(ours, "PULL REQUESTS")+1)
 			sameBar(t, f, want)
+			// The cards of pull requests are not those of the prototype any more (LENS-54), and may be taller. What follows is.
+			at, down := row(ours, "SESSIONS"), row(ours, "SESSIONS")-row(theirs, "SESSIONS")
+			want.Cells = slices.Concat(make([][]reference.Cell, max(0, down)), want.Cells[max(0, -down):])
+			same(t, f, want, 0, at, w, h-4)
 			if len(f.Pictures) != 5 {
 				t.Errorf("there are %d icons", len(f.Pictures))
 			}
@@ -358,7 +370,7 @@ func TestTheBarOfRunningChecks(t *testing.T) {
 		full := map[Color]bool{}
 		for _, r := range Draw(v, 50, 66).Rows {
 			for _, c := range r {
-				if c.Text == "▄" && c.FG != rgb(52, 54, 76) {
+				if c.Text == "▄" && c.FG != track {
 					n++
 					full[c.FG] = true
 				}
@@ -392,7 +404,7 @@ func TestTheBarOfRunningChecksMoves(t *testing.T) {
 	}
 	lit := func(row []Color) (n int) {
 		for _, c := range row {
-			if c != rgb(52, 54, 76) {
+			if c != track {
 				n++
 			}
 		}
@@ -412,7 +424,7 @@ func TestTheBarOfRunningChecksMoves(t *testing.T) {
 	if a, b := lit(bar(0.5, 10, true)), lit(bar(0.5, 10, false)); a != b {
 		t.Errorf("half full: %d are lit while it moves, and %d while it stands", a, b)
 	}
-	name := func(beat int) Color { return darker(shade(0, 16, beat), 0.35) }
+	name := func(beat int) Color { return darker(shade(0, 16, beat), barDim) }
 	if got := bar(0.5, 25, true)[0]; got != name(25) {
 		t.Errorf("it begins with %+v, and the name with %+v", got, name(25))
 	}

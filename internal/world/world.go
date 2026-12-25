@@ -20,9 +20,17 @@ import (
 
 // Now is the time in the world. It never moves, so that a test sees the same each time. The command invent sets it to the
 // real time before it makes a world.
-var Now = time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)
+var Now = func() time.Time {
+	if t, err := time.Parse(time.RFC3339, os.Getenv(timeVar)); err == nil {
+		return t
+	}
+	return time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)
+}()
 
-const stateVar = "INVENTED_WORLD" // where a stand-in finds the world it belongs to
+const (
+	stateVar = "INVENTED_WORLD" // where a stand-in finds the world it belongs to
+	timeVar  = "INVENTED_NOW"   // and the time there, because it is a program of its own
+)
 
 // Kind is what a session is doing.
 type Kind string
@@ -178,6 +186,7 @@ func (w *World) Env() []string {
 		"LENS_SOCK=" + filepath.Join(filepath.Dir(w.Bin), "lens.sock"),
 		"GORACE=atexit_sleep_ms=0", // a stand-in built with -race would wait a second at every exit
 		stateVar + "=" + filepath.Dir(w.Bin),
+		timeVar + "=" + Now.Format(time.RFC3339),
 		rextest.PaneVar + "=" + lensPane,
 	}
 }

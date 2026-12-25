@@ -152,7 +152,7 @@ I see which pull requests can be merged, which are failing and which are still r
 
 **Acceptance Scenarios**:
 
-1. **Given** pull requests in every state, **When** I open Home, **Then** the ones that can be merged come first, and each says its state in words.
+1. **Given** pull requests in every state, **When** I open Home, **Then** the failing ones come first, then those that can be merged, and each says its state in words.
 2. **Given** one that can be merged and its session at rest, **When** I tap "Merge #42" and confirm, **Then** that session is asked to merge number 42. Lens merges nothing itself.
 3. **Given** no session is open for that repository, **When** I open the pull request, **Then** I can read it, and there is no button that sends.
 4. **Given** two sessions are open for that repository, **When** I tap "Merge #42", **Then** I choose which session to ask, and see its name and the words before I confirm.
@@ -323,7 +323,8 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 
 **Pull requests and worktrees**
 
-- **FR-023**: Pull requests MUST be ordered by what can be done with them: can be merged, checks running, waiting for GitHub or its base, failing, conflicts, blocked, draft.
+- **FR-023**: Pull requests MUST be ordered by what they need: failing, conflicts, can be merged, checks running, waiting for GitHub or its base, blocked, draft.
+- **FR-045**: The card of a pull request on Home MUST show a sign for how it stands and its title first, on up to two lines, then its project, its number and how it stands in words, in line with the title. Its last line says what is known about its checks: which one failed, how many are done and for how long, or that all passed. What GitHub does not say is left out, not guessed. The colour of its left edge says how it stands. Yellow is not among these colours: it is for what waits on the user.
 - **FR-024**: Merging MUST be asked of a session open for that repository, by number. With more than one, the user chooses which, and the confirming button names the session and the pull request. Lens MUST NOT merge.
 - **FR-025**: Worktrees MUST show their branch, how many files changed, their pull request, and whether the folder is missing.
 

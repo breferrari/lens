@@ -137,10 +137,14 @@ func pill(text string, fg, bg Color) bit {
 
 func tinted(text string, c Color) bit { return pill(text, c, darker(c, 0.72)) }
 
+const barDim = 0.18 // how much darker the bar is than the name
+
+var track = rgb(69, 72, 100) // of a bar, where it is not full
+
 // ends is a line with something at each end. The left end gives way.
 type ends struct {
 	left, right []bit
-	full        float64 // with a bar between them, how full it is
+	full        float64 // with a bar in the room between them, how full it is
 	bar         bool
 	beat        int // of its motion, or 0 if it stands still
 }
@@ -166,13 +170,13 @@ func (f *Frame) ends(x, y, w int, l ends) {
 	for _, b := range l.left {
 		x = f.put(x, y, clip(b.text, end-x), b.Style)
 	}
-	if n := end - x - 2; l.bar && n >= 3 {
-		p := progress.New(progress.WithColors(lip(darker(calm, 0.35)), lip(darker(lilac, 0.35))),
+	if n := end - x; l.bar && n >= 3 {
+		p := progress.New(progress.WithColors(lip(darker(calm, barDim)), lip(darker(lilac, barDim))),
 			progress.WithFillCharacters('▄', '▄'), progress.WithoutPercentage(), progress.WithWidth(n))
-		p.EmptyColor = lip(rgb(52, 54, 76))
-		f.stamp(x+2, y, p.ViewAs(l.full))
+		p.EmptyColor = lip(track)
+		f.stamp(x, y, p.ViewAs(l.full))
 		if l.beat > 0 {
-			f.flowing(x+2, y, n, int(math.Round(l.full*float64(n))), l.beat)
+			f.flowing(x, y, n, int(math.Round(l.full*float64(n))), l.beat)
 		}
 	}
 }
@@ -182,7 +186,7 @@ func (f *Frame) ends(x, y, w int, l ends) {
 func (f *Frame) flowing(x, y, n, full, beat int) {
 	color := func(i int) {
 		if x+i < f.W { // while its card comes in, the rest of it is beyond the edge
-			f.Rows[y][x+i].FG = darker(shade(i, 16, beat), 0.35)
+			f.Rows[y][x+i].FG = darker(shade(i, 16, beat), barDim)
 		}
 	}
 	if full > 0 {
@@ -199,7 +203,9 @@ func (f *Frame) flowing(x, y, n, full, beat int) {
 // panel is a card: an outline without a fill. A fill means something to tap.
 type panel struct {
 	edge  Color
+	side  Color // of a heavier left edge, if it has one
 	lines []ends
+	foot  int // how many of its lines stand at the bottom of a taller row, 1 if it does not say
 	do    Action
 	each  []Action // instead of do, what each line opens
 }
@@ -211,7 +217,7 @@ func (f *Frame) outline(x, y, w, h int, edge Color) {
 }
 
 // panels puts cards below each other on a sheet, n in a row, and gives the first row below them. Those in one row are
-// equally tall, with the last line at the bottom. A tap area is where its card is going to be, also while it still moves.
+// equally tall, with their last lines at the bottom. A tap area is where its card is going to be, also while it still moves.
 func (s *sheet) panels(list []panel, n int) {
 	w := s.W - 2 - (n - 1)
 	for i := 0; i < len(list); i += n {
@@ -232,10 +238,17 @@ func (s *sheet) panels(list []panel, n int) {
 			}
 			s.cards++
 			s.outline(x+off, s.y, pw, tall, p.edge)
+			if p.side != (Color{}) {
+				s.put(x+off, s.y, "╭", Style{FG: p.side})
+				for j := 1; j < tall-1; j++ {
+					s.put(x+off, s.y+j, "┃", Style{FG: p.side})
+				}
+				s.put(x+off, s.y+tall-1, "╰", Style{FG: p.side})
+			}
 			for j, l := range p.lines {
 				at := s.y + 1 + j
-				if j > 0 && j == len(p.lines)-1 {
-					at = s.y + tall - 2
+				if up := len(p.lines) - j; j > 0 && up <= max(1, p.foot) {
+					at = s.y + tall - 1 - up
 				}
 				s.ends(x+off+2, at, pw-4, l)
 			}

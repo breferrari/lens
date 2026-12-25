@@ -26,8 +26,8 @@ func tone(s core.Stage) Style {
 	switch s {
 	case core.Ready:
 		return Style{Bold: true, FG: good}
-	case core.Running, core.Behind, core.Blocked:
-		return Style{Bold: true, FG: warn}
+	case core.Running: // like a session that works. Yellow is only for what waits on the user
+		return Style{Bold: true, FG: calm}
 	case core.Failing, core.Conflicts:
 		return Style{Bold: true, FG: bad}
 	}
@@ -95,8 +95,11 @@ func (s *sheet) pulls() {
 	s.heading(name, 0, right)
 	s.warnings(failed)
 	n := 1
-	if s.W >= 90 {
+	switch { // so many that nothing which is known about the checks has to go
+	case s.W >= 118:
 		n = 3
+	case s.W >= 90:
+		n = 2
 	}
 	var cards []panel
 	for _, q := range list {
@@ -124,44 +127,146 @@ func mark(s core.Stage) string {
 	return "○"
 }
 
+// pull is the card of one: a sign for how it stands and its title, where it is from, and what is known about its checks.
+// All rows line up with the title.
 func (s *sheet) pull(q core.RepoPull, n int) panel {
-	look := tone(q.Stage)
-	edge, act := darker(look.FG, 0.55), tinted("open ›", look.FG)
-	if q.Stage == core.Ready { // quieter than "answer": that one is the first thing to do
-		act = tinted("merge ›", look.FG)
+	const indent = "  " // as wide as the sign
+	w, look := s.inside(n)-len(indent), tone(q.Stage)
+	title, act := strong, pill("open ›", softer, chipBG)
+	switch q.Stage {
+	case core.Draft:
+		title = soft
+	case core.Failing, core.Conflicts:
+		act = tinted("open ›", look.FG)
 	}
-	if look.FG == quiet {
-		edge, act = rules, pill("open ›", softer, chipBG)
-	}
-	lines := []ends{left(bit{fmt.Sprintf("%s #%d %s", mark(q.Stage), q.Number, q.State), look})}
-	title := []string{q.Title}
-	if n == 1 {
-		title = inTwo(q.Title, s.W-6)
-	}
-	for _, l := range title {
-		lines = append(lines, left(bit{l, soft}))
-	}
-	if q.Stage == core.Ready {
-		if text := still(s.v.Picture.In(q.Repo)); text != "" {
-			lines = append(lines, left(bit{text, Style{FG: warn}}))
+	var lines []ends
+	for i, l := range inTwo(q.Title, w) {
+		sign := bit{indent, look}
+		if i == 0 {
+			sign.text = mark(q.Stage) + " "
 		}
+		lines = append(lines, left(sign, bit{l, title}))
 	}
-	last := ends{left: []bit{{q.Repo.Name, Style{FG: softer}}}, right: []bit{act}}
+	state := bit{stands(q.Pull), look}
+	number := fmt.Sprintf(" #%d", q.Number)
+	name := give(q.Repo.Name, w-1-Width(state.text), number)
+	lines = append(lines, ends{left: []bit{{indent, soft}, {name, Style{FG: softer, Bold: true}}, {number, soft}}, right: []bit{state}})
+	last := ends{left: []bit{{indent, soft}}, right: []bit{act}}
+	room := w - 1 - Width(act.text)
 	if q.Stage == core.Running && q.Checks > 0 {
 		full, moving := s.v.Filled[q.Ref]
 		if !moving {
 			full = float64(q.Done) / float64(q.Checks)
 		}
-		last = ends{left: last.left, bar: true, full: full}
+		far := fmt.Sprintf("%d of %d", q.Done, q.Checks)
+		if !q.Since.IsZero() {
+			far = fits(room, far+" · "+lasting(s.v.Picture.Now, q.Since), far) // the bar takes what is left, if anything is
+		}
+		last.right, last.bar, last.full = []bit{{far + " ", soft}, act}, true, full
 		if s.v.Moves {
 			last.beat = s.v.Beat
 		}
+	} else {
+		last.left = append(last.left, s.known(q, room)...)
 	}
-	return panel{edge: edge, lines: append(lines, last), do: Action{Kind: OpenRef, Ref: q.Ref}}
+	return panel{edge: rules, side: look.FG, foot: 2, lines: append(lines, last), do: Action{Kind: OpenRef, Ref: q.Ref}}
+}
+
+// stands says how one stands, in a word or two.
+func stands(q core.Pull) string {
+	switch q.Stage {
+	case core.Ready:
+		return "ready"
+	case core.Running:
+		return fmt.Sprintf("%d running", q.Checks-q.Done)
+	case core.Failing:
+		switch {
+		case q.Failing > 0:
+			return fmt.Sprintf("%d failing", q.Failing)
+		case q.Cancelled > 0:
+			return fmt.Sprintf("%d cancelled", q.Cancelled)
+		}
+		return "not passed"
+	case core.Conflicts:
+		return "conflicts"
+	case core.Behind:
+		return "behind"
+	case core.Blocked:
+		return "blocked"
+	case core.Draft:
+		return "draft"
+	}
+	return "not settled"
+}
+
+// known is what else there is to say, on one line: why it stands where it does, and then its checks.
+func (s *sheet) known(q core.RepoPull, w int) []bit {
+	why := ""
+	switch {
+	case q.Stage == core.Ready:
+		if text := still(s.v.Picture.In(q.Repo), w); text != "" {
+			return []bit{{text, Style{FG: calm}}}
+		}
+	case q.Stage == core.Behind:
+		why = fits(w, "behind its base branch", "its base moved on")
+	case q.Stage == core.Blocked:
+		why = fits(w, "by the repository rules", "repository rules")
+	case q.Stage == core.Unsettled:
+		why = fits(w, "GitHub is still checking it", "GitHub checks it")
+	case q.Stage == core.Draft && q.Conflicts:
+		why = "has conflicts"
+	}
+	switch running := q.Checks - q.Done; {
+	case why != "":
+		return []bit{{why, soft}}
+	case q.Failing+q.Cancelled > 0:
+		cancelled := q.Cancelled
+		if q.Failing == 0 {
+			cancelled = 0 // the words above count these already
+		}
+		rest := ""
+		for _, more := range []struct {
+			n    int
+			text string
+		}{{running, " · %d running"}, {cancelled, " · %d cancelled"}} {
+			const least = 8 // of the name, or it says nothing
+			if text := rest + fmt.Sprintf(more.text, more.n); more.n > 0 && w-Width(text) >= least {
+				rest = text
+			}
+		}
+		return []bit{{clip(q.Failed, w-Width(rest)), Style{FG: bad}}, {rest, soft}}
+	case q.Stage == core.Failing:
+		return []bit{{fits(w, "a check did not pass", "a check failed"), soft}}
+	case running > 0:
+		return []bit{{fits(w, fmt.Sprintf("%d of %d checks done", q.Done, q.Checks), fmt.Sprintf("%d of %d done", q.Done, q.Checks)), soft}}
+	case q.Checks == 0:
+		return []bit{{"no checks", soft}}
+	case q.Checks == 1:
+		return []bit{{"its check passed", soft}}
+	}
+	return []bit{{fits(w, fmt.Sprintf("all %d checks passed", q.Checks), fmt.Sprintf("all %d passed", q.Checks)), soft}}
+}
+
+// fits gives the first text that has room, or else the last one.
+func fits(w int, texts ...string) string {
+	for _, t := range texts {
+		if Width(t) <= w {
+			return t
+		}
+	}
+	return texts[len(texts)-1]
+}
+
+// lasting is how long something goes on already.
+func lasting(now, since time.Time) string {
+	if now.Sub(since) < time.Minute {
+		return "<1 min"
+	}
+	return strings.TrimSuffix(agoText(now, since), " ago")
 }
 
 // still says that one that can be merged may change yet.
-func still(open []core.Session) string {
+func still(open []core.Session, w int) string {
 	n := 0
 	for _, s := range open {
 		if s.State == core.Working {
@@ -172,9 +277,9 @@ func still(open []core.Session) string {
 	case n == 0:
 		return ""
 	case len(open) == 1:
-		return "its session is still working"
+		return fits(w, "its session is still working", "its session works")
 	}
-	return fmt.Sprintf("%d of its %d sessions still working", n, len(open))
+	return fits(w, fmt.Sprintf("%d of its %d sessions still working", n, len(open)), fmt.Sprintf("%d of %d sessions work", n, len(open)))
 }
 
 // pullFailures says which repositories did not answer, since when, and why. Those with the same reason share a line.

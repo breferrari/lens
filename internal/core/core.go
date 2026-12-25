@@ -139,6 +139,9 @@ type Session struct {
 	Last             string // what it last said
 	Since            time.Time
 	Began            time.Time // when one that works began with it, if that is known
+	Asked            string    // what the user wrote to it last, or ""
+	AskedAt          time.Time // when that was
+	Model            string    // the name of the model that it talks to, or ""
 	Full             int       // how full its context is, in percent, or 0 if that is not known
 	Helpers          []string  // the names of all agents that it ever started
 	Now              string    // what one that works does right now, in its own words, or ""

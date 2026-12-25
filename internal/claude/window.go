@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/breferrari/lens/internal/core"
 )
 
 const (
@@ -112,4 +114,17 @@ func since(version string, want ...int) bool {
 		}
 	}
 	return true
+}
+
+// modelName is what Claude Code calls a model, such as "Opus 5.6" for claude-opus-5-6. A name of another kind stays.
+func modelName(id string) string {
+	m := versioned.FindStringSubmatch(id)
+	if m == nil {
+		return core.Clean(id)
+	}
+	name := strings.ToUpper(m[1][:1]) + m[1][1:] + " " + m[2]
+	if m[3] != "" {
+		name += "." + m[3]
+	}
+	return name
 }

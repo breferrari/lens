@@ -90,6 +90,7 @@ func (a Agent) Sessions(ctx context.Context) ([]core.Session, error) {
 		}
 		s := session(f, t.last)
 		s.Full = a.full(f, t)
+		s.Asked, s.AskedAt, s.Model = t.asked, t.askedAt, modelName(t.model)
 		if s.State == core.Working {
 			s.Began, s.Helpers = t.began, helpers(name)
 		}

@@ -229,6 +229,10 @@ func (l *loop) browse() {
 		l.view.Note = "nothing here can open it: " + at
 		return
 	}
+	if !strings.HasPrefix(at, "https://") { // it comes from GitHub's answer, and could be a path or an option
+		l.view.Note = "could not be opened: " + at
+		return
+	}
 	l.start(func(ctx context.Context) func() {
 		ctx, end := context.WithTimeout(ctx, patience)
 		defer end()

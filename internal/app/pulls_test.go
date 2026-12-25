@@ -269,3 +269,45 @@ func TestOpenOnGitHub(t *testing.T) {
 		}
 	}
 }
+
+// addressed gives a pull request another address than the one GitHub has for it.
+type addressed struct {
+	core.Opener
+	at string
+}
+
+func (a addressed) Open(ctx context.Context, r core.Ref, folders []string) (core.Document, error) {
+	d, err := a.Opener.Open(ctx, r, folders)
+	if d.Paper != nil {
+		d.Paper.URL = a.at
+	}
+	return d, err
+}
+
+// The program that opens an address takes a path or an option too, so nothing but an https address reaches it.
+func TestOnlyAnHTTPSAddressIsOpened(t *testing.T) {
+	for _, at := range []string{"-a", "/bin/ls", "file:///bin/ls", "http://github.com/x", ""} {
+		w, openers := projects(t)
+		openers[core.RefIssue] = addressed{openers[core.RefIssue], at}
+		with := app.App{Openers: openers, Browse: func(_ context.Context, at string) error {
+			t.Errorf("%q was opened", at)
+			return nil
+		}}
+		runApp(t, with, func(p *pane, a *agent, count *counting) {
+			said := session("a", core.Working)
+			said.Last = "See acme/shop-api#42."
+			a.say(said)
+			count.mu.Lock()
+			count.List = append(count.List, core.Pane{ID: "0", Folder: folders(w, "shop-api")[0]})
+			count.mu.Unlock()
+			p.wait(22 * time.Second)
+			p.tap(openA)
+			p.wait(time.Second)
+			p.tap(openThis(number("acme/shop-api#42")))
+			p.wait(time.Second)
+			p.tap(screen.Action{Kind: screen.OpenWeb})
+			p.wait(time.Second)
+			p.shows("could not be opened", at)
+		})
+	}
+}

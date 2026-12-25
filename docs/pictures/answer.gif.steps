@@ -11,8 +11,8 @@ tap ● storefront
 wait Their last order
 hold 1.2
 tap Their last order
-wait Choose it
+wait Choose “Their last order”
 hold 0.8
-tap Choose it
+tap Choose “Their last order”
 wait sent to storefront
 hold 4

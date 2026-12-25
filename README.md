@@ -13,7 +13,7 @@ Lens is a pane for [Rex](https://www.superlogical.com/rex), a terminal multiplex
 </p>
 
 <p align="center">
-  <img src="docs/answer.gif" width="360" alt="A light mark shows each tap: on a waiting question, on an answer, and on Choose it. Then the session works again">
+  <img src="docs/answer.gif" width="360" alt="A light mark shows each tap: on a waiting question, on an answer, and on the button that chooses it. Then the session works again">
 </p>
 
 ## Run it

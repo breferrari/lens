@@ -9,18 +9,18 @@ hold 0.8
 record
 hold 0.8
 tap Cart
-wait Choose it
-tap Choose it
+wait Choose “Cart”
+tap Choose “Cart”
 wait Which colour?
 hold 0.3
 tap Green
-wait Choose it
-tap Choose it
+wait Choose “Green”
+tap Choose “Green”
 wait What should the shop be called?
 hold 0.3
 tap Garden
-wait Choose it
-tap Choose it
+wait Choose “Garden”
+tap Choose “Garden”
 wait These answers go to storefront
 hold 1.2
 tap ○ Submit answers

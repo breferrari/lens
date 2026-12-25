@@ -286,6 +286,12 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 
 - **FR-001**: Home MUST list, in this order: who is waiting, pull requests, other sessions, the tasks of each project ([their spec](../004-backlog-view/spec.md)), what the other panes mention, worktrees, the folder of pictures, and what was opened earlier.
 - **FR-002**: A waiting session MUST show its name, what it wants, and since when.
+- **FR-046**: The card of a session on Home MUST show, in this order: a sign for its state and its name; the state in words with its time, and how full its context is; what it asks, wants to run or does right now, with the number of its agents, and what it said last; its task and its pull request with the sign of how that one stands; how many answers there are, or what a finished one left uncommitted; and a button, which answers where it waits and opens otherwise. The colour of its left edge says its state. Those that ask come first, then those that work, then those that finished.
+  - The time of one that works is how long it works. When its last prompt was at another time, the card says that too.
+  - How full the context is counts against the size at which the agent makes it smaller by itself, as the agent's own display does. It is yellow from 75 percent and red from 90.
+  - What Lens cannot know is left out, not guessed. Nothing is cut in the middle: what does not fit goes to the next row. Only what a session said last, or asks at length, ends after some rows, and its own screen has the rest.
+  - The button stands beside the last line. It has a row of its own when that line is too long, or when a card beside this one is taller.
+  - The sign of one that works breathes: its brightness rises and falls slowly. That of one that waits does it faster and further. Both are still where the terminal has few colours or motion is off.
 - **FR-003**: A session counts as waiting when it has a prompt open, or when it is at rest and its last message ends in a question.
 - **FR-004**: Each source MUST be shown as one of: up to date, late with its age, or failed. An empty list MUST only appear when the source answered.
 - **FR-005**: Lens MUST update by itself, redraw only what changed, and not move what is under a finger that is down.

@@ -42,12 +42,21 @@ func Look(ctx context.Context, term core.Terminal, agent core.Agent, last Found,
 		return now
 	}
 	now.Sessions, now.NoSessions = agent.Sessions(ctx)
-	if last.NoPanes != nil || !reflect.DeepEqual(now.Sessions, last.Sessions) {
+	if last.NoPanes != nil || !alike(now.Sessions, last.Sessions) {
 		now.Panes, now.NoPanes = term.Panes(ctx)
 		last.Prompts = nil
 	}
 	now.Prompts = prompts(ctx, term, agent, now, last.Prompts)
 	return now
+}
+
+// alike says whether the sessions are as they were, for what the terminal is asked about. How full a context is changes
+// with every step.
+func alike(a, b []core.Session) bool {
+	return slices.EqualFunc(a, b, func(x, y core.Session) bool {
+		x.Full, y.Full = 0, 0
+		return reflect.DeepEqual(x, y)
+	})
 }
 
 // prompts reads what is asked. What could be read stays as it was until something changes, because it is checked again

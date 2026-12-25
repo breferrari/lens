@@ -64,7 +64,7 @@ func TestHomeHasTheTasksOfEachProject(t *testing.T) {
 			t.Errorf("%d buttons lead to a board", n)
 		}
 		for text, want := range map[string]Action{
-			"web ": openBoard(web), "2 in progress · 1 done": openBoard(web), "WEB-12": openTask(web, web.Tasks[2]), "2 of 3 checked": openTask(web, web.Tasks[2]),
+			"web ": openBoard(web), "2 in progress · 1 done": openBoard(web), "WEB-12 Keep": openTask(web, web.Tasks[2]), "2 of 3 checked": openTask(web, web.Tasks[2]),
 			"WEB-15": openTask(web, web.Tasks[3]), "api ": openBoard(api),
 		} {
 			if got := does1(t, f, text); got != want {

@@ -293,6 +293,21 @@ func TestWhatMovesIsTappedWhereItGoes(t *testing.T) {
 	}
 }
 
+// The bar of running checks comes in with its card, so a part of it is still beyond the edge of the pane.
+func TestTheBarOfRunningChecksComesIn(t *testing.T) {
+	t.Parallel()
+	for _, full := range []float64{0, 0.5, 1} {
+		for w := 20; w < 110; w++ {
+			for beat := 1; beat < 40; beat++ {
+				v := likeThePrototype()
+				v.Filled = map[core.Ref]float64{{Kind: core.RefIssue, Name: "acme/storefront#87"}: full}
+				v.Moves, v.Entered, v.Beat = true, 1, beat
+				Draw(v, w, 40)
+			}
+		}
+	}
+}
+
 func TestAPageSlidesIn(t *testing.T) {
 	t.Parallel()
 	v := View{Picture: picture(works), Session: works.ID, Back: true}

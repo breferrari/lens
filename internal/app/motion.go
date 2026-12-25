@@ -25,7 +25,21 @@ var spring = harmonica.NewSpring(harmonica.FPS(screen.Beats), 9, 0.8)
 // moves says whether anything on the screen does: on Home the name always does.
 func (l *loop) moves() bool {
 	v := &l.view
-	return l.home || l.turns() || l.chosen != nil || l.writing != nil || l.motion.off != 0 || v.Toast != "" || v.Quitting && v.Beat-v.QuitAt < screen.Beats/2
+	return l.home || l.turns() || l.chosen != nil || l.writing != nil || l.motion.off != 0 || l.runs() || v.Toast != "" || v.Quitting && v.Beat-v.QuitAt < screen.Beats/2
+}
+
+// runs says whether the open page is a pull request with a check or a session at work.
+func (l *loop) runs() bool {
+	if l.home {
+		return false
+	}
+	d := l.pages[l.at].doc
+	if d == nil || d.Paper == nil {
+		return false
+	}
+	repo, _ := l.view.Picture.Repo(d.Ref.In)
+	return slices.ContainsFunc(d.Paper.Checks, func(c core.Run) bool { return c.How == core.Runs }) ||
+		slices.ContainsFunc(l.view.Picture.In(repo), func(s core.Session) bool { return s.State == core.Working || s.Waiting() })
 }
 
 // turns says whether the open board has a task that a session works on.

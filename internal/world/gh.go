@@ -17,6 +17,7 @@ type check struct {
 	WorkflowName string `json:"workflowName"`
 	Conclusion   string `json:"conclusion"`
 	StartedAt    string `json:"startedAt"`
+	CompletedAt  string `json:"completedAt"`
 }
 type login struct {
 	Login string `json:"login"`
@@ -36,6 +37,15 @@ type pull struct {
 	Labels    []label   `json:"labels"`
 	Comments  []comment `json:"comments"`
 	Author    login     `json:"author"`
+	Base      string    `json:"baseRefName"`
+	CreatedAt string    `json:"createdAt"`
+	Files     []file    `json:"files"`
+	Changed   int       `json:"changedFiles"`
+}
+type file struct {
+	Path      string `json:"path"`
+	Additions int    `json:"additions"`
+	Deletions int    `json:"deletions"`
 }
 type label struct {
 	Name string `json:"name"`
@@ -61,7 +71,11 @@ func ck(name, conclusion string) check {
 	if conclusion == "" {
 		ago = 4 * time.Minute
 	}
-	return check{name, "ci", conclusion, Now.Add(-ago).UTC().Format(time.RFC3339)}
+	c := check{Name: name, WorkflowName: "ci", Conclusion: conclusion, StartedAt: Now.Add(-ago).UTC().Format(time.RFC3339)}
+	if conclusion != "" { // each takes another time, by its name
+		c.CompletedAt = Now.Add(-ago + time.Duration(len(name))*30*time.Second).UTC().Format(time.RFC3339)
+	}
+	return c
 }
 
 var pulls = map[string][]pull{
@@ -75,6 +89,13 @@ var pulls = map[string][]pull{
 	},
 }
 
+// changed is the files of each pull request. Their lines add up to what it says itself.
+var changed = map[int][]file{
+	42: {{"src/cart.ts", 84, 27}, {"src/cart_test.ts", 44, 4}},
+	87: {{"checkout/dates.ts", 96, 4}, {"checkout/dates_test.ts", 71, 0}, {"carrier/client.ts", 22, 6}, {"checkout/page.ts", 14, 2}, {"docs/checkout.md", 7, 0}},
+	81: {{"icons/set.svg", 9, 9}},
+}
+
 // theIssue is in every project, so that a number can be in several.
 var theIssue = issue{
 	Number: 39, Title: "The cart is empty after signing in", State: "OPEN",
@@ -83,7 +104,7 @@ var theIssue = issue{
 	Comments: []comment{{login{"ada"}, "2025-12-30T09:00:00Z", "I can see it too. It happens only with a guest cart."}},
 }
 
-// gh answers "pr list", "pr view NUMBER" and "issue view NUMBER" for the project it runs in or that --repo names, and
+// gh answers "pr list", "pr view NUMBER", "pr diff NUMBER" and "issue view NUMBER" for the project it runs in or that --repo names, and
 // refuses the rest. It fails with the words of the real one.
 func gh(args []string) int {
 	fail := func(text string) int { fmt.Fprintln(os.Stderr, text); return 1 }
@@ -116,10 +137,22 @@ func gh(args []string) int {
 	for _, q := range pulls[name] {
 		q.State, q.URL, q.Author = "OPEN", fmt.Sprintf("https://github.com/%s/pull/%d", repo, q.Number), login{"ada"}
 		q.Labels, q.Comments = []label{}, []comment{}
+		q.Base, q.CreatedAt = "main", Now.Add(-2*time.Hour).UTC().Format(time.RFC3339)
+		q.Files, q.Changed = changed[q.Number], len(changed[q.Number])
 		list = append(list, q)
 	}
 	if len(args) >= 2 && args[0] == "pr" && args[1] == "list" {
 		return say(list)
+	}
+	if len(args) >= 3 && args[0] == "pr" && args[1] == "diff" {
+		n, err := strconv.Atoi(args[2])
+		if err != nil {
+			return fail("invalid argument: " + args[2])
+		}
+		for _, f := range changed[n] {
+			fmt.Printf("diff --git a/%[1]s b/%[1]s\n--- a/%[1]s\n+++ b/%[1]s\n@@ -1,2 +1,2 @@\n // %[1]s\n-// before\n+// after\n", f.Path)
+		}
+		return 0
 	}
 	if len(args) < 3 || args[0] != "pr" && args[0] != "issue" || args[1] != "view" {
 		return fail("the stand-in does not know: gh " + strings.Join(args, " "))

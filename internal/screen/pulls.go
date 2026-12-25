@@ -359,7 +359,12 @@ func (f *Frame) asks(v View) (list []option) {
 			o := option{title: s.Name, more: does(s) + " · " + short(s.Folder, v.Home), do: Action{Kind: GoToPane, Session: s.ID}}
 			if *v.Which != "" {
 				o.do = Action{Kind: Choose, Session: s.ID, Answer: *v.Which}
-				o.off, o.marked = s.NoMessage() != "", v.For == s.ID
+				for _, m := range v.Doc.Pull.Messages() {
+					if m.Words == *v.Which {
+						o.off = s.Not(m) != ""
+					}
+				}
+				o.marked = v.For == s.ID
 			}
 			list = append(list, o)
 		}
@@ -372,7 +377,7 @@ func (f *Frame) asks(v View) (list []option) {
 		return alone
 	}
 	for _, m := range v.Doc.Pull.Messages() {
-		list = append(list, option{title: m.Name, short: true, do: do(Action{Kind: Choose, Session: open[0].ID, Answer: m.Words}), off: len(open) == 1 && open[0].NoMessage() != ""})
+		list = append(list, option{title: m.Name, short: true, do: do(Action{Kind: Choose, Session: open[0].ID, Answer: m.Words}), off: len(open) == 1 && open[0].Not(m) != ""})
 	}
 	if v.Can.Why(core.Focus) == "" {
 		list = append(list, option{title: "Go to pane", short: true, do: do(Action{Kind: GoToPane, Session: open[0].ID})})

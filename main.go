@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"runtime/debug"
@@ -99,7 +100,7 @@ func lens(self string) (a app.App, err error) {
 		return a, err
 	}
 	repos := git.Repos{Home: home, Lines: files.Code}
-	hub := github.Client{Code: projects, Markdown: reader.Markdown, Distinct: repos.Distinct}
+	hub := github.Client{Code: projects, Markdown: reader.Markdown, Distinct: repos.Distinct, Lines: files.Code}
 	vault := notes.Folder{Dir: os.Getenv("LENS_NOTES"), Index: os.Getenv("LENS_QMD_INDEX"), Files: files}
 	if vault.Dir != "" {
 		if vault.Dir, err = filepath.Abs(vault.Dir); err != nil {
@@ -119,11 +120,15 @@ func lens(self string) (a app.App, err error) {
 		Openers: map[core.RefKind]core.Opener{
 			core.RefFile:     files,
 			core.RefIssue:    hub,
+			core.RefDiff:     hub,
 			core.RefCommit:   repos,
 			core.RefChanges:  repos,
 			core.RefPictures: album,
 			core.RefNote:     vault,
 			core.RefSearch:   vault,
+		},
+		Browse: func(ctx context.Context, address string) error {
+			return exec.CommandContext(ctx, "open", address).Run()
 		},
 		Pictures: album.Count,
 		Known:    app.Known{File: files.Find, Commits: repos.Commits, Project: hub.Project, Notes: vault.Names},

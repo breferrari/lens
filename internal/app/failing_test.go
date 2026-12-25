@@ -28,7 +28,7 @@ func TestInvariant8WhatThePanesLedToStaysWhenTheTerminalFails(t *testing.T) {
 		for range 2 { // from Home, and from the page
 			p.tap(openThis(number("#42")))
 			p.wait(time.Second)
-			p.shows("#42 fix: keep the cart")
+			p.shows("fix: keep the cart")
 			p.key("h")
 			p.wait(time.Second)
 		}

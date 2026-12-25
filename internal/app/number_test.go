@@ -79,10 +79,9 @@ func TestIssuesAndCommitsLookLikeThePrototype(t *testing.T) {
 	w, openers := projects(t)
 	all := folders(w, "shop-api", "storefront", "docs-site")
 	for name, r := range map[string]core.Ref{
-		"issue":                   number("acme/shop-api#39"),
-		"several-repositories":    number("#39"),
-		"pull-request-no-session": number("#42"),
-		"commit":                  lastCommit(t, w, "docs-site"),
+		"issue":                number("acme/shop-api#39"),
+		"several-repositories": number("#39"),
+		"commit":               lastCommit(t, w, "docs-site"),
 	} {
 		at := all
 		if r.Kind == core.RefCommit { // the invented projects begin with the same commit, so this one is asked first
@@ -93,11 +92,7 @@ func TestIssuesAndCommitsLookLikeThePrototype(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 		for _, size := range [][2]int{{50, 40}, {104, 44}} {
-			var leaveOut []reference.Area
-			if name == "pull-request-no-session" { // it says its state too
-				leaveOut = append(leaveOut, reference.Area{Row: 2, Col: 1, Rows: 1, Cols: size[0]})
-			}
-			check(t, name, drawn(screen.View{Doc: &d, Note: d.Note}, size[0], size[1]), leaveOut...)
+			check(t, name, drawn(screen.View{Doc: &d, Note: d.Note}, size[0], size[1]))
 		}
 	}
 }
@@ -129,14 +124,14 @@ func TestFromASessionToAPullRequestToItsIssue(t *testing.T) {
 	inProjects(t, w, openers, "I am done with #42.", func(p *pane) {
 		p.tap(openThis(number("#42")))
 		p.wait(time.Second)
-		p.shows("#42 fix: keep the cart", "acme/shop-api pull request")
+		p.shows("fix: keep the cart", "acme/shop-api #42")
 		x, y := p.find(openThis(number("#39")))
 		p.send(at(tty.Press, x+3, y+1), at(tty.Release, x+3, y+1)) // just beside it
 		p.wait(time.Second)
 		check(t, "issue", p.now())
 		p.key("left")
 		p.wait(time.Second)
-		p.shows("#42 fix: keep the cart")
+		p.shows("fix: keep the cart", "acme/shop-api #42")
 		p.hides("again")
 	})
 }
@@ -252,7 +247,7 @@ func TestInvariant5AnIssueCannotReachTheTerminal(t *testing.T) {
 	if err := ttytest.Print(out, screen.Draw(screen.View{Doc: &d}, 50, 40)); err != nil {
 		t.Error(err)
 	}
-	if got := out.Screen().Lines(); !strings.HasPrefix(got[0], "  #7 onetwo") || !strings.HasPrefix(got[6], "  onetwo") {
+	if got := out.Screen().Lines(); !strings.Contains(got[1], "○ onetwo") || !strings.HasPrefix(got[6], "  onetwo") {
 		t.Errorf("the text is gone: %q", got)
 	}
 }

@@ -103,6 +103,10 @@ func (f *Frame) room() int { return max(0, f.floor()-f.top-1-f.taken) }
 
 func (f *Frame) document(v View) {
 	d := v.Doc
+	if f.papered(v) {
+		f.paper(v)
+		return
+	}
 	f.head(d.Title, about(v), v.Failed)
 	if d.Pull != nil && v.Failed == "" && barHeight(f.H) > 1 { // where it stands has the colour that it has on Home
 		for y := range f.top - 2 {

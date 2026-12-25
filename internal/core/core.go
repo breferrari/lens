@@ -182,6 +182,8 @@ func (s Session) Question() string {
 type Message struct {
 	Name, Words string
 	Target      string // what it is about, by its exact name, if it cannot be undone
+	Main        bool   // it is the thing to do now
+	Asks        bool   // it is a question that changes nothing, so a session that works may get it too
 }
 
 // Messages are those Lens offers.
@@ -215,6 +217,14 @@ func (s Session) NoWords() string {
 	}
 	if s.State == Working {
 		return cmp.Or(s.NoTyping, "its pane is not certain")
+	}
+	return s.NoMessage()
+}
+
+// Not is why a message cannot be sent to a session now, or "".
+func (s Session) Not(m Message) string {
+	if m.Asks {
+		return s.NoWords()
 	}
 	return s.NoMessage()
 }

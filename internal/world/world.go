@@ -85,6 +85,11 @@ func StandIn() {
 		os.Exit(rextest.Store(filepath.Join(dir, "rex.json")).Main(os.Args[1:]))
 	case name == "gh":
 		os.Exit(gh(os.Args[1:]))
+	case name == "open": // no browser: only what it was asked for
+		if err := os.WriteFile(filepath.Join(dir, "opened"), []byte(strings.Join(os.Args[1:], " ")), 0o600); err != nil {
+			os.Exit(1)
+		}
+		os.Exit(0)
 	case name == "claude":
 		_, _ = io.Copy(io.Discard, os.Stdin) // a session lives until its input closes, whatever the reason
 		os.Exit(0)
@@ -123,7 +128,7 @@ func (w *World) build() error {
 			return err
 		}
 	}
-	for _, name := range []string{rextest.Name, "gh", "claude"} {
+	for _, name := range []string{rextest.Name, "gh", "claude", "open"} {
 		if err := os.Symlink(self, filepath.Join(w.Bin, name)); err != nil {
 			return err
 		}

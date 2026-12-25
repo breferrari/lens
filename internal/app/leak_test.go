@@ -165,8 +165,9 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			ended <- app.App{
 				Terminal: term,
 				Agent:    claude.Agent{Dir: filepath.Join(w.Home, ".claude")},
-				Openers:  map[core.RefKind]core.Opener{core.RefFile: files, core.RefIssue: hub, core.RefCommit: repos, core.RefChanges: repos, core.RefPictures: pictures, core.RefNote: vault, core.RefSearch: vault},
+				Openers:  map[core.RefKind]core.Opener{core.RefFile: files, core.RefIssue: manyFiles{hub}, core.RefDiff: hub, core.RefCommit: repos, core.RefChanges: repos, core.RefPictures: pictures, core.RefNote: vault, core.RefSearch: vault},
 				Pictures: pictures.Count,
+				Browse:   func(context.Context, string) error { return nil },
 				Requests: func(ctx context.Context, take func(core.Request) error) error {
 					for {
 						select {
@@ -245,7 +246,15 @@ func TestNothingIsLeftRunning(t *testing.T) {
 		p.shows("export const a")
 		tap(screen.GoBack, screen.GoBack)
 		open(core.RefIssue)
-		p.shows("can be merged · its sessions are")
+		p.shows("can be merged")
+		tap(screen.OpenWeb)
+		for !p.has(screen.AllFiles) {
+			tap(screen.PageDown)
+		}
+		tap(screen.AllFiles)
+		open(core.RefDiff)
+		p.shows("after")
+		tap(screen.GoBack)
 		tap(screen.Which)
 		p.shows("choose the session")
 		tap(screen.GoBack, screen.GoBack)
@@ -362,4 +371,16 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			t.Errorf("still running:\n%s", g)
 		}
 	})
+}
+
+// manyFiles gives a pull request more files than its page shows at first.
+type manyFiles struct{ github.Client }
+
+func (m manyFiles) Open(ctx context.Context, r core.Ref, folders []string) (core.Document, error) {
+	d, err := m.Client.Open(ctx, r, folders)
+	if d.Paper != nil {
+		d.Paper.Files = slices.Repeat(d.Paper.Files, 5)
+		d.Paper.AllFiles = len(d.Paper.Files)
+	}
+	return d, err
 }

@@ -37,6 +37,8 @@ type Client struct {
 	Markdown func(text string) []core.Paragraph
 	// Distinct leaves one folder for each repository, so that none is asked twice. nil asks for every folder.
 	Distinct func(ctx context.Context, folders []string) []string
+	// Lines gives a change its colours. nil leaves it plain.
+	Lines func(ctx context.Context, name, text string) ([]core.Paragraph, string)
 }
 
 // place is where a number is looked for: a repository on GitHub, or a folder whose repository is meant.
@@ -50,9 +52,12 @@ var (
 	errSlow    = errors.New("GitHub did not answer in time")
 )
 
-// Open implements core.Opener for core.RefIssue. A name that says the repository means that one only. If it does not,
+// Open implements core.Opener for core.RefIssue and core.RefDiff. A name that says the repository means that one only. If it does not,
 // Ref.In comes first, and then all the folders. If there is more than one by that number, it gives a list.
 func (c Client) Open(parent context.Context, r core.Ref, folders []string) (core.Document, error) {
+	if r.Kind == core.RefDiff {
+		return c.diff(parent, r)
+	}
 	m := named.FindStringSubmatch(r.Name)
 	if m == nil {
 		return core.Document{}, fs.ErrNotExist
@@ -195,10 +200,16 @@ type (
 		Fork                 bool   `json:"isCrossRepository"`
 		Merge                string `json:"mergeStateStatus"`
 		Additions, Deletions int
-		Author               login
-		Labels               []struct{ Name string }
-		Checks               []check `json:"statusCheckRollup"`
-		Comments             []struct {
+		ChangedFiles         int
+		CreatedAt            string
+		Files                []struct {
+			Path                 string
+			Additions, Deletions int
+		}
+		Author   login
+		Labels   []struct{ Name string }
+		Checks   []check `json:"statusCheckRollup"`
+		Comments []struct {
 			Author    login
 			CreatedAt string
 			Body      string
@@ -206,7 +217,7 @@ type (
 	}
 	// check is a run of a workflow, which has a name and a conclusion, or a status from outside, with a context and a
 	// state.
-	check struct{ Name, WorkflowName, Conclusion, StartedAt, Context, State string }
+	check struct{ Name, WorkflowName, Conclusion, StartedAt, CompletedAt, Context, State string }
 )
 
 const fields = "number,title,state,body,url,labels,comments,author"
@@ -215,7 +226,7 @@ const fields = "number,title,state,body,url,labels,comments,author"
 func (c Client) view(ctx context.Context, at place, number string) (core.Document, error) {
 	var t thing
 	kind := "pull request"
-	err := c.ask(ctx, at, &t, "pr", "view", number, "--json", fields+",statusCheckRollup,mergeStateStatus,additions,deletions,isDraft")
+	err := c.ask(ctx, at, &t, "pr", "view", number, "--json", fields+",statusCheckRollup,mergeStateStatus,additions,deletions,isDraft,files,changedFiles,createdAt,headRefName,baseRefName,isCrossRepository")
 	if errors.Is(err, fs.ErrNotExist) {
 		kind = "issue"
 		err = c.ask(ctx, at, &t, "issue", "view", number, "--json", fields)
@@ -228,16 +239,25 @@ func (c Client) view(ctx context.Context, at place, number string) (core.Documen
 		return core.Document{}, errUnread
 	}
 	var pull *core.Pull
+	var paper *core.Paper
+	if kind == "pull request" {
+		paper = t.paper(repo)
+	}
 	if kind == "pull request" && t.State == "OPEN" {
 		pull = new(core.Pull)
 		*pull = t.pull(repo)
+	}
+	text := c.text(t, kind == "pull request")
+	if paper != nil {
+		paper.Text = text[1:] // the page has the facts of the first line in other places
 	}
 	return core.Document{
 		Ref:   ref(repo, t.Number),
 		Title: fmt.Sprintf("#%d %s", t.Number, line(t.Title)),
 		Sub:   repo + " " + kind,
 		Pull:  pull,
-		Text:  c.text(t, kind == "pull request"),
+		Paper: paper,
+		Text:  text,
 	}, nil
 }
 
@@ -295,8 +315,9 @@ type tally struct {
 	since                            time.Time // when the oldest that still runs began
 }
 
-func count(list []check) (n tally) {
-	latest := map[string]check{} // a run replaces the one before it
+// newest leaves out each check that ran again later.
+func newest(list []check) (out []check) {
+	latest := map[string]check{}
 	var order []string
 	for _, c := range list {
 		k := c.WorkflowName + "/" + cmp.Or(c.Name, c.Context)
@@ -308,22 +329,51 @@ func count(list []check) (n tally) {
 			latest[k] = c
 		}
 	}
-	n.all = len(latest)
-	cancelled := ""
 	for _, k := range order {
-		c := latest[k]
-		name := line(cmp.Or(c.Name, c.Context))
-		switch {
-		case bad.MatchString(cmp.Or(c.Conclusion, c.State)):
+		out = append(out, latest[k])
+	}
+	return out
+}
+
+func (c check) name() string { return line(cmp.Or(c.Name, c.Context)) }
+
+func (c check) going() core.Going {
+	switch {
+	case bad.MatchString(cmp.Or(c.Conclusion, c.State)):
+		return core.Broken
+	case c.Conclusion == "CANCELLED", c.Conclusion == "STALE": // GitHub itself gave up on a stale one
+		return core.GivenUp
+	case c.Conclusion == "" && !done.MatchString(c.State):
+		return core.Runs
+	}
+	return core.Passed
+}
+
+// clock reads a time of GitHub. What has not happened yet has the year 1, which is zero, or nothing.
+func clock(s string) time.Time {
+	at, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return time.Time{}
+	}
+	return at
+}
+
+func count(list []check) (n tally) {
+	list = newest(list)
+	n.all = len(list)
+	cancelled := ""
+	for _, c := range list {
+		name := c.name()
+		switch c.going() {
+		case core.Broken:
 			n.failing++
 			n.first = cmp.Or(n.first, name)
-		case c.Conclusion == "CANCELLED", c.Conclusion == "STALE": // GitHub itself gave up on a stale one
+		case core.GivenUp:
 			n.cancelled++
 			cancelled = cmp.Or(cancelled, name)
-		case c.Conclusion == "" && !done.MatchString(c.State):
+		case core.Runs:
 			n.running++
-			at, err := time.Parse(time.RFC3339, c.StartedAt) // one that waits for its turn has the year 1, which is zero
-			if err == nil && !at.IsZero() && (n.since.IsZero() || at.Before(n.since)) {
+			if at := clock(c.StartedAt); !at.IsZero() && (n.since.IsZero() || at.Before(n.since)) {
 				n.since = at
 			}
 		}
@@ -424,6 +474,28 @@ func (t thing) pull(repo string) core.Pull {
 	return q
 }
 
+// paper is what its page shows beside the text.
+func (t thing) paper(repo string) *core.Paper {
+	p := &core.Paper{
+		State: line(t.State), Repo: repo, Number: t.Number, Title: line(t.Title), Author: who(t.Author), Made: clock(t.CreatedAt),
+		Branch: line(t.Head), Base: line(t.Base), URL: t.URL, Behind: t.Merge == "BEHIND",
+		AllFiles: max(t.ChangedFiles, len(t.Files)), Added: t.Additions, Removed: t.Deletions,
+	}
+	if t.IsDraft && t.State == "OPEN" {
+		p.State = "DRAFT"
+	}
+	for _, l := range t.Labels {
+		p.Labels = append(p.Labels, line(l.Name))
+	}
+	for _, c := range newest(t.Checks) {
+		p.Checks = append(p.Checks, core.Run{Name: c.name(), How: c.going(), Began: clock(c.StartedAt), Ended: clock(c.CompletedAt)})
+	}
+	for _, f := range t.Files {
+		p.Files = append(p.Files, core.File{Path: line(f.Path), Added: f.Additions, Removed: f.Deletions})
+	}
+	return p
+}
+
 // repo is the repository in the address of a thing, or "".
 func (t thing) repo() string {
 	if m := repository.FindStringSubmatch(t.URL); m != nil {
@@ -440,6 +512,17 @@ var errUnread = errors.New("GitHub's answer could not be read")
 
 // ask runs gh and reads its answer into a value. Whatever is not there is fs.ErrNotExist, and nothing else is.
 func (c Client) ask(ctx context.Context, at place, into any, args ...string) error {
+	said, err := c.run(ctx, at, args...)
+	if err != nil {
+		return err
+	}
+	if json.Unmarshal(said, into) != nil { // what is wrong with it helps nobody who reads a screen
+		return errUnread
+	}
+	return nil
+}
+
+func (c Client) run(ctx context.Context, at place, args ...string) ([]byte, error) {
 	if at.repo != "" {
 		args = append(args, "--repo="+at.repo) // in one piece, so that a name cannot become an option
 	}
@@ -459,20 +542,17 @@ func (c Client) ask(ctx context.Context, at place, into any, args ...string) err
 	err := x.Run()
 	switch e, ended := errors.AsType[*exec.ExitError](err); {
 	case ctx.Err() != nil:
-		return ctx.Err()
+		return nil, ctx.Err()
 	case out.full:
-		return errors.New("GitHub's answer is too long")
+		return nil, errors.New("GitHub's answer is too long")
 	case errors.Is(err, exec.ErrNotFound):
-		return errors.New("gh is not installed")
+		return nil, errors.New("gh is not installed")
 	case ended:
-		return reason(e.ExitCode(), errs.String())
+		return nil, reason(e.ExitCode(), errs.String())
 	case err != nil:
-		return fmt.Errorf("run gh: %v", err) // not wrapped: a missing folder is not a missing issue
+		return nil, fmt.Errorf("run gh: %v", err) // not wrapped: a missing folder is not a missing issue
 	}
-	if json.Unmarshal(out.b.Bytes(), into) != nil { // what is wrong with it helps nobody who reads a screen
-		return errUnread
-	}
-	return nil
+	return out.b.Bytes(), nil
 }
 
 // absent is how gh says that something is not there, or that a folder has nothing on GitHub. It has no codes for this.

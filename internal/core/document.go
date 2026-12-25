@@ -13,6 +13,7 @@ type Document struct {
 	Title string
 	Sub   string // the line below the title: where it is
 	Pull  *Pull  // if it is an open pull request
+	Paper *Paper // if it is a pull request, open or not
 	Text  []Paragraph
 	Items []Item // a list to choose from, in place of Text
 	Image *Image // a picture, in place of Text

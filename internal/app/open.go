@@ -33,7 +33,8 @@ type page struct {
 	name    string      // what whoever showed it calls it, in place of its title
 	ask     *screen.Ask // or a question of an agent
 	scroll  int
-	column  int // of a board, or -1 until it is shown
+	column  int  // of a board, or -1 until it is shown
+	files   bool // it shows all files of a pull request
 }
 
 // visit is a page in the order the user went. The same page can be in it twice, and is at the same place in both.
@@ -217,6 +218,35 @@ func (l *loop) refresh() {
 	})
 }
 
+// browse shows the open pull request in the browser. That one is on this computer, wherever Lens is looked at from, so
+// the address stands there too.
+func (l *loop) browse() {
+	if l.home || l.pages[l.at].doc == nil || l.pages[l.at].doc.Paper == nil {
+		return
+	}
+	at := l.pages[l.at].doc.Paper.URL
+	if l.Browse == nil {
+		l.view.Note = "nothing here can open it: " + at
+		return
+	}
+	if !strings.HasPrefix(at, "https://") { // it comes from GitHub's answer, and could be a path or an option
+		l.view.Note = "could not be opened: " + at
+		return
+	}
+	l.start(func(ctx context.Context) func() {
+		ctx, end := context.WithTimeout(ctx, patience)
+		defer end()
+		err := l.Browse(ctx, at)
+		return func() {
+			if err != nil {
+				l.view.Note = "could not be opened: " + why(err) + ". It is at " + at
+				return
+			}
+			l.view.Note = "opened on this computer: " + at
+		}
+	})
+}
+
 // reread keeps the page of an open pull request current: whether it can be merged changes without the user.
 func (l *loop) reread() {
 	if l.home || l.opening.stop != nil {
@@ -394,6 +424,7 @@ func (l *loop) show() {
 		p.scroll, p.asked = 0, q.Page()
 	}
 	v.Session, v.Scroll, v.Doc, v.Ask, v.Failed, v.Fresh = p.session, p.scroll, p.doc, p.ask, p.failed, p.fresh
+	v.AllFiles = p.files
 	if p.ask == nil && p.session == "" && p.doc == nil {
 		v.Doc = &core.Document{Title: p.title}
 	}

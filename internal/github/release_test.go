@@ -1,0 +1,75 @@
+package github
+
+import (
+	"context"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/world"
+)
+
+func TestTheNewestRelease(t *testing.T) {
+	t.Parallel()
+	w, err := world.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(w.Close)
+	c := Client{Command: filepath.Join(w.Bin, "gh"), Env: w.Env()}
+	if got, err := c.Newest(t.Context(), "breferrari/lens"); err != nil || got != (core.Release{}) {
+		t.Errorf("without a release: got %+v, %v", got, err)
+	}
+	made := time.Date(2026, 1, 3, 12, 0, 0, 0, time.UTC)
+	if err := w.Release("v0.2.0", made); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := c.Newest(t.Context(), "breferrari/lens"); err != nil || got != (core.Release{Version: "v0.2.0", Made: made}) {
+		t.Errorf("got %+v, %v", got, err)
+	}
+	if _, err := c.Newest(t.Context(), "acme/nothing"); err == nil || err.Error() != errHidden.Error() {
+		t.Errorf("a repository that is not there: %v", err)
+	}
+}
+
+// It is one question, to github.com whatever else gh is signed in to, and it reads only.
+func TestWhatIsAskedAboutReleases(t *testing.T) {
+	t.Parallel()
+	s := made(t)
+	if _, err := s.Newest(t.Context(), "breferrari/lens"); err != nil {
+		t.Fatal(err)
+	}
+	said := s.asked()
+	if len(said) != 1 || !strings.Contains(said[0], "api graphql --hostname github.com -f owner=breferrari -f name=lens -f query=query(") {
+		t.Errorf("it asked %q", said)
+	}
+}
+
+// Invariant 8: whoever could not look does not say that there is nothing newer.
+func TestInvariant8ReleasesAreNotKnown(t *testing.T) {
+	t.Parallel()
+	s := made(t)
+	for name, c := range map[string]struct{ does, want string }{
+		"signed out": {`exit 4`, "gh is not signed in to GitHub"},
+		"no network": {`echo 'error connecting to api.github.com' >&2; exit 1`, "GitHub did not answer: error connecting to api.github.com"},
+		"no answer":  {`echo '{}'`, errUnread.Error()},
+		"half":       {`echo '{"data":{"repository":{}}}'`, errUnread.Error()},
+		"no name":    {`echo '{"data":{"repository":{"latestRelease":{"tagName":"","tagCommit":{"committedDate":"2026-01-03T12:00:00Z"}}}}}'`, errUnread.Error()},
+		"no commit":  {`echo '{"data":{"repository":{"latestRelease":{"tagName":"v0.2.0","tagCommit":null}}}}'`, errUnread.Error()},
+	} {
+		s.Command = s.script(c.does)
+		if got, err := s.Newest(t.Context(), "breferrari/lens"); err == nil || err.Error() != c.want || got != (core.Release{}) {
+			t.Errorf("%s: got %+v, %v", name, got, err)
+		}
+	}
+	s.Command = filepath.Join(t.TempDir(), "nobody")
+	if _, err := s.Newest(t.Context(), "breferrari/lens"); err == nil {
+		t.Error("without gh there is no error")
+	}
+	s.Command, s.Limit = s.script(`exec sleep 60`), 50*time.Millisecond
+	if _, err := s.Newest(context.Background(), "breferrari/lens"); err == nil || err.Error() != errSlow.Error() {
+		t.Errorf("it is silent: %v", err)
+	}
+}

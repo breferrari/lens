@@ -263,6 +263,7 @@ type Picture struct {
 	Others   []Repo            // of which another pane names a number, though nobody works there. They have only a Name and Numbers
 	Grounds  []Ground          // where projects with tasks are looked for
 	Mentions Source[[]Mention] // what the panes beside Lens name. With a value and an error, some could not be read
+	Update   Source[Update]    // a release that is newer than this Lens, if there is one
 	NoRepos  error             // why some of them may be missing
 	Panes    error             // why the terminal did not answer
 	Own      PaneID            // the pane Lens is in, or empty if that is not certain

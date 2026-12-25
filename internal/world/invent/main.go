@@ -41,6 +41,7 @@ func run() int {
 	}
 	signs := flag.Bool("signs", false, "show every sign that moves: a fourth session, and checks that run after one has failed")
 	bars := flag.Bool("bars", false, "let checks end in each minute, and a task meet its criteria, to see every bar move")
+	newer := flag.Bool("newer", false, "show that a newer release of Lens is there")
 	flag.Parse()
 	fail := func(err error) int { fmt.Fprintln(os.Stderr, "invent:", err); return 1 }
 	if flag.NArg() == 0 {
@@ -63,6 +64,11 @@ func run() int {
 	defer w.Close()
 	if *signs {
 		if err := w.Signs(); err != nil {
+			return fail(err)
+		}
+	}
+	if *newer {
+		if err := w.Release("v99.0.0", world.Now); err != nil {
 			return fail(err)
 		}
 	}

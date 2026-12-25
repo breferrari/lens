@@ -1,0 +1,1 @@
+New: Home says when a newer release of Lens is there.

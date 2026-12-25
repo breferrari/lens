@@ -112,6 +112,7 @@ So a new terminal is one package and one line in `main.go`, and a new agent is t
 | The room of a left-over worktree | once, and then every hour, one at a time, only on Home |
 | Tasks | every 10 seconds on Home, every 2 seconds for the project whose board or task is open. A file that did not change is not read again |
 | Pull requests | every 60 seconds, the same |
+| A newer release | when Lens starts, and then every hour, only on Home; 10 minutes after a look that failed |
 
 **Answering a prompt:**
 
@@ -200,13 +201,19 @@ How long ago something was named is since Lens first saw it in that pane. It is 
 
 ## Where it differs from the prototype's screens
 
-**Releases** are built and signed by GitHub, from a tag on `main`. `internal/release` signs and checks them, and holds the public keys. A release also has notes about what changed, built from a small file for each change and covered by its signature. No part of Lens uses this before LENS-37 and LENS-38. [How to release](../../docs/releasing.md).
+**Releases** are built and signed by GitHub, from a tag on `main`. `internal/release` signs and checks them, and holds the public keys. A release also has notes about what changed, built from a small file for each change and covered by its signature. No part of Lens checks a signature before LENS-38. [How to release](../../docs/releasing.md).
+
+**Whether there is a newer one** (FR-057) is one question of `gh api graphql` to github.com: the tag of the newest release and the time of its commit. It names only the repository that Go wrote into the program. `internal/release` compares that with the version that Go wrote there too.
+
+- *A release* is older if its number is lower.
+- *A build from the source* has the number that would come after the last tag, and the time of its commit. A clone without tags has only the time, so its number says nothing. That is why the commit of the release has to be later too.
+- *"go run"*, and a build without Git, have no version. Nothing is asked then, and Home says nothing.
 
 **Every page has the look of a newer prototype,** on the branch `prototype/look`, with its motion. It shows Home, the bar, a question, the dialog before quitting and the toast. `internal/screen/testdata/look` holds its frames at 50, 66 and 95 columns, and a test compares every cell. The pages that it does not show are drawn in the same language, and a test checks that they still say every word of the first prototype.
 
 What Lens shows on Home and the newer prototype does not:
 
-- **The sum in the header** has the sign and the colour of each section (FR-055), who waits, and a third row with what is quiet and when the sessions were read. The prototype says in words how many wait, are ready and work. So the comparison leaves out the header but the name and the button that quits. At 66 columns the button is left out too: the prototype has it one row higher there, for want of room, and now the words give way. The update that is ready has no place yet, because Lens does not look for one before LENS-37.
+- **The sum in the header** has the sign and the colour of each section (FR-055), who waits, and a third row with what is quiet and when the sessions were read. The prototype says in words how many wait, are ready and work. So the comparison leaves out the header but the name and the button that quits. At 66 columns the button is left out too: the prototype has it one row higher there, for want of room, and now the words give way. A newer release stands at the right of the third row, before the time of the sessions.
 - **States of a pull request:** `!` for one that is behind its base branch or blocked by a rule, and `○` for a draft. More than eight are behind a card, "5 more pull requests".
 - **What went wrong** is a red line below the heading it belongs to, and says since when. A session that cannot be answered says why on its card, and its button says "open".
 - **MORE** has the pictures, and **OPENED EARLIER** below it, the last heading, what was opened earlier and what an agent sent while something was being answered.

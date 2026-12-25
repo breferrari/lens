@@ -210,7 +210,7 @@ func numbers(args []string, repo string, list []pull) int {
 	return min(len(failed), 1)
 }
 
-// gh answers "pr list", "pr view NUMBER", "pr diff NUMBER", "issue view NUMBER", and "api graphql" with a question about numbers or about the old pull requests of some branches, for the project it runs in or that --repo names, and
+// gh answers "pr list", "pr view NUMBER", "pr diff NUMBER", "issue view NUMBER", and "api graphql" with a question about numbers, the old pull requests of some branches or the newest release of Lens, for the project it runs in or that --repo names, and
 // refuses the rest. It fails with the words of the real one.
 func gh(args []string) int {
 	fail := func(text string) int { fmt.Fprintln(os.Stderr, text); return 1 }
@@ -252,6 +252,14 @@ func gh(args []string) int {
 		repo = "acme/" + filepath.Base(filepath.Dir(strings.TrimSpace(string(o))))
 	}
 	owner, name, _ := strings.Cut(repo, "/")
+	if api && repo == "breferrari/lens" && slices.ContainsFunc(args, func(a string) bool { return strings.Contains(a, "latestRelease") }) {
+		var latest any // null as long as there is none
+		if b, err := os.ReadFile(filepath.Join(os.Getenv(stateVar), newest)); err == nil {
+			version, made, _ := strings.Cut(string(b), " ")
+			latest = map[string]any{"tagName": version, "tagCommit": map[string]string{"committedDate": made}}
+		}
+		return say(map[string]any{"data": map[string]any{"repository": map[string]any{"latestRelease": latest}}})
+	}
 	if owner != "acme" || !slices.Contains(names, name) {
 		if api {
 			const none = `{"data":{"repository":null},"errors":[{"type":"NOT_FOUND","path":["repository"],"message":"Could not resolve to a Repository."}]}`

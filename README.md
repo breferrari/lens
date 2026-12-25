@@ -9,11 +9,11 @@
 Lens is a pane for [Rex](https://www.superlogical.com/rex), a terminal multiplexer. When several Claude Code sessions run at once, one of them is usually waiting for an answer in a pane you are not looking at. Lens puts it at the top, and types your answer into the right pane. It works with a mouse, and from a phone in the Rex app.
 
 <p align="center">
-  <img src="docs/now.png" width="760" alt="The Lens home screen: two sessions waiting on you, three pull requests with their checks, one session working, and the worktrees of each project">
+  <img src="docs/now.png" width="760" alt="The Lens home screen: two sessions waiting on you, three pull requests with their checks, one session working, and the tasks of two projects">
 </p>
 
 <p align="center">
-  <img src="docs/answer.gif" width="360" alt="Tapping a waiting question, picking an option, tapping Choose it, and seeing the session go back to work">
+  <img src="docs/answer.gif" width="360" alt="A light mark shows each tap: on a waiting question, on an answer, and on Choose it. Then the session works again">
 </p>
 
 ## Run it
@@ -30,7 +30,11 @@ To look around first without typing into any session, start it with [typing swit
 
 ## What it does
 
-**Answers** questions and permission prompts of all your sessions, with a button for each answer or in your own words. Pull requests show their checks, and Lens can ask the session to merge.
+**Answers** questions and permission prompts of all your sessions, with a button for each answer or in your own words. If a dialog has several questions, you go through them one by one and see all your answers before you submit them. Pull requests show their checks, and Lens can ask the session to merge.
+
+<p align="center">
+  <img src="docs/several.gif" width="360" alt="A dialog with three questions: each is answered with two taps, and the last page lists the three answers before they are submitted">
+</p>
 
 <p align="center">
   <img src="docs/phone.png" width="860" alt="Three phone screens: a question with four options, a permission prompt for a tool, and a pull request ready to merge">
@@ -51,7 +55,7 @@ To look around first without typing into any session, start it with [typing swit
 **Asks for a script:** `lens ask "Which one?" a.png b.png` puts a question on Lens, and `lens show PATH` a file or a picture.
 
 </td>
-<td width="50%"><img src="docs/worktrees.png" alt="The worktrees of one project, with the changed files and the pull request of each"></td>
+<td width="50%"><img src="docs/tasks.png" alt="The board of one project: two tasks in progress, one with the session that works on it and one that waits for the other"><br><img src="docs/worktrees.png" alt="The worktrees of one project, with the changed files and the pull request of each"></td>
 </tr>
 </table>
 

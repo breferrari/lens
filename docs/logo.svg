@@ -1,26 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 180" width="400" height="180" role="img" aria-label="Lens">
+  <style>
+    .flow { animation: flow 4s linear infinite }
+    @keyframes flow { to { transform: translateX(640px) } }
+    @media (prefers-reduced-motion: reduce) { .flow { animation: none } }
+  </style>
+  <defs>
+    <linearGradient id="ring" gradientUnits="userSpaceOnUse" x1="40" x2="680" y1="0" y2="0" spreadMethod="repeat">
+      <stop offset="0" stop-color="#89dceb"/>
+      <stop offset="0.04167" stop-color="#91d8ed"/>
+      <stop offset="0.08333" stop-color="#98d4ee"/>
+      <stop offset="0.125" stop-color="#9fcfef"/>
+      <stop offset="0.1667" stop-color="#a5cbf0"/>
+      <stop offset="0.2083" stop-color="#abc6f1"/>
+      <stop offset="0.25" stop-color="#b1c1f2"/>
+      <stop offset="0.2917" stop-color="#b6bdf3"/>
+      <stop offset="0.3333" stop-color="#bbb8f4"/>
+      <stop offset="0.375" stop-color="#c0b3f5"/>
+      <stop offset="0.4167" stop-color="#c5aef6"/>
+      <stop offset="0.4583" stop-color="#c9a9f7"/>
+      <stop offset="0.5" stop-color="#cba6f7"/>
+      <stop offset="0.5417" stop-color="#c7abf6"/>
+      <stop offset="0.5833" stop-color="#c2b0f5"/>
+      <stop offset="0.625" stop-color="#beb5f4"/>
+      <stop offset="0.6667" stop-color="#b9baf3"/>
+      <stop offset="0.7083" stop-color="#b3bff2"/>
+      <stop offset="0.75" stop-color="#aec4f1"/>
+      <stop offset="0.7917" stop-color="#a8c8f0"/>
+      <stop offset="0.8333" stop-color="#a2cdef"/>
+      <stop offset="0.875" stop-color="#9bd1ee"/>
+      <stop offset="0.9167" stop-color="#94d6ed"/>
+      <stop offset="0.9583" stop-color="#8ddaec"/>
+      <stop offset="1" stop-color="#89dceb"/>
+    </linearGradient>
+    <clipPath id="name"><path d="M40 40h20v40h-20zM120 40h20v40h-20zM140 40h20v20h-20zM160 40h20v20h-20zM200 40h20v40h-20zM220 60h20v20h-20zM260 40h20v40h-20zM300 40h20v40h-20zM320 40h20v20h-20zM340 40h20v20h-20zM40 80h20v40h-20zM120 80h20v40h-20zM140 80h20v20h-20zM160 80h20v20h-20zM200 80h20v40h-20zM240 80h20v20h-20zM260 80h20v40h-20zM300 80h20v20h-20zM320 80h20v20h-20zM340 80h20v40h-20zM40 120h20v20h-20zM60 120h20v20h-20zM80 120h20v20h-20zM120 120h20v20h-20zM140 120h20v20h-20zM160 120h20v20h-20zM200 120h20v20h-20zM260 120h20v20h-20zM300 120h20v20h-20zM320 120h20v20h-20zM340 120h20v20h-20z"/></clipPath>
+  </defs>
   <rect width="100%" height="100%" rx="14" fill="#1e1e2e"/>
-  <g shape-rendering="crispEdges">
-  <rect x="40" y="40" width="20" height="100" fill="#89dceb"/>
-  <rect x="60" y="120" width="20" height="20" fill="#8dd9ec"/>
-  <rect x="80" y="120" width="20" height="20" fill="#91d5ed"/>
-  <rect x="120" y="40" width="20" height="100" fill="#9acfee"/>
-  <rect x="140" y="40" width="20" height="20" fill="#9ecbef"/>
-  <rect x="140" y="80" width="20" height="20" fill="#9ecbef"/>
-  <rect x="140" y="120" width="20" height="20" fill="#9ecbef"/>
-  <rect x="160" y="40" width="20" height="20" fill="#a2c8f0"/>
-  <rect x="160" y="80" width="20" height="20" fill="#a2c8f0"/>
-  <rect x="160" y="120" width="20" height="20" fill="#a2c8f0"/>
-  <rect x="200" y="40" width="20" height="100" fill="#aac1f1"/>
-  <rect x="220" y="60" width="20" height="20" fill="#aebef2"/>
-  <rect x="240" y="80" width="20" height="20" fill="#b2baf3"/>
-  <rect x="260" y="40" width="20" height="100" fill="#b6b7f3"/>
-  <rect x="300" y="40" width="20" height="60" fill="#bfb0f5"/>
-  <rect x="300" y="120" width="20" height="20" fill="#bfb0f5"/>
-  <rect x="320" y="40" width="20" height="20" fill="#c3adf6"/>
-  <rect x="320" y="80" width="20" height="20" fill="#c3adf6"/>
-  <rect x="320" y="120" width="20" height="20" fill="#c3adf6"/>
-  <rect x="340" y="40" width="20" height="20" fill="#c7a9f6"/>
-  <rect x="340" y="80" width="20" height="60" fill="#c7a9f6"/>
-  </g>
+  <g clip-path="url(#name)"><rect class="flow" x="-640" width="1040" height="100%" fill="url(#ring)"/></g>
 </svg>

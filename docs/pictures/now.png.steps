@@ -1,0 +1,6 @@
+# Home in a wide pane.
+size 104 52
+show storefront real question
+wait What should the empty cart show?
+wait #87
+hold 2.5

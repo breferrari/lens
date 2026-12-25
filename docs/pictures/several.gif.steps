@@ -1,0 +1,30 @@
+# A dialog with three questions, answered one after the other.
+frame phone
+size 46 46
+show storefront several questions
+wait #87
+tap ● storefront
+wait Which page should be ready first?
+hold 0.8
+record
+hold 0.8
+tap Cart
+wait Choose it
+tap Choose it
+wait Which colour?
+hold 0.3
+tap Green
+wait Choose it
+tap Choose it
+wait What should the shop be called?
+hold 0.3
+tap Garden
+wait Choose it
+tap Choose it
+wait These answers go to storefront
+hold 1.2
+tap ○ Submit answers
+wait Submit 3 answers
+tap Submit 3 answers
+wait WAITING ON YOU 1
+hold 3

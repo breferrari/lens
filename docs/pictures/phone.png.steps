@@ -1,0 +1,20 @@
+# A question, a permission prompt and a pull request.
+frame phone
+size 46 46
+show storefront real question
+wait #87
+tap ● storefront
+wait Their last order
+hold 1
+next
+size 46 46
+show shop-api real permission
+wait #87
+tap ● shop-api
+hold 3
+next
+size 46 46
+show shop-api real rest
+wait shop-api #42
+tap fix: keep the cart
+hold 3

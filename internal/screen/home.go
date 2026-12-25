@@ -173,6 +173,12 @@ func (s *sheet) quit() {
 	}
 }
 
+// Name is the name in large letters.
+var Name = []string{"█   █▀▀ █▄ █ █▀▀", "█   █▀▀ █ ▀█ ▀▀█", "▀▀▀ ▀▀▀ ▀  ▀ ▀▀▀"}
+
+// NameColour is the colour of one of its columns, after so many beats.
+func NameColour(column, beat int) Color { return shade(column, len([]rune(Name[0])), beat) }
+
 // header has the name, the sum of it all, and the chip that quits.
 func (s *sheet) header(waiting, working int) {
 	p := s.v.Picture
@@ -209,10 +215,10 @@ func (s *sheet) header(waiting, working int) {
 	}
 	s.grow(3)
 	s.blocks = append(s.blocks, block{0, 3, nil})
-	for y, l := range []string{"█   █▀▀ █▄ █ █▀▀", "█   █▀▀ █ ▀█ ▀▀█", "▀▀▀ ▀▀▀ ▀  ▀ ▀▀▀"} {
+	for y, l := range Name {
 		x := 2
 		for i, c := range []rune(l) {
-			x = s.put(x, y, string(c), Style{FG: shade(i, 16, s.v.Beat)})
+			x = s.put(x, y, string(c), Style{FG: NameColour(i, s.v.Beat)})
 		}
 	}
 	var rest []bit

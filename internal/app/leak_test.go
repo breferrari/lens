@@ -295,8 +295,11 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			t.Error("the picture is not there")
 		}
 		tap(screen.GoBack, screen.GoHome)
-		for !strings.Contains(p.now().String(), "storefront  has a question") {
+		for !strings.Contains(p.now().String(), "WAITING ON YOU") {
 			tap(screen.PageUp)
+		}
+		for !strings.Contains(p.now().String(), "storefront  has a question") {
+			tap(screen.PageDown)
 		}
 		first("open a question", func(a screen.Action) bool { return a.Session == "storefront-0000" })
 		for !p.has(screen.GoToPane) { // the long folder of this test leaves little room
@@ -313,6 +316,9 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			t.Fatal(err)
 		}
 		time.Sleep(3 * time.Second)
+		for !strings.Contains(p.now().String(), "● storefront") {
+			tap(screen.PageDown)
+		}
 		first("open a session at rest", func(a screen.Action) bool { return a.Session == "storefront-0000" })
 		tap(screen.Write, screen.GoBack, screen.GoHome)
 		requests <- core.Request{Pane: w.Block("storefront"), Ask: "Which one?", Options: []core.Option{{Text: "a"}, {Text: "b"}}}

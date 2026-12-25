@@ -160,12 +160,17 @@ func TestHomeIsAsInThePrototype(t *testing.T) {
 				return y
 			}
 			ours, theirs := strings.Split(f.String(), "\n"), want.Lines()
-			same(t, f, want, 0, 0, w, row(ours, "PULL REQUESTS")+1)
+			same(t, f, want, 0, 0, w, row(ours, "WAITING ON YOU")+1)
 			sameBar(t, f, want)
-			// The cards of pull requests are not those of the prototype any more (LENS-54), and may be taller. What follows is.
-			at, down := row(ours, "SESSIONS"), row(ours, "SESSIONS")-row(theirs, "SESSIONS")
-			want.Cells = slices.Concat(make([][]reference.Cell, max(0, down)), want.Cells[max(0, -down):])
-			same(t, f, want, 0, at, w, h-4)
+			// The cards of pull requests (LENS-54) and of sessions (LENS-55) are not those of the prototype any more, and may
+			// be taller. Their headings are, and what follows.
+			all := want.Cells
+			for name, rows := range map[string]int{"PULL REQUESTS": 1, "SESSIONS": 1, "WORKTREES": h} {
+				at, down := row(ours, name), row(ours, name)-row(theirs, name)
+				want.Cells = slices.Concat(make([][]reference.Cell, max(0, down)), all[max(0, -down):])
+				same(t, f, want, 0, at, w, min(at+rows, h-4, at+h-row(theirs, name)-4))
+			}
+			want.Cells = all
 			if len(f.Pictures) != 5 {
 				t.Errorf("there are %d icons", len(f.Pictures))
 			}

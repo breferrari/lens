@@ -1,6 +1,7 @@
 package screen
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"slices"
@@ -88,6 +89,7 @@ func (f *Frame) home(v View) {
 		}
 		others = append(others, s)
 	}
+	slices.SortStableFunc(others, func(a, b core.Session) int { return cmp.Compare(rank(a), rank(b)) })
 	end := max(0, f.floor())
 	s := &sheet{Frame: *blank(f.W, 0), v: v, low: f.H < 18}
 	s.header(len(waiting), working)
@@ -301,38 +303,11 @@ func (s *sheet) waiting(list []core.Session) {
 	if nothing(p, list) {
 		s.line(2, left(bit{"✓", Style{FG: good}}, bit{" Nothing. ", normal}, bit{"Questions and prompts show up here.", soft}))
 	}
-	edge, n := mix(darker(warm, 0.35), warm, pulse(s.v.Beat)), 1
+	n := 1
 	if s.W >= 90 {
-		n = 2
+		n = max(2, inRow(s.W, len(list)))
 	}
-	room := s.inside(n)
-	card := func(x core.Session, rows int) panel {
-		lines := []ends{left(bit{"●", Style{FG: edge}}, bit{" " + give(x.Name, room-4, does(x)), strong}, bit{"  " + does(x), Style{FG: blue}})}
-		for _, l := range inRows(asked(p, x), room, rows) {
-			lines = append(lines, left(bit{l, normal}))
-		}
-		act := pill("answer ›", ink, warm)
-		if x.NoTyping != "" {
-			for _, l := range wrap(oneLine("No answers: "+x.NoTyping), room) {
-				lines = append(lines, left(bit{l, soft}))
-			}
-			act = tinted("open ›", warm)
-		}
-		lines = append(lines, ends{left: []bit{{"waiting " + strings.TrimSuffix(agoText(p.Now, x.Since), " ago"), soft}}, right: []bit{act}})
-		return panel{edge: edge, lines: lines, do: Action{Kind: OpenSession, Session: x.ID}}
-	}
-	var cards []panel
-	for some := range slices.Chunk(list, n) {
-		tall := 0
-		for _, x := range some {
-			tall = max(tall, len(card(x, 2).lines))
-		}
-		for _, x := range some { // the lower one of two shows more of its text
-			cards = append(cards, card(x, 2+tall-len(card(x, 2).lines)))
-		}
-	}
-	s.panels(cards, n)
-	s.gap()
+	s.cardsOf(list, n)
 }
 
 func title(s core.Session) string { return "● " + s.Name + ": " + does(s) }
@@ -373,31 +348,7 @@ func (s *sheet) sessions(list []core.Session) {
 		return
 	}
 	s.heading("SESSIONS", 0, "")
-	n := 1
-	if s.W >= 90 && len(list) > 1 {
-		n = 2
-	}
-	var cards []panel
-	for _, x := range list {
-		mark, name, when := "○ ", strong, does(x)+" · "+agoText(s.v.Picture.Now, x.Since)
-		if x.State == core.Unknown { // nor what its time would mean
-			when = does(x)
-		}
-		if x.State == core.Working {
-			mark, name = spin(s.v.Beat)+" ", Style{FG: calm, Bold: true}
-			prompt := "last prompt " + agoText(s.v.Picture.Now, x.Since) // the time never stands alone: it is not how long it works
-			if when = does(x) + " · " + prompt; Width(x.Name)+Width(when)+4 > s.inside(n) {
-				when = prompt // its mark turns, and that says that it works
-			}
-		}
-		lines := []ends{left(bit{mark + give(x.Name, s.inside(n)-4, when), name}, bit{"  " + when, soft})}
-		if last := lastWords(x); last != "" {
-			lines = append(lines, left(bit{last, normal}))
-		}
-		cards = append(cards, panel{edge: rules, lines: lines, do: Action{Kind: OpenSession, Session: x.ID}})
-	}
-	s.panels(cards, n)
-	s.gap()
+	s.cardsOf(list, inRow(s.W, len(list)))
 }
 
 // more ends Home with the pictures and what was opened before.

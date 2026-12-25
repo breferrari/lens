@@ -45,6 +45,7 @@ type View struct {
 
 	// What moves. All of it is counted in frames, so that a screen can be drawn without a clock.
 	Moves    bool                 // whether there is motion at all
+	Few      bool                 // the terminal has so few colours that none can fade into another
 	Beat     int                  // the frame
 	Entered  int                  // when Home was opened, or 0 if its cards are in their places
 	Slide    int                  // how many columns the page still has to go to the left

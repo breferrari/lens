@@ -22,6 +22,7 @@ type scene struct {
 	record          rextest.Record
 	keys            []string      // what answers it
 	asks            []rextest.Ask // for a dialog that draws itself
+	tokens          int           // in its context, or 0 for some
 }
 
 //go:embed testdata/claude-code-2.1.357/question.txt
@@ -56,8 +57,8 @@ var scenes = map[Kind]scene{
 		screen: rule + "\n Bash command\n Apply the new orders table\n" + thin + "\n npm run migrate\n" + thin +
 			"\n Do you want to proceed?\n ❯ 1. Yes\n   2. Yes, and don't ask again for npm run\n   3. No\n\n esc to cancel",
 		said: "Working on it.", status: "waiting", waiting: "permission prompt", ago: 2 * time.Minute,
-		record: rextest.Record{State: "blocked", Kind: "permission", Msg: "Bash: npm run migrate"},
-		keys:   []string{"1", "2", "3"},
+		record: rextest.Record{State: "blocked", Kind: "permission", Msg: "Bash: npm run migrate"}, tokens: 312_000,
+		keys: []string{"1", "2", "3"},
 	},
 	MultiSelect: {
 		screen: rule + "\n  Ask · First pages\n  Which pages should be ready first?\n" +
@@ -127,7 +128,7 @@ var scenes = map[Kind]scene{
 		screen: "Working on src/search.ts, see #42\n\n" + rule + "\n❯ \n" + rule,
 		said:   "The search page now loads in half the time. Checking it on a slow connection next.",
 		status: "busy", ago: 4 * time.Minute,
-		record: rextest.Record{State: "working", Msg: "Checking the search page"},
+		record: rextest.Record{State: "working", Msg: "Checking the search page"}, tokens: 164_000,
 	},
 }
 

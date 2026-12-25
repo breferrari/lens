@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -19,6 +20,15 @@ func (p *pane) steps(n int) (all []string) {
 	for range n {
 		time.Sleep(beat)
 		all = append(all, p.now().String())
+	}
+	return all
+}
+
+// looks is steps with the colours, because a sign that breathes changes nothing else.
+func (p *pane) looks(n int) (all []string) {
+	for range n {
+		time.Sleep(beat)
+		all = append(all, fmt.Sprint(p.now().Rows))
 	}
 	return all
 }
@@ -76,8 +86,8 @@ func TestACardCanBeTappedOnItsWay(t *testing.T) {
 // On a page that rests nothing is counted, and so nothing is drawn: only Home always moves.
 func TestNothingMovesOnAPageAtRest(t *testing.T) {
 	runMoving(t, app.App{}, func(p *pane, _ *agent, _ *counting) {
-		if n := changes(p.steps(screen.Beats)); n < 3 {
-			t.Errorf("the mark of a working session turned %d times in a second", n)
+		if n := changes(p.looks(screen.Beats)); n < 3 {
+			t.Errorf("the sign of a working session changed %d times in a second", n)
 		}
 		p.tap(openA)
 		time.Sleep(3 * time.Second)
@@ -88,7 +98,7 @@ func TestNothingMovesOnAPageAtRest(t *testing.T) {
 		}
 		p.tap(home)
 		time.Sleep(time.Second)
-		if n := changes(p.steps(screen.Beats)); n < 3 {
+		if n := changes(p.looks(screen.Beats)); n < 3 {
 			t.Error("Home does not move again")
 		}
 	})

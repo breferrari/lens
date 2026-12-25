@@ -3,6 +3,7 @@
 package world
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -143,7 +144,16 @@ func (w *World) build() error {
 			return err
 		}
 	}
-	return nil
+	return w.helper("docs-site", "a1")
+}
+
+// helper gives a session an agent that works.
+func (w *World) helper(name, id string) error {
+	talk := filepath.Join(w.Home, ".claude/projects", notWord.ReplaceAllString(filepath.Join(w.Home, "dev", name), "-"), name+"-0000")
+	if err := put(filepath.Join(talk, "subagents", "agent-"+id+".jsonl"), ""); err != nil {
+		return err
+	}
+	return w.store.Report(w.Block(name), id, rextest.Record{State: "working", App: "claude-code"})
 }
 
 // LensIs says which process is the Lens in the pane that the world has for it. At first it is the one that made the world.
@@ -394,7 +404,7 @@ func (w *World) look(name string, kind Kind) (rextest.Look, error) {
 		return rextest.Look{}, err
 	}
 	at := Now.Add(-s.ago).UnixMilli()
-	file := map[string]any{"pid": w.pids[name], "sessionId": name + "-0000", "cwd": cwd, "kind": "interactive", "name": name, "status": s.status, "statusUpdatedAt": at, "promptedAt": at}
+	file := map[string]any{"pid": w.pids[name], "sessionId": name + "-0000", "cwd": cwd, "kind": "interactive", "name": name, "status": s.status, "statusUpdatedAt": at, "promptedAt": at, "version": "2.1.357"}
 	if s.waiting != "" {
 		file["waitingFor"] = s.waiting
 	}
@@ -402,15 +412,29 @@ func (w *World) look(name string, kind Kind) (rextest.Look, error) {
 	if err != nil {
 		return rextest.Look{}, err
 	}
-	said, err := json.Marshal(map[string]any{"type": "assistant", "message": map[string]any{"content": []any{map[string]string{"type": "text", "text": s.said}}}})
-	if err != nil {
-		return rextest.Look{}, err
+	var talked strings.Builder
+	for _, line := range []map[string]any{
+		{"type": "user", "timestamp": Now.Add(-s.ago).UTC().Format(time.RFC3339), "message": map[string]any{"content": "go on"}},
+		{"type": "assistant", "message": map[string]any{
+			"model": "claude-opus-5-6", "usage": map[string]int{"cache_read_input_tokens": cmp.Or(s.tokens, 96_000)},
+			"content": []any{map[string]string{"type": "text", "text": s.said}},
+		}},
+		{"type": "system", "subtype": "turn_duration"},
+	} {
+		if line["type"] == "system" && s.status != "idle" {
+			continue
+		}
+		b, err := json.Marshal(line)
+		if err != nil {
+			return rextest.Look{}, err
+		}
+		talked.Write(append(b, '\n'))
 	}
 	r := s.record
 	r.App = "claude-code"
 	return rextest.Look{Screen: s.screen, Record: &r, Files: map[string]string{
 		w.sessionFile(name):                     string(status),
-		filepath.Join(talk, name+"-0000.jsonl"): string(said) + "\n" + s.then,
+		filepath.Join(talk, name+"-0000.jsonl"): talked.String() + s.then,
 	}}, nil
 }
 

@@ -217,6 +217,7 @@ func (l *loop) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		l.device()
 	case tea.ColorProfileMsg:
 		l.logs.colours = depths[m.Profile.String()]
+		l.view.Few = l.logs.colours != "16 million" && l.logs.colours != "256"
 	case tea.ImageSupportMsg:
 		l.view.CellW, l.view.CellH = m.CellWidth, m.CellHeight
 		if m.Protocol == tea.ImageProtocolHalfBlocks { // too coarse for an icon

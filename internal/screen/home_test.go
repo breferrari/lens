@@ -47,8 +47,8 @@ func TestHome(t *testing.T) {
 	t.Parallel()
 	for _, size := range [][2]int{{50, 40}, {104, 44}} {
 		f := Draw(View{Picture: picture(asks, works, rests, unknown)}, size[0], size[1])
-		has(t, f, "1 waiting on you", "● shop  has a question", "Working on it.", "waiting 2 min", "answer ›",
-			"◐ docs  working", "last prompt 1 h", "○ site  finished", "just now", "○ odd  not known")
+		has(t, f, "1 waiting on you", "● shop  has a question · waits 2 min", "Working on it.", "answer ›",
+			"◉ docs  working", "last prompt 1 h", "○ site  finished just now", "○ odd  not known")
 		text := f.String()
 		if strings.Index(text, "shop") > strings.Index(text, "docs") {
 			t.Errorf("who waits is not first:\n%s", text)
@@ -70,25 +70,28 @@ func TestTheCardOfASessionThatWorks(t *testing.T) {
 	t.Parallel()
 	x := works
 	x.Since, x.Last = now.Add(-47*time.Minute), ""
-	for _, name := range []string{"docs", "lesson", "a-long-name-of-a-session-that-has-to-be-cut"} {
+	for _, name := range []string{"docs", "lesson", "a-long-name-of-a-session-that-needs-two-rows"} {
 		x.Name = name
 		for w := 44; w <= 110; w++ {
 			f := Draw(View{Picture: picture(x)}, w, 40)
 			has(t, f, "last prompt 47 min ago")
-			if card := content(f)[1]; card.H != 3 {
-				t.Fatalf("%d columns: the card has %d rows, want one in its frame:\n%s", w, card.H, f)
+			if card := content(f)[1]; card.H > 5 {
+				t.Fatalf("%d columns: the card has %d rows:\n%s", w, card.H, f)
+			}
+			if strings.Contains(strings.Split(f.String(), "SESSIONS")[1], "…") {
+				t.Fatalf("%d columns: something is cut:\n%s", w, f)
 			}
 		}
 	}
 	x.Last = "```\n---\n**Half** the time."
-	has(t, Draw(View{Picture: picture(x)}, 46, 40), "│ Half the time.")
+	has(t, Draw(View{Picture: picture(x)}, 46, 40), "┃   Half the time.")
 }
 
 func TestHomeSaysWhyNothingCanBeAnswered(t *testing.T) {
 	t.Parallel()
 	s := asks
 	s.NoTyping = "cannot tell which question is open"
-	has(t, Draw(View{Picture: picture(s)}, 50, 40), "No answers: cannot tell which question is", "waiting 2 min")
+	has(t, Draw(View{Picture: picture(s)}, 50, 40), "No answers: cannot tell which question is", "waits 2 min")
 }
 
 // Invariant 8: a source that failed is never shown as an empty list.

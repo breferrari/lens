@@ -138,8 +138,13 @@ type Session struct {
 	Want             string // what it asks for, in words
 	Last             string // what it last said
 	Since            time.Time
-	Pane             PaneID // empty unless it is certain
-	NoTyping         string // why nothing may be typed there
+	Began            time.Time // when one that works began with it, if that is known
+	Full             int       // how full its context is, in percent, or 0 if that is not known
+	Helpers          []string  // the names of all agents that it ever started
+	Now              string    // what one that works does right now, in its own words, or ""
+	Agents           int       // how many of its agents work right now, as far as that is known
+	Pane             PaneID    // empty unless it is certain
+	NoTyping         string    // why nothing may be typed there
 	placed           bool
 }
 
@@ -312,7 +317,7 @@ func (p Pane) Counts(pid int) (own []Record, r Record, certain bool) {
 }
 
 func place(s *Session, panes []Pane, can Abilities) {
-	s.placed, s.Pane, s.NoTyping = true, "", ""
+	s.placed, s.Pane, s.NoTyping, s.Now, s.Agents = true, "", "", "", 0
 	var at []Pane
 	for _, p := range panes {
 		if s.PID > 0 && slices.Contains(p.PIDs, s.PID) {
@@ -336,8 +341,20 @@ func place(s *Session, panes []Pane, can Abilities) {
 		return
 	}
 	state := Unknown
-	if _, r, ok := at[0].Counts(s.PID); ok {
+	own, r, ok := at[0].Counts(s.PID)
+	if ok {
 		state = r.State
+	}
+	if s.State == Working {
+		for _, r := range own {
+			switch {
+			case r.State != Working:
+			case r.Part == "":
+				s.Now = r.Msg
+			case slices.Contains(s.Helpers, r.Part): // the others are commands in the background
+				s.Agents++
+			}
+		}
 	}
 	switch {
 	case state == Unknown:

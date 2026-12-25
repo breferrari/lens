@@ -1,0 +1,192 @@
+package screen
+
+import (
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/breferrari/lens/internal/core"
+)
+
+// shown is a session with a worktree, a task and a pull request of its own.
+func shown(s core.Session, changed int, stage core.Stage) core.Picture {
+	s.ID, s.Name, s.Folder = "s", "shop-api", "/shop-api.cart"
+	r := repo("shop-api", core.Pull{Number: 42, Title: "Keep the cart", Stage: stage, Branch: "cart"})
+	r.Trees.Set([]core.Tree{{Folder: "/shop-api", Branch: "main", Main: true}, {Folder: "/shop-api.cart", Branch: "cart", Changed: changed}}, nil, now)
+	p := picture(s)
+	p.Repos = []core.Repo{r}
+	return p
+}
+
+// card is the rows of the first card of a session.
+func card(t *testing.T, f *Frame, id string) (rows []string, first Tap) {
+	t.Helper()
+	i := slices.IndexFunc(f.Taps, func(a Tap) bool { return a.Do == Action{Kind: OpenSession, Session: id} })
+	if i < 0 {
+		t.Fatalf("there is no card:\n%s", f)
+	}
+	first = f.Taps[i]
+	for _, l := range strings.Split(f.String(), "\n")[first.Y+1 : first.Y+first.H-1] {
+		if r := []rune(l); len(r) > first.X+first.W { // the card beside it
+			l = string(r[:first.X+first.W])
+		}
+		rows = append(rows, l)
+	}
+	return rows, first
+}
+
+func TestTheCardOfASession(t *testing.T) {
+	t.Parallel()
+	ago := func(m int) time.Time { return now.Add(-time.Duration(m) * time.Minute) }
+	works := core.Session{State: core.Working, Since: ago(12), Began: ago(12), Last: "The search is quicker now."}
+	with := func(s core.Session, change func(*core.Session)) core.Session { change(&s); return s }
+	for name, c := range map[string]struct {
+		s       core.Session
+		changed int
+		stage   core.Stage
+		sign    string
+		edge    Color
+		has     []string
+		not     []string
+	}{
+		"works": {with(works, func(s *core.Session) { s.Now, s.Agents, s.Full = "Running the tests", 3, 41 }), 2, core.Running, "◉", calm,
+			[]string{"working 12 min", "context 41%", "Running the tests · 3 agents", "The search is quicker now.", " ◌ #42 ", "open ›"}, []string{"last prompt", "not committed"}},
+		"one agent":             {with(works, func(s *core.Session) { s.Now, s.Agents = "Waiting", 1 }), 0, core.Ready, "◉", calm, []string{"Waiting · 1 agent ", " ✓ #42 "}, []string{"agents", "context"}},
+		"only an agent":         {with(works, func(s *core.Session) { s.Agents = 1 }), 0, core.Ready, "◉", calm, []string{"  1 agent "}, []string{"· 1 agent"}},
+		"began by itself":       {with(works, func(s *core.Session) { s.Since = ago(200) }), 0, core.Failing, "◉", calm, []string{"working 12 min", "last prompt 3 h 20 min ago", " ✗ #42 "}, nil},
+		"nobody knows how long": {with(works, func(s *core.Session) { s.Began = time.Time{} }), 0, core.Draft, "◉", calm, []string{"working", "last prompt 12 min ago", " ○ #42 "}, []string{"working 12"}},
+		"asks":                  {core.Session{State: core.Asking, Want: "has a question", Since: ago(2), Full: 80}, 1, core.Ready, "●", warm, []string{"has a question", "waits 2 min", "context 80%", "answer ›"}, []string{"not committed", "open ›"}},
+		"asked in words":        {core.Session{State: core.AtRest, Since: ago(2), Last: "All done.\n\nShall I merge it?"}, 0, core.Ready, "●", warm, []string{"asked you something", "waits 2 min", "Shall I merge it?", "answer ›"}, nil},
+		"finished":              {core.Session{State: core.AtRest, Since: ago(14), Last: "Done.", Full: 93}, 3, core.Ready, "○", quiet, []string{"finished 14 min ago", "context 93%", "Done.", "3 changed, not committed", "open ›"}, nil},
+		"finished, all kept":    {core.Session{State: core.AtRest, Since: ago(14), Last: "Done."}, 0, core.Ready, "○", quiet, []string{"finished 14 min ago"}, []string{"committed", "context", "%"}},
+		"not known":             {core.Session{}, 0, core.Ready, "○", quiet, []string{"not known what it does", "open ›"}, []string{" ago", " min"}},
+	} {
+		for _, w := range []int{46, 95, 137, 288} {
+			f := Draw(View{Picture: shown(c.s, c.changed, c.stage)}, w, 60)
+			rows, at := card(t, f, "s")
+			text := strings.Join(rows, "\n")
+			for _, x := range c.has {
+				if !strings.Contains(text, x) {
+					t.Errorf("%s at %d: there is no %q:\n%s", name, w, x, text)
+				}
+			}
+			for _, x := range append(c.not, "…") {
+				if strings.Contains(text, x) {
+					t.Errorf("%s at %d: there is %q:\n%s", name, w, x, text)
+				}
+			}
+			for i, l := range rows {
+				begin := "┃   "
+				if i == 0 {
+					begin = "┃ " + c.sign + " shop-api"
+				}
+				if !strings.HasPrefix(strings.TrimPrefix(l, " "), begin) || f.Rows[at.Y+1+i][at.X].FG != c.edge {
+					t.Errorf("%s at %d: row %d is not in line, or has another edge:\n%s", name, w, i, text)
+				}
+			}
+			if w == 46 { // on a phone
+				if i := slices.IndexFunc(rows, func(l string) bool { return strings.Contains(l, "#42") }); i < 0 || strings.Contains(rows[i], "›") || strings.Contains(rows[i], "committed") {
+					t.Errorf("%s: the chips have no row of their own:\n%s", name, text)
+				}
+			}
+		}
+	}
+}
+
+func TestHowFullAContextIsHasAColour(t *testing.T) {
+	t.Parallel()
+	for full, want := range map[int]Color{1: quiet, 74: quiet, 75: warn, 89: warn, 90: bad, 100: bad} {
+		f := Draw(View{Picture: shown(core.Session{State: core.AtRest, Since: now, Full: full}, 0, core.Ready)}, 95, 60)
+		for y, l := range strings.Split(f.String(), "\n") {
+			if before, _, ok := strings.Cut(l, "context "); ok {
+				if got := f.Rows[y][len([]rune(before))].FG; got != want {
+					t.Errorf("%d%%: got %+v, want %+v", full, got, want)
+				}
+			}
+		}
+	}
+}
+
+func TestACardSaysHowManyAnswersThereAre(t *testing.T) {
+	t.Parallel()
+	v := asking()
+	rows, _ := card(t, Draw(View{Picture: v.Picture}, 46, 60), "a")
+	if text := strings.Join(rows, "\n"); !strings.Contains(text, "3 answers") {
+		t.Errorf("got\n%s", text)
+	}
+	q := v.Picture.Prompts["a"]
+	q.Refusal = "it is not certain"
+	v.Picture.Prompts["a"] = q
+	rows, _ = card(t, Draw(View{Picture: v.Picture}, 46, 60), "a")
+	if text := strings.Join(rows, "\n"); strings.Contains(text, "3 answers") {
+		t.Errorf("they cannot be given here, but it says\n%s", text)
+	}
+}
+
+func TestTheOrderOfTheSessions(t *testing.T) {
+	t.Parallel()
+	list := core.Place([]core.Session{{ID: "1", Name: "a", State: core.AtRest}, {ID: "2", Name: "b"}, {ID: "3", Name: "c", State: core.Working}, {ID: "4", Name: "d", State: core.Asking}, {ID: "5", Name: "e", State: core.Working}}, nil, nil)
+	for _, w := range []int{46, 137, 288} {
+		var got string
+		for _, a := range Draw(View{Picture: picture(list...)}, w, 80).Taps {
+			got += a.Do.Session
+		}
+		if got != "43512" {
+			t.Errorf("at %d columns: got %s", w, got)
+		}
+	}
+}
+
+// The sign breathes: only its brightness changes. That of a session that waits does it faster and further.
+func TestTheSignBreathes(t *testing.T) {
+	t.Parallel()
+	p := picture(core.Session{ID: "w", Name: "a", State: core.Asking, Since: now}, core.Session{ID: "b", Name: "b", State: core.Working, Since: now})
+	turns := func(id string, change func(*View)) (n int, darkest int) {
+		darkest = 999
+		was, up := -1, false
+		for beat := range 8 * Beats {
+			v := View{Picture: p, Beat: beat, Moves: true}
+			change(&v)
+			f := Draw(v, 46, 60)
+			_, at := card(t, f, id)
+			c := f.Rows[at.Y+1][at.X+2]
+			if want := map[string]string{"w": "●", "b": "◉"}[id]; c.Text != want {
+				t.Fatalf("at %d the sign is %q", beat, c.Text)
+			}
+			light := int(c.FG.R) + int(c.FG.G) + int(c.FG.B)
+			if was >= 0 && light != was {
+				if up && light < was {
+					n++
+				}
+				up = light > was
+			}
+			was, darkest = light, min(darkest, light)
+		}
+		return n, darkest
+	}
+	same := func(*View) {}
+	works, dark := turns("b", same)
+	waits, darker := turns("w", same)
+	if works != 2 || waits <= 2*works || darker >= dark {
+		t.Errorf("in 8 seconds one that works breathes %d times down to %d, one that waits %d times down to %d", works, dark, waits, darker)
+	}
+	for name, change := range map[string]func(*View){"few colours": func(v *View) { v.Few = true }, "no motion": func(v *View) { v.Moves = false }} {
+		for _, id := range []string{"w", "b"} {
+			if n, _ := turns(id, change); n != 0 {
+				t.Errorf("%s: %s breathes", name, id)
+			}
+		}
+	}
+}
+
+// What a card says begins below its title, also when the card beside it is taller.
+func TestTheTextOfALowCardIsBelowItsTitle(t *testing.T) {
+	t.Parallel()
+	tall := core.Session{ID: "1", Name: "a", State: core.AtRest, Since: now, Last: strings.Repeat("All pictures are smaller now. ", 6)}
+	low := core.Session{ID: "2", Name: "b", State: core.AtRest, Since: now, Last: "Done."}
+	rows, _ := card(t, Draw(View{Picture: picture(tall, low)}, 137, 60), "2")
+	if len(rows) < 3 || !strings.Contains(rows[1], "Done.") || !strings.Contains(rows[len(rows)-1], "open ›") {
+		t.Errorf("got\n%s", strings.Join(rows, "\n"))
+	}
+}

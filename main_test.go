@@ -931,7 +931,7 @@ func TestNoPictureIsLeft(t *testing.T) {
 			before := files(t, w.Home, temp)
 			l := start(t, w, "yes", "LENS_PICTURES="+album, "TMPDIR="+temp)
 			l.rowOf("#42", "#87")
-			l.downTo("3 files  +3 −0", "2 more, nothing changed")
+			l.downTo("3 files  +3 −0", "2 more, nothing changed", "9 pictures")
 			l.opens("Snow", func() int { return l.rowOf("3 files  +3 −0", "2 more, nothing changed", "9 pictures") }) // the button is the last thing
 			l.waitFor("a=T")
 			end(l)

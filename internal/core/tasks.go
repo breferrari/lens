@@ -30,6 +30,7 @@ type Task struct {
 	Criteria  []Check
 	Finishing []Check // the definition of done
 	Parts     []Passage
+	Asks      []string // the questions on it that have no answer: the next step is with who can give one
 }
 
 // Check is one line of a list with boxes.
@@ -601,4 +602,36 @@ func (p Picture) TasksOf(s Session) (Board, []Task) {
 		}
 	}
 	return Board{}, nil
+}
+
+// PullFor is the open pull request of a branch that a task belongs to.
+func (p Picture) PullFor(b Board, t Task) (Pull, bool) {
+	for _, w := range b.Trees {
+		if !slices.Contains(w.Tasks(), t.Key) {
+			continue
+		}
+		for _, r := range p.Repos {
+			for _, at := range r.Trees.Value {
+				if at.Folder != w.Folder {
+					continue
+				}
+				if q, ok := r.Pull(at.Branch); ok {
+					return q, true
+				}
+			}
+		}
+	}
+	return Pull{}, false
+}
+
+// DoneOn is what was done on the day of a time, the newest first.
+func (b Board) DoneOn(day time.Time) (out []Task) {
+	y, m, d := day.Date()
+	for _, t := range b.In(Done) {
+		if ty, tm, td := t.Moved.In(day.Location()).Date(); ty == y && tm == m && td == d {
+			out = append(out, t)
+		}
+	}
+	slices.SortStableFunc(out, func(a, b Task) int { return b.Moved.Compare(a.Moved) })
+	return out
 }

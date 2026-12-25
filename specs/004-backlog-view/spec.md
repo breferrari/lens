@@ -38,6 +38,7 @@ Agents work in several projects. On Home I see every task that is in progress, p
 2. **Given** a project without Backlog.md, **When** I open Home, **Then** nothing is said about its tasks.
 3. **Given** a session in the worktree of a task waits for me, **When** I look at the task on Home, **Then** its mark says so.
 4. **Given** no project has Backlog.md, **When** I open Home, **Then** there is no section for tasks.
+5. **Given** an agent asked a question on a task, **When** I open Home, **Then** the task says that it waits on me and shows the question, until somebody answers it.
 
 ### User Story 2 - Read a board on a phone (Priority: P1)
 
@@ -129,8 +130,13 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 **Home**
 
 - **FR-008**: Home MUST have one section, "Tasks", between the sessions and the worktrees. It has a card for each project: its name, how many tasks are to do, in progress and done, and every task in progress with its id, its title, how many criteria are met, and the sessions in its worktree.
+  - The three numbers are one bar in three parts, with the words beside it, or below it where there is no room.
+  - The tasks in progress come first: those that a session works on, those that wait on the user, then the rest. Each has a chip for each session in its worktree and one for the open pull request of its branch, with the sign of how that stands.
+  - The criteria of a task are a bar with one piece for each, beside the words. It stands still. When all are met the gaps close, it is green, and the words say so. Below it stands the first criterion that is not met, after "next:".
+  - Then come the first three tasks to do and the last three that were done today, by the clock of the user. If there are more, the card says how many. A tap on that opens the board.
+- **FR-018**: A task with a question that has no answer MUST say "waits on you", with a yellow sign and the question. That is the question of Backlog.md, from `backlog task ask` until `backlog task answer`. Nothing else makes a task say it: Lens does not guess from the words of a title or a criterion.
 - **FR-009**: The first status of a project means "to do", the last one "done", and every other one "in progress". What was moved off the board is not counted.
-- **FR-010**: A tap on a task MUST open it, and a tap on the head of a card its board. The mark of a task shows whether a session there works or waits for the user.
+- **FR-010**: A tap on a task MUST open it, and a tap on the head of a card its board. The mark of a task shows whether a session there works or waits for the user, with the signs of the card of a session, or that the task itself waits on the user.
 
 **Board and task**
 
@@ -156,7 +162,7 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 - **SC-001**: From Home, one tap leads to any task in progress in any known project.
 - **SC-002**: For this repository, the board of Lens has the same tasks, titles, statuses and criteria as Backlog.md at the pinned version, but for branches without a worktree. A test compares them for a small project whose list from Backlog.md is saved.
 - **SC-003**: Every file that Backlog.md leaves out silently is named by Lens.
-- **SC-004**: Every page and button can be used at 46 and at 95 columns, and nothing is cut but the title of a task on Home after its second row.
+- **SC-004**: Every page and button can be used at 46 and at 95 columns, and nothing is cut.
 - **SC-005**: With each source made to fail in turn, Lens says which one failed.
 
 ## Assumptions

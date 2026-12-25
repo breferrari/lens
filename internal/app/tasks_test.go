@@ -91,7 +91,7 @@ func TestHomeFollowsTheTasks(t *testing.T) {
 			s.all["/shop/.git"] = []core.Board{planned("/shop", job("SHOP-1", "In Progress", "Weigh a parcel"))}
 		})
 		p.wait(11 * time.Second)
-		p.shows("0 to do · 1 in progress", "SHOP-1 Weigh a parcel", "session a")
+		p.shows("0 to do · 1 in progress", "SHOP-1 Weigh a parcel", " a ")
 
 		// Invariant 8: what was there stays, with its age.
 		s.change(func() { s.err = errors.New("its folder does not answer") })

@@ -54,8 +54,6 @@ const ToastBeats = 3 * Beats
 // pulse goes from 0 to 1 and back, once in two seconds.
 func pulse(beat int) float64 { return (math.Sin(float64(beat)/Beats*math.Pi) + 1) / 2 }
 
-func spin(beat int) string { return []string{"◐", "◓", "◑", "◒"}[beat/5%4] }
-
 // flow is the colours of the name as a ring, so that they can travel.
 var flow = lipgloss.Blend1D(48, lip(calm), lip(lilac), lip(calm))
 

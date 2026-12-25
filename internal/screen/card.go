@@ -57,6 +57,11 @@ func breath(v View, c Color, seconds, deep float64) Color {
 	return mix(darker(c, deep), c, (math.Sin(2*math.Pi*float64(v.Beat)/(Beats*seconds))+1)/2)
 }
 
+// waits and works are the signs of what waits on the user, and of what a session works on.
+func (s *sheet) waits() bit { return bit{"● ", Style{FG: breath(s.v, warm, 1.2, 0.6)}} }
+
+func (s *sheet) works() bit { return bit{"◐ ", Style{FG: breath(s.v, calm, 4, 0.45)}} }
+
 // session is the card of one: a sign for its state and its name, how it stands and since when, what it asks or does or
 // said last, and what belongs to it. All rows line up with the name.
 func (s *sheet) session(x core.Session, n, rows int) panel {
@@ -68,13 +73,13 @@ func (s *sheet) session(x core.Session, n, rows int) panel {
 	sign, act := bit{"○ ", soft}, pill("open ›", softer, chipBG)
 	switch {
 	case x.Waiting():
-		sign, act = bit{"● ", Style{FG: breath(s.v, warm, 1.2, 0.6)}}, pill("answer ›", ink, warm)
+		sign, act = s.waits(), pill("answer ›", ink, warm)
 		out.edge, out.side = mix(darker(warm, 0.35), warm, pulse(s.v.Beat)), warm
 		if x.NoTyping != "" {
 			act = tinted("open ›", warm)
 		}
 	case x.State == core.Working:
-		sign, out.side = bit{"◐ ", Style{FG: breath(s.v, calm, 4, 0.45)}}, calm
+		sign, out.side = s.works(), calm
 	}
 
 	names := wrap(oneLine(x.Name), w)

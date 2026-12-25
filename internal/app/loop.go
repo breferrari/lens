@@ -253,6 +253,9 @@ func (l *loop) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if l.quit {
 		return l, tea.Quit
 	}
+	if l.w > 0 {
+		l.comeIn() // before it is decided whether anything moves
+	}
 	l.keepMoving()
 	return l, nil
 }
@@ -420,7 +423,6 @@ func (l *loop) lift() {
 }
 
 func (l *loop) draw() {
-	l.comeIn()
 	v := &l.view
 	v.Can, v.Back, v.Next = l.can, !l.home, len(l.pages) > 0
 	if !l.home {

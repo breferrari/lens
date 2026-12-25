@@ -59,7 +59,7 @@ func TestHomeHasTheTasksOfEachProject(t *testing.T) {
 		v := View{Picture: withBoards(picture(x), web, api), Beat: 0}
 		f := Draw(v, w, 60)
 		has(t, f, "TASKS  ─", " 2 in progress", "│ web ", "1 to do · 2 in progress · 1 done", "│ api ", "1 to do · 0 in progress · 0 done",
-			"◐ WEB-12 Keep the basket", " ◐ docs ", "2 of 3 checked", "next: Criterion 3", "○ WEB-15 Show it")
+			"◐ WEB-12 Keep the basket", " ◐ docs ", "2 of 3 checked", "next: Criterion 3", "◐ WEB-15 Show it")
 		if n := strings.Count(f.String(), "board ›"); n != 2 {
 			t.Errorf("%d buttons lead to a board", n)
 		}
@@ -75,10 +75,10 @@ func TestHomeHasTheTasksOfEachProject(t *testing.T) {
 			t.Errorf("the tasks are not below the sessions:\n%s", text)
 		}
 	}
-	// The mark says who waits, and stands still when nobody works.
+	// The session on it says with its sign who waits, and stands still when nobody works.
 	for state, mark := range map[core.State]string{core.Asking: "●", core.AtRest: "○"} {
 		x.State = state
-		has(t, Draw(View{Picture: withBoards(picture(x), web)}, 50, 60), mark+" WEB-12")
+		has(t, Draw(View{Picture: withBoards(picture(x), web)}, 50, 60), "◐ WEB-12", "2 of 3 checked · "+mark+" docs")
 	}
 }
 

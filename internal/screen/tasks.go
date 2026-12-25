@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/breferrari/lens/internal/core"
 )
@@ -112,13 +113,25 @@ func (s *sheet) tasks() {
 	if len(list)+len(failed) == 0 {
 		return
 	}
-	n, doing := inRow(s.W, len(list)), 0
+	n, doing, asks := inRow(s.W, len(list)), 0, 0
 	var cards []panel
 	for _, b := range list {
 		cards = append(cards, s.project(b, n))
 		doing += len(b.In(core.Doing))
+		for _, t := range append(b.In(core.Doing), b.In(core.ToDo)...) {
+			if len(t.Asks) > 0 {
+				asks++
+			}
+		}
 	}
-	s.heading("TASKS", 0, fmt.Sprintf("%d in progress", doing))
+	about := fmt.Sprintf("%d in progress", doing)
+	if asks > 0 {
+		about = fmt.Sprintf("%d waits on you · %s", asks, about)
+		if asks > 1 {
+			about = strings.Replace(about, "waits", "wait", 1)
+		}
+	}
+	s.heading("TASKS", 0, about)
 	s.warnings(failed)
 	for some := range slices.Chunk(cards, n) { // each row of a card does something, so the shorter one is filled up
 		tall := 0
@@ -135,11 +148,11 @@ func (s *sheet) tasks() {
 	s.gap()
 }
 
-// someTasks is how many tasks to do, and how many done today, a card names. It says how many more there are.
+// someTasks is how many tasks to do, and how many done today, a card names. Their heading says how many there are.
 const someTasks = 3
 
-// project is the card of a board: how much there is to do, what is in progress, what comes next and what was done today.
-// Its head and its empty rows open the board, and the rows of a task open that.
+// project is the card of a board: how much there is to do, and the tasks in groups by whose move it is. Its head and the
+// rows between the tasks open the board, and the rows of a task open that.
 func (s *sheet) project(b core.Board, n int) panel {
 	c := panel{edge: rules}
 	add := func(do Action, l ...ends) {
@@ -148,107 +161,162 @@ func (s *sheet) project(b core.Board, n int) panel {
 		}
 	}
 	w := s.inside(n)
-	add(openBoard(b), ends{left: []bit{{b.Name, strong}}, right: []bit{pill("board ›", softer, chipBG)}})
+	add(openBoard(b), ends{left: []bit{{b.Name, strong}}, right: []bit{{"board ›", Style{FG: softer}}}})
 	add(openBoard(b), tally(b, w)...)
-	doing := b.In(core.Doing)
-	slices.SortStableFunc(doing, func(x, y core.Task) int { return cmp.Compare(s.urge(b, x), s.urge(b, y)) })
-	for _, t := range doing {
-		add(openBoard(b), ends{})
-		add(openTask(b, t), s.named(b, t, w)...)
-		add(openTask(b, t), s.asked(t, w, s.chipsOf(b, t))...)
-		add(openTask(b, t), criteria(t, w)...)
+	group := func(name string, shown, of int, look Color) {
+		text := fmt.Sprintf("  %d", shown)
+		if of > shown {
+			text += fmt.Sprintf(" of %d", of)
+		}
+		add(openBoard(b), ends{}, left(bit{name, Style{FG: look, Bold: true}}, bit{text, soft}))
 	}
-	some := func(list []core.Task, what string, about func(core.Task) []ends) {
+	var asks, doing, todo []core.Task
+	for _, t := range b.In(core.Doing) {
+		if len(t.Asks) > 0 {
+			asks = append(asks, t)
+		} else {
+			doing = append(doing, t)
+		}
+	}
+	for _, t := range b.In(core.ToDo) {
+		if len(t.Asks) > 0 {
+			asks = append(asks, t)
+		} else {
+			todo = append(todo, t)
+		}
+	}
+	if len(asks) > 0 {
+		group("WAITS ON YOU", len(asks), 0, warm)
+	}
+	for i, t := range asks {
+		if i > 0 {
+			add(openBoard(b), ends{})
+		}
+		add(openTask(b, t), s.named(b, t, w, append(s.pullOf(b, t), bit{"answer ›", Style{FG: softer}}))...)
+		for _, q := range t.Asks {
+			for _, l := range wrap(q, w-2) {
+				add(openTask(b, t), left(bit{"  " + l, normal}))
+			}
+		}
+		far, _ := criteria(t, w, s.withOf(b, t))
+		add(openTask(b, t), far...)
+	}
+	slices.SortStableFunc(doing, func(x, y core.Task) int { return cmp.Compare(s.urge(b, x), s.urge(b, y)) })
+	if len(doing) > 0 {
+		group("IN PROGRESS", len(doing), 0, quiet)
+	}
+	for i, t := range doing {
+		if i > 0 {
+			add(openBoard(b), ends{})
+		}
+		add(openTask(b, t), s.named(b, t, w, s.pullOf(b, t))...)
+		far, next := criteria(t, w, s.withOf(b, t))
+		add(openTask(b, t), append(far, next...)...)
+	}
+	short := func(name string, list []core.Task, right func(core.Task) string) {
 		if len(list) == 0 {
 			return
 		}
-		add(openBoard(b), ends{})
-		for _, t := range list[:min(len(list), someTasks)] {
-			add(openTask(b, t), s.named(b, t, w)...)
-			add(openTask(b, t), about(t)...)
-		}
-		if more := len(list) - someTasks; more > 0 {
-			add(openBoard(b), left(bit{fmt.Sprintf("  %d more %s", more, what), soft}))
+		some := list[:min(len(list), someTasks)]
+		group(name, len(some), len(list), quiet)
+		for _, t := range some {
+			add(openTask(b, t), s.oneRow(b, t, w, right(t)))
 		}
 	}
-	todo := b.In(core.ToDo)
 	slices.SortStableFunc(todo, func(x, y core.Task) int { return cmp.Compare(s.urge(b, x), s.urge(b, y)) })
-	some(todo, "to do", func(t core.Task) []ends {
-		return append(s.asked(t, w, nil), left(bit{"  " + cmp.Or(checked(t), "no criteria yet"), soft})) // two rows are the least for a finger
+	short("TO DO", todo, func(t core.Task) string {
+		return cmp.Or(strings.TrimSuffix(checked(t), " checked"), "no criteria")
 	})
-	now := s.v.Picture.Now
-	some(b.DoneOn(now), "done today", func(t core.Task) []ends {
-		return []ends{left(bit{"  done " + agoText(now, t.Moved), soft})}
-	})
+	short("DONE TODAY", b.DoneOn(s.v.Picture.Now), func(t core.Task) string { return ago(s.v.Picture.Now, t.Moved) })
 	return c
 }
 
-// urge is the order of the tasks in a card: those that somebody works on, those that wait on the user, and the rest.
+// ago is agoText without the minutes of a full hour.
+func ago(now, at time.Time) string { return strings.Replace(agoText(now, at), " h 0 min", " h", 1) }
+
+// urge is the order of the tasks in a group: those that somebody works on, those whose session waits on the user, and
+// the rest.
 func (s *sheet) urge(b core.Board, t core.Task) int {
 	switch at := s.v.Picture.At(b, t); {
 	case slices.ContainsFunc(at, isWorking):
 		return 0
-	case len(t.Asks) > 0, slices.ContainsFunc(at, core.Session.Waiting):
+	case slices.ContainsFunc(at, core.Session.Waiting):
 		return 1
 	}
 	return 2
 }
 
-// named is the sign of a task, its id and its title.
-func (s *sheet) named(b core.Board, t core.Task, w int) (out []ends) {
-	m := s.mark(b, t)
-	look := Style{FG: calm, Bold: true}
+// sign says in which group of a card a task is. That of one in progress breathes while a session works on it.
+func (s *sheet) sign(b core.Board, t core.Task) (m bit, id Style) {
+	id = Style{FG: calm, Bold: true}
 	switch p := b.Phase(t.Status); {
 	case p == core.Done:
-		look = soft
+		return bit{"✓ ", Style{FG: good, Bold: true}}, soft
 	case len(t.Asks) > 0:
-		look.FG = warm
+		m, id.FG = s.waits(), warm
+	case p != core.Doing:
+		return bit{"○ ", soft}, id
+	case slices.ContainsFunc(s.v.Picture.At(b, t), isWorking):
+		m = s.works()
+	default:
+		m = bit{"◐ ", Style{FG: calm}}
 	}
-	for i, l := range wrap(t.ID+" "+oneLine(t.Title), w-2) {
-		if rest, ok := strings.CutPrefix(l, t.ID); ok && i == 0 {
-			out = append(out, left(m, bit{t.ID, look}, bit{rest, normal}))
+	m.Bold = true
+	return m, id
+}
+
+// named is the sign of a task, its id and its whole title, with something at the right end of the first row.
+func (s *sheet) named(b core.Board, t core.Task, w int, right []bit) (out []ends) {
+	m, look := s.sign(b, t)
+	for i := 1; i < len(right); i++ {
+		right[i].text = "  " + right[i].text
+	}
+	room := w - 2
+	if len(right) > 0 {
+		room -= length(right) + 1
+	}
+	for i, l := range wrap(t.ID+" "+oneLine(t.Title), room) {
+		if i > 0 {
+			out = append(out, left(bit{"  " + l, strong}))
 			continue
 		}
-		out = append(out, left(bit{"  " + l, normal}))
+		row := ends{left: []bit{m, {l, strong}}, right: right}
+		if rest, ok := strings.CutPrefix(l, t.ID); ok {
+			row.left = []bit{m, {t.ID, look}, {rest, strong}}
+		}
+		out = append(out, row)
 	}
 	return out
 }
 
-// asked says that a task waits on the user and what for, with the chips of the task beside it.
-func (s *sheet) asked(t core.Task, w int, chips []bit) (out []ends) {
-	first := chips
-	if len(t.Asks) > 0 {
-		first = append([]bit{{"waits on you", Style{FG: warm, Bold: true}}}, chips...)
-	}
-	for _, r := range pack(first, " ", w-2, 0) {
-		if len(r) > 0 {
-			out = append(out, left(append([]bit{{"  ", soft}}, r...)...))
-		}
-	}
-	for _, q := range t.Asks {
-		for _, l := range wrap(q, w-2) {
-			out = append(out, left(bit{"  " + l, normal}))
-		}
-	}
-	return out
+// oneRow is a task in one row. Its title is cut if it has to be, because the page of the task has all of it.
+func (s *sheet) oneRow(b core.Board, t core.Task, w int, right string) ends {
+	m, look := s.sign(b, t)
+	title := clip(oneLine(t.Title), max(0, w-Width(m.text)-Width(t.ID)-1-Width(right)-1))
+	return ends{left: []bit{m, {t.ID + " ", look}, {title, normal}}, right: []bit{{right, soft}}}
 }
 
-// chipsOf name the sessions in the worktrees of a task and its pull request, each with the sign of how it stands.
-func (s *sheet) chipsOf(b core.Board, t core.Task) (out []bit) {
+// withOf names the sessions in the worktrees of a task, each with its sign.
+func (s *sheet) withOf(b core.Board, t core.Task) (out []bit) {
 	for _, x := range s.v.Picture.At(b, t) {
-		sign, look := "○", softer
+		sign, look := "○ ", softer
 		switch {
 		case x.Waiting():
-			sign, look = "●", warm
+			sign, look = "● ", warm
 		case isWorking(x):
-			sign, look = "◐", calm
+			sign, look = "◐ ", calm
 		}
-		out = append(out, pill(sign+" "+oneLine(x.Name), look, chipBG))
-	}
-	if q, ok := s.v.Picture.PullFor(b, t); ok {
-		out = append(out, pill(fmt.Sprintf("%s #%d", mark(q.Stage), q.Number), tone(q.Stage).FG, chipBG))
+		out = append(out, bit{sign + oneLine(x.Name), Style{FG: look}})
 	}
 	return out
+}
+
+// pullOf is the pull request of a task: how it stands and its number.
+func (s *sheet) pullOf(b core.Board, t core.Task) []bit {
+	if q, ok := s.v.Picture.PullFor(b, t); ok {
+		return []bit{{fmt.Sprintf("%s #%d", mark(q.Stage), q.Number), Style{FG: tone(q.Stage).FG}}}
+	}
+	return nil
 }
 
 // tally is one bar in three parts, as long as the numbers beside it say. Without room beside them it has its own row.
@@ -285,13 +353,19 @@ func tally(b core.Board, w int) []ends {
 	return []ends{left(bar...), left(words)}
 }
 
-// criteria is a bar with a piece for each criterion of a task, how many are met, and the next one that is not.
-func criteria(t core.Task, w int) (out []ends) {
+// criteria is a bar with a piece for each criterion of a task, how many are met, and who is on it. After that comes the
+// next one that is not met, on two rows at most.
+func criteria(t core.Task, w int, who []bit) (out, next []ends) {
 	const indent = "  "
 	w -= len(indent)
 	n, met := len(t.Criteria), t.Met()
 	if n == 0 {
-		return []ends{left(bit{indent + "no criteria yet", soft})}
+		for i, r := range pack(append([]bit{{"no criteria yet", soft}}, who...), " · ", w, 0) {
+			if i == 0 || len(r) > 0 {
+				out = append(out, left(append([]bit{{indent, soft}}, r...)...))
+			}
+		}
+		return out, nil
 	}
 	words, room := bit{checked(t), soft}, 0
 	if met == n {
@@ -323,7 +397,11 @@ func criteria(t core.Task, w int) (out []ends) {
 		bar = []bit{{strings.Repeat("▄", length(bar)), Style{FG: good}}}
 	}
 	if length(bar) <= room {
-		out = append(out, left(slices.Concat([]bit{{indent, soft}}, bar, []bit{{indent, soft}, words})...))
+		row := slices.Concat([]bit{{indent, soft}}, bar, []bit{{indent, soft}, words})
+		for len(who) > 0 && length(row)+Width(who[0].text)+3 <= w+len(indent) {
+			row, who = append(row, bit{" · ", soft}, who[0]), who[1:]
+		}
+		out = append(out, left(row...))
 	} else {
 		if met == n {
 			bar = []bit{{strings.Repeat("▄", w), Style{FG: good}}}
@@ -333,12 +411,17 @@ func criteria(t core.Task, w int) (out []ends) {
 		}
 		out = append(out, left(bit{indent, soft}, words))
 	}
-	if i := slices.IndexFunc(t.Criteria, func(c core.Check) bool { return !c.Checked }); i >= 0 {
-		for _, l := range wrap("next: "+oneLine(t.Criteria[i].Text), w) {
-			out = append(out, left(bit{indent + l, normal}))
+	if len(who) > 0 {
+		for _, r := range pack(who, " · ", w, 0) {
+			out = append(out, left(append([]bit{{indent, soft}}, r...)...))
 		}
 	}
-	return out
+	if i := slices.IndexFunc(t.Criteria, func(c core.Check) bool { return !c.Checked }); i >= 0 {
+		for _, l := range inTwo("next: "+t.Criteria[i].Text, w) {
+			next = append(next, left(bit{indent + l, Style{FG: softer}}))
+		}
+	}
+	return out, next
 }
 
 // missing says how much of a board was not read, in a few words, or "". The board itself says what and why.

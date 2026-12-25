@@ -56,15 +56,33 @@ func (f *Frame) window(p layout, scroll, room, page int) (first, last int) {
 	f.Scroll = max(0, min(scroll, p.rows-room))
 	first, last = p.part(f.Scroll, room)
 	f.Up, f.Down = first > 0, last < p.rows
-	f.Page = max(1, min(max(4, page), last-f.Scroll))
-	f.Back = 1
-	for by := max(0, first-max(4, page)); by < f.Scroll; by++ { // as far as it goes without passing something over
-		if _, end := p.part(by, room); end >= first {
-			f.Back = f.Scroll - by
-			break
+	from, _ := p.across(last) // it is not there whole, so the next page begins with it
+	f.Page = max(1, min(max(4, page), from-f.Scroll))
+	_, to := p.across(first)
+	f.Back = 0
+	for _, goal := range []int{to, first} { // as far as it goes without passing something over
+		for by := max(0, first-max(4, page)); by < f.Scroll && f.Back == 0; by++ {
+			if _, end := p.part(by, room); end >= goal {
+				f.Back = f.Scroll - by
+			}
 		}
 	}
+	f.Back = max(1, f.Back)
 	return first, last
+}
+
+// across gives the first and the last row of what a cut at y goes through. In two cards side by side, one can end there
+// while the other goes on.
+func (p layout) across(y int) (from, to int) {
+	from, to = y, y
+	for _, b := range p.blocks {
+		for _, e := range b.list {
+			if e.cut(0, y) {
+				from, to = min(from, e.from), max(to, e.to)
+			}
+		}
+	}
+	return from, to
 }
 
 // part is what is shown from a row on. A block that is not there whole is not there at all, unless it is longer than the

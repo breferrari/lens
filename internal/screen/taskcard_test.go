@@ -51,11 +51,11 @@ func TestTheCardOfTheTasks(t *testing.T) {
 		at := 0
 		for _, want := range []string{ // in this order
 			"│ shop ", "board ›", "▄", "4 to do · 3 in progress · 2 done",
-			"◐ A-4 Keep the cart", " ◐ docs ", " ✗ #42 ", "▄ ", "5 of 7 checked", "next: Criterion 6",
-			"● A-3 Show a map", "waits on you", "Which map may it be?", "0 of 2 checked", "next: Criterion 1",
-			"○ A-1 Nobody is on it", "no criteria yet",
-			"○ A-5 First", "0 of 2 checked", "○ A-6 Second", "○ A-7 Third", "1 more to do",
-			"✓ A-9 Weigh it", "done 2 h 0 min ago",
+			"WAITS ON YOU  1", "● A-3 Show a map", "answer ›", "Which map may it be?", "0 of 2 checked",
+			"IN PROGRESS  2", "◐ A-4 Keep the cart", "✗ #42", "▄ ", "5 of 7 checked", "◐ docs", "next: Criterion 6",
+			"◐ A-1 Nobody is on it", "no criteria yet",
+			"TO DO  3 of 4", "○ A-5 First", "0 of 2 ", "○ A-6 Second", "○ A-7 Third",
+			"DONE TODAY  1", "✓ A-9 Weigh it", "2 h ago",
 		} {
 			i := strings.Index(text[at:], want)
 			if i < 0 {
@@ -68,7 +68,7 @@ func TestTheCardOfTheTasks(t *testing.T) {
 				t.Errorf("at %d columns there is %q:\n%s", w, not, text)
 			}
 		}
-		if n := strings.Count(text, "waits on you"); n != 1 {
+		if n := strings.Count(text, "answer ›"); n != 1 {
 			t.Errorf("%d tasks wait on the user:\n%s", n, text)
 		}
 	}
@@ -79,7 +79,7 @@ func TestWordsDoNotMakeATaskWait(t *testing.T) {
 	t.Parallel()
 	k := job("A-1", "In Progress", "It waits on you: decide?", 0, 1)
 	f, rows, x, y := onHome(t, picture(), board("shop", "x", k), 95)
-	if text := strings.Join(rows, "\n"); !strings.Contains(text, "○ A-1") || f.Rows[y+3][x+2].FG == warm {
+	if text := strings.Join(rows, "\n"); !strings.Contains(text, "◐ A-1") || strings.Contains(text, "WAITS") || f.Rows[y+4][x+2].FG == warm {
 		t.Errorf("got\n%s", text)
 	}
 }
@@ -188,5 +188,32 @@ func TestNothingRunsInTheCardOfTheTasks(t *testing.T) {
 	}
 	if moved == 0 {
 		t.Error("the sign does not breathe")
+	}
+}
+
+// A task to do that waits on the user is among those that wait, and nowhere else. An empty group has no name.
+func TestTheGroupsOfATaskCard(t *testing.T) {
+	t.Parallel()
+	ask := job("A-9", "To Do", "Ninth", 0, 1)
+	ask.Asks = []string{"Now?"}
+	list := []core.Task{job("A-1", "To Do", "First", 0, 1), job("A-2", "To Do", "Second", 0, 1), job("A-3", "To Do", "Third", 0, 1), ask}
+	_, rows, _, _ := onHome(t, picture(), board("shop", "x", list...), 95)
+	text := strings.Join(rows, "\n")
+	if strings.Count(text, "A-9") != 1 || strings.Index(text, "A-9") > strings.Index(text, "A-1") || !strings.Contains(text, "TO DO  3 ") {
+		t.Errorf("got\n%s", text)
+	}
+	for _, not := range []string{"IN PROGRESS", "DONE TODAY"} {
+		if strings.Contains(text, not) {
+			t.Errorf("%q has no task:\n%s", not, text)
+		}
+	}
+}
+
+// Whatever its length, a title to do has one row, and what stands beside it is whole.
+func TestATaskToDoHasOneRow(t *testing.T) {
+	t.Parallel()
+	_, rows, _, _ := onHome(t, picture(), board("shop", "x", job("A-1", "To Do", strings.Repeat("a long title ", 30), 0, 3)), 46)
+	if text := strings.Join(rows, "\n"); strings.Count(text, "long") > 5 || !strings.Contains(text, "… 0 of 3") {
+		t.Errorf("got\n%s", text)
 	}
 }

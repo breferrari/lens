@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -26,19 +27,38 @@ func TestTheWorktreesOfAProject(t *testing.T) {
 	if err := os.RemoveAll(in("storefront.delivery-dates")); err != nil {
 		t.Fatal(err)
 	}
+	list := []core.Change{{Path: "src/find.ts", How: core.Edited}, {Path: "src/search.ts", How: core.Deleted}}
+	for _, name := range []string{"src/cart1.ts", "src/cart2.ts", "src/cart3.ts"} {
+		list = append(list, core.Change{Path: name, How: core.Added})
+	}
 	// Whichever of its folders is asked, it is the same list.
 	for _, from := range []string{"storefront", "storefront.icons"} {
 		got, err := r.Trees(t.Context(), core.Repo{Folders: []string{in(from)}})
 		want := []core.Tree{
 			{Folder: in("storefront"), Branch: "main", Main: true},
 			{Folder: in("storefront.delivery-dates"), Branch: "delivery-dates", Gone: true},
-			{Folder: in("storefront.empty-cart"), Branch: "empty-cart", Changed: 4},
+			{Folder: in("storefront.empty-cart"), Branch: "empty-cart", Changed: 4, Files: list},
 			{Folder: in("storefront.icons"), Branch: "at " + head[:8]},
 		}
 		slices.SortFunc(got, func(a, b core.Tree) int { return strings.Compare(a.Folder, b.Folder) })
-		if err != nil || !slices.Equal(got, want) {
+		if err != nil || !reflect.DeepEqual(got, want) {
 			t.Errorf("got %+v, %v, want %+v", got, err, want)
 		}
+	}
+
+	// Names are read as they are, and a deleted file is one of them.
+	for _, name := range []string{"src/a cart.ts", "src/größe.ts", "new/one.ts", "new/two.ts"} {
+		if err := errors.Join(os.MkdirAll(in("storefront/new"), 0o700), os.WriteFile(in("storefront/"+name), nil, 0o600)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Remove(in("storefront/src/search.ts")); err != nil {
+		t.Fatal(err)
+	}
+	files, err := r.Trees(t.Context(), core.Repo{Folders: []string{in("storefront")}})
+	want := []core.Change{{Path: "src/search.ts", How: core.Deleted}, {Path: "new/", How: core.Added}, {Path: "src/a cart.ts", How: core.Added}, {Path: "src/größe.ts", How: core.Added}}
+	if err != nil || files[0].Changed != 4 || !slices.Equal(files[0].Files, want) {
+		t.Errorf("got %+v, %v, want %v", files, err, want)
 	}
 
 	// A repository without files of its own is not a worktree.

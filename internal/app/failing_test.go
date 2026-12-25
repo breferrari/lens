@@ -21,12 +21,12 @@ func (c *counting) fails(err error) {
 
 // Invariant 8, SC-007: a terminal that does not answer takes nothing away that Lens found through it.
 func TestInvariant8WhatThePanesLedToStaysWhenTheTerminalFails(t *testing.T) {
-	beside(t, nil, [3]string{"#42"}, func(p *pane, _ *world.World, c *counting) {
+	beside(t, nil, [3]string{"", "", "#42"}, func(p *pane, w *world.World, c *counting) {
 		c.fails(errors.New("no server"))
 		p.wait(25 * time.Second)
 		p.shows("The terminal did not answer: no server")
 		for range 2 { // from Home, and from the page
-			p.tap(openThis(number("#42")))
+			p.tap(openThis(core.Ref{Kind: core.RefIssue, Name: "#42", In: folders(w, "shop-api")[0]}))
 			p.wait(time.Second)
 			p.shows("fix: keep the cart")
 			p.key("h")

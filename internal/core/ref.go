@@ -23,7 +23,7 @@ const (
 	RefFile RefKind = "file"
 
 	// RefIssue is an issue or a pull request, by its number: "#42", "acme/shop-api#42", or "shop-api #42" with the
-	// name of a project on this machine. In is a repository on GitHub, or several to choose from.
+	// name of a project on this machine. In is a repository on GitHub, or several to choose from, or the folder of one.
 	RefIssue RefKind = "issue"
 	// RefDiff is what a pull request changes: in the file with that name, or in all of them without one. In is the pull
 	// request as RefIssue names it, with its repository.

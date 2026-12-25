@@ -84,6 +84,12 @@ func (c Client) open(ctx context.Context, r core.Ref, name, number string, folde
 		return c.view(ctx, place{dir: project}, number)
 	}
 
+	if filepath.IsAbs(r.In) { // the pane that named it: another project has other things with this number
+		if d, err := c.view(ctx, place{dir: r.In}, number); !errors.Is(err, errElsewhere) {
+			return d, err
+		}
+		r.In = ""
+	}
 	repos := strings.Fields(r.In)
 	var places []place
 	switch len(repos) {

@@ -110,6 +110,9 @@ type Text struct {
 	Err  error // ErrGone if there is no such pane any more
 }
 
+// ErrNoText says that a path leads to something that nobody reads: a socket, a pipe or a device.
+var ErrNoText = errors.New("it is no file to read")
+
 // ErrGone says that a pane was closed.
 var ErrGone = errors.New("the pane is gone")
 

@@ -19,8 +19,8 @@ All of it lives in `core`, in memory. Names here are the ones in the code.
 | `Text` | the end of what a pane holds, or why it could not be read | |
 | `Repo` | a repository that somebody works in: its folder, its name, the folders of its sessions and panes, its `Pull`s and its `Tree`s | |
 | `Pull` | number, title, state in words, order, branch | |
-| `Tree` | a worktree: branch, folder, number of changes, whether the folder is missing, or why it could not be read | |
-| `Mention` | what another pane names: its words and its `Ref` | |
+| `Tree` | a worktree: branch, folder, number of changes and the files that have them, whether the folder is missing, or why it could not be read | |
+| `Mention` | what another pane names: its words, its `Ref`, the pane, and since when Lens sees it there. `Named` adds what else is known: the session, the pull request, or the worktrees in which the file is changed | |
 | `Request` | what a command wants: to show, to ask or to reload, and the pane it came from | Names no session: Lens finds that itself |
 | `Ref` | the kind of thing, its name, a line, and where to look first | Can be compared. A page passes on where to look to what it names of its own kind. A kind that nothing opens yet leads nowhere, and keeps a tap from opening its neighbour |
 | `Document` | title, where it is, and lines with their looks, a list of `Ref`s, a picture, or a gallery: a list whose entries have pictures | No codes and no widths. Its text is clean before it gets here |

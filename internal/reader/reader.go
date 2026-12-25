@@ -137,10 +137,14 @@ func (f Files) load(name string, folders []string) (content, error) {
 	return c, err
 }
 
-// Find gives the whole path of a file or folder, or fs.ErrNotExist. A name means the same as in Open.
+// Find gives the whole path of a file or folder, or fs.ErrNotExist, or core.ErrNoText for what is neither. A name means
+// the same as in Open.
 func (f Files) Find(ctx context.Context, name string, folders []string) (string, error) {
 	return core.Within(ctx, func() (string, error) {
-		path, _, err := f.find(name, folders)
+		path, info, err := f.find(name, folders)
+		if err == nil && !info.IsDir() && !info.Mode().IsRegular() {
+			return "", core.ErrNoText
+		}
 		return path, err
 	})
 }

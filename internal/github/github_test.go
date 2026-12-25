@@ -144,6 +144,11 @@ func TestWhereANumberIsLookedFor(t *testing.T) {
 		{"#42", "", all, "acme/shop-api"},
 		{"#42", "", append(s.in("shop-api.keep-cart", "", "gone"), all...), "acme/shop-api"},
 
+		{"#39", s.in("storefront")[0], all, "acme/storefront"}, // that of the pane that names it
+		{"#42", s.in("storefront")[0], all, ""},                // which has none, so no other one is meant
+		{"#42", t.TempDir(), all, "acme/shop-api"},             // and that says nothing about a project
+		{"shop-api #42", s.in("storefront")[0], all, "acme/shop-api"},
+
 		{"#42", "", s.in("docs-site"), ""},
 		{"#42", "", nil, ""},
 		{"#42", "", []string{t.TempDir()}, ""},

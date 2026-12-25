@@ -293,6 +293,11 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
   - The button stands beside the last line. It has a row of its own when that line is too long, or when a card beside this one is taller.
   - The sign of one that works breathes: its brightness rises and falls slowly. That of one that waits does it faster and further. Both are still where the terminal has few colours or motion is off.
 - **FR-003**: A session counts as waiting when it has a prompt open, or when it is at rest and its last message ends in a question.
+- **FR-051**: What the other panes mention MUST have one line for each thing that Lens knows more about than its name, and two on a phone: a sign, the name, what it is, how it stands, the session that named it, and how long ago Lens first saw it there. What Lens does not know is left out.
+  - A pull request that has a card on Home is a small button with its sign, under "has a card". What Lens knows only by its name is one under "earlier".
+  - A number alone means the repository of the pane that names it.
+  - A deleted file has a line that opens the changes of its worktree.
+  - A socket, a path in a temporary folder, and a path that begins with `../` and leads to nothing are not shown. What does not fit is counted, and one tap shows all of it.
 - **FR-004**: Each source MUST be shown as one of: up to date, late with its age, or failed. An empty list MUST only appear when the source answered.
 - **FR-005**: Lens MUST update by itself, redraw only what changed, and not move what is under a finger that is down.
 

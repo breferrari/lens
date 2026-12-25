@@ -126,6 +126,14 @@ func TestAPipeOrADeviceDoesNotHang(t *testing.T) {
 		}
 	}
 
+	// It is there, but no name for a list of what one can read.
+	if at, err := f.Find(t.Context(), "~/a.pipe", nil); at != "" || !errors.Is(err, core.ErrNoText) {
+		t.Errorf("a pipe was found: %q, %v", at, err)
+	}
+	if at, err := f.Find(t.Context(), dir, nil); at != dir || err != nil {
+		t.Errorf("a folder was not found: %q, %v", at, err)
+	}
+
 	// It may also take the place of a file after that was found.
 	ctx, stop := context.WithTimeout(t.Context(), 5*time.Second)
 	defer stop()

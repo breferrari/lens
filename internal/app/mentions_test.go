@@ -3,6 +3,7 @@ package app_test
 import (
 	"context"
 	"errors"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -73,7 +74,7 @@ func names(p *pane) string {
 
 func TestWhatTheOtherPanesNameIsOnHomeTheNewestFirst(t *testing.T) {
 	texts := [3]string{
-		"Guest carts are done, see #42 and src/search.ts:1\n#1 is first. src/gone.ts is not there, 1.5 is no file.\nThen acme/storefront#87, https://github.com/acme/shop-api/pull/42 and [[guest carts]].",
+		"Guest carts are done, see #42 and src/search.ts:1\n#1 is first. src/gone.ts is not there any more, 1.5 is no file.\nThen acme/storefront#87, https://github.com/acme/shop-api/pull/42 and [[guest carts]].",
 		"shop-api #42, nothing #55, other-api #56 and src/search.ts",
 		"",
 	}
@@ -81,15 +82,15 @@ func TestWhatTheOtherPanesNameIsOnHomeTheNewestFirst(t *testing.T) {
 		p.tap(screen.Action{Kind: screen.AllMentions})
 		p.wait(time.Second)
 		// From the end of the first pane up. The number alone gives way to the one with its repository.
-		if got, want := names(p), "note:Guest carts, issue:shop-api#42, issue:storefront#87, search.ts, search.ts, issue:#56, issue:#55"; got != want {
+		if got, want := names(p), "note:Guest carts, issue:shop-api#42, issue:storefront#87, gone.ts, search.ts, search.ts, issue:#56, issue:#55"; got != want {
 			t.Errorf("got  %s\nwant %s", got, want)
 		}
 		files := buttons(p)
 		at := func(name string) string { return filepath.Join(w.Home, "dev", name, "src/search.ts") }
-		if files[3].Name != at("docs-site") || files[3].Line != 1 || files[4].Name != at("storefront") {
-			t.Errorf("a file is not looked for in the folder of its pane first: %v, %v", files[3], files[4])
+		if files[4].Name != at("docs-site") || files[4].Line != 1 || files[5].Name != at("storefront") {
+			t.Errorf("a file is not looked for in the folder of its pane first: %v, %v", files[4], files[5])
 		}
-		p.tap(openThis(files[3]))
+		p.tap(openThis(files[4]))
 		p.wait(time.Second)
 		p.shows("search.ts:1  ~/dev/docs-site/src/search.ts\n")
 		p.key("h")
@@ -175,7 +176,7 @@ func TestInvariant8APaneThatCannotBeReadIsNotEmpty(t *testing.T) {
 		c.mu.Unlock()
 		p.wait(22 * time.Second)
 		p.shows("Not all read since ", ": made up")
-		if got := names(p); got != "issue:#11, issue:#14" {
+		if got := names(p); got != "issue:#14, issue:#11" {
 			t.Errorf("got %q", got)
 		}
 		c.mu.Lock()
@@ -220,11 +221,139 @@ func TestInvariant5APaneCannotReachTheTerminal(t *testing.T) {
 	}
 	beside(t, change, [3]string{texts[0].Text}, func(p *pane, _ *world.World, _ *counting) {
 		p.prints() // fails on every code that Lens does not write itself
-		if got := buttons(p); len(got) != 3 || !slices.Contains(got, number("#42")) || !slices.Contains(got, note("odd name")) {
+		if got := buttons(p); len(got) != 3 || !slices.ContainsFunc(got, func(r core.Ref) bool { return r.Name == "#42" }) || !slices.Contains(got, note("odd name")) {
 			t.Errorf("got %v:\n%s", got, p.now())
 		}
 	})
 	if keys := w.Typed(); len(keys) != 0 {
 		t.Errorf("something was typed: %v", keys)
 	}
+}
+
+// A number alone means the repository of the pane that names it, and not another one that has the same number.
+func TestANumberMeansTheRepositoryOfItsPane(t *testing.T) {
+	beside(t, working, [3]string{"See #42", "See #39", ""}, func(p *pane, _ *world.World, _ *counting) {
+		p.wait(time.Minute)
+		rows := strings.Split(p.now().String(), "\n")
+		for _, b := range p.now().Taps {
+			if y := b.Y + b.H - 1; b.Do.Ref.Name == "#42" && p.now().Rows[y][b.X+1].FG == (core.Color{Kind: core.Exact, R: 166, G: 227, B: 161}) {
+				t.Errorf("#42 of docs-site has the green of the one in shop-api: %q", rows[y])
+			}
+		}
+		at := slices.IndexFunc(buttons(p), func(r core.Ref) bool { return r.Name == "#39" }) // which every project has
+		if at < 0 {
+			t.Fatalf("got %v", buttons(p))
+		}
+		p.tap(openThis(buttons(p)[at]))
+		p.wait(2 * time.Second)
+		p.hides("exists in several repos")
+		p.shows("acme/storefront")
+	})
+	beside(t, working, [3]string{"", "", "See #42"}, func(p *pane, _ *world.World, _ *counting) {
+		p.wait(time.Minute)
+		p.shows("has a card    ✓ #42\n")
+	})
+}
+
+// working lets Lens know the worktrees and the pull requests of the invented projects.
+func working(a *app.App, _ *world.World) {
+	repos := a.Openers[core.RefCommit].(git.Repos)
+	a.Repositories, a.Trees, a.Pulls = repos.Repositories, repos.Trees, a.Openers[core.RefIssue].(github.Client).Pulls
+}
+
+func TestWhatIsNotWorthAPlace(t *testing.T) {
+	away, short := t.TempDir(), "/tmp/lens-test-"+strconv.Itoa(os.Getpid())
+	if err := errors.Join(os.WriteFile(filepath.Join(away, "scratch.txt"), nil, 0o600), os.WriteFile(short+".md", nil, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	socket, err := net.Listen("unix", short+".sock")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = errors.Join(socket.Close(), os.Remove(short+".md")) }) // they are in a folder for that
+	texts := [3]string{
+		strings.Join([]string{away + "/scratch.txt", short + ".md", short + ".sock", "/tmp/gone.sock", "../nowhere/a.ts", "../gone.ts",
+			"run/a.sock", "src/lens.sock", "fmt.Errorf", "example.com", "gone.ts", "other/gone.ts", "/elsewhere/gone.ts", "~/gone.ts"}, "\n"),
+		"src/gone.ts and ./src/deep/gone.ts:3",
+		"../docs-site/src/search.ts",
+	}
+	beside(t, working, texts, func(p *pane, w *world.World, _ *counting) {
+		p.wait(time.Minute)
+		p.shows("earlier       ./src/deep/gone.ts:3\n", " src/gone.ts\n")
+		if got, want := names(p), "gone.ts, gone.ts, search.ts"; !strings.HasSuffix(got, want) {
+			t.Errorf("got %s, want %s:\n%s", got, want, p.now())
+		}
+		for _, name := range []string{"scratch", "lens-test", "sock", "nowhere", "../gone", "Errorf", "example", "other/", "elsewhere", "~/gone"} {
+			p.hides(name)
+		}
+	})
+}
+
+func TestADeletedFileOpensTheChanges(t *testing.T) {
+	texts := [3]string{"", "", "I removed src/search.ts."}
+	gone := func(a *app.App, w *world.World) {
+		working(a, w)
+		if err := os.Remove(filepath.Join(w.Home, "dev/shop-api/src/search.ts")); err != nil {
+			t.Error(err)
+		}
+	}
+	beside(t, gone, texts, func(p *pane, _ *world.World, _ *counting) {
+		p.wait(time.Minute)
+		p.shows("± src/search.ts ", "deleted in shop-api")
+		at := slices.IndexFunc(buttons(p), func(r core.Ref) bool { return r.Kind == core.RefChanges })
+		if at < 0 {
+			t.Fatalf("got %v", buttons(p))
+		}
+		p.tap(openThis(buttons(p)[at]))
+		p.wait(2 * time.Second)
+		p.shows("deleted file mode")
+	})
+}
+
+// How long ago something was named is only said of what Lens saw coming.
+func TestHowLongAgoSomethingWasNamed(t *testing.T) {
+	change := func(a *app.App, w *world.World) {
+		working(a, w)
+		a.Now = time.Now
+	}
+	beside(t, change, [3]string{"", "", "Look at src/one.ts"}, func(p *pane, w *world.World, c *counting) {
+		say := func(text string) {
+			c.mu.Lock()
+			c.Texts["2"] = core.Text{Text: text}
+			c.mu.Unlock()
+		}
+		row := func(name string) string {
+			for l := range strings.Lines(p.now().String()) {
+				if strings.Contains(l, "± "+name) {
+					return strings.TrimSpace(l)
+				}
+			}
+			return ""
+		}
+		for _, n := range []string{"one", "two", "three"} {
+			if err := os.WriteFile(filepath.Join(w.Home, "dev/shop-api/src", n+".ts"), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		p.wait(time.Minute)
+		if got := row("src/one.ts"); strings.Contains(got, "ago") || strings.Contains(got, "now") || got == "" {
+			t.Errorf("it was there before Lens looked, though not on the disk: %q", got)
+		}
+		say("Look at src/one.ts\nand src/two.ts")
+		p.wait(3 * time.Minute)
+		if got := row("src/two.ts"); !strings.HasSuffix(got, "2 min ago ›") && !strings.HasSuffix(got, "3 min ago ›") {
+			t.Errorf("got %q:\n%s", got, p.now())
+		}
+		p.tap(openA)
+		p.wait(time.Hour)
+		say("Look at src/three.ts and src/two.ts")
+		p.key("h")
+		p.wait(time.Minute)
+		if got := row("src/three.ts"); strings.Contains(got, "ago") || strings.Contains(got, "now") || got == "" {
+			t.Errorf("it was named while nobody looked: %q", got)
+		}
+		if got := row("src/two.ts"); !strings.Contains(got, "1 h ") {
+			t.Errorf("what was seen before keeps its time: got %q", got)
+		}
+	})
 }

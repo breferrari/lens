@@ -155,7 +155,7 @@ func (s *sheet) short(waiting, others []core.Session) {
 		}
 	}
 	for _, c := range smallMentions(s.v) {
-		button(line{c.text, Style{Bold: true, FG: s.colour(c)}}, c.do)
+		button(line{c.text, Style{Bold: true, FG: c.FG}}, c.do)
 	}
 	for _, r := range byName(p) {
 		button(line{r.Name + ": " + counts(r), strong}, openTrees(r))
@@ -353,6 +353,7 @@ func (s *sheet) sessions(list []core.Session) {
 
 // more ends Home with the pictures and what was opened before.
 func (s *sheet) more() {
+	var pictures []row
 	var cards []panel
 	n := 1
 	if s.W >= 90 {
@@ -368,7 +369,7 @@ func (s *sheet) more() {
 		if n == 1 {
 			name = "1 picture"
 		}
-		add(name, "", rules, open, Action{Kind: OpenRef, Ref: core.Ref{Kind: core.RefPictures}})
+		pictures = []row{{sign: bit{"·", soft}, name: bit{name, strong}, what: "in the folder of pictures", do: Action{Kind: OpenRef, Ref: core.Ref{Kind: core.RefPictures}}}}
 	}
 	for _, e := range s.v.Earlier {
 		if e.New {
@@ -378,12 +379,17 @@ func (s *sheet) more() {
 		add(e.Title, "opened earlier", rules, open, Action{Kind: OpenEarlier, Page: e.Page})
 	}
 	err := s.v.Picture.Pictures.Err
-	if err == nil && len(cards) == 0 {
+	if err == nil && len(cards)+len(pictures) == 0 {
 		return
 	}
 	s.heading("MORE", 0, "")
 	if err != nil {
 		s.warnings([]string{"Pictures not read" + since(s.v.Picture.Pictures.At) + ": " + err.Error()})
+	}
+	if len(pictures) > 0 {
+		s.gap()
+		s.rows(pictures)
+		s.gap()
 	}
 	s.panels(cards, n)
 	s.gap()

@@ -107,3 +107,136 @@ func TestInvariant8NothingMentionedIsNotNotRead(t *testing.T) {
 		}
 	}
 }
+
+// mixed is Home with something of every kind that can be mentioned.
+func mixed() View {
+	p := picture(
+		core.Session{ID: "a", Name: "shop-api", State: core.Working, Last: "Half the time.", Pane: "1", Since: now.Add(-9 * time.Minute)},
+		core.Session{ID: "b", Name: "storefront", State: core.AtRest, Last: "Done.", Pane: "2", Since: now.Add(-20 * time.Minute)},
+	)
+	pull := func(n int, title string, stage core.Stage) core.Pull {
+		return core.Pull{Ref: core.Ref{Kind: core.RefIssue, Name: fmt.Sprintf("acme/shop-api#%d", n), In: "acme/shop-api"}, Number: n, Title: title, Stage: stage, State: "made up", Checks: 3, Done: 2, Failing: 1}
+	}
+	api := core.Repo{Dir: "/api/.git", Name: "shop-api", Folders: []string{"/api"}}
+	api.Pulls.Set([]core.Pull{pull(76, "feat: test the decoders", core.Failing), pull(68, "test: repair the scales", core.Running)}, nil, now)
+	api.Trees.Set([]core.Tree{{Folder: "/api", Branch: "main", Main: true}, {Folder: "/shop-api.cart", Branch: "cart", Changed: 1, Files: []core.Change{{Path: "decode/frame.rs", How: core.Edited}}}}, nil, now)
+	front := core.Repo{Dir: "/front/.git", Name: "storefront", Folders: []string{"/front"}}
+	front.Trees.Set([]core.Tree{
+		{Folder: "/front", Branch: "main", Main: true, Changed: 1, Files: []core.Change{{Path: "release/keys.txt", How: core.Edited}}},
+		{Folder: "/storefront.button", Branch: "button", Changed: 3, Files: []core.Change{{Path: "release/keys.txt", How: core.Edited}, {Path: "src/old.ts", How: core.Deleted}, {Path: "src/large/", How: core.Added}}},
+	}, nil, now)
+	p.Repos = []core.Repo{api, front}
+	at := func(m int) time.Time { return now.Add(-time.Duration(m) * time.Minute) }
+	in := func(m core.Mention, pane core.PaneID, seen time.Time) core.Mention {
+		m.Pane, m.Seen, m.Folder = pane, seen, map[core.PaneID]string{"1": "/api", "2": "/front"}[pane]
+		if m.Ref.Kind == core.RefIssue {
+			m.Ref.In = m.Folder
+		}
+		return m
+	}
+	say := func(kind core.RefKind, text, name string) core.Mention {
+		return core.Mention{Text: text, Ref: core.Ref{Kind: kind, Name: name}}
+	}
+	commit := say(core.RefCommit, "1dc71e63", "1dc71e63")
+	commit.Commit = core.Commit{In: []string{"/front"}, Subject: "Cut a card of tasks between two tasks", On: "main"}
+	p.Mentions.Set([]core.Mention{
+		in(say(core.RefIssue, "#76", "#76"), "1", at(0)), in(say(core.RefFile, "release/keys.txt", "/front/release/keys.txt"), "2", at(2)),
+		in(say(core.RefFile, "AGENTS.md", "/front/AGENTS.md"), "2", at(6)), in(commit, "2", at(9)), in(say(core.RefIssue, "#68", "#68"), "1", at(31)),
+		in(say(core.RefFile, "decode/frame.rs", "/api/decode/frame.rs"), "1", at(40)), in(say(core.RefFile, "storefront.button", "/storefront.button"), "3", at(64)),
+		in(say(core.RefFile, "src/old.ts", "/front/src/old.ts"), "2", time.Time{}), in(say(core.RefIssue, "#93", "#93"), "2", time.Time{}),
+		in(say(core.RefNote, "Guest carts", "Guest carts"), "1", time.Time{}), in(say(core.RefFile, "src/gone.ts", "src/gone.ts"), "1", time.Time{}),
+	}, nil, now)
+	p.Pictures.Set(9, nil, now)
+	return View{Picture: p}
+}
+
+func TestMentionsAreLinesAndChips(t *testing.T) {
+	t.Parallel()
+	wide := []string{ // columns are compared without the spaces between them
+		"± release/keys.txt changed in two worktrees changed storefront 2 min ago ›",
+		"· 1dc71e63 Cut a card of tasks between two tasks on main storefront 9 min ago ›",
+		"± decode/frame.rs changed in shop-api.cart changed shop-api 40 min ago ›",
+		"± storefront.button a worktree, button 3 changed 1 h 4 min ago ›", // the pane that named it has no session
+		"± src/old.ts deleted in storefront.button deleted storefront ›",
+		"has a card ✗ #76 ◌ #68", "earlier AGENTS.md #93 Guest carts src/gone.ts", "· 9 pictures in the folder of pictures ›",
+	}
+	for w, want := range map[int][]string{
+		46: {
+			"± release/keys.txt 2 min ago › changed in two worktrees storefront",
+			"· 1dc71e63 9 min ago › Cut a card of task… on main storefront",
+			"± decode/frame.rs 40 min ago › changed in shop-api.cart shop-api",
+			"± storefront.button 1 h 4 min ago › a worktree, button 3 changed",
+			"± src/old.ts › deleted in storefront.but… storefront",
+			"has a card ✗ #76 ◌ #68", "earlier AGENTS.md #93 Guest carts src/gone.ts", "· 9 pictures › in the folder of pictures",
+		},
+		137: wide, 288: wide,
+	} {
+		f := Draw(mixed(), w, 90)
+		said := strings.Join(strings.Fields(f.String()), " ")
+		for _, l := range want {
+			if !strings.Contains(said, l) {
+				t.Errorf("%d columns: %q is not there:\n%s", w, l, f)
+			}
+		}
+		for y, l := range strings.Split(f.String(), "\n") {
+			if Width(l) > w-1 {
+				t.Errorf("%d columns: row %d touches the edge: %q", w, y, l)
+			}
+		}
+		rows := 0
+		for _, b := range f.Taps {
+			if b.Do.Kind == OpenRef && b.Do.Ref == (core.Ref{Kind: core.RefChanges, Name: "/storefront.button"}) {
+				rows = b.H
+			}
+		}
+		if rows != map[int]int{46: 2, 137: 1, 288: 1}[w] {
+			t.Errorf("%d columns: the line of the deleted file takes a tap on %d rows", w, rows)
+		}
+	}
+}
+
+// A pull request whose card is behind "more" has a line, or nothing on the page would say how it stands.
+func TestAPullRequestWithoutACardHasALine(t *testing.T) {
+	t.Parallel()
+	v := mixed()
+	r := &v.Picture.Repos[0]
+	for n := range firstPulls {
+		q := r.Pulls.Value[0]
+		q.Number, q.Ref.Name = 100+n, fmt.Sprintf("acme/shop-api#%d", 100+n)
+		r.Pulls.Value = append(r.Pulls.Value, q)
+	}
+	f := Draw(v, 137, 120)
+	has(t, f, "◌ #68  ", "test: repair the scales", "1 running")
+	if strings.Contains(f.String(), "✗ #76   ◌ #68") {
+		t.Errorf("it is a chip, as if it had a card:\n%s", f)
+	}
+	v.AllPulls = true
+	has(t, Draw(v, 137, 120), "✗ #76   ◌ #68")
+}
+
+func TestMoreThanSixLinesAreCounted(t *testing.T) {
+	t.Parallel()
+	v := mixed()
+	tree := &v.Picture.Repos[1].Trees.Value[0]
+	for i := range 9 {
+		name := fmt.Sprintf("src/%d.ts", i)
+		tree.Files = append(tree.Files, core.Change{Path: name, How: core.Edited})
+		v.Picture.Mentions.Value = append(v.Picture.Mentions.Value, core.Mention{Text: name, Ref: core.Ref{Kind: core.RefFile, Name: "/front/" + name}})
+	}
+	f := Draw(v, 137, 120)
+	if has(t, f, "8 more", "src/0.ts"); strings.Contains(f.String(), "src/1.ts") {
+		t.Errorf("more than six:\n%s", f)
+	}
+	v.AllMentions = true
+	has(t, Draw(v, 137, 120), "src/1.ts", "src/8.ts")
+}
+
+func TestALongPathKeepsItsEnd(t *testing.T) {
+	t.Parallel()
+	r := row{name: bit{"internal/release/日本/keys.txt", strong}, path: true}
+	for w, want := range map[int]string{40: "internal/release/日本/keys.txt", 15: "…/日本/keys.txt", 13: "…本/keys.txt", 1: "…"} {
+		if got := r.short(w); got != want || Width(got) > w {
+			t.Errorf("%d columns: got %q, want %q", w, got, want)
+		}
+	}
+}

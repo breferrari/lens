@@ -75,7 +75,7 @@ func withPictures(t *testing.T, f *folder, test func(p *pane)) {
 func TestHomeCountsThePictures(t *testing.T) {
 	f := &folder{holds: 9}
 	withPictures(t, f, func(p *pane) {
-		p.shows("│ 9 pictures ", "open ›")
+		p.shows("· 9 pictures ", "open ›")
 		f.set(10, nil, 0)
 		p.wait(40 * time.Second)
 		p.shows("10 pictures")

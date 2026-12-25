@@ -47,6 +47,7 @@ func (f *Frame) paper(v View) {
 		s.gap()
 	}
 	s.reading(p)
+	s.gap()
 	s.files(p)
 	end := max(0, f.floor()-f.taken)
 	f.show(s, 0, end)
@@ -86,7 +87,7 @@ func (s *sheet) top(p *core.Paper) panel {
 	}
 	facts := []bit{{fmt.Sprintf("%s #%d", p.Repo, p.Number), Style{FG: softer, Bold: true}}, {"by " + p.Author, soft}}
 	if !p.Made.IsZero() {
-		facts = append(facts, bit{"opened " + agoText(s.v.Picture.Now, p.Made), soft})
+		facts = append(facts, bit{"opened " + strings.Replace(agoText(s.v.Picture.Now, p.Made), " h 0 min", " h", 1), soft})
 	}
 	if p.Branch != "" && p.Base != "" {
 		facts = append(facts, bit{p.Branch + " → " + p.Base, soft})
@@ -109,7 +110,7 @@ func (s *sheet) top(p *core.Paper) panel {
 			lines = append(lines, left(bit{indent + l, Style{FG: warn}}))
 		}
 	}
-	return panel{edge: rules, side: look.FG, lines: lines}
+	return panel{edge: rules, side: look.FG, foot: none, lines: lines}
 }
 
 // about gives the sessions of the repository of a pull request.
@@ -131,7 +132,7 @@ func (s *sheet) origins(p *core.Paper) (out []panel) {
 		return ends{left: []bit{{name, Style{FG: quiet, Bold: true}}}, right: []bit{{leads, Style{FG: softer}}}}
 	}
 	for _, x := range at {
-		t := panel{edge: rules, do: Action{Kind: OpenSession, Session: x.ID}}
+		t := panel{edge: rules, foot: none, do: Action{Kind: OpenSession, Session: x.ID}}
 		leads := "open ›"
 		if x.Pane != "" && s.v.Can.Why(core.Focus) == "" {
 			leads, t.do = "go to its pane ›", Action{Kind: GoToPane, Session: x.ID}
@@ -165,7 +166,7 @@ func (s *sheet) origins(p *core.Paper) (out []panel) {
 		out = append(out, t)
 	}
 	for _, x := range tasks {
-		t := panel{edge: rules, do: openTask(x.board, x.task), lines: []ends{head("TASK", "open ›")}}
+		t := panel{edge: rules, foot: none, do: openTask(x.board, x.task), lines: []ends{head("TASK", "open ›")}}
 		for i, l := range wrap(x.task.ID+" "+oneLine(x.task.Title), w) {
 			if id := x.task.ID; i == 0 && strings.HasPrefix(l, id) {
 				t.lines = append(t.lines, left(bit{id, Style{FG: calm, Bold: true}}, bit{l[len(id):], normal}))
@@ -251,7 +252,7 @@ func ticked(list []core.Paragraph) []core.Paragraph {
 		for _, dash := range []string{"- ", "– ", "• "} {
 			if rest, is := strings.CutPrefix(first.Text, dash); is {
 				first.Text = rest
-				out[i].Spans = append([]core.Span{{Text: "✓ ", Style: core.Style{FG: good, Bold: true}}, first}, p.Spans[1:]...)
+				out[i].Spans = append([]core.Span{{Text: "✓ ", FG: good, Bold: true}, first}, p.Spans[1:]...)
 				break
 			}
 		}

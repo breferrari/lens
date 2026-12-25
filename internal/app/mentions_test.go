@@ -96,7 +96,7 @@ func TestWhatTheOtherPanesNameIsOnHomeTheNewestFirst(t *testing.T) {
 		p.wait(time.Second)
 		p.tap(openThis(core.Ref{Kind: core.RefIssue, Name: "acme/shop-api#42"}))
 		p.wait(time.Second)
-		p.shows("#42 fix: keep the cart")
+		p.shows("fix: keep the cart")
 	})
 }
 

@@ -19,7 +19,6 @@ import (
 	"github.com/breferrari/lens/internal/screen"
 	"github.com/breferrari/lens/internal/tty"
 	"github.com/breferrari/lens/internal/world"
-	"github.com/breferrari/lens/internal/world/reference"
 )
 
 // hub is a GitHub that a test changes, for the repositories "shop" and "docs".
@@ -184,48 +183,89 @@ func invented(t *testing.T, wd *world.World, gh string) core.Picture {
 	return p
 }
 
-// The sessions of the saved pages are at rest here: a message can only go to one that is.
-func TestPullRequestsLookLikeThePrototype(t *testing.T) {
+// The page of a pull request is not the one of the prototype: it is the card from Home, with tiles, cards and buttons.
+func TestThePageOfAPullRequest(t *testing.T) {
 	t.Parallel()
 	w, openers := projects(t)
 	p := invented(t, w, filepath.Join(w.Bin, "gh"))
 	for i := range p.Sessions.Value {
 		p.Sessions.Value[i].State = core.AtRest
 	}
-	for name, c := range map[string]struct{ ref, says string }{
-		"pull-request":         {"acme/shop-api#42", "can be merged · its session is shop-api"},
-		"pull-request-chosen":  {"acme/shop-api#42", "types: Merge #42."},
-		"pull-request-blocked": {"acme/storefront#87", "2 checks running · its session is storefront"},
-	} {
-		d, err := openers[core.RefIssue].Open(t.Context(), number(c.ref), nil)
+	page := func(name string) core.Document {
+		t.Helper()
+		d, err := openers[core.RefIssue].Open(t.Context(), number(name), nil)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, size := range [][2]int{{50, 40}, {104, 44}} {
-			w, h := size[0], size[1]
+		if d.Paper == nil {
+			t.Fatalf("%s has no facts for its page", name)
+		}
+		return d
+	}
+	for _, c := range []struct {
+		ref, chosen string
+		says        []string
+	}{
+		{"acme/shop-api#42", "", []string{"can be merged", "acme/shop-api #42", "SESSION", "shop-api", "CHECKS", "FILES", "Merge #42", "What's left?", "Open on GitHub"}},
+		{"acme/shop-api#42", "Merge #42.", []string{"types: Merge #42.", "Merge #42 in shop-api"}},
+		{"acme/storefront#87", "", []string{"2 checks running", "Merge #87: not yet, 2 checks run", "What's left?", "Open on GitHub"}},
+	} {
+		d := page(c.ref)
+		for _, size := range [][2]int{{46, 90}, {137, 70}, {288, 60}} {
 			v := screen.View{Picture: p, Doc: &d, Fresh: true, Can: able{}.Abilities()}
-			if name == "pull-request-chosen" {
-				v.Chosen, v.For = "Merge #42.", "shop-api-0000"
+			if c.chosen != "" {
+				v.Chosen, v.For = c.chosen, "shop-api-0000"
 			}
-			f := drawn(v, w, h)
-			if !strings.Contains(f.String(), c.says) {
-				t.Errorf("%q is not there:\n%s", c.says, f)
+			f := drawn(v, size[0], size[1])
+			for _, want := range c.says {
+				if !strings.Contains(f.String(), want) {
+					t.Errorf("%s at %d columns: %q is not there:\n%s", c.ref, size[0], want, f)
+				}
 			}
-			row := below(h, w).Row
-			leave := []reference.Area{{Row: 2, Col: 1, Rows: 1, Cols: w}, {Row: row - 1, Col: 1, Rows: 1, Cols: w}} // the words stand above the bar once chosen
-			if name != "pull-request-blocked" {
-				leave = append(leave, reference.Area{Row: row - 4, Col: 1, Rows: 1, Cols: w / 3}) // "Merge it" there
-			}
-			check(t, name, f, leave...)
 		}
 	}
-	// Without a session there is nobody to ask.
+	// Without a session there is nobody to ask, and no tile for one.
 	p.Sessions.Value = nil
-	d, err := openers[core.RefIssue].Open(t.Context(), number("acme/shop-api#42"), nil)
-	if err != nil {
-		t.Fatal(err)
+	d := page("acme/shop-api#42")
+	f := screen.Draw(screen.View{Picture: p, Doc: &d}, 50, 80)
+	if s := f.String(); !strings.Contains(s, "Open on GitHub") || strings.Contains(s, "What's left?") || strings.Contains(s, "SESSION") {
+		t.Errorf("without a session it offers something else:\n%s", f)
 	}
-	if f := screen.Draw(screen.View{Picture: p, Doc: &d}, 50, 40).String(); !strings.Contains(f, "can be merged · no session open for it") {
-		t.Errorf("it does not say that nobody is there:\n%s", f)
+}
+
+// Open on GitHub asks the computer Lens runs on for the address, and says so with the address beside it.
+func TestOpenOnGitHub(t *testing.T) {
+	for _, c := range []struct {
+		err  error
+		says string
+	}{
+		{nil, "opened on this computer"},
+		{errors.New("no browser"), "could not be opened"},
+	} {
+		w, openers := projects(t)
+		var asked []string
+		with := app.App{Openers: openers, Folders: []string{filepath.Join(w.Home, "notes")}, Browse: func(_ context.Context, at string) error {
+			asked = append(asked, at)
+			return c.err
+		}}
+		runApp(t, with, func(p *pane, a *agent, count *counting) {
+			said := session("a", core.Working)
+			said.Last = "See acme/shop-api#42."
+			a.say(said)
+			count.mu.Lock()
+			count.List = append(count.List, core.Pane{ID: "0", Folder: folders(w, "shop-api")[0]})
+			count.mu.Unlock()
+			p.wait(22 * time.Second)
+			p.tap(openA)
+			p.wait(time.Second)
+			p.tap(openThis(number("acme/shop-api#42")))
+			p.wait(time.Second)
+			p.tap(screen.Action{Kind: screen.OpenWeb})
+			p.wait(time.Second)
+			p.shows(c.says)
+		})
+		if len(asked) != 1 || !strings.HasSuffix(asked[0], "/acme/shop-api/pull/42") {
+			t.Errorf("the browser was asked for %q", asked)
+		}
 	}
 }

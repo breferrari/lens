@@ -104,12 +104,12 @@ func TestWhatIsCopiedElsewhereOpens(t *testing.T) {
 			pane, text string
 			want       []string
 		}{
-			{core.TextCopied, "shop", "acme/shop-api#42", []string{"#42 fix: keep the cart"}},
-			{core.TextSelected, "docs", " (shop-api #42), ", []string{"#42 fix: keep the cart"}},
-			{core.TextSelected, "docs", "shop-api#42", []string{"#42 fix: keep the cart"}},
-			{core.TextSelected, "docs", "It is in acme/shop-api#42, I think.", []string{"#42 fix: keep the cart"}},
-			{core.LinkClicked, "docs", "https://github.com/acme/shop-api/pull/42#issuecomment-1", []string{"#42 fix: keep the cart"}},
-			{core.TextCopied, "docs", "github.com/acme/shop-api/pull/42", []string{"#42 fix: keep the cart"}},
+			{core.TextCopied, "shop", "acme/shop-api#42", []string{"fix: keep the cart"}},
+			{core.TextSelected, "docs", " (shop-api #42), ", []string{"fix: keep the cart"}},
+			{core.TextSelected, "docs", "shop-api#42", []string{"fix: keep the cart"}},
+			{core.TextSelected, "docs", "It is in acme/shop-api#42, I think.", []string{"fix: keep the cart"}},
+			{core.LinkClicked, "docs", "https://github.com/acme/shop-api/pull/42#issuecomment-1", []string{"fix: keep the cart"}},
+			{core.TextCopied, "docs", "github.com/acme/shop-api/pull/42", []string{"fix: keep the cart"}},
 			{core.TextSelected, "store", "src/search.ts:1:7", []string{"search.ts:1  ~/dev/storefront/src/search.ts\n", "storefront/src"}}, // of the pane it came from
 			{core.TextSelected, "docs", "`src/search.ts`", []string{"search.ts\n", "docs-site/src"}},
 			{core.TextSelected, "docs", "~/dev/shop-api", []string{"shop-api/  ~/dev/shop-api\n"}},

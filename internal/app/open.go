@@ -33,7 +33,7 @@ type page struct {
 	name    string      // what whoever showed it calls it, in place of its title
 	ask     *screen.Ask // or a question of an agent
 	scroll  int
-	column  int // of a board, or -1 until it is shown
+	column  int  // of a board, or -1 until it is shown
 	files   bool // it shows all files of a pull request
 }
 

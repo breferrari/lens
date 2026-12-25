@@ -198,12 +198,14 @@ func (f *Frame) flowing(x, y, n, full, beat int) {
 	}
 }
 
+const none = -1 // of the lines of a card stand at the bottom
+
 // panel is a card: an outline without a fill. A fill means something to tap.
 type panel struct {
 	edge  Color
 	side  Color // of a heavier left edge, if it has one
 	lines []ends
-	foot  int // how many of its lines stand at the bottom of a taller row, 1 if it does not say
+	foot  int // how many of its lines stand at the bottom of a taller row, 1 if it does not say, or none
 	do    Action
 	each  []Action // instead of do, what each line opens
 }
@@ -245,7 +247,7 @@ func (s *sheet) panels(list []panel, n int) {
 			}
 			for j, l := range p.lines {
 				at := s.y + 1 + j
-				if up := len(p.lines) - j; j > 0 && up <= max(1, p.foot) {
+				if up := len(p.lines) - j; j > 0 && p.foot != none && up <= max(1, p.foot) {
 					at = s.y + tall - 1 - up
 				}
 				s.ends(x+off+2, at, pw-4, l)

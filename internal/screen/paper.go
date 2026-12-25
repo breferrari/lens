@@ -87,7 +87,7 @@ func (s *sheet) top(p *core.Paper) panel {
 	}
 	facts := []bit{{fmt.Sprintf("%s #%d", p.Repo, p.Number), Style{FG: softer, Bold: true}}, {"by " + p.Author, soft}}
 	if !p.Made.IsZero() {
-		facts = append(facts, bit{"opened " + strings.Replace(agoText(s.v.Picture.Now, p.Made), " h 0 min", " h", 1), soft})
+		facts = append(facts, bit{"opened " + ago(s.v.Picture.Now, p.Made), soft})
 	}
 	if p.Branch != "" && p.Base != "" {
 		facts = append(facts, bit{p.Branch + " → " + p.Base, soft})
@@ -174,12 +174,8 @@ func (s *sheet) origins(p *core.Paper) (out []panel) {
 			}
 			t.lines = append(t.lines, left(bit{l, normal}))
 		}
-		for _, l := range criteria(x.task, w) {
-			if len(l.left) == 1 { // the next one stands back behind the title, as what a session does
-				l.left[0].Style = Style{FG: softer}
-			}
-			t.lines = append(t.lines, l)
-		}
+		far, next := criteria(x.task, w, nil)
+		t.lines = append(append(t.lines, far...), next...)
 		out = append(out, t)
 	}
 	return out

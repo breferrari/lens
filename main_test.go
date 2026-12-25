@@ -907,7 +907,7 @@ func TestNoPictureIsLeft(t *testing.T) {
 			l := start(t, w, "yes", "LENS_PICTURES="+album, "TMPDIR="+temp)
 			l.rowOf("#42", "#87")
 			l.end()
-			l.opens("Snow", func() int { return l.rowOf("WEB-15", "1 worktree ", "9 pictures") }) // the button is the last thing
+			l.opens("Snow", func() int { return l.rowOf("SHOP-4", "1 worktree ", "9 pictures") }) // the button is the last thing
 			l.waitFor("a=T")
 			end(l)
 			_ = l.Wait() // how it ended is told by TestThePaneIsUsableAgain
@@ -1141,7 +1141,9 @@ func TestTheTasksOfAProject(t *testing.T) {
 	l := start(t, w, "yes")
 	l.rowOf("#42", "#87")
 	l.end()
-	l.rowOf("storefront  ", "2 to do · 2 in progress · 2 done", "● WEB-12", " ● storefront ", "2 of 3 checked", "next: Nothing is lost", "● WEB-15", "waits on you", "May the page leave out")
+	l.rowOf("SHOP-4", "1 worktree ") // all of it is there, so nothing moves any more
+	l.send("\x1b[5~")
+	l.rowOf("storefront  ", "2 to do · 2 in progress · 2 done", "WAITS ON YOU  1", "● WEB-15", "May the page leave out", "IN PROGRESS  1", "◐ WEB-12", "2 of 3 checked", "● storefront", "next: Nothing is lost")
 	if strings.Contains(strings.Join(l.screen.Screen().Lines(), "\n"), "docs-site  board") {
 		t.Error("a project without tasks has a board")
 	}

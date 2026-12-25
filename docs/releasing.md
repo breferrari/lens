@@ -17,7 +17,19 @@ It can run again. What is there already stays.
 
 ## A release
 
-On GitHub: **Actions**, **Bump and release**, **Run workflow**. Choose what goes up: `patch`, `minor` or `major`. It takes the newest release tag, works out the next version, builds it, makes the tag on `main` and starts the release. Without any release yet, every choice gives `v0.1.0`.
+It takes two clicks: a merge, and a button.
+
+**1. Merge what it says.** The session that prepares the release makes a pull request with two files, the headline and `CHANGELOG.md`:
+
+```sh
+git fetch --tags origin
+echo "Lens says what is new" > changes/v1.2.3.headline
+go run ./internal/release/changelog v1.2.3
+```
+
+[What a release says](#what-a-release-says) explains both. Without this step the release still works, but it has no headline, and `CHANGELOG.md` gets its notes with the next one.
+
+**2. Press the button.** On GitHub: **Actions**, **Bump and release**, **Run workflow**. Choose what goes up: `patch`, `minor` or `major`. It takes the newest release tag, works out the next version, builds it, makes the tag on `main` and starts the release. Without any release yet, every choice gives `v0.1.0`.
 
 With **rehearse** on, it stops after the build: no tag, no release. It cannot try the signature, because only a run for a tag gets the key.
 
@@ -51,12 +63,7 @@ The headline of a release is one line in `changes/v1.2.3.headline`, with the ver
 
 From these files, `internal/release/changelog` makes:
 
-- **`CHANGELOG.md`**, with the version that comes next. Never edit it by hand:
-
-  ```sh
-  git fetch --tags origin
-  go run ./internal/release/changelog v1.2.3
-  ```
+- **`CHANGELOG.md`**, with the version that comes next, by the command above. Never edit it by hand. A note that is merged after that is in the release, and gets into this file with the next one.
 
 - **The text of the release on GitHub** and **`notes.json`**, which the release workflow makes itself. `notes.json` has the notes of all versions, so that a Lens that skipped some needs only the newest one. `SHA256SUMS` lists it, so the signature covers it.
 

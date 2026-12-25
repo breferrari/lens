@@ -261,7 +261,7 @@ func (s *sheet) panels(list []panel, n int) {
 					entries = append(entries, stretch{at, at + 1, x, pw})
 				}
 			}
-			if p.each == nil {
+			if p.each == nil && p.do != (Action{}) {
 				s.Taps = append(s.Taps, Tap{X: x, Y: s.y, W: pw, H: tall, Do: p.do})
 			}
 			x += pw + 1

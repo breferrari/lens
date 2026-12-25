@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"runtime/debug"
@@ -125,6 +126,9 @@ func lens(self string) (a app.App, err error) {
 			core.RefPictures: album,
 			core.RefNote:     vault,
 			core.RefSearch:   vault,
+		},
+		Browse: func(ctx context.Context, address string) error {
+			return exec.CommandContext(ctx, "open", address).Run()
 		},
 		Pictures: album.Count,
 		Known:    app.Known{File: files.Find, Commits: repos.Commits, Project: hub.Project, Notes: vault.Names},

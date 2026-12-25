@@ -19,7 +19,8 @@ type Paper struct {
 	URL          string
 	Behind       bool // its base branch, as far as GitHub says so
 
-	Checks         []Run // the one to look at first is the first
+	Text           []Paragraph // what it says itself, and the comments
+	Checks         []Run       // the one to look at first is the first
 	Files          []File
 	AllFiles       int // how many there are, which can be more than GitHub names
 	Added, Removed int // lines

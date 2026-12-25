@@ -30,6 +30,7 @@ type View struct {
 	Failed      string           // why it could not be read again
 	Earlier     []Earlier        // for Home, the newest first
 	AllPulls    bool             // Home shows every pull request, and not only the first ones
+	AllFiles    bool             // a pull request shows every file that it changes, and not only the first ones
 	AllMentions bool             // Home shows all that is mentioned, and not only what fits into its place
 	Looking     bool             // something is being opened
 	Scroll      int              // rows
@@ -80,6 +81,10 @@ func Draw(v View, w, h int) *Frame {
 	case v.Writing != nil:
 		rows, _, _, _ := f.written(v)
 		f.taken = len(rows)
+	}
+	if v.Ask == nil && f.papered(v) {
+		_, _, rows := f.actRows(f.actsOf(v))
+		f.taken += rows - 1
 	}
 	switch {
 	case v.Ask != nil:

@@ -182,6 +182,7 @@ func (s Session) Question() string {
 type Message struct {
 	Name, Words string
 	Target      string // what it is about, by its exact name, if it cannot be undone
+	Main        bool   // it is the thing to do now
 }
 
 // Messages are those Lens offers.

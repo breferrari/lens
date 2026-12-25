@@ -60,6 +60,7 @@ type App struct {
 	About    []record.Fact                                           // what ran where, for the first line
 	Record   bool                                                    // start it when Lens starts
 	Device   func(context.Context, core.PaneID) (core.Device, error) // which app shows Lens; nil if nobody knows
+	Browse   func(context.Context, string) error                     // shows an address in the browser; nil if nobody can
 	Now      func() time.Time                                        // what the screens call now; nil means the clock
 }
 
@@ -637,6 +638,10 @@ func (l *loop) do(a screen.Action) {
 		l.view.AllMentions = true
 	case screen.AllPulls:
 		l.view.AllPulls = true
+	case screen.AllFiles:
+		l.pages[l.at].files = true
+	case screen.OpenWeb:
+		l.browse()
 	case screen.GoBack:
 		if l.writing != nil {
 			l.putAway()

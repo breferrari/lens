@@ -247,13 +247,17 @@ func (c Client) view(ctx context.Context, at place, number string) (core.Documen
 		pull = new(core.Pull)
 		*pull = t.pull(repo)
 	}
+	text := c.text(t, kind == "pull request")
+	if paper != nil {
+		paper.Text = text[1:] // the page has the facts of the first line in other places
+	}
 	return core.Document{
 		Ref:   ref(repo, t.Number),
 		Title: fmt.Sprintf("#%d %s", t.Number, line(t.Title)),
 		Sub:   repo + " " + kind,
 		Pull:  pull,
 		Paper: paper,
-		Text:  c.text(t, kind == "pull request"),
+		Text:  text,
 	}, nil
 }
 
@@ -474,7 +478,7 @@ func (t thing) pull(repo string) core.Pull {
 func (t thing) paper(repo string) *core.Paper {
 	p := &core.Paper{
 		State: line(t.State), Repo: repo, Number: t.Number, Title: line(t.Title), Author: who(t.Author), Made: clock(t.CreatedAt),
-		Branch: line(t.Head), Base: line(t.Base), URL: fmt.Sprintf("https://github.com/%s/pull/%d", repo, t.Number), Behind: t.Merge == "BEHIND",
+		Branch: line(t.Head), Base: line(t.Base), URL: t.URL, Behind: t.Merge == "BEHIND",
 		AllFiles: max(t.ChangedFiles, len(t.Files)), Added: t.Additions, Removed: t.Deletions,
 	}
 	if t.IsDraft && t.State == "OPEN" {

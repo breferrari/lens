@@ -1,8 +1,10 @@
 ---
+superseded_by: decision-3
+updated_date: '2026-12-25T08:34:30Z'
 id: decision-1
 title: Write Lens in Go with no dependencies
 date: '2026-12-23T14:49:37Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

@@ -84,7 +84,7 @@ func Draw(v View, w, h int) *Frame {
 	}
 	if v.Ask == nil && f.papered(v) {
 		_, _, rows := f.actRows(f.actsOf(v))
-		f.taken += rows - 1
+		f.taken += rows
 	}
 	switch {
 	case v.Ask != nil:

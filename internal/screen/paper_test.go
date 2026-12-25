@@ -168,3 +168,26 @@ func TestTheButtonsOfAPullRequestStay(t *testing.T) {
 		t.Errorf("the button moved from %v to %v", at, then)
 	}
 }
+
+// What Lens says has a row of its own below the buttons, and all of the page moves while it comes in.
+func TestTheButtonsLeaveRoomForWhatLensSays(t *testing.T) {
+	v := paperView(core.Ready, "can be merged", nil)
+	v.Note = "opened on this computer: https://github.com/acme/shop/pull/87"
+	for _, size := range [][2]int{{46, 90}, {137, 60}, {137, 24}, {288, 60}} {
+		f := Draw(v, size[0], size[1])
+		for _, b := range f.Taps {
+			if b.Bar && b.Do.Kind == OpenWeb && b.Y+b.H > f.floor() {
+				t.Errorf("%v: a button stands in the row of the note:\n%s", size, f)
+			}
+		}
+	}
+	v.Note, v.Slide = "", 30
+	f := Draw(v, 137, 60)
+	for y := range f.floor() + 1 {
+		for x := range v.Slide {
+			if c := f.Rows[y][x]; c.Text != " " || c.BG != (Color{}) {
+				t.Fatalf("row %d does not move with the page:\n%s", y, f)
+			}
+		}
+	}
+}

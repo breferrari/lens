@@ -298,6 +298,9 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
   - A number alone means the repository of the pane that names it.
   - A deleted file has a line that opens the changes of its worktree.
   - A socket, a path in a temporary folder, and a path that begins with `../` and leads to nothing are not shown. What does not fit is counted, and one tap shows all of it.
+- **FR-052**: What was opened earlier MUST have one line for each page, and two on a phone: a sign, the name, what it is, how it stands now, and when the user opened it last. A tap on the line opens it again. How it stands is left out where Lens does not know it any more.
+  - An unanswered question of an agent has the sign of what waits, and "answer" at the end of its line.
+  - Two pages with the same title are two things. Two files with one name have as many of their folders in the name as it takes to tell them apart.
 - **FR-004**: Each source MUST be shown as one of: up to date, late with its age, or failed. An empty list MUST only appear when the source answered.
 - **FR-005**: Lens MUST update by itself, redraw only what changed, and not move what is under a finger that is down.
 

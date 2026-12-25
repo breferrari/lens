@@ -159,7 +159,7 @@ func TestHomeListsWhatWasOpenedEarlier(t *testing.T) {
 	t.Parallel()
 	v := View{Picture: picture(works), Earlier: []Earlier{{Page: 7, Title: "cart.ts"}, {Page: 3, Title: "shelf/"}}}
 	f := Draw(v, 50, 40)
-	has(t, f, " MORE ", "│ cart.ts  opened earlier ", "│ shelf/  opened earlier ")
+	has(t, f, " OPENED EARLIER ", "· cart.ts ", "· shelf/ ")
 	if got := content(f)[2].Do; got != (Action{Kind: OpenEarlier, Page: 7}) || content(f)[0].Do.Kind != Quit {
 		t.Errorf("got %+v", content(f))
 	}

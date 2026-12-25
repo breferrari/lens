@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -295,7 +296,7 @@ func TestHomeOpensAgainWhatWasOpenedEarlier(t *testing.T) {
 		if len(earlier) != 3 { // b.md, a.md and the session
 			t.Fatalf("%d are offered, want 3:\n%s", len(earlier), p.now())
 		}
-		p.shows("│ b.md  opened earlier", "│ a.md  opened earlier", "│ a  opened earlier")
+		p.shows("OPENED EARLIER", "· b.md  ", "· a.md  ", "◐ a  ", " just now ›\n", "working\n")
 		p.tap(earlier[1])
 		if got := p.now().String(); got != place {
 			t.Errorf("it opens at another place:\n%s\nwant\n%s", got, place)
@@ -303,7 +304,7 @@ func TestHomeOpensAgainWhatWasOpenedEarlier(t *testing.T) {
 		p.key("left")
 		p.shows("SESSIONS") // where the user came from
 
-		// Not more than six, and each title once.
+		// Not more than six, and each thing once.
 		for i := range 7 {
 			p.key("h")
 			p.wait(time.Second)
@@ -314,7 +315,12 @@ func TestHomeOpensAgainWhatWasOpenedEarlier(t *testing.T) {
 			p.wait(2 * time.Second)
 		}
 		p.key("h", "page down", "page down")
-		n := strings.Count(p.now().String(), "opened earlier")
+		n := 0
+		for _, b := range p.now().Taps {
+			if b.Do.Kind == screen.OpenEarlier {
+				n++
+			}
+		}
 		if text := p.now().String(); n != 6 || strings.Count(text, "list/") != 1 || !strings.Contains(text, "entry7.md") {
 			t.Errorf("%d are offered, want 6:\n%s", n, p.now())
 		}
@@ -374,5 +380,58 @@ func TestAPageThatIsAlsoFarBackKeepsItsText(t *testing.T) {
 				p.shows("This is a")
 			}
 		}
+	})
+}
+
+// Two files with one name are two things. The one that was opened again counts from then on.
+func TestTwoPagesWithOneTitleAreBothOffered(t *testing.T) {
+	w, openers := projects(t)
+	runApp(t, app.App{Openers: openers, Home: w.Home, Now: time.Now}, func(p *pane, a *agent, _ *counting) {
+		one, two := filepath.Join(w.Home, "dev/shop-api/src/search.ts"), filepath.Join(w.Home, "dev/storefront/src/search.ts")
+		s := session("a", core.Working)
+		s.Last = one + "\n\n" + two
+		a.say(s)
+		p.wait(3 * time.Second)
+		for _, name := range []string{one, two} {
+			p.tap(openA)
+			p.wait(time.Second)
+			p.tap(openRef(name))
+			p.wait(2 * time.Second)
+			p.shows("export const search")
+			p.key("h")
+			p.wait(10 * time.Minute)
+		}
+		p.shows("· shop-api/src/search.ts ", "· storefront/src/search.ts ", "20 min ago ›", "10 min ago ›")
+		p.tap(p.find1("20 min ago ›"))
+		p.wait(time.Second)
+		p.shows("~/dev/shop-api/src/search.ts")
+		p.key("h")
+		p.wait(2 * time.Second)
+		p.shows("just now ›")
+		p.hides("20 min ago ›")
+	})
+}
+
+// What was read about a page is said also when its document is not in memory any more, but only what cannot change.
+func TestWhatIsSaidAboutAPageThatWasOpen(t *testing.T) {
+	done, commit := page("#7 fix: count again"), page("abcdef012", "Weigh every parcel", "")
+	done.Paper = &core.Paper{State: "MERGED"}
+	closed := page("#8 feat: guess")
+	closed.Paper = &core.Paper{State: "CLOSED"}
+	l := &library{docs: map[string]core.Document{"acme/shop#7": done, "acme/shop#8": closed, "abcdef0123": commit}, errs: map[string]error{}}
+	runApp(t, app.App{Openers: map[core.RefKind]core.Opener{core.RefIssue: l, core.RefCommit: l}}, func(p *pane, a *agent, _ *counting) {
+		s := session("a", core.Working)
+		s.Last = "acme/shop#7, acme/shop#8 and abcdef0123"
+		a.say(s)
+		p.wait(3 * time.Second)
+		for _, r := range []core.Ref{number("acme/shop#7"), number("acme/shop#8"), {Kind: core.RefCommit, Name: "abcdef0123"}} {
+			p.tap(openA)
+			p.wait(time.Second)
+			p.tap(openThis(r))
+			p.wait(2 * time.Second)
+			p.key("h")
+			p.wait(time.Second)
+		}
+		p.shows("✓ #7 ", "fix: count again", "merged\n", "· #8 ", "feat: guess\n", "· abcdef012 ", "Weigh every parcel\n")
 	})
 }

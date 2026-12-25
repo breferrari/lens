@@ -1,6 +1,7 @@
 package screen
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 )
@@ -10,11 +11,13 @@ import (
 type row struct {
 	sign   bit
 	name   bit
-	path   bool // the end of the name matters most
+	path   bool   // the end of the name matters most
+	kind   string // in a word or two: a narrow pane has it only if there is nothing else to say
 	what   string
 	state  bit    // how it stands, in a word or two
 	from   string // the session that it comes from
 	when   string
+	act    bit // at the end, in place of the arrow
 	do     Action
 	inWhat bool // what it is says how it stands too
 }
@@ -34,11 +37,14 @@ func (s *sheet) rows(list []row) {
 		return n
 	}
 	names := min(max(nameRoom, s.W/4), most(func(r row) string { return r.name.text }))
+	kinds, acts := most(func(r row) string { return r.kind }), most(func(r row) string { return r.act.text })
 	states, from, when := most(func(r row) string { return r.state.text }), most(func(r row) string { return r.from }), most(func(r row) string { return r.when })
 	pad := func(text string, w int) string { return text + strings.Repeat(" ", max(0, w-Width(oneLine(text)))) }
-	last := bit{" ›", soft}
 	for _, r := range list {
-		top := s.y
+		top, last := s.y, bit{" ›", soft}
+		if r.act.text != "" {
+			last = r.act
+		}
 		if s.W >= wideRows {
 			var right []bit
 			if states > 0 {
@@ -53,10 +59,21 @@ func (s *sheet) rows(list []row) {
 			if when > 0 {
 				right = append(right, bit{strings.Repeat(" ", 2+when-Width(r.when)) + r.when, soft})
 			}
-			s.line(2, ends{left: []bit{r.sign, {" ", soft}, {pad(r.short(names), names) + "  ", r.name.Style}, {r.what, Style{FG: softer}}}, right: append(right, last)})
+			if n := acts - Width(last.text); n > 0 { // the times stay below each other
+				right = append(right, bit{strings.Repeat(" ", n), soft})
+			}
+			l := []bit{r.sign, {" ", soft}, {pad(r.short(names), names) + "  ", r.name.Style}}
+			if kinds > 0 {
+				l = append(l, bit{pad(r.kind, kinds) + "  ", soft})
+			}
+			s.line(2, ends{left: append(l, bit{r.what, Style{FG: softer}}), right: append(right, last)})
 		} else {
 			right := []bit{{r.when, soft}, last}
+			if r.act.text != "" && r.when != "" {
+				right[0].text += " "
+			}
 			s.line(2, ends{left: []bit{r.sign, {" ", soft}, {r.short(s.W - 7 - length(right)), r.name.Style}}, right: right})
+			r.what = cmp.Or(r.what, r.kind)
 			if r.what != "" || r.state.text != "" || r.from != "" {
 				right = nil
 				if r.state.text != "" && !r.inWhat {
@@ -71,6 +88,14 @@ func (s *sheet) rows(list []row) {
 		s.blocks = append(s.blocks, block{top, s.y, nil})
 		s.Taps = append(s.Taps, Tap{X: 1, Y: top, W: s.W - 2, H: s.y - top, Do: r.do})
 	}
+}
+
+// inOne is what a pane that is very small has room for.
+func (r row) inOne() string {
+	if text := cmp.Or(r.what, r.kind); text != "" {
+		return r.sign.text + " " + r.name.text + ": " + text
+	}
+	return r.sign.text + " " + r.name.text
 }
 
 // short is the name in so many columns. A path is cut at its start: the file is at its end.

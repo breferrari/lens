@@ -216,7 +216,7 @@ func TestABoardAndBack(t *testing.T) {
 		p.wait(time.Second)
 		p.key("page down")
 		p.wait(time.Second)
-		p.shows("shop board", "SHOP-9 A task")
+		p.shows("· shop board ", "✓ SHOP-9 ", "A task  ")
 	})
 }
 

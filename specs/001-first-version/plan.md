@@ -190,7 +190,7 @@ What Lens shows on Home and the newer prototype does not:
 
 - **States of a pull request:** `!` for one that is behind its base branch or blocked by a rule, and `○` for a draft. More than eight are behind a card, "5 more pull requests".
 - **What went wrong** is a red line below the heading it belongs to, and says since when. A session that cannot be answered says why on its card, and its button says "open".
-- **MORE,** the last heading, has the pictures, what was opened earlier, and what an agent sent while something was being answered.
+- **MORE** has the pictures, and **OPENED EARLIER** below it, the last heading, what was opened earlier and what an agent sent while something was being answered.
 - **Long texts:** a question or a title takes up to two rows in a narrow pane. A long name is cut before what is known about it.
 - **Several sessions** stand two in a row from 90 columns on.
 - **The end of the page** is never inside a card. The newer prototype cuts one wherever the pane ends, so that only its upper edge may be left. Here a card that does not fit whole is not shown, nor a heading with nothing below it, and the next page starts with it. The list of worktrees may end between two entries, and the first card stays when failures leave no room for all of it.
@@ -241,6 +241,7 @@ For the other pages, LENS-5 saves the first prototype's screens. Every other dif
 - **"GitHub gave no answer: copy, 3 characters",** and the same for git, files and notes. The prototype says "nothing found". "That copy can be opened: it waits on Home" is new, because the prototype replaces what is open.
 - **What other panes mention are lines without boxes, and chips below them,** not only chips (LENS-67). The maintainer decided on it on 2026-12-25: many of the chips nobody would tap. A line is one row, and two below 90 columns. More than six lines, or three rows of chips, are behind "5 more", which shows all of it. The prototype leaves out what does not fit, and everything after the 14th.
 - **The pictures have a line of their own** under MORE, not a card.
+- **What was opened earlier has lines like those of the mentions,** not cards with only a name and a button (LENS-68). How something stands comes from what Lens looks at anyway: sessions, open pull requests, worktrees and tasks. Of what it read when the page was open, it only repeats what cannot change: that a pull request was merged, and the subject of a commit. A closed one can be opened again, so that is left out. Pages are told apart by what they show, not by their title.
 - **Why the other panes could not all be read,** below the heading of what they mention, and "Not looked yet." before the first time. The prototype says "Nothing recognisable" in each case.
 - **More is recognised in the other panes:** a pull request or issue by its address on GitHub or as `acme/shop-api#42`, with its repository on the button, and a note in brackets.
 - **Why the notes could not be searched,** in the line above the bar, for example because `qmd` is not installed. The prototype says "nothing found". The same line says how many of the notes that `qmd` found are not in the folder.

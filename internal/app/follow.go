@@ -68,7 +68,8 @@ func (l *loop) follow(e core.Event) {
 			return
 		}
 		p := l.newPage()
-		p.title, p.ref, p.doc = d.Title, d.Ref, &d
+		p.title = d.Title
+		p.holds(d)
 		if l.answering() {
 			l.offer(p)
 			l.view.Note = "that " + string(e.Kind) + " can be opened: it waits on Home"

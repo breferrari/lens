@@ -13,13 +13,6 @@ const (
 	OpenEarlier ActionKind = "open again"
 )
 
-// Earlier is a page that Home offers to open again.
-type Earlier struct {
-	Page  int // its number, for the action
-	Title string
-	New   bool // not seen yet
-}
-
 const (
 	bodyTop = 3   // rows of the title, the line below it, and the rule
 	reading = 110 // columns: a longer line is hard to follow

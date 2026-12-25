@@ -85,14 +85,26 @@ func (s *sheet) session(x core.Session, n, rows int) panel {
 		sign.text = indent
 	}
 	name := names[len(names)-1]
-	facts := pack(standing(p.Now, x), " · ", w, Width(name)+2)
+	stands, full := standing(p.Now, x), fullness(x)
+	facts := pack(stands, " · ", w, Width(name)+2)
 	first := []bit{sign, {name, strong}}
 	if len(facts[0]) > 0 {
 		first = append(append(first, bit{"  ", soft}), facts[0]...)
 	}
 	out.lines = append(out.lines, left(first...))
-	for _, r := range facts[1:] {
-		out.lines = append(out.lines, row(r...))
+	// How full it is stands in the second row on every card, whatever fits beside the name.
+	second := full
+	switch {
+	case len(facts) == 1: // all of the rest is beside the name
+	case len(facts[0]) == 0:
+		second = slices.Concat(stands[:1], full, stands[1:])
+	default:
+		second = append(second, stands[1:]...)
+	}
+	for _, r := range pack(second, " · ", w, 0) {
+		if len(r) > 0 {
+			out.lines = append(out.lines, row(r...))
+		}
 	}
 
 	head := len(out.lines)
@@ -180,7 +192,7 @@ func count(n int, what string) string {
 	return fmt.Sprintf("%d %ss", n, what)
 }
 
-// standing is what a session is at, since when, and how full its context is.
+// standing is what a session is at and since when.
 func standing(now time.Time, x core.Session) (out []bit) {
 	switch {
 	case x.Waiting():
@@ -200,17 +212,21 @@ func standing(now time.Time, x core.Session) (out []bit) {
 	default: // nor what its time would mean
 		out = append(out, bit{does(x), soft})
 	}
-	if x.Full > 0 {
-		look := soft
-		switch {
-		case x.Full >= fullContext:
-			look = Style{FG: bad, Bold: true}
-		case x.Full >= 75:
-			look = Style{FG: warn, Bold: true}
-		}
-		out = append(out, bit{fmt.Sprintf("context %d%%", x.Full), look})
-	}
 	return out
+}
+
+// fullness is how full the context of a session is, or nothing if nobody knows.
+func fullness(x core.Session) []bit {
+	look := soft
+	switch {
+	case x.Full <= 0:
+		return nil
+	case x.Full >= fullContext:
+		look = Style{FG: bad, Bold: true}
+	case x.Full >= 75:
+		look = Style{FG: warn, Bold: true}
+	}
+	return []bit{{fmt.Sprintf("context %d%%", x.Full), look}}
 }
 
 // chips name the tasks and the pull request that belong to a session, as far as its worktree says it, and their signs.

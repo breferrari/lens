@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -378,18 +379,50 @@ func TestTheOpenPullRequests(t *testing.T) {
 		{Ref: number("acme/storefront#87", "acme/storefront"), Number: 87, Title: "feat: show delivery dates at checkout", Stage: core.Running, State: "2 checks running", Checks: 3, Done: 1, Since: world.Now.Add(-4 * time.Minute).UTC(), Branch: "delivery-dates"},
 		{Ref: number("acme/storefront#81", "acme/storefront"), Number: 81, Title: "chore: update the icon set", Stage: core.Failing, State: "1 check failing", Checks: 2, Done: 2, Failing: 1, Failed: "test", Branch: "icons"},
 	}
-	if err != nil || !slices.Equal(got, want) {
+	ran := func(name string, how core.Going) core.Run { // the times are those of the world
+		r := core.Run{Name: name, Flow: "ci", How: how, Began: world.Now.Add(-4 * time.Minute).UTC()}
+		if how != core.Runs {
+			r.Began = world.Now.Add(-time.Hour).UTC()
+			r.Ended = r.Began.Add(time.Duration(len(name)) * 30 * time.Second)
+		}
+		return r
+	}
+	want[0].Runs = []core.Run{ran("test", core.Runs), ran("e2e", core.Runs), ran("lint", core.Passed)} // in GitHub's order
+	want[1].Runs = []core.Run{ran("test", core.Broken), ran("lint", core.Passed)}
+	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, %v", got, err)
 	}
 	if a := s.asked(); len(a) != 1 || !strings.Contains(a[0], ": pr list ") {
 		t.Errorf("ran %q", a)
 	}
 	// What Home names is what opens.
-	if d := s.open(want[0].Ref.Name, want[0].Ref.In); d.Ref != want[0].Ref || d.Pull == nil || *d.Pull != want[0] {
+	if d := s.open(want[0].Ref.Name, want[0].Ref.In); d.Ref != want[0].Ref || d.Pull == nil || !reflect.DeepEqual(*d.Pull, want[0]) {
 		t.Errorf("got %+v, %+v", d.Ref, d.Pull)
 	}
 	if got, err := s.Pulls(t.Context(), s.repo("docs-site")); err != nil || len(got) != 0 {
 		t.Errorf("one without any: got %+v, %v", got, err)
+	}
+}
+
+// What waits, what runs and what did not have to run are three things. A status from outside does not say which it is.
+func TestHowACheckGoes(t *testing.T) {
+	t.Parallel()
+	for want, list := range map[core.Going][]check{
+		core.Waits:   {{Status: "QUEUED"}, {Status: "WAITING"}, {Status: "PENDING"}, {Status: "REQUESTED"}, {Context: "a", State: "EXPECTED"}},
+		core.Runs:    {{Status: "IN_PROGRESS"}, {}, {Context: "a", State: "PENDING"}},
+		core.Skipped: {{Status: "COMPLETED", Conclusion: "SKIPPED"}},
+		core.Passed:  {{Status: "COMPLETED", Conclusion: "SUCCESS"}, {Status: "COMPLETED", Conclusion: "NEUTRAL"}, {Context: "a", State: "SUCCESS"}},
+		core.GivenUp: {{Status: "COMPLETED", Conclusion: "CANCELLED"}},
+		core.Broken:  {{Status: "COMPLETED", Conclusion: "FAILURE"}, {Context: "a", State: "ERROR"}},
+	} {
+		for _, c := range list {
+			if got := c.going(); got != want {
+				t.Errorf("%+v: got %d, want %d", c, got, want)
+			}
+		}
+	}
+	if n := count([]check{{Name: "a", Status: "QUEUED"}, {Name: "b", Conclusion: "SKIPPED"}}); n.running != 1 || n.all != 2 {
+		t.Errorf("got %+v", n)
 	}
 }
 

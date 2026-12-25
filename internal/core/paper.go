@@ -20,7 +20,7 @@ type Paper struct {
 	Behind       bool // its base branch, as far as GitHub says so
 
 	Text           []Paragraph // what it says itself, and the comments
-	Checks         []Run       // the one to look at first is the first
+	Checks         []Run       // in GitHub's order
 	Files          []File
 	AllFiles       int // how many there are, which can be more than GitHub names
 	Added, Removed int // lines
@@ -29,6 +29,7 @@ type Paper struct {
 // Run is one check of a pull request.
 type Run struct {
 	Name         string
+	Flow         string // the workflow that it is part of, because two can have a check of the same name
 	How          Going
 	Began, Ended time.Time // zero if GitHub does not say
 }
@@ -40,8 +41,13 @@ const (
 	Broken Going = iota + 1
 	GivenUp
 	Runs
+	Waits // it has not begun
 	Passed
+	Skipped // it does not have to run
 )
+
+// Open says whether it has not ended.
+func (g Going) Open() bool { return g == Runs || g == Waits }
 
 // File is one that a pull request changes.
 type File struct {

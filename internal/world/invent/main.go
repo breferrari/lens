@@ -3,6 +3,7 @@
 //	go run ./internal/world/invent prototype/lens
 //	go run ./internal/world/invent -storefront draft prototype/lens
 //	go build -o /tmp/lens . && go run ./internal/world/invent -signs /tmp/lens
+//	go build -o /tmp/lens . && go run ./internal/world/invent -bars /tmp/lens
 package main
 
 import (
@@ -39,6 +40,7 @@ func run() int {
 		kinds[name] = flag.String(name, "", fmt.Sprintf("what this session is doing: %q", world.Kinds))
 	}
 	signs := flag.Bool("signs", false, "show every sign that moves: a fourth session, and checks that run after one has failed")
+	bars := flag.Bool("bars", false, "let checks end in each minute, and a task meet its criteria, to see every bar move")
 	flag.Parse()
 	fail := func(err error) int { fmt.Fprintln(os.Stderr, "invent:", err); return 1 }
 	if flag.NArg() == 0 {
@@ -63,6 +65,23 @@ func run() int {
 		if err := w.Signs(); err != nil {
 			return fail(err)
 		}
+	}
+	if *bars {
+		if err := errors.Join(w.Bars(), w.Slow()); err != nil {
+			return fail(err)
+		}
+		stop, stopped := make(chan struct{}), make(chan struct{})
+		go func() { // a criterion is met every 15 seconds, and after the last one it begins again
+			defer close(stopped)
+			for n := 0; w.Tick(n%4) == nil; n++ {
+				select {
+				case <-stop:
+					return
+				case <-time.After(15 * time.Second):
+				}
+			}
+		}()
+		defer func() { close(stop); <-stopped }() // before the world is removed, or a last tick could make it again
 	}
 	for name, kind := range kinds {
 		if *kind != "" {

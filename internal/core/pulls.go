@@ -36,6 +36,7 @@ type Pull struct {
 	Failed             string    // the name of the first that failed or was cancelled
 	Since              time.Time // when the oldest that still runs began, if GitHub says so
 	Conflicts          bool
+	Runs               []Run // each of its checks, in GitHub's order
 
 	Branch string // or "" if its name says nothing about the branches here
 }

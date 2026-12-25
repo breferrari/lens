@@ -223,7 +223,7 @@ type (
 	}
 	// check is a run of a workflow, which has a name and a conclusion, or a status from outside, with a context and a
 	// state.
-	check struct{ Name, WorkflowName, Conclusion, StartedAt, CompletedAt, Context, State string }
+	check struct{ Name, WorkflowName, Status, Conclusion, StartedAt, CompletedAt, Context, State string }
 )
 
 const fields = "number,title,state,body,url,labels,comments,author"
@@ -310,8 +310,9 @@ func line(s string) string { return strings.ReplaceAll(core.Readable(s), "\n", "
 func who(l login) string { return cmp.Or(line(l.Login), "?") }
 
 var (
-	bad  = regexp.MustCompile(`FAIL|ERROR|TIMED|ACTION_REQ`)
-	done = regexp.MustCompile(`SUCCESS|FAIL|ERROR`)
+	bad   = regexp.MustCompile(`FAIL|ERROR|TIMED|ACTION_REQ`)
+	done  = regexp.MustCompile(`SUCCESS|FAIL|ERROR`)
+	waits = regexp.MustCompile(`^(QUEUED|WAITING|PENDING|REQUESTED)$`)
 )
 
 // tally counts the checks that are not green.
@@ -343,13 +344,24 @@ func newest(list []check) (out []check) {
 
 func (c check) name() string { return line(cmp.Or(c.Name, c.Context)) }
 
+func runs(list []check) (out []core.Run) {
+	for _, c := range newest(list) {
+		out = append(out, core.Run{Name: c.name(), Flow: line(c.WorkflowName), How: c.going(), Began: clock(c.StartedAt), Ended: clock(c.CompletedAt)})
+	}
+	return out
+}
+
 func (c check) going() core.Going {
 	switch {
 	case bad.MatchString(cmp.Or(c.Conclusion, c.State)):
 		return core.Broken
 	case c.Conclusion == "CANCELLED", c.Conclusion == "STALE": // GitHub itself gave up on a stale one
 		return core.GivenUp
-	case c.Conclusion == "" && !done.MatchString(c.State):
+	case c.Conclusion == "SKIPPED":
+		return core.Skipped
+	case c.Conclusion == "" && (waits.MatchString(c.Status) || c.State == "EXPECTED"):
+		return core.Waits
+	case c.Conclusion == "" && !done.MatchString(c.State): // also a status from outside that is PENDING, which does not say more
 		return core.Runs
 	}
 	return core.Passed
@@ -377,7 +389,7 @@ func count(list []check) (n tally) {
 		case core.GivenUp:
 			n.cancelled++
 			cancelled = cmp.Or(cancelled, name)
-		case core.Runs:
+		case core.Runs, core.Waits:
 			n.running++
 			if at := clock(c.StartedAt); !at.IsZero() && (n.since.IsZero() || at.Before(n.since)) {
 				n.since = at
@@ -473,7 +485,7 @@ func (t thing) pull(repo string) core.Pull {
 	n := count(t.Checks)
 	q.Checks, q.Done = n.all, n.all-n.running
 	q.Failing, q.Cancelled, q.Failed, q.Since = n.failing, n.cancelled, n.first, n.since
-	q.Conflicts = t.Merge == "DIRTY"
+	q.Conflicts, q.Runs = t.Merge == "DIRTY", runs(t.Checks)
 	if !t.Fork || t.Head != t.Base { // the main branch of a fork is not the one here
 		q.Branch = core.Readable(t.Head)
 	}
@@ -493,9 +505,7 @@ func (t thing) paper(repo string) *core.Paper {
 	for _, l := range t.Labels {
 		p.Labels = append(p.Labels, line(l.Name))
 	}
-	for _, c := range newest(t.Checks) {
-		p.Checks = append(p.Checks, core.Run{Name: c.name(), How: c.going(), Began: clock(c.StartedAt), Ended: clock(c.CompletedAt)})
-	}
+	p.Checks = runs(t.Checks)
 	for _, f := range t.Files {
 		p.Files = append(p.Files, core.File{Path: line(f.Path), Added: f.Additions, Removed: f.Deletions})
 	}

@@ -324,14 +324,11 @@ func TestWhatMovesIsTappedWhereItGoes(t *testing.T) {
 // The bar of running checks comes in with its card, so a part of it is still beyond the edge of the pane.
 func TestTheBarOfRunningChecksComesIn(t *testing.T) {
 	t.Parallel()
-	for _, full := range []float64{0, 0.5, 1} {
-		for _, w := range []int{20, 46, 50, 89, 95} {
-			for beat := 1; beat < 40; beat++ {
-				v := likeThePrototype()
-				v.Filled = map[core.Ref]float64{{Kind: core.RefIssue, Name: "acme/storefront#87"}: full}
-				v.Moves, v.Entered, v.Beat = true, 1, beat
-				Draw(v, w, 40)
-			}
+	for _, w := range []int{20, 46, 50, 89, 95} {
+		for beat := 1; beat < 40; beat++ {
+			v := likeThePrototype()
+			v.Moves, v.Entered, v.Beat = true, 1, beat
+			Draw(v, w, 40)
 		}
 	}
 }
@@ -377,72 +374,6 @@ func TestAToastFades(t *testing.T) {
 	v.Beat, v.Note = 10, "what went wrong"
 	if f := Draw(v, 50, 40); strings.Contains(f.String(), "sent to") {
 		t.Errorf("it hides a note:\n%s", f)
-	}
-}
-
-func TestTheBarOfRunningChecks(t *testing.T) {
-	t.Parallel()
-	count := func(v View) (n int) {
-		full := map[Color]bool{}
-		for _, r := range Draw(v, 50, 66).Rows {
-			for _, c := range r {
-				if c.Text == "▄" && c.FG != track {
-					n++
-					full[c.FG] = true
-				}
-			}
-		}
-		return n
-	}
-	v := likeThePrototype()
-	want := count(v)
-	v.Filled = map[core.Ref]float64{{Kind: core.RefIssue, Name: "acme/storefront#87"}: 0.25}
-	if got := count(v); got >= want || got == 0 {
-		t.Errorf("%d are full on its way to %d", got, want)
-	}
-}
-
-// The colours of the bar travel with those of the name. With motion off, it stands still.
-func TestTheBarOfRunningChecksMoves(t *testing.T) {
-	t.Parallel()
-	bar := func(full float64, beat int, moves bool) (out []Color) {
-		v := likeThePrototype()
-		v.Filled = map[core.Ref]float64{{Kind: core.RefIssue, Name: "acme/storefront#87"}: full}
-		v.Beat, v.Moves = beat, moves
-		for _, r := range Draw(v, 50, 66).Rows {
-			for _, c := range r {
-				if c.Text == "▄" {
-					out = append(out, c.FG)
-				}
-			}
-		}
-		return out
-	}
-	lit := func(row []Color) (n int) {
-		for _, c := range row {
-			if c != track {
-				n++
-			}
-		}
-		return n
-	}
-	for _, full := range []float64{0, 0.5} {
-		if a, b := bar(full, 10, false), bar(full, 40, false); !slices.Equal(a, b) {
-			t.Errorf("%v full: it moves with motion off", full)
-		}
-		if a, b := bar(full, 10, true), bar(full, 40, true); slices.Equal(a, b) || lit(a) != lit(b) {
-			t.Errorf("%v full: it stands still, or %d are lit and then %d", full, lit(a), lit(b))
-		}
-	}
-	if n, still := lit(bar(0, 10, true)), lit(bar(0, 10, false)); n < 3 || still != 0 {
-		t.Errorf("nothing is full: %d are lit while it moves, and %d while it stands", n, still)
-	}
-	if a, b := lit(bar(0.5, 10, true)), lit(bar(0.5, 10, false)); a != b {
-		t.Errorf("half full: %d are lit while it moves, and %d while it stands", a, b)
-	}
-	name := func(beat int) Color { return darker(shade(0, 16, beat), barDim) }
-	if got := bar(0.5, 25, true)[0]; got != name(25) {
-		t.Errorf("it begins with %+v, and the name with %+v", got, name(25))
 	}
 }
 

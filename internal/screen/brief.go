@@ -269,7 +269,7 @@ func (s *sheet) lists(b core.Board, t core.Task, say core.Brief, x, w int) {
 	}
 	if len(t.Criteria) > 0 {
 		head("CRITERIA", t.Criteria, " checked")
-		for row := range slices.Chunk(inPieces(t.Criteria, w-4, w-4), w-4) {
+		for row := range slices.Chunk(s.inPieces(b, t, w-4, w-4), w-4) {
 			s.grow(1)
 			s.ends(x+2, s.y, w-4, left(row...))
 			s.y++
@@ -378,33 +378,31 @@ func (s *sheet) howFar(b core.Board, t core.Task, list []core.Check, what string
 	}
 	words := bit{fmt.Sprintf("%d of %d%s", met, n, what), soft}
 	if met == n {
-		words.FG = good
-	}
-	if met == n && n > 1 {
-		words.text = fmt.Sprintf("all %d%s", n, what)
+		last := bit{words.text, Style{FG: good}}
+		if n > 1 {
+			last.text = fmt.Sprintf("all %d%s", n, what)
+		}
+		words = s.v.gauge(Bar{Ref: b.TaskRef(t)}, Criteria(list), false).said(words, last)
 	}
 	return []bit{words}
 }
 
-// inPieces is a bar with a piece for each line of a list, at most so long. If there is no room for them all in a row, a
-// piece is half a cell, and it can be longer than that row. When all are met the gaps close.
-func inPieces(list []core.Check, room, most int) (bar []bit) {
-	piece, gap := "▖", "" // the other half is the gap
-	if long := min(most, (room+1)/len(list)-1); long > 0 {
-		piece, gap = strings.Repeat("▄", long), " "
-	}
-	for i, c := range list {
-		look := Style{FG: track}
-		if c.Checked {
-			look.FG = calm
+// inPieces is the bar of the criteria of a task: a piece for each, at most so long and all of the same length. If there is
+// no room for them all in a row, a piece is half a column, and the bar can be longer than that row. When all are met the
+// gaps close.
+func (s *sheet) inPieces(b core.Board, t core.Task, room, most int) []bit {
+	n, long := len(t.Criteria), min(most, (room+1)/len(t.Criteria)-1)
+	at, w := make([][2]int, n), n
+	for i := range at {
+		at[i] = [2]int{2 * i, 2*i + 1} // the other half is the gap
+		if long > 0 {
+			at[i] = [2]int{2 * i * (long + 1), 2*i*(long+1) + 2*long}
+			w = at[i][1] / 2
 		}
-		if i > 0 && gap != "" {
-			bar = append(bar, bit{gap, soft})
-		}
-		bar = append(bar, bit{piece, look})
 	}
-	if core.Met(list) == len(list) {
-		return []bit{{strings.Repeat("▄", min(length(bar), max(room, 0))), Style{FG: good}}}
+	g := s.v.gauge(Bar{Ref: b.TaskRef(t)}, Criteria(t.Criteria), false)
+	if core.Met(t.Criteria) == n && (g.done() || w > room) { // in several rows it ends at once
+		return allDone(min(w, max(room, 0)))
 	}
-	return bar
+	return g.pieces(at, w)
 }

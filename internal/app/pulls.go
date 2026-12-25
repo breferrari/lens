@@ -46,6 +46,7 @@ func (l *loop) repos() {
 						l.view.Asking = l.view.Beat
 					}
 					ask(l, r, l.Pulls, func(r *core.Repo) *core.Source[[]core.Pull] { return &r.Pulls }, func(r core.Repo) {
+						l.noticePulls(r)
 						l.numbers(r.Same)
 					}, func() {
 						if l.hub--; l.hub == 0 {

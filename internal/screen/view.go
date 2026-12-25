@@ -52,16 +52,16 @@ type View struct {
 	Records     bool   // Lens writes down what it decides
 
 	// What moves. All of it is counted in frames, so that a screen can be drawn without a clock.
-	Moves    bool                 // whether there is motion at all
-	Few      bool                 // the terminal has so few colours that none can fade into another
-	Beat     int                  // the frame
-	Entered  int                  // when Home was opened, or 0 if its cards are in their places
-	Slide    int                  // how many columns the page still has to go to the left
-	Toast    string               // what went well just now
-	Toasted  int                  // since when it is seen
-	Quitting bool                 // the user is asked whether Lens ends
-	QuitAt   int                  // since when
-	Filled   map[core.Ref]float64 // how full the bar of a pull request is, while it still moves
+	Moves    bool                    // whether there is motion at all
+	Few      bool                    // the terminal has so few colours that none can fade into another
+	Beat     int                     // the frame
+	Entered  int                     // when Home was opened, or 0 if its cards are in their places
+	Slide    int                     // how many columns the page still has to go to the left
+	Toast    string                  // what went well just now
+	Toasted  int                     // since when it is seen
+	Quitting bool                    // the user is asked whether Lens ends
+	QuitAt   int                     // since when
+	Turned   map[Bar]map[string]Turn // the pieces of bars that changed just now, by their Keys
 }
 
 // The actions of the bar and of Home. What a tile of its own does is beside OpenSession.

@@ -17,6 +17,7 @@ import (
 type check struct {
 	Name         string `json:"name"`
 	WorkflowName string `json:"workflowName"`
+	Status       string `json:"status,omitempty"`
 	Conclusion   string `json:"conclusion"`
 	StartedAt    string `json:"startedAt"`
 	CompletedAt  string `json:"completedAt"`
@@ -191,6 +192,9 @@ func numbers(args []string, repo string, list []pull) int {
 // refuses the rest. It fails with the words of the real one.
 func gh(args []string) int {
 	fail := func(text string) int { fmt.Fprintln(os.Stderr, text); return 1 }
+	if _, err := os.Stat(filepath.Join(os.Getenv(stateVar), slow)); err == nil {
+		time.Sleep(3 * time.Second)
+	}
 	say := func(v any) int {
 		if err := json.NewEncoder(os.Stdout).Encode(v); err != nil {
 			return fail("write the answer: " + err.Error())
@@ -260,8 +264,11 @@ func gh(args []string) int {
 		}
 		return say(map[string]any{"data": map[string]any{"repository": found}})
 	}
-	list := []pull{}
-	for _, q := range pulls[name] {
+	open, list := pulls[name], []pull{}
+	if m, on := minute(); on {
+		open = going(name, open, m)
+	}
+	for _, q := range open {
 		if _, err := os.Stat(filepath.Join(os.Getenv(stateVar), signs)); err == nil && q.Number == 81 {
 			q.Checks = append(slices.Clone(q.Checks), ck("e2e", ""))
 		}

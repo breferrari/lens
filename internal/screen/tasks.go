@@ -353,7 +353,7 @@ func (s *sheet) criteria(b core.Board, t core.Task, w int, whose bool) (out, nex
 	}
 	words := s.howFar(b, t, t.Criteria, " checked")
 	room := w - length(words) - 2
-	bar := inPieces(t.Criteria, min(room, 36), 3)
+	bar := s.inPieces(b, t, min(room, 36), 3)
 	if length(bar) <= room {
 		row := slices.Concat([]bit{{indent, soft}}, bar, []bit{{indent, soft}}, words)
 		for len(who) > 0 && length(row)+Width(who[0].text)+3 <= w+len(indent) {

@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
+	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -14,6 +17,7 @@ import (
 
 	"github.com/breferrari/lens/internal/app"
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/record"
 	"github.com/breferrari/lens/internal/screen"
 	"github.com/breferrari/lens/internal/terminaltest"
 	"github.com/breferrari/lens/internal/tty"
@@ -434,6 +438,51 @@ func TestTheWaysToEnd(t *testing.T) {
 					}
 				case <-time.After(5 * time.Second):
 					t.Error("it goes on")
+				}
+			})
+		})
+	}
+}
+
+// A crash ends Lens, and what Go prints about it is gone with the pane. The log says what it was and where, and nothing
+// that may be from outside.
+func TestTheLogHasACrash(t *testing.T) {
+	for name, c := range map[string]struct {
+		fall func(a *agent, late *atomic.Bool)
+		want string
+	}{
+		"inside the loop": {func(_ *agent, late *atomic.Bool) { late.Store(true) }, `crash what="index out of range \[7\] with length 0" at=internal/app_test/loop_test\.go:\d+`},
+		"beside the loop": {func(a *agent, _ *atomic.Bool) { a.crash = true }, `crash what="something else" at=internal/app_test/loop_test\.go:\d+`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				p, a := &pane{t: t, w: 50, h: 40}, &agent{}
+				var late atomic.Bool
+				now := func() time.Time {
+					if late.Load() {
+						return []time.Time{}[len("made up")]
+					}
+					return time.Now()
+				}
+				log := &record.Log{Dir: t.TempDir()}
+				ended := make(chan error, 1)
+				go func() {
+					ended <- app.App{Terminal: terminaltest.Plain{}, Agent: a, Options: p.options(), Still: true, Log: log, Record: true, Now: now}.Run(t.Context())
+				}()
+				time.Sleep(time.Second)
+				synctest.Wait()
+				a.mu.Lock()
+				c.fall(a, &late)
+				a.mu.Unlock()
+				if err := <-ended; !errors.Is(err, tea.ErrProgramPanic) {
+					t.Fatalf("got %v", err)
+				}
+				text, err := os.ReadFile(log.Path())
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !regexp.MustCompile(` `+c.want+`\n`).Match(text) || strings.Contains(string(text), "made up") {
+					t.Errorf("the log has\n%s", text)
 				}
 			})
 		})

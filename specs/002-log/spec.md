@@ -71,6 +71,7 @@ When Lens starts to record, it says so once above the bar, with the place of the
   - a command or script of the terminal: its name, how long it took, and its result or its error in the terminal's own words;
   - a script that types: how it ended, and which check stopped it;
   - a refusal of Lens, with its reason;
+  - a crash: what kind of fault it was, and where in the code. What Go prints about it is gone with the pane;
   - what Lens saw of a session, each time that changed: how many records there were, their kinds and states, whether each has an id, and which one counted;
   - at the beginning of a recording: the version and commit of Lens, the terminal and its version, the size of the pane, the app that shows it with its version, the depth of colour, and whether pictures are drawn. What Lens learns only a moment after its start may be in a second line;
   - each change of the pane's size or of the app that shows it, because one recording can go from the phone to the computer.
@@ -100,4 +101,3 @@ When Lens starts to record, it says so once above the bar, with the place of the
 
 - The user reads the log with help. It is one line per event and can be read by a person, but Lens has no page for it.
 - What the terminal says about an error is written as it is, because its exact words matter most. Lens hands texts to the terminal in a way that its errors do not repeat. FR-006 is tested with errors too.
-- Lens keeps no log of crashes this way. Go prints those itself.

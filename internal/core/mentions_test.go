@@ -1,6 +1,7 @@
 package core
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -136,5 +137,83 @@ func TestTheOrderOfMentions(t *testing.T) {
 	}
 	if want := "cshop dshop a bshop"; strings.Join(got, " ") != want {
 		t.Errorf("got %v, want %s", got, want)
+	}
+}
+
+// One commit is one mention, however much of its id was written, and the one of a pull request is that pull request.
+func TestACommitAmongTheMentions(t *testing.T) {
+	t.Parallel()
+	at := time.Unix(1000, 0)
+	const one, two = "1dc71e63aa00000000000000000000000000beef", "2dc71e63aa00000000000000000000000000beef"
+	commit := func(hash, in string, long int, pane PaneID, ago time.Duration) Mention {
+		return Mention{Text: hash[:long], Ref: Ref{Kind: RefCommit, Name: hash[:long], In: in}, Pane: pane, Folder: in, Seen: at.Add(-ago), Commit: Commit{Hash: hash, Subject: "Do it"}}
+	}
+	number := func(name, in string, pane PaneID, ago time.Duration) Mention {
+		return Mention{Text: name, Ref: Ref{Kind: RefIssue, Name: name, In: in}, Pane: pane, Folder: in, Seen: at.Add(-ago)}
+	}
+	merged := Number{Ref: Ref{Kind: RefIssue, Name: "acme/shop#40", In: "acme/shop"}, Number: 40, Title: "Old", State: "merged", Pull: true}
+	open := Number{Ref: Ref{Kind: RefIssue, Name: "acme/shop#42", In: "acme/shop"}, Number: 42, Title: "Keep the cart", State: "open", Pull: true}
+	for name, c := range map[string]struct {
+		of   map[string]Number
+		list []Mention
+		want string
+	}{
+		"at two lengths":     {nil, []Mention{commit(one, "/shop", 9, "1", 5*time.Minute), commit(one, "/shop.b", 7, "2", time.Minute)}, "1dc71e6 from two at 940 Do it"},
+		"two commits":        {nil, []Mention{commit(one, "/shop", 7, "1", 0), commit(two, "/shop", 7, "1", time.Second)}, "1dc71e6 from one at 1000 Do it; 2dc71e6 from one at 999 Do it"},
+		"of no pull request": {map[string]Number{one: {}}, []Mention{commit(one, "/shop", 7, "1", 0)}, "1dc71e6 from one at 1000 Do it"},
+		"of one with a card": {map[string]Number{one: open}, []Mention{commit(one, "/shop.b", 7, "2", 0)}, "#42 from two at 1000 is Keep the cart"},
+		"named after its number": {map[string]Number{one: open, two: open}, []Mention{number("#42", "/shop", "1", 5*time.Minute), commit(one, "/shop", 7, "2", time.Minute), commit(two, "/shop", 7, "1", 2*time.Minute)},
+			"#42 from two at 940 is Keep the cart"},
+		"of one that is merged":           {map[string]Number{one: merged}, []Mention{commit(one, "/shop", 7, "1", 0)}, "#40 from one at 1000 merged Old"},
+		"of one that is merged and named": {map[string]Number{one: merged}, []Mention{commit(one, "/shop", 7, "1", time.Minute), number("shop #40", "/docs", "2", 0)}, "shop #40 from two at 1000 merged Old"},
+	} {
+		p := shops()
+		p.Sessions.Value = []Session{{Name: "one", Pane: "1"}, {Name: "two", Pane: "2"}}
+		p.Repos[0].Of, p.Mentions.Value = c.of, c.list
+		if name == "of one that is merged and named" {
+			p.Repos[0].Numbers.Value = []Number{merged}
+		}
+		var got []string
+		for _, n := range p.Named() {
+			s := fmt.Sprintf("%s from %s at %d", n.Text, n.From, n.Seen.Unix())
+			switch {
+			case n.Pull != nil:
+				s += " is " + n.Pull.Title
+			case n.Says != nil:
+				s += " " + n.Says.State + " " + n.Says.Title
+			default:
+				s += " " + n.Commit.Subject
+			}
+			got = append(got, s)
+		}
+		if got := strings.Join(got, "; "); got != c.want {
+			t.Errorf("%s:\ngot  %s\nwant %s", name, got, c.want)
+		}
+	}
+}
+
+// A whole path is not a name. What is in a repository has its place there, and the rest its own name.
+func TestAMentionHasNoWholePath(t *testing.T) {
+	t.Parallel()
+	file := func(text, at string, line int) Mention {
+		return Mention{Text: text, Ref: Ref{Kind: RefFile, Name: at, Line: line}}
+	}
+	for want, list := range map[string][]Mention{
+		"shop.b":               {file("/shop.b", "/shop.b", 0)},
+		"cart/one.go:7":        {file("/shop.b/cart/one.go:7", "/shop.b/cart/one.go", 7)},
+		"plan.md":              {file("/x/y/plan.md", "/x/y/plan.md", 0)},
+		"a.md":                 {file("~/x/a.md", "/h/x/a.md", 0)},
+		"y/plan.md, z/plan.md": {file("/x/y/plan.md", "/x/y/plan.md", 0), file("/x/z/plan.md", "/x/z/plan.md", 0)},
+		"cart/one.go":          {file("cart/one.go", "/shop.b/cart/one.go", 0), file("/shop.b/cart/one.go", "/shop.b/cart/one.go", 0)},
+	} {
+		p := shops()
+		p.Mentions.Value = list
+		var got []string
+		for _, n := range p.Named() {
+			got = append(got, n.Text)
+		}
+		if got := strings.Join(got, ", "); got != want {
+			t.Errorf("got %s, want %s", got, want)
+		}
 	}
 }

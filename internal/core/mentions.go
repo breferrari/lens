@@ -24,6 +24,7 @@ type Mention struct {
 
 // Commit is what git says about one.
 type Commit struct {
+	Hash    string   // its whole id
 	In      []string // the folders whose repository has it
 	Subject string
 	On      string // the main branch, if it is on that
@@ -53,13 +54,22 @@ func (p Picture) Named() (out []Named) {
 	slices.SortStableFunc(list, func(a, b Mention) int { return b.Seen.Compare(a.Seen) })
 	var of []string // for each of them, the repository of a number, or the place of a file in its repository
 	for _, m := range list {
+		var whose *Number // the pull request of a commit
+		if q, known := p.pullOf(m); known {
+			m.Text = fmt.Sprintf("#%d", q.Number)
+			m.Ref, m.Folder, m.Commit = Ref{Kind: RefIssue, Name: m.Text, In: m.Ref.In}, m.Ref.In, Commit{}
+			whose = &q
+		}
 		n, at := Named{Mention: m}, ""
 		if i := slices.IndexFunc(p.Sessions.Value, func(s Session) bool { return m.Pane != "" && s.Pane == m.Pane }); i >= 0 {
 			n.From = p.Sessions.Value[i].Name
 		}
 		switch m.Ref.Kind {
 		case RefIssue:
-			if at, n.Pull, n.Says = p.number(m); n.Says != nil && n.Says.Missing {
+			if at, n.Pull, n.Says = p.number(m); n.Pull == nil && n.Says == nil {
+				n.Says = whose
+			}
+			if n.Says != nil && n.Says.Missing {
 				continue
 			}
 		case RefFile:
@@ -68,7 +78,7 @@ func (p Picture) Named() (out []Named) {
 		same := -1
 		for i, o := range out {
 			number := m.Ref.Kind == RefIssue && o.Ref.Kind == RefIssue
-			if o.Ref == n.Ref ||
+			if o.Ref == n.Ref || m.Commit.Hash != "" && m.Commit.Hash == o.Commit.Hash ||
 				!number && strings.EqualFold(o.Text, n.Text) && (of[i] == at || !o.Listed() && !n.Listed()) ||
 				number && digits(o.Ref) == digits(m.Ref) && (of[i] == "" || at == "" || sameRepo(of[i], at)) {
 				same = i
@@ -82,13 +92,53 @@ func (p Picture) Named() (out []Named) {
 			out[same], of[same] = n, at
 		}
 	}
+	short := map[string][]int{} // the files that were written with their whole path, by the name that they get
 	for i, n := range out {
 		twin := func(o Named) bool { return o.Ref.Kind == RefIssue && o.Ref.Name == n.Ref.Name && o.Ref != n.Ref }
 		if n.Ref.Kind == RefIssue && of[i] != "" && slices.ContainsFunc(out, twin) {
 			out[i].Text = path.Base(of[i]) + " " + n.Text
 		}
+		if whole(n) {
+			name := p.short(n)
+			out[i].Text, short[name] = name, append(short[name], i)
+		}
+	}
+	for name, list := range short {
+		for _, i := range list {
+			if len(list) > 1 && out[i].Ref.Kind == RefFile { // two with one name have the folder that they are in too
+				out[i].Text = path.Base(path.Dir(out[i].Ref.Name)) + "/" + path.Base(name)
+			}
+		}
 	}
 	return out
+}
+
+// whole says whether a file is written with its whole path. That is no name to show.
+func whole(n Named) bool {
+	return (n.Ref.Kind == RefFile || n.Ref.Kind == RefChanges) && (path.IsAbs(n.Text) || strings.HasPrefix(n.Text, "~/"))
+}
+
+// short is the place of a file in its worktree, or its own name if it is in none.
+func (p Picture) short(n Named) string {
+	at := cmp.Or(n.Lost, n.Ref.Name)
+	line := ""
+	if n.Ref.Line > 0 {
+		line = fmt.Sprintf(":%d", n.Ref.Line)
+	}
+	if _, t, ok := p.treeOf(Session{Folder: at}); ok && at != t.Folder && n.Ref.Kind == RefFile {
+		return strings.TrimPrefix(at, t.Folder+"/") + line
+	}
+	return path.Base(n.Text)
+}
+
+// pullOf is the pull request that a commit belongs to, as its head, one of its commits or its merge commit.
+func (p Picture) pullOf(m Mention) (Number, bool) {
+	if m.Ref.Kind != RefCommit || m.Commit.Hash == "" {
+		return Number{}, false
+	}
+	r, _, ok := p.treeOf(Session{Folder: m.Ref.In})
+	q := r.Of[m.Commit.Hash]
+	return q, ok && q.Number > 0
 }
 
 func digits(r Ref) string {

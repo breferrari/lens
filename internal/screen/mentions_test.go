@@ -157,18 +157,16 @@ func TestMentionsAreLinesAndChips(t *testing.T) {
 		"± release/keys.txt changed in two worktrees changed storefront 2 min ago ›",
 		"· 1dc71e63 Cut a card of tasks between two tasks on main storefront 9 min ago ›",
 		"± decode/frame.rs changed in shop-api.cart changed shop-api 40 min ago ›",
-		"± storefront.button a worktree, button 3 changed 1 h 4 min ago ›", // the pane that named it has no session
 		"± src/old.ts deleted in storefront.button deleted storefront ›",
-		"has a card ✗ #76 ◐ #68", "earlier AGENTS.md #93 Guest carts src/gone.ts", "· 9 pictures in the folder of pictures ›",
+		"has a card ✗ #76 ◐ #68 ± storefront.button", "earlier AGENTS.md #93 Guest carts src/gone.ts", "· 9 pictures in the folder of pictures ›",
 	}
 	for w, want := range map[int][]string{
 		46: {
 			"± release/keys.txt 2 min ago › changed in two worktrees storefront",
 			"· 1dc71e63 9 min ago › Cut a card of task… on main storefront",
 			"± decode/frame.rs 40 min ago › changed in shop-api.cart shop-api",
-			"± storefront.button 1 h 4 min ago › a worktree, button 3 changed",
 			"± src/old.ts › deleted in storefront.but… storefront",
-			"has a card ✗ #76 ◐ #68", "earlier AGENTS.md #93 Guest carts src/gone.ts", "· 9 pictures › in the folder of pictures",
+			"has a card ✗ #76 ◐ #68 ± storefront.button", "earlier AGENTS.md #93 Guest carts src/gone.ts", "· 9 pictures › in the folder of pictures",
 		},
 		137: wide, 288: wide,
 	} {
@@ -306,5 +304,37 @@ func TestALongPathKeepsItsEnd(t *testing.T) {
 		if got := r.short(w); got != want || Width(got) > w {
 			t.Errorf("%d columns: got %q, want %q", w, got, want)
 		}
+	}
+}
+
+// What has its place further up is not said twice, whatever it was called by. Then little is left of the section.
+func TestWhatHasACardIsOnlyAChip(t *testing.T) {
+	t.Parallel()
+	v := mixed()
+	r := &v.Picture.Repos[0]
+	const head = "77dc71e63aa000000000000000000000000beef0"
+	in := core.Ref{Kind: core.RefIssue, Name: "acme/shop-api#76", In: "acme/shop-api"}
+	r.Of = map[string]core.Number{head: {Ref: in, Number: 76, Title: "feat: test the decoders", State: "open", Pull: true}}
+	commit := func(long int) core.Mention {
+		return core.Mention{Text: head[:long], Ref: core.Ref{Kind: core.RefCommit, Name: head[:long], In: "/api"}, Folder: "/api", Commit: core.Commit{Hash: head, Subject: "Test it"}}
+	}
+	tree := core.Mention{Text: "/storefront.button", Ref: core.Ref{Kind: core.RefFile, Name: "/storefront.button"}}
+	quiet := core.Mention{Text: "/front.quiet", Ref: core.Ref{Kind: core.RefFile, Name: "/front.quiet"}}
+	v.Picture.Repos[1].Trees.Value = append(v.Picture.Repos[1].Trees.Value, core.Tree{Folder: "/front.quiet", Branch: "quiet"})
+	v.Picture.Pictures = core.Source[int]{}
+	v.Picture.Mentions.Set([]core.Mention{commit(7), commit(9), v.Picture.Mentions.Value[0], tree}, nil, now)
+	section := func(w int) string {
+		_, rest, _ := strings.Cut(Draw(v, w, 90).String(), "MENTIONED IN YOUR OTHER PANES")
+		return strings.Join(strings.Fields(rest), " ")
+	}
+	for _, w := range []int{46, 137, 288} {
+		got := section(w)
+		if !strings.Contains(got, "has a card ✗ #76 ± storefront.button") || strings.Contains(got, "›") || strings.Contains(got, "77dc") || strings.Contains(got, "/storefront") {
+			t.Errorf("%d columns: %s", w, got)
+		}
+	}
+	v.Picture.Mentions.Value = []core.Mention{quiet} // it is only counted under Worktrees
+	if got := section(137); !strings.Contains(got, "front.quiet a worktree, quiet") || strings.Contains(got, "/front.quiet") {
+		t.Errorf("one without a place: %s", got)
 	}
 }

@@ -32,7 +32,7 @@ func TestOneQuestionForAllNumbersOfARepository(t *testing.T) {
 	shop := core.Repo{Dir: "/a/.git", Name: "shop-api", Folders: s.in("shop-api")}
 	all := `acme/shop-api; acme/shop-api#36 "feat: count a parcel once" merged; acme/shop-api#39 "The cart is empty after signing in" open; acme/shop-api#42 "fix: keep the cart after signing in" open; 99 is not there`
 	for name, r := range map[string]core.Repo{"of a folder": shop, "that is only named": {Name: "acme/shop-api"}, "of a project": {Name: "shop-api"}} {
-		if got := said(s.Numbers(t.Context(), r, []int{36, 39, 42, 99})); got != all {
+		if got := said(s.Numbers(t.Context(), core.Lookup{Repo: r, Numbers: []int{36, 39, 42, 99}})); got != all {
 			t.Errorf("a repository %s:\ngot  %s\nwant %s", name, got, all)
 		}
 		asked := s.asked()
@@ -62,7 +62,7 @@ func TestOneQuestionForAllNumbersOfARepository(t *testing.T) {
 		if name == "none is asked about" {
 			numbers = nil
 		}
-		if got := said(s.Numbers(t.Context(), c.repo, numbers)); got != c.want {
+		if got := said(s.Numbers(t.Context(), core.Lookup{Repo: c.repo, Numbers: numbers})); got != c.want {
 			t.Errorf("%s: got %s, want %s", name, got, c.want)
 		}
 	}
@@ -99,12 +99,52 @@ func TestInvariant8AnAnswerWithHolesKeepsTheRest(t *testing.T) {
 				numbers = append(numbers, n)
 			}
 		}
-		if got := said(s.Numbers(t.Context(), core.Repo{Dir: "/a", Folders: []string{t.TempDir()}}, numbers)); got != c.want {
+		if got := said(s.Numbers(t.Context(), core.Lookup{Repo: core.Repo{Dir: "/a", Folders: []string{t.TempDir()}}, Numbers: numbers})); got != c.want {
 			t.Errorf("%s:\ngot  %s\nwant %s", name, got, c.want)
 		}
 	}
 	s.Command, s.Limit = s.script("sleep 5"), 50*time.Millisecond
-	if _, err := s.Numbers(t.Context(), core.Repo{Name: "acme/shop"}, []int{1}); !errors.Is(err, errSlow) {
+	if _, err := s.Numbers(t.Context(), core.Lookup{Repo: core.Repo{Name: "acme/shop"}, Numbers: []int{1}}); !errors.Is(err, errSlow) {
 		t.Errorf("one that is silent: %v", err)
+	}
+}
+
+// GitHub says which pull request a commit belongs to, in the question about the numbers.
+func TestThePullRequestOfACommit(t *testing.T) {
+	t.Parallel()
+	s := made(t)
+	id := func(c string) string { return strings.Repeat(c, 40) }
+	node := func(n int, state, head, in string) string {
+		return fmt.Sprintf(`{"number":%d,"title":"No. %[1]d","state":%q,"headRefOid":%q,"baseRepository":{"nameWithOwner":%q}}`, n, state, head, in)
+	}
+	in := func(nodes ...string) string {
+		return `{"associatedPullRequests":{"nodes":[` + strings.Join(nodes, ",") + `]}}`
+	}
+	things := strings.Join([]string{
+		`"nameWithOwner":"acme/shop"`, `"n42":{"__typename":"Issue","title":"An issue","state":"OPEN"}`,
+		`"c0":` + in(node(1, "OPEN", id("9"), "acme/shop")),
+		`"c1":` + in(node(2, "OPEN", id("9"), "acme/shop"), node(3, "OPEN", id("b"), "acme/shop")), // it is the head of the second
+		`"c2":` + in(node(4, "OPEN", id("c"), "acme/shop"), node(5, "MERGED", id("9"), "acme/shop")),
+		`"c3":` + in(node(6, "MERGED", id("d"), "ada/shop")), // in a fork
+		`"c4":` + in(), `"c5":null`,
+	}, ",")
+	s.Command = s.script("cat <<'END'\n{\"data\":{\"repository\":{" + things + "}}}\nEND")
+	q := core.Lookup{Repo: core.Repo{Dir: "/a", Folders: []string{t.TempDir()}}, Numbers: []int{42}}
+	for _, c := range "abcdef" {
+		q.Commits = append(q.Commits, id(string(c)))
+	}
+	q.Commits = append(q.Commits, `abc"){oid}`) // no id, so it is not sent
+	got, err := s.Numbers(t.Context(), q)
+	if err != nil || len(got.Of) != 6 || got.Numbers[0].Pull {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+	for c, want := range map[string]int{"a": 1, "b": 3, "c": 5, "d": 0, "e": 0, "f": 0} {
+		if n := got.Of[id(c)]; n.Number != want || n.Pull != (want > 0) || want > 0 && n.Ref.Name != fmt.Sprintf("acme/shop#%d", want) {
+			t.Errorf("%s belongs to %+v, want #%d", c, n, want)
+		}
+	}
+	s.Command = s.script(`echo '{"data":{"repository":{"nameWithOwner":"acme/shop","c0":null}},"errors":[{"type":"FORBIDDEN","path":["repository","c0"],"message":"no"}]}'`)
+	if got, err := s.Numbers(t.Context(), core.Lookup{Repo: q.Repo, Commits: q.Commits[:1]}); err == nil || len(got.Of) != 0 {
+		t.Errorf("a refused one is taken for one without a pull request: %+v, %v", got, err)
 	}
 }

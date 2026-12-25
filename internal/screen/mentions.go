@@ -57,6 +57,10 @@ func mentioned(v View) (lines []row, cards, rest []chip) {
 			c.sign = v.signed(ofPull(*n.Pull))
 			c.text, c.do.Ref = c.sign.text+" "+c.text, n.Pull.Ref
 			cards = append(cards, c)
+		case n.Tree != nil && v.hasPlace(*n.Tree):
+			c.sign, _ = treeSign(*n.Tree)
+			c.text = c.sign.text + " " + c.text
+			cards = append(cards, c)
 		case n.Listed():
 			lines = append(lines, describe(v, n))
 		default:
@@ -64,6 +68,18 @@ func mentioned(v View) (lines []row, cards, rest []chip) {
 		}
 	}
 	return lines, cards, rest
+}
+
+// hasPlace says whether a worktree has rows of its own under Worktrees. One with nothing to say is only counted there.
+func (v View) hasPlace(t core.Tree) bool {
+	same := func(o core.Tree) bool { return o.Folder == t.Folder }
+	for _, r := range v.Picture.Repos {
+		if slices.ContainsFunc(r.Trees.Value, same) {
+			w := v.Picture.Work(r)
+			return w.Main != nil && same(*w.Main) || slices.ContainsFunc(w.Rows, same) || slices.ContainsFunc(w.Left, same)
+		}
+	}
+	return false
 }
 
 // describe says all that is known about one.

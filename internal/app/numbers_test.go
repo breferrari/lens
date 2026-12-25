@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -26,15 +27,17 @@ type desk struct {
 func (d *desk) take(a *app.App, w *world.World) {
 	working(a, w)
 	hub := a.Openers[core.RefIssue].(github.Client)
-	a.Numbers = func(ctx context.Context, r core.Repo, numbers []int) (core.Told, error) {
+	a.Numbers = func(ctx context.Context, q core.Lookup) (core.Told, error) {
 		d.mu.Lock()
-		d.asked = append(d.asked, fmt.Sprint(r.Name, numbers))
+		if len(q.Numbers) > 0 {
+			d.asked = append(d.asked, fmt.Sprint(q.Repo.Name, q.Numbers))
+		}
 		err := d.failed
 		d.mu.Unlock()
 		if err != nil {
 			return core.Told{}, err
 		}
-		return hub.Numbers(ctx, r, numbers)
+		return hub.Numbers(ctx, q)
 	}
 }
 
@@ -144,6 +147,31 @@ func TestAPageOpenedEarlierSaysHowItsNumberStands(t *testing.T) {
 		_, earlier, _ := strings.Cut(p.now().String(), "OPENED EARLIER")
 		if !strings.Contains(earlier, "#35") || !strings.Contains(earlier, "closed") {
 			t.Errorf("got %s", earlier)
+		}
+	})
+}
+
+// A pull request can be newer than the list of the open ones. Its card comes at once then, and it is a chip.
+func TestANewPullRequestGetsItsCardAtOnce(t *testing.T) {
+	t.Parallel()
+	var d desk
+	var lists atomic.Int32
+	take := func(a *app.App, w *world.World) {
+		d.take(a, w)
+		all := a.Pulls
+		a.Pulls = func(ctx context.Context, r core.Repo) ([]core.Pull, error) {
+			list, err := all(ctx, r)
+			if r.Name == "shop-api" && lists.Add(1) == 1 { // GitHub's first answer is from before
+				list = slices.DeleteFunc(list, func(q core.Pull) bool { return q.Number == 42 })
+			}
+			return list, err
+		}
+	}
+	beside(t, take, [3]string{"", "", "Opened #42"}, func(p *pane, _ *world.World, _ *counting) {
+		p.wait(10 * time.Second)
+		p.shows("PULL REQUESTS", "fix: keep the cart after signing in", "has a card", "✓ #42")
+		if n := lists.Load(); n != 2 {
+			t.Errorf("it asked for the list %d times, want 2", n)
 		}
 	})
 }

@@ -141,7 +141,26 @@ var ended = []struct {
 	{theIssue.Number, "Issue", theIssue.Title, theIssue.State},
 }
 
-var alias = regexp.MustCompile(` (n(\d+)):issueOrPullRequest\(number:(\d+)\)`)
+var (
+	alias  = regexp.MustCompile(` (n(\d+)):issueOrPullRequest\(number:(\d+)\)`)
+	object = regexp.MustCompile(` (c\d+):object\(oid:"([0-9a-f]+)"\)`)
+)
+
+// ofCommit is the open pull request of a commit: the one whose branch has it, if main does not.
+func ofCommit(hash, repo string, list []pull) any {
+	said, err := exec.Command("git", "for-each-ref", "--contains", hash, "--format=%(refname:short)", "refs/heads").Output()
+	branches := strings.Fields(string(said))
+	if err != nil {
+		return nil
+	}
+	nodes := []any{}
+	for _, q := range list {
+		if slices.Contains(branches, q.Head) && !slices.Contains(branches, "main") {
+			nodes = append(nodes, map[string]any{"number": q.Number, "title": q.Title, "state": q.State, "baseRepository": map[string]string{"nameWithOwner": repo}})
+		}
+	}
+	return map[string]any{"associatedPullRequests": map[string]any{"nodes": nodes}}
+}
 
 // numbers answers a question about several numbers of a repository in the form of the real one: null and an error for each
 // that is not there, and then gh fails.
@@ -162,17 +181,20 @@ func numbers(args []string, repo string, list []pull) int {
 		things[m[1]] = nil
 		for _, q := range list {
 			if strconv.Itoa(q.Number) == m[3] {
-				things[m[1]] = map[string]string{"title": q.Title, "state": q.State}
+				things[m[1]] = map[string]string{"__typename": "PullRequest", "title": q.Title, "state": q.State}
 			}
 		}
 		for _, e := range ended {
 			if strconv.Itoa(e.n) == m[3] {
-				things[m[1]] = map[string]string{"title": e.title, "state": e.state}
+				things[m[1]] = map[string]string{"__typename": e.kind, "title": e.title, "state": e.state}
 			}
 		}
 		if things[m[1]] == nil {
 			failed = append(failed, failure{"NOT_FOUND", []string{"repository", m[1]}, "Could not resolve to an issue or pull request with the number of " + m[3] + "."})
 		}
+	}
+	for _, m := range object.FindAllStringSubmatch(question, -1) {
+		things[m[1]] = ofCommit(m[2], repo, list)
 	}
 	answer := map[string]any{"data": map[string]any{"repository": things}}
 	if len(failed) > 0 {

@@ -1,13 +1,14 @@
 ---
 id: LENS-57
 title: Show more on the card of a project's tasks
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-25T13:21:10Z'
-updated_date: '2026-12-25T13:26:19Z'
+updated_date: '2026-12-25T13:53:38Z'
 field_updated_at:
-  content: '2026-12-25T13:26:19.240Z'
+  content: '2026-12-25T13:53:38.962Z'
+  status: '2026-12-25T13:53:38.962Z'
 labels: []
 dependencies: []
 references:
@@ -18,6 +19,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-25T13:26:19Z'
     checked: {ac: [1, 2, 3, 4, 5, 6, 7, 8]}
+  - at: '2026-12-25T13:53:38Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [9]}
 ---
 
 ## Description
@@ -36,5 +41,5 @@ The card of a project on Home says how many tasks there are and names those in p
 - [x] #6 Below that stands the first criterion that is not met, after the word next
 - [x] #7 A task with a mark for it is yellow and says waits on you, and no other task does. It is written down how a task carries that mark
 - [x] #8 After the tasks in progress come the first ones to do, then what was done today
-- [ ] #9 The maintainer looked at pictures of it at 46, 137 and 288 columns before the pull request
+- [x] #9 The maintainer looked at pictures of it at 46, 137 and 288 columns before the pull request
 <!-- AC:END -->

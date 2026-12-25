@@ -188,6 +188,27 @@ func TestGhKnowsIssuesAndRepositories(t *testing.T) {
 }
 
 // A gh that could not write its answer must not look like one that had nothing to say.
+// The checks run for four minutes at any time of the world, also where that is the real time. gh is a program of its own.
+func TestGhHasTheTimeOfTheWorld(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	env, at := w.Env(), -1
+	for i, v := range env {
+		if strings.HasPrefix(v, timeVar+"=") {
+			at = i
+		}
+	}
+	if at < 0 {
+		t.Fatal("a program is not told the time")
+	}
+	env[at] = timeVar + "=2027-03-04T12:00:00Z"
+	c := exec.Command(filepath.Join(w.Bin, "gh"), "pr", "view", "87")
+	c.Dir, c.Env = filepath.Join(w.Home, "dev", "storefront"), env
+	if out, err := c.Output(); err != nil || !strings.Contains(string(out), `"startedAt":"2027-03-04T11:56:00Z"`) {
+		t.Errorf("%v, %s", err, out)
+	}
+}
+
 func TestGhFailsWhenItsAnswerIsNotWritten(t *testing.T) {
 	t.Parallel()
 	w := made(t)

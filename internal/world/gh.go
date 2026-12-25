@@ -1,6 +1,7 @@
 package world
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -103,6 +104,24 @@ var theIssue = issue{
 	Body:   "I put three things in the cart. Then I signed in, and the cart was empty.\n\n1. Add something\n2. Sign in\n3. Look at the cart",
 	Labels: []label{{"bug"}, {"cart"}}, Author: login{"grace"},
 	Comments: []comment{{login{"ada"}, "2025-12-30T09:00:00Z", "I can see it too. It happens only with a guest cart."}},
+}
+
+// finished is what a pull request says once its checks passed, if it said nothing before.
+const finished = "## Summary\n\nPeople ask us when their parcel comes. The checkout now shows the day for each way to send it, before they pay.\n\n## Checked\n\n- A day off is not counted\n- Without an answer from the carrier it says so, and shows no day\n- A cart with two parcels shows two days"
+
+// passed is a file that says that all checks of a pull request passed.
+func passed(home string, number int) string {
+	return filepath.Join(home, fmt.Sprintf(".checks-passed-%d", number))
+}
+
+// Pass lets every check of an open pull request pass, so that it can be merged.
+func (w *World) Pass(number int) error {
+	for _, list := range pulls {
+		if slices.ContainsFunc(list, func(q pull) bool { return q.Number == number }) {
+			return put(passed(w.Home, number), "")
+		}
+	}
+	return fmt.Errorf("no pull request #%d", number)
 }
 
 // ended is what every project has beside its open pull requests: number, kind, title and state.
@@ -214,6 +233,12 @@ func gh(args []string) int {
 	for _, q := range pulls[name] {
 		q.State, q.URL, q.Author = "OPEN", fmt.Sprintf("https://github.com/%s/pull/%d", repo, q.Number), login{"ada"}
 		q.Labels, q.Comments = []label{}, []comment{}
+		if _, err := os.Stat(passed(os.Getenv("HOME"), q.Number)); err == nil {
+			q.Merge, q.Checks, q.Body = "CLEAN", slices.Clone(q.Checks), cmp.Or(q.Body, finished)
+			for i := range q.Checks {
+				q.Checks[i] = ck(q.Checks[i].Name, "SUCCESS")
+			}
+		}
 		q.Base, q.CreatedAt = "main", Now.Add(-2*time.Hour).UTC().Format(time.RFC3339)
 		q.Files, q.Changed = changed[q.Number], len(changed[q.Number])
 		list = append(list, q)

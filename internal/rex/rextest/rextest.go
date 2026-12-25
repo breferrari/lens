@@ -160,7 +160,16 @@ func (s Store) with(change bool, f func(*state) error) (err error) {
 
 func (l Look) write() error {
 	for f, text := range l.Files {
-		if err := os.WriteFile(f, []byte(text), 0o600); err != nil {
+		how := os.O_TRUNC
+		if filepath.Ext(f) == ".jsonl" { // a conversation, which only grows
+			how = os.O_APPEND
+		}
+		h, err := os.OpenFile(f, os.O_WRONLY|os.O_CREATE|how, 0o600)
+		if err != nil {
+			return err
+		}
+		_, err = h.WriteString(text)
+		if err := errors.Join(err, h.Close()); err != nil {
 			return err
 		}
 	}

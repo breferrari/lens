@@ -43,6 +43,7 @@ const (
 	FreeText    Kind = "free text"
 	Draft       Kind = "draft"
 	Finished    Kind = "finished"
+	JustDone    Kind = "just done" // with what it was asked in the pictures
 	Busy        Kind = "busy"
 
 	// These are captures of the real program, so what reads a question can be tested on them.
@@ -56,7 +57,7 @@ const (
 )
 
 // Kinds are all of them.
-var Kinds = []Kind{Question, Permission, MultiSelect, FreeText, Draft, Finished, Busy, RealQuestion, RealPermission, RealRest, RealWork, RealSeveral, RealTicks, RealAlone}
+var Kinds = []Kind{Question, Permission, MultiSelect, FreeText, Draft, Finished, JustDone, Busy, RealQuestion, RealPermission, RealRest, RealWork, RealSeveral, RealTicks, RealAlone}
 
 // Key is something typed into a session.
 type Key = rextest.Key

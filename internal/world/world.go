@@ -43,6 +43,7 @@ const (
 	FreeText    Kind = "free text"
 	Draft       Kind = "draft"
 	Finished    Kind = "finished"
+	JustDone    Kind = "just done" // with what it was asked in the pictures
 	Busy        Kind = "busy"
 
 	// These are captures of the real program, so what reads a question can be tested on them.
@@ -56,7 +57,7 @@ const (
 )
 
 // Kinds are all of them.
-var Kinds = []Kind{Question, Permission, MultiSelect, FreeText, Draft, Finished, Busy, RealQuestion, RealPermission, RealRest, RealWork, RealSeveral, RealTicks, RealAlone}
+var Kinds = []Kind{Question, Permission, MultiSelect, FreeText, Draft, Finished, JustDone, Busy, RealQuestion, RealPermission, RealRest, RealWork, RealSeveral, RealTicks, RealAlone}
 
 // Key is something typed into a session.
 type Key = rextest.Key
@@ -403,6 +404,11 @@ func (w *World) look(name string, kind Kind) (rextest.Look, error) {
 	if !ok {
 		return rextest.Look{}, fmt.Errorf("no kind %q", kind)
 	}
+	r := s.record
+	r.App = "claude-code"
+	if own, has := doing[name]; has && kind == Busy {
+		r.Msg, s.said, s.tokens = own.now, own.said, 0
+	}
 	cwd := filepath.Join(w.Home, "dev", name)
 	talk := filepath.Join(w.Home, ".claude/projects", notWord.ReplaceAllString(cwd, "-"))
 	if err := os.MkdirAll(talk, 0o700); err != nil {
@@ -435,8 +441,6 @@ func (w *World) look(name string, kind Kind) (rextest.Look, error) {
 		}
 		talked.Write(append(b, '\n'))
 	}
-	r := s.record
-	r.App = "claude-code"
 	return rextest.Look{Screen: s.screen, Record: &r, Files: map[string]string{
 		w.sessionFile(name):                     string(status),
 		filepath.Join(talk, name+"-0000.jsonl"): talked.String() + s.then,

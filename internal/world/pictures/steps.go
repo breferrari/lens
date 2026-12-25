@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -22,11 +23,15 @@ import (
 //
 //	frame window | phone     what is drawn around the pane
 //	size COLUMNS ROWS        of the pane, before anything else happens in it
-//	show SESSION KIND        what a session does, in the words of internal/world
+//	show SESSION KIND        what a session does, in the words of internal/world. Before Lens begins, or later
 //	wait TEXT                until it is on the screen
 //	record                   an animation begins here
 //	hold SECONDS
+//	until SECONDS            the time since Lens began: it asks GitHub once a minute
+//	pass NUMBER              all checks of a pull request are done, for the next time that Lens asks
 //	tap TEXT                 where it stands, once it stands still
+//	                         ONE … TEXT is the first TEXT after ONE in the same row
+//	finger SECONDS           how long a finger is seen before each tap from here on: 0.6 if this is not said
 //	find TEXT                turn the wheel until it is on the screen
 //	keys "TEXT"              as Go writes it
 //	next                     another pane, beside this one, with a world of its own
@@ -55,7 +60,7 @@ func read(text string) (s script, err error) {
 			s.frame = with
 		case "next":
 			s.panes = append(s.panes, nil)
-		case "size", "show", "wait", "record", "hold", "tap", "find", "keys":
+		case "size", "show", "wait", "record", "hold", "until", "pass", "finger", "tap", "find", "keys":
 			s.panes[len(s.panes)-1] = append(s.panes[len(s.panes)-1], step{i + 1, do, with})
 		default:
 			return s, fmt.Errorf("line %d: there is no step %q", i+1, do)
@@ -101,6 +106,7 @@ type player struct {
 	got     chan piece
 	screen  *reference.Terminal
 	began   time.Time
+	aims    time.Duration // how long a finger is seen before the tap
 }
 
 // play goes through the steps of one pane.
@@ -123,8 +129,7 @@ func play(ctx context.Context, lens string, steps []step) (f film, err error) {
 	defer w.Close()
 	rest := steps[1:]
 	for len(rest) > 0 && rest[0].do == "show" {
-		name, kind, _ := strings.Cut(rest[0].with, " ")
-		if err := w.Show(name, world.Kind(strings.TrimSpace(kind))); err != nil {
+		if err := show(w, rest[0].with); err != nil {
 			return f, fmt.Errorf("line %d: %w", rest[0].line, err)
 		}
 		rest = rest[1:]
@@ -164,6 +169,11 @@ func play(ctx context.Context, lens string, steps []step) (f film, err error) {
 		fmt.Println("  typed", keys)
 	}
 	return p.film, nil
+}
+
+func show(w *world.World, what string) error {
+	name, kind, _ := strings.Cut(what, " ")
+	return w.Show(name, world.Kind(strings.TrimSpace(kind)))
 }
 
 func (p *player) listen() {
@@ -210,9 +220,25 @@ func (p *player) hold(d time.Duration) error {
 
 // find gives the middle of a text on the screen, or nothing.
 func (p *player) find(text string) (at spot, there bool) {
-	for y, l := range p.screen.Screen().Lines() {
+	return place(p.screen.Screen().Lines(), text)
+}
+
+func place(rows []string, text string) (at spot, there bool) {
+	first, second, two := strings.Cut(text, " … ")
+	if two {
+		text = second
+	}
+	for y, l := range rows {
+		skipped := 0
+		if two {
+			before, rest, found := strings.Cut(l, first)
+			if !found {
+				continue
+			}
+			skipped, l = utf8.RuneCountInString(before+first), rest
+		}
 		if before, _, found := strings.Cut(l, text); found {
-			return spot{x: float64(utf8.RuneCountInString(before)) + float64(utf8.RuneCountInString(text))/2, y: float64(y) + 0.5}, true
+			return spot{x: float64(skipped+utf8.RuneCountInString(before)) + float64(utf8.RuneCountInString(text))/2, y: float64(y) + 0.5}, true
 		}
 	}
 	return at, false
@@ -234,7 +260,7 @@ func (p *player) aimAt(text string) (t touch, err error) {
 		return t, err
 	}
 	t = touch{spot: last, comes: time.Since(p.began)}
-	if err := p.hold(aim); err != nil {
+	if err := p.hold(cmp.Or(p.aims, aim)); err != nil {
 		return t, err
 	}
 	if now, _ := p.find(text); now != last {
@@ -261,6 +287,22 @@ func (p *player) step(s step, w *world.World) error {
 			return err
 		}
 		return p.hold(time.Duration(n * float64(time.Second)))
+	case "until":
+		n, err := strconv.ParseFloat(s.with, 64)
+		if err != nil {
+			return err
+		}
+		return p.hold(time.Duration(n*float64(time.Second)) - time.Since(p.began))
+	case "finger":
+		n, err := strconv.ParseFloat(s.with, 64)
+		p.aims = time.Duration(n * float64(time.Second))
+		return err
+	case "pass":
+		n, err := strconv.Atoi(s.with)
+		if err != nil {
+			return err
+		}
+		return w.Pass(n)
 	case "keys":
 		text, err := strconv.Unquote(s.with)
 		if err != nil {
@@ -286,8 +328,7 @@ func (p *player) step(s step, w *world.World) error {
 		}
 		return errors.New("it is not on the page")
 	case "show":
-		name, kind, _ := strings.Cut(s.with, " ")
-		return w.Show(name, world.Kind(strings.TrimSpace(kind)))
+		return show(w, s.with)
 	}
 	return nil
 }

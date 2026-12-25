@@ -193,7 +193,7 @@ func TestSessionsAtRestLookLikeThePrototype(t *testing.T) {
 	for name, s := range map[string]core.Session{
 		"session-finished": {State: core.AtRest, Last: "The cart page is done."},
 		"session-draft":    {State: core.AtRest, Last: "The cart page is done."},
-		"session-busy":     {State: core.Working, Last: "The search page now loads in half the time. Checking it on a slow connection next."},
+		"session-busy":     {State: core.Working, Last: "The last order comes from the account. Now the button to buy it again."},
 		"session-no-pane":  {State: core.AtRest, Last: "The cart page is done.", PID: 2},
 		"session-asked":    {State: core.AtRest, Last: "The cart page is done. This is what changed:\n\n" + strings.Repeat("- One more part of the page loads only when somebody looks at it\n", 40) + "\nShould I open a pull request?"},
 	} {

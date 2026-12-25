@@ -59,6 +59,21 @@ func TestTheFingerIsThereBeforeTheTapAndGoesAfterIt(t *testing.T) {
 	}
 }
 
+func TestATapFindsTheSecondOfTwo(t *testing.T) {
+	t.Parallel()
+	rows := []string{"", "│ npm run  go › │ │ 3 answers  go › │"}
+	for text, want := range map[string]spot{"go ›": {13, 1.5}, "3 answers … go ›": {33, 1.5}} {
+		if at, there := place(rows, text); !there || at != want {
+			t.Errorf("%s is at %v, want %v", text, at, want)
+		}
+	}
+	for _, text := range []string{"4 answers … go ›", "3 answers … npm"} {
+		if at, there := place(rows, text); there {
+			t.Errorf("%s is at %v", text, at)
+		}
+	}
+}
+
 // Leaving out what did not change must not change a picture.
 func TestASmallerAnimationShowsTheSame(t *testing.T) {
 	t.Parallel()

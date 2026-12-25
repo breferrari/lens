@@ -124,12 +124,23 @@ var scenes = map[Kind]scene{
 		said:   "The cart page is done.", status: "idle", ago: 6 * time.Minute,
 		record: rextest.Record{State: "idle"},
 	},
+	JustDone: {
+		screen: "The empty cart shows the last order.\n\n" + rule + "\n❯ \n" + rule,
+		said:   "The empty cart shows the last order now, with one tap to buy it again.", status: "idle",
+		record: rextest.Record{State: "idle"},
+	},
 	Busy: {
 		screen: "Working on src/search.ts, see #42\n\n" + rule + "\n❯ \n" + rule,
 		said:   "The search page now loads in half the time. Checking it on a slow connection next.",
 		status: "busy", ago: 4 * time.Minute,
 		record: rextest.Record{State: "working", Msg: "Checking the search page"}, tokens: 164_000,
 	},
+}
+
+// doing is what a session is at while it works, where that is not what the scene says: two that work do not say the same.
+var doing = map[string]struct{ now, said string }{
+	"storefront": {"Building the empty cart", "The last order comes from the account. Now the button to buy it again."},
+	"shop-api":   {"Setting the new prices", "The new prices are ready. Setting them one product at a time."},
 }
 
 // pictures is what a session writes that looks at pictures and says nothing: more than Lens reads at a time.

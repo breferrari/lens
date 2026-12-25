@@ -113,7 +113,7 @@ var scripts = map[string]script{
 	"session-free-text":    opened(world.FreeText, "What should the sign say?"),
 	"session-draft":        opened(world.Draft, "The cart page is done."),
 	"session-finished":     opened(world.Finished, "The cart page is done."),
-	"session-busy":         opened(world.Busy, "The search page"),
+	"session-busy":         opened(world.Busy, "The last order"),
 	"session-asked":        {all(set("storefront", world.Finished), asks), []step{tap("storefront:", "Should I open a pull request?", "Yes")}},
 	"session-unreadable":   {all(set("storefront", world.Busy), waits), []step{tap("storefront:", "I cannot read the question")}},
 	"session-no-pane":      {all(set("storefront", world.Finished), leavesRex), []step{tap("storefront:", "not in a Rex pane")}},

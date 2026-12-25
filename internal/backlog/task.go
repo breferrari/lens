@@ -114,6 +114,8 @@ func body(t *core.Task, all []string) {
 		case "definition of done":
 			boxes, part = items(part)
 			t.Finishing = append(t.Finishing, boxes...)
+		case "questions & answers":
+			t.Asks = append(t.Asks, asks(part)...)
 		}
 		if text := core.Readable(strings.Trim(strings.Join(part, "\n"), "\n")); text != "" {
 			t.Parts = append(t.Parts, core.Passage{Name: name, Text: text})
@@ -143,6 +145,32 @@ func body(t *core.Task, all []string) {
 		from++
 	}
 	flush()
+}
+
+// asks gives the questions that have no answer. All that somebody wrote is quoted, so it is not taken for a row of the
+// form.
+func asks(rows []string) (out []string) {
+	var said []string
+	answered := false
+	flush := func() {
+		if text := line(strings.Join(said, " ")); text != "" && !answered {
+			out = append(out, text)
+		}
+		said, answered = nil, false
+	}
+	for _, l := range rows {
+		quoted, is := strings.CutPrefix(l, ">")
+		switch {
+		case strings.HasPrefix(l, "### Q"):
+			flush()
+		case strings.HasPrefix(l, "Answered "):
+			answered = true
+		case is && !answered:
+			said = append(said, quoted)
+		}
+	}
+	flush()
+	return out
 }
 
 // items reads a list with boxes, and gives the rows that are not in it. A row that is moved in goes on with the one above

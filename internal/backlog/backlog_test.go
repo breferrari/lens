@@ -73,6 +73,7 @@ func TestLoadReadsWhatBacklogWrote(t *testing.T) {
 			{Name: "Comments", Text: "author: @bo\ncreated: 2026-12-24T21:56:16Z\n\n---\n\nWhich day counts?\n\n---"},
 			{Name: "Questions & answers", Text: "### Q1\n\nAsked 2026-12-24T21:56:21Z\n\n> Which time zone?"},
 		},
+		Asks: []string{"Which time zone?"},
 	}
 	if !reflect.DeepEqual(k, want) {
 		t.Errorf("got  %+v\nwant %+v", k, want)
@@ -372,5 +373,26 @@ func TestLensSaysWhatBacklogSays(t *testing.T) {
 	}
 	if len(want) != 4 || !slices.Equal(got, want) {
 		t.Errorf("Lens says\n%s\nand Backlog.md\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// A question that has no answer says that the next step is not the agent's. The words of a question or an answer do not.
+func TestTheOpenQuestionsOfATask(t *testing.T) {
+	t.Parallel()
+	const begin, end = "---\nid: A-1\n---\n## Questions & answers\n\n<!-- SECTION:QUESTIONS:BEGIN -->\n", "<!-- SECTION:QUESTIONS:END -->\n"
+	for name, c := range map[string]struct {
+		text string
+		want []string
+	}{
+		"open":            {begin + "### Q1\n\nAsked 2026-12-25T13:21:32Z\n\n> Is it wide enough?\n" + end, []string{"Is it wide enough?"}},
+		"answered":        {begin + "### Q1\n\nAsked 2026-12-25T13:21:32Z\n\n> Is it wide enough?\n\nAnswered 2026-12-25T13:21:36Z\n\n> Yes.\n" + end, nil},
+		"one of two":      {begin + "### Q1\n\nAsked 2026-12-25T13:21:32Z\n\n> One?\n\nAnswered 2026-12-25T13:21:36Z by @sam\n\n> Yes.\n\n### Q2\n\nAsked 2026-12-25T13:21:33Z by @sam\n\n> Which colour?\n>\n> Blue or green.\n" + end, []string{"Which colour? Blue or green."}},
+		"it only says so": {begin + "### Q1\n\nAsked 2026-12-25T13:21:32Z\n\n> What is this?\n>\n> Answered 2026-12-25T13:21:36Z\n>\n> ### Q2\n" + end, []string{"What is this? Answered 2026-12-25T13:21:36Z ### Q2"}},
+		"no words":        {begin + "### Q1\n\nAsked 2026-12-25T13:21:32Z\n" + end, nil},
+		"another part":    {"---\nid: A-1\n---\n## Description\n\n### Q1\n\nAsked 2026-12-25T13:21:32Z\n\n> Waits on you?\n", nil},
+	} {
+		if k, err := ParseTask([]byte(c.text)); err != nil || !slices.Equal(k.Asks, c.want) {
+			t.Errorf("%s: got %q, %v, want %q", name, k.Asks, err, c.want)
+		}
 	}
 }

@@ -32,13 +32,18 @@ var planned = map[string][]Task{
 				"\n## Implementation Plan\n\n1. Read both baskets\n2. Join them in `src/search.ts`\n3. Save the result before the old one goes\n" +
 				"\n## Implementation Notes\n\nThe phone sends its basket late, so the join waits for it. See #87.\n"},
 		{ID: "WEB-15", Title: "Show the search page on a slow connection", Status: "In Progress", Needs: "WEB-12",
-			Text: about("On a train the page stays white.") + criteria("  Words are there before pictures", "  It says that it still loads")},
+			Text: about("On a train the page stays white.") + criteria("  Words are there before pictures", "  It says that it still loads") + question("May the page leave out the pictures on a train?")},
 		{ID: "WEB-4", Title: "Show delivery dates", Status: "Done"},
 		{ID: "WEB-8", Title: "Say that a basket is empty", Status: "Done"},
 	},
 }
 
 func about(text string) string { return "\n## Description\n\n" + text + "\n" }
+
+// question is one that nobody answered yet, as Backlog.md writes it.
+func question(text string) string {
+	return "\n## Questions & answers\n\n<!-- SECTION:QUESTIONS:BEGIN -->\n### Q1\n\nAsked 2026-01-01T09:00:00Z\n\n> " + text + "\n<!-- SECTION:QUESTIONS:END -->\n"
+}
 
 // criteria makes a list with boxes. Each one begins with what is in its box.
 func criteria(list ...string) string {
@@ -75,7 +80,7 @@ func (w *World) plan(p project) error {
 			t.Moved = Now.Add(-48*time.Hour + time.Duration(n)*time.Minute)
 			if begun := t.ID == "WEB-12" || t.ID == "SHOP-7"; begun && i > 0 {
 				t.Status = "To Do"
-			} else if begun {
+			} else if begun || t.ID == "WEB-4" { // done today
 				t.Moved = Now.Add(-time.Hour)
 			}
 			if err := PutTask(d, t); err != nil {

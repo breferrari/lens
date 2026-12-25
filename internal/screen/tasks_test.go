@@ -59,7 +59,7 @@ func TestHomeHasTheTasksOfEachProject(t *testing.T) {
 		v := View{Picture: withBoards(picture(x), web, api), Beat: 0}
 		f := Draw(v, w, 60)
 		has(t, f, "TASKS  ─", " 2 in progress", "│ web ", "1 to do · 2 in progress · 1 done", "│ api ", "1 to do · 0 in progress · 0 done",
-			"◐ WEB-12 Keep the basket", "2 of 3 checked · session docs", "○ WEB-15 Show it")
+			"◐ WEB-12 Keep the basket", " ◐ docs ", "2 of 3 checked", "next: Criterion 3", "○ WEB-15 Show it")
 		if n := strings.Count(f.String(), "board ›"); n != 2 {
 			t.Errorf("%d buttons lead to a board", n)
 		}
@@ -438,7 +438,7 @@ func TestTheTasksAreCutBetweenTwoOfThem(t *testing.T) {
 							rows += a.H
 						}
 					}
-					if whole := len(inTwo(k.ID+" "+k.Title, (&sheet{Frame: *f}).inside(1+w/90)-2)) + 1; rows != 0 && rows != whole {
+					if whole := len(wrap(k.ID+" "+k.Title, (&sheet{Frame: *f}).inside(1+w/90)-2)) + 2; rows != 0 && rows != whole {
 						t.Fatalf("%d rows of %s at %d columns, %d down, and it has %d:\n%s", rows, k.ID, w, v.Scroll, whole, f)
 					} else if text := f.String(); (rows > 0) != strings.Contains(text, k.ID+" ") {
 						t.Fatalf("%s is drawn but cannot be tapped, or the other way round, at %d columns, %d down:\n%s", k.ID, w, v.Scroll, f)

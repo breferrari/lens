@@ -4,10 +4,10 @@ title: Publish signed builds as releases
 status: In Progress
 assignee: []
 created_date: '2026-12-24T15:31:49Z'
-updated_date: '2026-12-24T19:51:47Z'
+updated_date: '2026-12-25T08:48:59Z'
 field_updated_at:
   status: '2026-12-24T19:38:30.146Z'
-  content: '2026-12-24T19:51:47.012Z'
+  content: '2026-12-25T08:48:59.122Z'
 labels: []
 dependencies: []
 references:
@@ -42,5 +42,5 @@ So that nobody needs Go to run Lens. Lens reads the keyboard and taps through ma
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Tried in a scratch clone with a throwaway key: both builds, the checksums, the signature, and the refusals. Two builds of one commit are the same. Open: an administrator runs internal/release/setup and commits keys.txt. After the first release, the README gets the steps to install (1 and 3).
+Tried in a scratch clone with a throwaway key: both builds, the checksums, the signature, and the refusals. Two builds of one commit are the same. The settings on GitHub are made and keys.txt has the two public keys. Open: the first release. It shows that the private keys on GitHub belong to them (1), and then the README gets the steps to install (3).
 <!-- SECTION:NOTES:END -->

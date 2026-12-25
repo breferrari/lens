@@ -67,7 +67,11 @@ func kinds(t *testing.T) (out []screen.ActionKind) {
 // left is the goroutines that Lens started and that still run.
 func left() (out []string) {
 	b := make([]byte, 1<<20)
-	for g := range strings.SplitSeq(string(b[:runtime.Stack(b, true)]), "\n\n") {
+	n := runtime.Stack(b, true)
+	for ; n == len(b); n = runtime.Stack(b, true) { // it was cut off, and what is left behind could be in the rest
+		b = make([]byte, 2*len(b))
+	}
+	for g := range strings.SplitSeq(string(b[:n]), "\n\n") {
 		if _, by, ok := strings.Cut(g, "created by "); ok && strings.HasPrefix(by, "github.com/breferrari/lens/internal/") && !strings.HasPrefix(by, "github.com/breferrari/lens/internal/app_test.") {
 			out = append(out, g)
 		}
@@ -120,8 +124,7 @@ func (o *outside) Events(ctx context.Context, to func(core.Event)) error {
 
 // Lens runs all day, so what it starts has to end. This does everything that can be done in it, with its real parts.
 // It is not parallel, because it looks at all that runs.
-func TestNothingIsLeftRunning(t *testing.T) {
-	t.Parallel()
+func TestNothingIsLeftRunning(t *testing.T) { // not parallel: it looks at all that runs in this program, and may only see its own Lens
 	w, err := world.New(t.TempDir())
 	if err != nil {
 		t.Fatal(err)

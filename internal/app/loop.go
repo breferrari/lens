@@ -50,17 +50,19 @@ type App struct {
 	Repositories func(ctx context.Context, folders []string) ([]core.Repo, error)
 	Pulls        func(context.Context, core.Repo) ([]core.Pull, error)
 	Trees        func(context.Context, core.Repo) ([]core.Tree, error)
-	Known        Known                                                   // what tells whether something is there that another pane names
-	Watch        string                                                  // the session of the terminal whose panes are read; "" means the one Lens is in
-	Folders      []string                                                // where a name is looked for after the folders of the panes
-	Markdown     func(string) []core.Paragraph                           // draws what a session said; nil means as plain text
-	Home         string                                                  // the home folder, to shorten names
-	PID          int                                                     // of Lens, to know its own pane
-	Log          *record.Log                                             // what Lens decides is written there, once it is started; nil means nowhere
-	About        []record.Fact                                           // what ran where, for the first line
-	Record       bool                                                    // start it when Lens starts
-	Device       func(context.Context, core.PaneID) (core.Device, error) // which app shows Lens; nil if nobody knows
-	Now          func() time.Time                                        // what the screens call now; nil means the clock
+	// Boards reads the tasks of the projects in a ground. nil if nobody can.
+	Boards   func(context.Context, core.Ground) ([]core.Board, error)
+	Known    Known                                                   // what tells whether something is there that another pane names
+	Watch    string                                                  // the session of the terminal whose panes are read; "" means the one Lens is in
+	Folders  []string                                                // where a name is looked for after the folders of the panes
+	Markdown func(string) []core.Paragraph                           // draws what a session said; nil means as plain text
+	Home     string                                                  // the home folder, to shorten names
+	PID      int                                                     // of Lens, to know its own pane
+	Log      *record.Log                                             // what Lens decides is written there, once it is started; nil means nowhere
+	About    []record.Fact                                           // what ran where, for the first line
+	Record   bool                                                    // start it when Lens starts
+	Device   func(context.Context, core.PaneID) (core.Device, error) // which app shows Lens; nil if nobody knows
+	Now      func() time.Time                                        // what the screens call now; nil means the clock
 }
 
 // finger is one that is down.
@@ -111,6 +113,7 @@ type loop struct {
 	which    *string // set while the user chooses a session: what to say to it, or "" to go there
 	said     said
 	named    mentions
+	tasked   tasked
 	heard    heard
 	tries    int                // to listen to the terminal
 	sending  bool               // an answer is on its way
@@ -195,6 +198,7 @@ func (l *loop) regular() {
 	l.device()
 	l.count()
 	l.repos()
+	l.tasks()
 	l.reread()
 	l.mentioned()
 }
@@ -301,6 +305,7 @@ func (l *loop) look() {
 				l.saw()
 			})
 			l.repos()
+			l.tasks()
 			l.mentioned()
 			l.catchUp()
 		}
@@ -603,12 +608,16 @@ func (l *loop) do(a screen.Action) {
 			l.which = nil
 		}
 		l.goToPane(a.Session)
-	case screen.OpenRef:
+	case screen.OpenRef, screen.OpenBoard, screen.OpenTask:
 		l.leave()
 		l.read(a.Ref)
 	case screen.OpenEarlier:
 		l.leave()
 		l.again(a.Page)
+	case screen.OpenColumn:
+		if l.board() != "" && l.pages[l.at].column != a.Page {
+			l.pages[l.at].column, l.pages[l.at].scroll = a.Page, 0
+		}
 	case screen.GoHome:
 		l.leave()
 		l.home, l.homeTop, l.view.AllPulls, l.view.AllMentions = true, 0, false, false

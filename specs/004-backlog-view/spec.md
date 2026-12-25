@@ -100,11 +100,14 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 - **The settings of a project cannot be read:** the card says so, in place of counts.
 - **A task has a status that the settings do not name:** the board has one more column at its end, called "Other". It is in no count of a stage.
 - **More statuses than fit in one row:** the row of buttons becomes two or more. None is cut.
-- **Two different tasks have the same id** in one folder: both are shown.
+- **Two different tasks have the same id**, in one folder or in two worktrees: both are shown, each with what its own file says. They are different if both say when they were created and the times differ.
 - **A worktree is gone or its folder cannot be read:** the board says so, and shows what the others have.
 - **The project is not in git:** its folder is read alone.
-- **An open task is archived or its file is removed:** the page keeps what it showed and says that it is not on the board any more.
-- **A pane of a few rows:** Home has one row for each project, and the board has the columns as one row of names.
+- **An open task is archived or its file is removed:** the page keeps what it showed and says that it is not on the board any more. If its file cannot be read, it says that, with the reason. If a second task gets the same id, the page stays with its own file.
+- **A task waits for one that was not found:** it says "waits for A-2 (not read)". Only a task that is done or was moved off the board is no reason to wait.
+- **A link leads out of the project:** it is followed, like every other link.
+- **The project is not in git, but a repository inside it is:** a session there belongs to the project, and its branch can name a task.
+- **A pane of a few rows:** Home has one row for each project, and one more after the waiting sessions if something of it was not read. That one opens the board, which has the names and reasons. And the board has the columns as one row of names.
 - **A session is in the folder of a workspace:** the boards of its projects are on Home too.
 
 ## Requirements
@@ -115,10 +118,10 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 
 - **FR-001**: Lens MUST find projects from the folders of the sessions and panes that it knows, looking upwards from each one. A folder counts only if the settings of Backlog.md are there. A folder that is just called `backlog` does not.
 - **FR-002**: It MUST work without the `backlog` command, MUST NOT run it, and MUST NOT change a file.
-- **FR-003**: It MUST read the files in every worktree of a project. If a task is in several, the status that changed last counts, and the text that changed last. A tie goes to the main folder. A task that is completed or archived in the main folder is not on the board.
+- **FR-003**: It MUST read the files in every worktree of a project. If a task is in several, the status that changed last counts, the people that it was given to last, and the text that changed last. A tie goes to the main folder. A task that is completed or archived in the main folder is not on the board.
 - **FR-004**: The board MUST say in how many worktrees Lens looked. It MUST NOT look like it knows about branches without one.
 - **FR-005**: If a project is a workspace, the projects that it names MUST have cards of their own, as if a session was there. A named folder outside the workspace is left out, and Lens says so.
-- **FR-006**: A file or folder that could not be read MUST be named with the reason, on the board and on Home. An empty column MUST only appear when everything was read.
+- **FR-006**: A file or folder that could not be read MUST be named with the reason, on the board and on Home. In a pane of a few rows, Home says how many there are. A link to nothing, and a folder that the settings name and that is not there, count as not read. An empty column MUST only appear when everything was read.
 - **FR-007**: Text from the files MUST be cleaned like all text from outside.
 
 **Home**
@@ -130,7 +133,7 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 **Board and task**
 
 - **FR-011**: The board MUST show one column at a time, at every width, with a button for each status that has its name and its count. The buttons stay in place while the column scrolls. The order is that of Backlog.md, but in the last column what was done last comes first.
-- **FR-012**: The page of a task MUST show its title, id, status, priority, project, milestone, the people it is given to, and the tasks it waits for. Then come the description, the criteria, the definition of done, the plan, the notes, the summary, and any other part under its own heading. A part that is empty is left out.
+- **FR-012**: The page of a task MUST show its title, id, status, priority, project, milestone, the people it is given to, and the tasks it waits for. Then come the description, the criteria, the definition of done, the plan, the notes, the summary, and any other part under its own heading. A part that is empty is left out, and nothing that somebody wrote is: not a second part with the same heading, and not a line without a box among the criteria.
 - **FR-013**: The page of a task MUST have a button to its board, and every page a way back.
 - **FR-014**: While a board or a task is open, a change MUST be there within a few seconds without moving the page. On Home it may take up to about ten seconds.
 
@@ -149,7 +152,7 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 ## Success Criteria
 
 - **SC-001**: From Home, one tap leads to any task in progress in any known project.
-- **SC-002**: For this repository, the board of Lens has the same tasks, titles, statuses and criteria as Backlog.md at the pinned version, but for branches without a worktree.
+- **SC-002**: For this repository, the board of Lens has the same tasks, titles, statuses and criteria as Backlog.md at the pinned version, but for branches without a worktree. A test compares them for a small project whose list from Backlog.md is saved.
 - **SC-003**: Every file that Backlog.md leaves out silently is named by Lens.
 - **SC-004**: Every page and button can be used at 46 and at 95 columns, and nothing is cut but the title of a task on Home after its second row.
 - **SC-005**: With each source made to fail in turn, Lens says which one failed.

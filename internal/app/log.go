@@ -62,6 +62,10 @@ func (l *loop) where() record.Fact {
 		return record.Is("page", "home")
 	case l.view.Doc.Pull != nil:
 		return record.Is("page", "pull request")
+	case l.view.Doc.Task != nil:
+		return record.Is("page", "task")
+	case l.view.Doc.Board != nil:
+		return record.Is("page", "board")
 	}
 	return record.Is("page", "document")
 }
@@ -306,6 +310,8 @@ var sentences = []record.Word{
 	"Pull requests not read",
 	"GitHub did not answer",
 	"no session and no pane is in this project any more",
+	"no session and no pane is in this project any more, or it has no tasks",
+	"it is not on the board any more",
 	"git has not answered yet",
 	"folder is missing",
 	"not read",

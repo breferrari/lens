@@ -14,6 +14,7 @@ type layout struct {
 	blocks  []block
 	heading map[int]bool   // the rows with one
 	empty   func(int) bool // whether nothing stands in a row
+	alike   bool           // no card matters more than another, so the first one is like all
 }
 
 // window gives the rows of a page to show, and says how far it can still go and what a page up and a page down are.
@@ -62,7 +63,7 @@ func (p layout) part(by, room int) (first, last int) {
 		if b.from > 0 { // not the header
 			cards++
 		}
-		if b.from < last && last < b.to && !((can(b) || by == 0 && cards == 1) && last-b.from >= least) {
+		if b.from < last && last < b.to && !((can(b) || by == 0 && cards == 1 && !p.alike) && last-b.from >= least) {
 			last = b.from
 		}
 	}

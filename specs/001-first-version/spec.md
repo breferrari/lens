@@ -284,7 +284,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 
 **Seeing**
 
-- **FR-001**: Home MUST list, in this order: who is waiting, pull requests, other sessions, what the other panes mention, worktrees, the folder of pictures, and what was opened earlier.
+- **FR-001**: Home MUST list, in this order: who is waiting, pull requests, other sessions, the tasks of each project ([their spec](../004-backlog-view/spec.md)), what the other panes mention, worktrees, the folder of pictures, and what was opened earlier.
 - **FR-002**: A waiting session MUST show its name, what it wants, and since when.
 - **FR-003**: A session counts as waiting when it has a prompt open, or when it is at rest and its last message ends in a question.
 - **FR-004**: Each source MUST be shown as one of: up to date, late with its age, or failed. An empty list MUST only appear when the source answered.

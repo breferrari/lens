@@ -42,6 +42,8 @@ To look around first without typing into any session, start it with [typing swit
 
 **Shows** what each session said last, and what changed in each worktree.
 
+**Follows** the tasks of each project that uses [Backlog.md](https://github.com/MrLesk/Backlog.md), from the board to the session that works on one.
+
 **Writes** a message to a session, also while it works.
 
 **Opens** the issues, files and commits that your other panes mention, or that you copy there.

@@ -71,7 +71,7 @@ The date is only in `start`. A file can hold several recordings, one after the o
 
 **`tap` and `key`.** `what` is what the button is for, in the words of Lens, such as `choose`, `confirm` or `go to its pane`. It does not say that it worked: that is in the lines after it. `nothing` is beside every button, or a key that does nothing. `why` is there only if a tap came just after the page moved. A finger that drags the page gives `what=scroll`, without a place. Turning a wheel writes no line. While the user writes, every key gives only `what=writing`, and a pasted text gives `what=paste`. No line says which key it was.
 
-**`page`** is `home`, `session`, `document`, `pull request`, `question of an agent` or `quit?`. `about` is a sign for the session or for the title of the document, and `none` if there is neither.
+**`page`** is `home`, `session`, `document`, `pull request`, `board`, `task`, `question of an agent` or `quit?`. `about` is a sign for the session or for the title of the document, and `none` if there is neither.
 
 **`said`** has every sentence that Lens puts above the bar for something that happened. `what` is made of the fixed sentences of Lens. If it goes on with something else, such as a name, that is `rest`, as length and sign. A sentence that the log does not know is `something else`. What Lens shows there about a state, such as why the button for sending is off, is not a line.
 

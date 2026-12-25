@@ -103,6 +103,7 @@ func (f *Frame) home(v View) {
 	s.waiting(waiting)
 	s.pulls()
 	s.sessions(others)
+	s.tasks()
 	s.trees()
 	s.mentions()
 	s.more()
@@ -128,6 +129,14 @@ func (s *sheet) short(waiting, others []core.Session) {
 	for _, x := range waiting {
 		button(line{title(x), Style{Bold: true, FG: warm}}, Action{Kind: OpenSession, Session: x.ID})
 	}
+	for _, text := range groundFailures(p) {
+		s.line(1, left(bit{text, Style{FG: bad}}))
+	}
+	for _, b := range p.Boards() {
+		if text := missing(b); text != "" {
+			button(line{text, Style{Bold: true, FG: bad}}, openBoard(b))
+		}
+	}
 	list, more := pulls(s.v)
 	for _, q := range list {
 		button(line{fmt.Sprintf("%s #%d %s: %s", mark(q.Stage), q.Number, q.State, q.Title), tone(q.Stage)}, Action{Kind: OpenRef, Ref: q.Ref})
@@ -137,6 +146,11 @@ func (s *sheet) short(waiting, others []core.Session) {
 	}
 	for _, x := range others {
 		button(line{title(x), look(x)}, Action{Kind: OpenSession, Session: x.ID})
+	}
+	for _, b := range p.Boards() {
+		if b.Err == nil {
+			button(line{b.Name + ": " + stages(b).text, strong}, openBoard(b))
+		}
 	}
 	for _, c := range smallMentions(s.v) {
 		button(line{c.text, Style{Bold: true, FG: s.colour(c)}}, c.do)

@@ -323,7 +323,7 @@ func (s *sheet) warnings(list []string) {
 func (f *Frame) show(s *sheet, from, end int) {
 	room := max(0, end-from)
 	f.top = from
-	first, last := f.window(layout{rows: s.H, blocks: s.blocks, heading: s.headings, empty: func(y int) bool {
+	first, last := f.window(layout{rows: s.H, blocks: s.blocks, heading: s.headings, alike: len(s.headings) == 0, empty: func(y int) bool {
 		return !slices.ContainsFunc(s.Rows[y], func(c Cell) bool { return strings.TrimSpace(c.Text) != "" || c.BG != Color{} })
 	}}, s.v.Scroll, room, room-4)
 	for y := first; y < last; y++ {

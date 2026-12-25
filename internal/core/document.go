@@ -16,10 +16,13 @@ type Document struct {
 	Text  []Paragraph
 	Items []Item // a list to choose from, in place of Text
 	Image *Image // a picture, in place of Text
+	Board *Board // if it is the board of a project
+	Task  *Task  // if it is one of its tasks
 	Mark  int    // the line to point at, from 1; 0 is none
 	Start int    // the line to open at, from 0
 	Note  string // something to say once, when it opens
 
+	Column  int  // of the board, from 0
 	Gallery bool // Items are pictures: one without an Image says in its Sub why
 }
 
@@ -27,6 +30,7 @@ type Document struct {
 type Paragraph struct {
 	Spans  []Span
 	Indent int  // columns that every row but the first is moved in
+	Open   Ref  // what all of it stands for, if that is not a name in it
 	Cut    bool // stays on one row, and what does not fit is not shown: for code
 }
 

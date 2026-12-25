@@ -2,6 +2,7 @@ package app
 
 import (
 	"math"
+	"slices"
 	"time"
 
 	"github.com/charmbracelet/harmonica"
@@ -24,7 +25,19 @@ var spring = harmonica.NewSpring(harmonica.FPS(screen.Beats), 9, 0.8)
 // moves says whether anything on the screen does: on Home the name always does.
 func (l *loop) moves() bool {
 	v := &l.view
-	return l.home || l.chosen != nil || l.writing != nil || l.motion.off != 0 || v.Toast != "" || v.Quitting && v.Beat-v.QuitAt < screen.Beats/2
+	return l.home || l.turns() || l.chosen != nil || l.writing != nil || l.motion.off != 0 || v.Toast != "" || v.Quitting && v.Beat-v.QuitAt < screen.Beats/2
+}
+
+// turns says whether the open board has a task that a session works on.
+func (l *loop) turns() bool {
+	p := l.pages[l.at]
+	if p.ref.Kind != core.RefBoard || p.doc == nil || p.doc.Board == nil {
+		return false
+	}
+	all := p.doc.Board.Columns()
+	return p.doc.Column < len(all) && all[p.doc.Column].Phase != core.Done && slices.ContainsFunc(all[p.doc.Column].Tasks, func(t core.Task) bool {
+		return slices.ContainsFunc(l.view.Picture.At(*p.doc.Board, t), func(s core.Session) bool { return s.State == core.Working })
+	})
 }
 
 // keepMoving lets the next step come, if there is one to take.

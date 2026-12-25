@@ -37,6 +37,10 @@ const (
 	RefTrees   RefKind = "worktrees"
 	RefChanges RefKind = "changes"
 
+	// RefBoard is the tasks of a project, by its Board.Dir, and RefTask one of them, by its Task.Key. In is the board.
+	RefBoard RefKind = "board"
+	RefTask  RefKind = "task"
+
 	// RefPictures is the folder of pictures that Home has a button for, if it has no Name. With one it is a gallery or a
 	// picture out of one, which goes by a shorter title.
 	RefPictures RefKind = "pictures"
@@ -48,6 +52,9 @@ func (r Ref) String() string {
 	}
 	if r.Kind == RefTrees {
 		return "the worktrees"
+	}
+	if r.Kind == RefBoard {
+		return "the board"
 	}
 	if r.Line > 0 {
 		return fmt.Sprintf("%s:%d", r.Name, r.Line)

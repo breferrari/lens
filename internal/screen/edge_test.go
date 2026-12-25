@@ -59,6 +59,11 @@ func broken(f *Frame) (out []string) {
 func many() View {
 	v := likeThePrototype()
 	v.Earlier = []Earlier{{Title: "Which picture?", Page: 1}, {Title: "Plan", Page: 2}}
+	var long []core.Task
+	for i := range 9 {
+		long = append(long, job(fmt.Sprintf("LONG-%d", i), "In Progress", strings.Repeat("a long title ", i), i, 9))
+	}
+	v.Picture = withBoards(v.Picture, web, board("long", "x", long...))
 	for i := range 9 {
 		r := core.Repo{Name: fmt.Sprintf("project-%d", i), Dir: fmt.Sprint(i)}
 		r.Trees.Set(make([]core.Tree, i+1), nil, v.Picture.Now)
@@ -100,7 +105,8 @@ func scrolling() map[string]View {
 		r.Options = append(r.Options, core.Option{Text: fmt.Sprintf("Answer %d", i)})
 	}
 	ask.Ask = &Ask{Request: r, Pictures: make([]Shown, len(r.Options))}
-	return map[string]View{"Home": many(), "a question": longQuestion(), "a list": list, "a long list": told, "pictures": pictures, "lens ask": ask}
+	b := board("long", "x", many().Picture.Boards()[0].Tasks[:6]...)
+	return map[string]View{"a board": onBoard(b, 1), "a task": onTask(web, web.Tasks[2]), "Home": many(), "a question": longQuestion(), "a list": list, "a long list": told, "pictures": pictures, "lens ask": ask}
 }
 
 // everywhere draws each page that scrolls at some sizes, side by side.

@@ -14,6 +14,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/breferrari/lens/internal/app"
+	"github.com/breferrari/lens/internal/backlog"
 	"github.com/breferrari/lens/internal/claude"
 	"github.com/breferrari/lens/internal/control"
 	"github.com/breferrari/lens/internal/core"
@@ -133,6 +134,7 @@ func lens(self string) (a app.App, err error) {
 		Repositories: repos.Repositories,
 		Pulls:        hub.Pulls,
 		Trees:        repos.Trees,
+		Boards:       new(backlog.Reader).Boards,
 	}, nil
 }
 

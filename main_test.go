@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/breferrari/lens/internal/app"
 	"github.com/breferrari/lens/internal/core"
@@ -876,11 +877,8 @@ func TestNoPictureIsLeft(t *testing.T) {
 			before := files(t, w.Home, temp)
 			l := start(t, w, "yes", "LENS_PICTURES="+album, "TMPDIR="+temp)
 			l.rowOf("#42", "#87")
-			for range 8 { // to the end, also when something comes later and moves it
-				l.send("\x1b[6~")
-				time.Sleep(300 * time.Millisecond)
-			}
-			l.opens("Snow", func() int { return l.rowOf("1 worktree ", "9 pictures") }) // the button is the last thing
+			l.end()
+			l.opens("Snow", func() int { return l.rowOf("WEB-15", "1 worktree ", "9 pictures") }) // the button is the last thing
 			l.waitFor("a=T")
 			end(l)
 			_ = l.Wait() // how it ended is told by TestThePaneIsUsableAgain
@@ -1087,5 +1085,89 @@ func TestSettings(t *testing.T) {
 	l.send("qq")
 	if err := l.Wait(); err != nil {
 		t.Error(err, l.said)
+	}
+}
+
+// end goes to the end of the page, also when something comes later and moves it.
+func (l *started) end() {
+	for range 8 {
+		l.send("\x1b[6~")
+		time.Sleep(300 * time.Millisecond)
+	}
+}
+
+// touch taps where a text stands, once nothing moves any more, until another one is there.
+func (l *started) touch(text, then string) {
+	l.t.Helper()
+	at := func(x string) (row, col int, there bool) {
+		for y, line := range l.screen.Screen().Lines() {
+			if before, _, found := strings.Cut(line, x); found {
+				return y + 1, utf8.RuneCountInString(before) + 1, true
+			}
+		}
+		return 0, 0, false
+	}
+	limit := time.After(patient)
+	for last := time.Now().Add(-time.Hour); ; {
+		if _, _, there := at(then); there {
+			return
+		}
+		if y, x, there := at(text); there && len(l.got) == 0 && time.Since(last) > 2*time.Second { // what it sees is what is there now
+			last = time.Now()
+			l.send(fmt.Sprintf("\x1b[<0;%d;%dM\x1b[<0;%d;%dm", x, y, x, y))
+		}
+		select {
+		case s := <-l.got:
+			l.take(s)
+		case <-time.After(100 * time.Millisecond):
+		case <-limit:
+			l.t.Fatalf("a tap on %q did not bring %q. There is:\n%s", text, then, strings.Join(l.screen.Screen().Lines(), "\n"))
+		}
+	}
+}
+
+// All of the way through the tasks, with the real parts of Lens and real files: Home, a board, another column, a task, a
+// file that it names, its session, and back. What changes on the disk is there by itself.
+func TestTheTasksOfAProject(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	l := start(t, w, "yes")
+	l.rowOf("#42", "#87")
+	l.end()
+	l.rowOf("storefront  ", "2 to do · 2 in progress · 2 done", "● WEB-12", "2 of 3 checked · session storefront", "○ WEB-15")
+	if strings.Contains(strings.Join(l.screen.Screen().Lines(), "\n"), "docs-site  board") {
+		t.Error("a project without tasks has a board")
+	}
+	l.touch("2 to do · 2 in progress · 2 done", "from 4 worktrees")
+	l.rowOf("waits for WEB-12")
+	l.touch("Done 2", "WEB-4")
+
+	// Somebody finishes a task in another worktree, and something else breaks.
+	web := filepath.Join(w.Home, "dev/storefront")
+	k := world.Planned("WEB-15")
+	k.Status, k.Moved = "Done", world.Now
+	broken := world.Planned("WEB-9")
+	if err := errors.Join(world.PutTask(web+".icons", k), os.WriteFile(world.TaskFile(web, broken), []byte("<<<<<<< HEAD\n"), 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	l.rowOf("In Progress 1", "Done 3", "WEB-15")
+	l.rowOf("web-9 - Print-a-receipt.md")
+
+	l.touch("In Progress 1", "● WEB-12")
+	l.touch("Keep the basket", "Acceptance criteria · 2 of 3")
+	l.touch("src/search.ts", "export const search = 1")
+	l.touch("Back", "Acceptance criteria · 2 of 3")
+	l.touch("Session storefront", "Go to pane")
+	l.touch(" WEB-12 ", "Acceptance criteria · 2 of 3")
+	l.touch("Board", "In Progress 1")
+	l.touch("Home", "PULL REQUESTS")
+	l.end()
+	l.rowOf("web-9 - Print-a-receipt.md") // and Home names it too
+	l.send("qq")
+	if err := l.Wait(); err != nil {
+		t.Errorf("%v: %s", err, l.said)
+	}
+	if k := w.Typed(); len(k) > 0 {
+		t.Errorf("it typed %v", k)
 	}
 }

@@ -115,6 +115,12 @@ func (f *Frame) document(v View) {
 		}
 	}
 	switch {
+	case d.Task != nil:
+		f.choices(d.Text, v.Scroll, ways(v), "")
+		return
+	case d.Board != nil:
+		f.board(v)
+		return
 	case d.Gallery:
 		f.gallery(v)
 		return
@@ -290,6 +296,9 @@ func (f *Frame) paint(list []core.Paragraph, rows []piece, mark, from, room int)
 			text = text[:min(len(text), rows[first].to+256)] // a name may go on after the edge, but a line can be very long
 		}
 		found := core.FindRefs(text)
+		if p.Open.Kind != core.NoRef {
+			found = []core.Found{{Ref: p.Open, From: 0, To: len(text)}}
+		}
 		for i := first; i < end; i++ {
 			r, y, x := rows[i], f.top+i-from, 2
 			if r.from > 0 {
@@ -306,13 +315,21 @@ func (f *Frame) paint(list []core.Paragraph, rows []piece, mark, from, room int)
 				}
 				t := Tap{X: x + Width(text[r.from:a]), Y: y, W: Width(text[a:b]), H: 1, Text: true}
 				if n.Kind != core.NoRef {
-					t.Do = Action{Kind: OpenRef, Ref: n.Ref}
+					t.Do = tapped(n.Ref)
 				}
 				f.Taps = append(f.Taps, t)
 			}
 		}
 		first = end
 	}
+}
+
+// tapped is what a tap on a name does.
+func tapped(r core.Ref) Action {
+	if r.Kind == core.RefTask {
+		return Action{Kind: OpenTask, Ref: r}
+	}
+	return Action{Kind: OpenRef, Ref: r}
 }
 
 // indent leaves room for a few letters, however far a line is moved in.

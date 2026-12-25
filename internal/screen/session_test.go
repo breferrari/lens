@@ -66,6 +66,17 @@ func TestQuestionsLookLikeThePrototype(t *testing.T) {
 			}
 			var bar []reference.Area
 			bar = append(bar, reference.Area{Row: h - 3, Col: 1, Rows: 4, Cols: w}) // the bar has the new look
+			if name == "session-permission" { // it says "it wants to run"
+				want, err := reference.Load(name, w)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for y, l := range want.Lines() {
+					if strings.Contains(l, "Bash command") {
+						bar = append(bar, reference.Area{Row: y + 1, Col: 1, Rows: 1, Cols: w})
+					}
+				}
+			}
 			reference.Says(t, name, out.Screen(), bar...)
 		}
 	}
@@ -143,7 +154,7 @@ func TestInvariant4ALastingAnswerShowsItsWholeRule(t *testing.T) {
 func TestWhatCannotBeAnsweredShowsThePromptAndTheReason(t *testing.T) {
 	v := asks("has a question", core.Prompt{Refusal: "it takes several answers at once", Seen: core.Seen{Lines: []core.Line{{Text: "Which pages?"}, {Text: "1. [ ] Cart"}}}})
 	f := screen.Draw(v, 50, 40)
-	for _, want := range []string{"Which pages?", "[ ] Cart", "No answers: it takes several answers at once", "Go to pane"} {
+	for _, want := range []string{"Which pages?", "[ ] Cart", "No answers: it takes several answers at once", "Go to its pane"} {
 		if !strings.Contains(f.String(), want) {
 			t.Errorf("%q is not there:\n%s", want, f)
 		}
@@ -204,8 +215,11 @@ func TestSessionsAtRestLookLikeThePrototype(t *testing.T) {
 			if name != "session-no-pane" {
 				leave = append(leave, reference.Area{Row: h - 8, Col: 1, Rows: 4, Cols: w}) // Write is beside the others
 			}
+			if name == "session-asked" {
+				leave = append(leave, reference.Area{Row: 1, Col: 1, Rows: 2, Cols: w}) // it begins with the question, and the head is above
+			}
 			if s.State == core.Working {
-				leave = append(leave, reference.Area{Row: h - 8, Col: 1, Rows: 5, Cols: w / 2}, reference.Area{Row: h - 4, Col: 1, Rows: 1, Cols: w}) // "Status?" is off, and why
+				leave = append(leave, reference.Area{Row: h - 4, Col: 1, Rows: 1, Cols: w}) // why "Status?" was off
 			}
 			if name == "session-no-pane" {
 				leave = append(leave, reference.Area{Row: 2, Col: 32, Rows: 1, Cols: w - 31}) // it does not name Rex

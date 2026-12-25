@@ -197,7 +197,8 @@ func asking() View {
 	return v
 }
 
-func TestAQuestionIsAsInThePrototype(t *testing.T) {
+// The page of a session has a look of its own. The bar below it is that of the prototype.
+func TestTheBarBelowAQuestionIsAsInThePrototype(t *testing.T) {
 	t.Parallel()
 	for _, size := range [][2]int{{50, 66}, {66, 66}, {95, 50}} {
 		w, h := size[0], size[1]
@@ -205,7 +206,6 @@ func TestAQuestionIsAsInThePrototype(t *testing.T) {
 		v.Can[core.Focus] = "not here" // the prototype has no button that goes to the pane
 		v.Chosen, v.Beat = "2", 0
 		f, want := Draw(v, w, h), prototype(t, fmt.Sprintf("question-%d", w), w, h)
-		same(t, f, want, 0, 0, w, h-4)
 		sameBar(t, f, want)
 	}
 }
@@ -217,7 +217,7 @@ func TestWritingIsInTheCard(t *testing.T) {
 	q := v.Picture.Prompts["a"]
 	v.Answers, v.Writing = &q, &Field{Before: "both of them"}
 	f := Draw(v, 50, 44)
-	for _, want := range []string{"○ Their last order", "● Type something else", "both of them", "➤  Choose it"} {
+	for _, want := range []string{"○ Their last order", "✎ Type something else", "both of them", "Choose what you wrote"} {
 		if !strings.Contains(f.String(), want) {
 			t.Errorf("%q is not there:\n%s", want, f)
 		}
@@ -227,7 +227,7 @@ func TestWritingIsInTheCard(t *testing.T) {
 	}) {
 		t.Errorf("it cannot be sent: %+v", f.Taps)
 	}
-	if v.Writing.Before = strings.Repeat("many words ", 60); strings.Contains(Draw(v, 50, 30).String(), "● Type") {
+	if v.Writing.Before = strings.Repeat("many words ", 60); strings.Contains(Draw(v, 50, 30).String(), "✎ Type") {
 		t.Error("the card does not fit, so the field has to be below")
 	}
 }
@@ -331,7 +331,7 @@ func TestAPageSlidesIn(t *testing.T) {
 	still := Draw(v, 50, 40)
 	v.Slide = 20
 	f := Draw(v, 50, 40)
-	if got, want := strings.Split(f.String(), "\n"), strings.Split(still.String(), "\n"); got[0] != strings.Repeat(" ", 20)+want[0] || got[37] != want[37] {
+	if got, want := strings.Split(f.String(), "\n"), strings.Split(still.String(), "\n"); got[1] != strings.Repeat(" ", 20)+string([]rune(want[1])[:30]) || got[37] != want[37] {
 		t.Errorf("the page is not 20 columns away, or the bar moved too:\n%s", f)
 	}
 	if fmt.Sprint(f.Taps) != fmt.Sprint(still.Taps) {
@@ -468,6 +468,7 @@ func TestATextUsesTheHeightOfItsCard(t *testing.T) {
 	t.Fatalf("no card:\n%s", f)
 }
 
+// The way to the pane is no answer: it stands with the buttons, which do not scroll.
 func TestGoToPaneIsNoAnswer(t *testing.T) {
 	t.Parallel()
 	for _, w := range []int{30, 50, 95} {
@@ -481,7 +482,7 @@ func TestGoToPaneIsNoAnswer(t *testing.T) {
 				pane = a
 			}
 		}
-		if pane.W == 0 || pane.W >= last.W || pane.Y != last.Y+last.H+1 {
+		if pane.W == 0 || !pane.Bar || last.W == 0 || last.Bar || pane.Y < last.Y+last.H {
 			t.Errorf("at %d columns it is at %+v, and the last answer at %+v", w, pane, last)
 		}
 	}

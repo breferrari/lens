@@ -97,7 +97,7 @@ func TestAQuestionIsAnsweredWithTwoTaps(t *testing.T) {
 	inWorld(t, world.RealQuestion, func(p *pane, w *world.World) {
 		p.shows("~/dev/storefront", "What should the empty cart show?", "○ Their last order", "One tap to buy it again", "Type something else")
 		p.tap(p.button(screen.Choose, "2"))
-		p.shows("● Their last order", "Choose it")
+		p.shows("● Their last order", "Choose “Their last order”")
 		if got := typed(w); got != "" {
 			t.Errorf("one tap typed %q", got)
 		}

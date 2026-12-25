@@ -280,29 +280,29 @@ func TestScrolling(t *testing.T) {
 		a.say(long)
 		time.Sleep(3 * time.Second)
 		p.tap(openA)
-		p.shows("a said this.", "line b")
+		p.shows("last prompt", "a said this.", "line b")
 		p.hides("line z")
 		p.key("page down")
-		p.hides("a said this.")
+		p.hides("last prompt")
 		p.key("page up")
-		p.shows("a said this.")
+		p.shows("last prompt")
 		p.key("down")
-		p.hides("a said this.")
+		p.hides("last prompt")
 		p.key("k")
-		p.shows("a said this.")
+		p.shows("last prompt")
 		p.key("space", "page down", "space", "space")
 		p.shows("line z")
 		p.key("page up", "page up", "page up")
-		p.shows("a said this.")
+		p.shows("last prompt")
 		p.send(tty.Event{Kind: tty.Wheel, By: 3})
-		p.hides("a said this.")
+		p.hides("last prompt")
 
 		// A finger takes the text along, and is no tap.
 		p.send(at(tty.Press, 9, 20), at(tty.Drag, 9, 21), at(tty.Drag, 9, 25), at(tty.Release, 9, 25))
-		p.shows("a said this.")
+		p.shows("last prompt")
 
 		p.key("j", "j", "h", "right")
-		p.hides("a said this.") // the same place as before
+		p.hides("last prompt") // the same place as before
 	})
 }
 

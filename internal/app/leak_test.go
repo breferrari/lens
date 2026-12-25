@@ -240,6 +240,9 @@ func TestNothingIsLeftRunning(t *testing.T) {
 			first("open docs-site", func(a screen.Action) bool { return a.Session == "docs-site-0000" })
 		}
 		works()
+		for !p.has(screen.OpenRef) {
+			tap(screen.PageDown)
+		}
 		tap(screen.OpenRef)
 		p.shows("parts.d/", "a.ts")
 		tap(screen.OpenRef)

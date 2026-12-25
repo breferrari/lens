@@ -71,6 +71,9 @@ func besides(p core.Prompt, s core.Session, way []option) []option {
 	return []option{{short: true, row: out}}
 }
 
+// chooseIt is what the button says that sends an answer, where the answer itself has no room.
+const chooseIt = "Choose it"
+
 // step says what the button does that confirms a choice in such a dialog.
 func step(p core.Prompt, chosen string) string {
 	to := 0
@@ -82,7 +85,7 @@ func step(p core.Prompt, chosen string) string {
 	}
 	switch {
 	case p.At == 0:
-		return "Choose it"
+		return chooseIt
 	case to > len(p.Steps):
 		return "Open the last step"
 	case to > 0 && p.Steps[to-1].Answered:
@@ -94,7 +97,7 @@ func step(p core.Prompt, chosen string) string {
 	case p.Last():
 		return fmt.Sprintf("Submit %d answers", len(p.Steps))
 	case !p.Many:
-		return "Choose it"
+		return chooseIt
 	}
 	var on, off []string
 	for key := range strings.FieldsSeq(chosen) {

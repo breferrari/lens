@@ -123,7 +123,7 @@ func session(f file, last string) core.Session {
 	case core.Asking:
 		s.Want = "has a question"
 		if f.WaitingFor == "permission prompt" {
-			s.Want = "wants permission"
+			s.Want = core.WantsPermission
 		}
 	}
 	return s

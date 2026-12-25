@@ -438,13 +438,13 @@ func TestAFileOpensInThePane(t *testing.T) {
 	}
 }
 
-// "Go to pane" that shows nothing says why, and what to do about it. All of that can be read in a narrow pane.
+// "Go to its pane" that shows nothing says why, and what to do about it. All of that can be read in a narrow pane.
 func TestGoToPaneIsNeverSilent(t *testing.T) {
 	t.Parallel()
 	w := made(t)
 	l := start(t, w, "yes")
 	l.rowOf("#42", "#81")
-	l.opens("Go to pane", func() int { return l.rowOf("● storefront") })
+	l.opens("Go to its pane", func() int { return l.rowOf("● storefront") })
 	for why, want := range map[string]string{
 		"client.perform: declined (status=403 code=refused)": "not shown: the Rex app on this device did not let Lens change the tab. Turn on Remote Control in its settings, under General, then tap again",
 		"nobody":       "not shown: no Rex app shows Lens",
@@ -455,7 +455,7 @@ func TestGoToPaneIsNeverSilent(t *testing.T) {
 		w.Unseen(why)
 		words := strings.Fields(want)
 		time.Sleep(400 * time.Millisecond)
-		l.opens(words[len(words)-1], func() int { return l.rowOf("Go to pane") })
+		l.opens(words[len(words)-1], func() int { return l.rowOf("Go to its pane") })
 		for limit := time.After(patient); ; {
 			if got := strings.Join(strings.Fields(strings.Join(l.screen.Screen().Lines(), " ")), " "); strings.Contains(got, want) {
 				break
@@ -494,14 +494,14 @@ func TestTheLogSaysWhatHappened(t *testing.T) {
 	if first := l.screen.Screen().Lines()[0]; !strings.HasPrefix(first, "●") {
 		t.Errorf("there is no sign that it records: %q", first)
 	}
-	l.opens("Go to pane", func() int { return l.rowOf("● storefront") })
+	l.opens("Go to its pane", func() int { return l.rowOf("● storefront") })
 	w.Unseen("client.perform: declined (status=403 code=refused)")
-	l.opens("Remote Control", func() int { return l.rowOf("Go to pane") })
+	l.opens("Remote Control", func() int { return l.rowOf("Go to its pane") })
 	w.Unseen("")
 	l.send("h")
-	l.opens("Go to pane", func() int { return l.rowOf("3 waiting on you", "● storefront") })
+	l.opens("Go to its pane", func() int { return l.rowOf("3 waiting on you", "● storefront") })
 	l.opens("● Their last order", func() int { return l.rowOf("Their last order") })
-	l.opens("2 waiting on you", func() int { return l.rowOf("Choose it") })
+	l.opens("2 waiting on you", func() int { return l.rowOf("Choose “Their last order”") })
 	w.Program("shop-api").Copy("clipboard_written", "zanzibar-copied")
 	l.rowOf("nothing found for that")
 	w.Program("shop-api").Copy("clipboard_written", "zanzibar-file.txt")
@@ -582,13 +582,13 @@ func TestADialogWithSeveralQuestionsFromTheFirstTapToTheSubmit(t *testing.T) {
 		l.opens(button, func() int { return l.rowOf(answer) })
 		l.opens(then, func() int { return l.rowOf(button) })
 	}
-	pick("○ Search", "Choose it", "Which colour?")
-	pick("○ Green", "Choose it", "What should the shop be called?")
-	pick("○ Little shop", "Choose it", "These answers go to storefront:")
+	pick("○ Search", "Choose “Search”", "Which colour?")
+	pick("○ Green", "Choose “Green”", "What should the shop be called?")
+	pick("○ Little shop", "Choose “Little shop”", "These answers go to storefront:")
 	pick("‹ Name", "Open Name again", "✓ your answer")
 	pick("‹ Colour", "Open Colour again", "Which colour?")
-	pick("○ Blue", "Choose it", "What should the shop be called?")
-	pick("○ Garden", "Choose it", "These answers go to storefront:")
+	pick("○ Blue", "Choose “Blue”", "What should the shop be called?")
+	pick("○ Garden", "Choose “Garden”", "These answers go to storefront:")
 	l.rowOf("Blue", "Garden")
 	pick("○ Submit answers", "Submit 3 answers", "PULL REQUESTS")
 	want := "122\x1b[D\x1b[D111"
@@ -658,10 +658,10 @@ func TestTicksAndOwnWordsFromTheFirstTapToTheSubmit(t *testing.T) {
 	l.opens("sent to storefront: Search, Checkout", func() int { return l.rowOf("Tick Checkout and Search") })
 	l.opens("Open Colour", func() int { return l.rowOf("Colour ›") })
 	l.opens("Which colour?", func() int { return l.rowOf("Open Colour") })
-	l.opens("Enter sends it", func() int { return l.rowOf("○ Type something else") })
+	l.opens("Enter sends it", func() int { return l.rowOf("✎ Type something else") })
 	l.send("2 zanzibar")
 	l.rowOf("2 zanzibar")
-	l.opens("These answers go to storefront:", func() int { return l.rowOf("Choose it") })
+	l.opens("These answers go to storefront:", func() int { return l.rowOf("Choose what you wrote") })
 	l.opens("Submit 2 answers", func() int { return l.rowOf("○ Submit answers") })
 	l.opens("PULL REQUESTS", func() int { return l.rowOf("Submit 2 answers") })
 	want := "31\x1b[C32 zanzibar\r1"
@@ -1089,7 +1089,7 @@ func TestSettings(t *testing.T) {
 	}
 
 	l.rowOf("#42", "#81") // they come later and move the list
-	l.opens("Go to pane", func() int { return l.rowOf("● storefront") })
+	l.opens("Go to its pane", func() int { return l.rowOf("● storefront") })
 	time.Sleep(400 * time.Millisecond)
 	l.send("1")
 	l.rowOf("types: yes")
@@ -1166,7 +1166,7 @@ func TestTheTasksOfAProject(t *testing.T) {
 	l.touch("Keep the basket", "Acceptance criteria · 2 of 3")
 	l.touch("src/search.ts", "export const search = 1")
 	l.touch("Back", "Acceptance criteria · 2 of 3")
-	l.touch("Session storefront", "Go to pane")
+	l.touch("Session storefront", "Go to its pane")
 	l.touch(" WEB-12 ", "Acceptance criteria · 2 of 3")
 	l.touch("Board", "In Progress 1")
 	l.touch("Home", "PULL REQUESTS")

@@ -8,7 +8,8 @@ import (
 	"github.com/breferrari/lens/internal/core"
 )
 
-// session is the page of one session: what it asks, or what it last said.
+// session is the page of one session in a pane of a few rows, or of one that has ended: what it asks, or what it last
+// said. Otherwise talk draws it.
 func (f *Frame) session(v View) {
 	failed := ""
 	if err := v.Picture.Sessions.Err; err != nil {
@@ -23,7 +24,7 @@ func (f *Frame) session(v View) {
 	f.head(s.Name, where(v, s), failed)
 
 	goTo := option{title: "Go to pane", do: Action{Kind: GoToPane, Session: s.ID}, short: true}
-	if s.State == core.Asking && (v.Writing == nil || f.inside(v)) {
+	if s.State == core.Asking && v.Writing == nil {
 		f.question(v, s, goTo)
 		return
 	}
@@ -50,7 +51,7 @@ func (f *Frame) session(v View) {
 	}
 	if s.Pane != "" {
 		for _, m := range s.Messages() {
-			list = append(list, option{title: m.Name, do: Action{Kind: Choose, Session: s.ID, Answer: m.Words}, short: true, off: s.NoMessage() != ""})
+			list = append(list, option{title: m.Name, do: Action{Kind: Choose, Session: s.ID, Answer: m.Words}, short: true, off: s.Not(m) != ""})
 		}
 		list = append(list, option{title: "Write", do: Action{Kind: Write, Session: s.ID}, short: true, off: v.Can.Why(core.Send) != ""})
 	}
@@ -132,8 +133,7 @@ func (f *Frame) question(v View, s core.Session, goTo option) {
 	if why == "" {
 		text, list := f.offer(p, s, way, write, goTo, v.Chosen)
 		if f.fits(list) {
-			list = f.join(list, aim)
-			f.choices(loud(plain(text)), v.Scroll, list, v.Chosen)
+			f.choices(loud(plain(text)), v.Scroll, append(list, aim...), v.Chosen)
 			return
 		}
 		why = "this pane is too small to show each answer whole"
@@ -163,7 +163,7 @@ func (f *Frame) question(v View, s core.Session, goTo option) {
 	if p.At > 0 && s.MayType() {
 		way = besides(p, s, way)
 	}
-	f.choices(ps, scroll, f.join(append(write, way...), aim), v.Chosen)
+	f.choices(ps, scroll, slices.Concat(write, way, aim), v.Chosen)
 }
 
 // offer is the text of a question and a card for each answer.
@@ -212,38 +212,6 @@ func (f *Frame) offer(p core.Prompt, s core.Session, way, write []option, goTo o
 		list = append(list, way...)
 	}
 	return text.String(), list
-}
-
-// inside says whether the user writes in the card of the question itself, because all of it can be seen at once.
-// Otherwise the field is below the text.
-func (f *Frame) inside(v View) bool {
-	s, there := v.Picture.Session(v.Session)
-	if barHeight(f.H) == 1 || v.Writing == nil || v.Answers == nil || !there || s.State != core.Asking {
-		return false
-	}
-	p, why := v.Picture.Asked(s)
-	write := own(v, s, p)
-	if why != "" || p.Page() != v.Answers.Page() || write == nil {
-		return false
-	}
-	goTo := option{title: "Go to pane", do: Action{Kind: GoToPane, Session: s.ID}, short: true}
-	text, list := f.offer(p, s, f.only(v, s, goTo), write, goTo, "")
-	_, all := f.tall(list)
-	button := foot{name: []string{""}}.rows(f.H)
-	top := under(f.titled(s.Name, where(v, s)))
-	return top+f.stages(p, top, false)+len(f.lay(plain(text)))+1+all+button <= f.floor()
-}
-
-// join puts a button beside the small one that stands below the answers, so that it takes no room from them. Without
-// that one it stands there itself.
-func (f *Frame) join(list, aim []option) []option {
-	n := len(list) - 1
-	if len(aim) == 0 || n < 0 || list[n].row != nil || barHeight(f.H) == 1 || !apart(list, list[n]) || Width(list[n].title)+6+1+Width(aim[0].title)+6 > f.W-2 {
-		return append(list, aim...)
-	}
-	list = slices.Clone(list)
-	list[n].next = &aim[0]
-	return list
 }
 
 // flush moves a text to the left edge without changing how its lines stand to each other.

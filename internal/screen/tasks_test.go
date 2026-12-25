@@ -301,7 +301,7 @@ func TestTheTasksChangeNothingElseOnHome(t *testing.T) {
 	}
 }
 
-// FR-016. The button is on the page of a session in every state, and takes no room from the answers to a question.
+// FR-016. The way there is on the page of a session in every state, and takes no room from the answers to a question.
 func TestASessionLeadsToItsTask(t *testing.T) {
 	t.Parallel()
 	one, several := web, board("web", "x", web.Tasks...)
@@ -332,13 +332,17 @@ func TestASessionLeadsToItsTask(t *testing.T) {
 				plain := v
 				v.Picture = withBoards(v.Picture, c.b)
 				var got []Action
+				text, said := c.text, c.text == ""
+				if size[1] >= 18 {
+					text = strings.ToUpper(text) // it is the name of a tile
+				}
 				answers := func(v View) (n int) {
 					for v.Scroll = 0; ; v.Scroll++ {
 						f := Draw(v, size[0], size[1])
 						for _, a := range f.Taps {
 							if a.Do.Kind == OpenTask || a.Do.Kind == OpenBoard {
 								got = append(got, a.Do)
-								has(t, f, c.text)
+								said = said || strings.Contains(f.String(), text)
 							}
 							if a.Do.Kind == Choose && v.Scroll == 0 {
 								n++
@@ -351,6 +355,9 @@ func TestASessionLeadsToItsTask(t *testing.T) {
 				}
 				if was, now := answers(plain), answers(v); was != now {
 					t.Errorf("%s, %s at %v: %d answers were there at once, and now %d", name, state, size, was, now)
+				}
+				if !said {
+					t.Errorf("%s, %s at %v: it never says %q", name, state, size, text)
 				}
 				got = slices.Compact(got)
 				if c.text == "" && len(got) > 0 || c.text != "" && !slices.Equal(got, []Action{c.does}) {
@@ -389,7 +396,9 @@ func TestADialogLeadsToTheTaskToo(t *testing.T) {
 			without := Draw(v, size[0], size[1])
 			v.Picture = withBoards(v.Picture, web)
 			f := Draw(v, size[0], size[1])
-			if got := does1(t, f, "WEB-12"); got != openTask(web, web.Tasks[2]) {
+			end := v
+			end.Scroll = 1 << 30
+			if got := does1(t, Draw(end, size[0], size[1]), "WEB-12"); got != openTask(web, web.Tasks[2]) {
 				t.Errorf("%s at %v: the button does %+v\n%s", name, size, got, f)
 			}
 			for _, b := range without.Taps {

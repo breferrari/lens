@@ -83,12 +83,19 @@ func Draw(v View, w, h int) *Frame {
 		f.taken = len(rows)
 	}
 	if v.Ask == nil && f.papered(v) {
-		_, _, rows := f.actRows(f.actsOf(v))
+		_, rows := f.shelves(f.actsOf(v), f.paperRow())
+		f.taken += rows
+	}
+	page, talks := f.talkOf(v)
+	if len(page.acts) > 0 {
+		_, rows := f.shelves(page.acts, f.abreastOf(len(page.acts)))
 		f.taken += rows
 	}
 	switch {
 	case v.Ask != nil:
 		f.ask(v)
+	case talks:
+		f.talk(v, page)
 	case v.Doc != nil:
 		f.document(v)
 	case v.Session != "":

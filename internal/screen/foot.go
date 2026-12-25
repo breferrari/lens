@@ -31,13 +31,11 @@ func (f *Frame) footOf(v View) (t foot, there bool) {
 	t.on, t.why = !v.Sending && v.NotYet == "", v.NotYet
 	t.do = Action{Kind: Confirm, Session: who, Answer: v.Chosen}
 	switch {
+	case v.Writing != nil && f.inside(v), v.Ask == nil && v.Doc == nil && v.Writing == nil && s.State == core.Asking: // its page has buttons
+		return t, false
 	case v.Writing != nil:
-		all := true
-		if f.inside(v) {
-			name = "Choose it"
-		} else {
-			t.field, t.y, t.x, all = f.written(v)
-		}
+		rows, y, x, all := f.written(v)
+		t.field, t.y, t.x = rows, y, x
 		t.do.Answer = v.Writing.Words()
 		if v.Answers != nil {
 			t.do.Prompt = v.Answers.Page()
@@ -46,9 +44,6 @@ func (f *Frame) footOf(v View) (t foot, there bool) {
 			t.why = "too long to show here in full"
 		}
 		t.on = t.on && all && t.do.Answer != ""
-	case v.Chosen != "" && who != "" && v.Ask == nil && v.Doc == nil && s.State == core.Asking:
-		p := v.Picture.Prompts[who]
-		name, t.do.Prompt = step(p, v.Chosen), p.Page()
 	case v.Chosen != "" && (who != "" || v.Ask != nil):
 		t.words = wrap("types: "+oneLine(v.Chosen), f.W-4)
 		if len(t.words) > max(2, f.H/3) {
@@ -66,13 +61,6 @@ func (f *Frame) footOf(v View) (t foot, there bool) {
 		}
 	case v.Ask != nil && v.Ask.Answered == "":
 		return foot{hint: "pick one, then send it", reserve: true}, true
-	case v.Session != "" && s.State == core.Asking:
-		if p, why := v.Picture.Asked(s); why == "" && len(p.Answers) > 0 {
-			return foot{hint: "pick one, then send it", reserve: true}, true
-		} else if p.Moves && s.MayType() {
-			return foot{hint: "the other questions can be opened here", reserve: true}, true
-		}
-		return t, false
 	default:
 		return t, false
 	}

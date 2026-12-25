@@ -458,6 +458,8 @@ func TestOwnWordsAnswerOneQuestion(t *testing.T) {
 	})
 	// The page is turned while the user writes.
 	inDialog(t, world.RealSeveral, func(p *pane, w *world.World, _ *steered) {
+		p.key("page down") // the card for the user's own words is the last one
+		time.Sleep(time.Second)
 		p.tap(p.button(screen.Write, "4"))
 		time.Sleep(time.Second)
 		p.types("2 pages")

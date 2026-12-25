@@ -75,6 +75,7 @@ type started struct {
 	seen    string
 	screen  *reference.Terminal // the same, drawn
 	odd     error               // what it does not know
+	down    int                 // the pages that it went down on this page
 }
 
 func (l *started) take(s string) {
@@ -147,20 +148,28 @@ func (l *started) send(s string) {
 	}
 }
 
-func (l *started) tap(row int) {
+// pageDown goes down so many pages. After a tap that Lens refused, the driver goes there again.
+func (l *started) pageDown(n int) {
 	l.t.Helper()
-	time.Sleep(400 * time.Millisecond) // not for something to happen: Lens refuses a tap just after a move
-	l.send(fmt.Sprintf("\x1b[<0;5;%dM\x1b[<0;5;%dm", row, row))
+	for range n {
+		l.send("\x1b[6~")
+		time.Sleep(300 * time.Millisecond)
+	}
+	l.down = n
 }
 
-// opens taps until the screen has a text that only the page behind that tap has. Lens refuses a tap while the page still
-// moves, as it does for longer on a busy computer, and says "tap again". So this does, but only after those words are
-// gone: a tap that was taken can be slow to draw, and one more would land on the page that it opens.
-func (l *started) opens(text string, row func() int) {
+// place is where something stands, or nothing.
+type place struct{ row, col int }
+
+// tapAt taps on something, once it has stood still for as long as Lens asks for, until the screen has a text that only
+// the page behind it has. A tap that was taken can be slow to draw, and one more would land on the page that it opens. So
+// it taps again only if Lens says so, and after those words are gone.
+func (l *started) tapAt(then string, at func() place) {
 	l.t.Helper()
+	const refused = "tap again"
 	on := func(x string) bool { return strings.Contains(strings.Join(l.screen.Screen().Lines(), "\n"), x) }
 	limit := time.After(patient)
-	until := func(ok func() bool, most <-chan time.Time) {
+	until := func(ok func() bool) {
 		l.t.Helper()
 		for !ok() {
 			if l.odd != nil {
@@ -169,22 +178,37 @@ func (l *started) opens(text string, row func() int) {
 			select {
 			case s := <-l.got:
 				l.take(s)
-			case <-most:
-				return
+			case <-time.After(50 * time.Millisecond):
 			case <-limit:
-				l.t.Fatalf("%q did not come. There is:\n%s", text, strings.Join(l.screen.Screen().Lines(), "\n"))
+				l.t.Fatalf("%q did not come. There is:\n%s", then, strings.Join(l.screen.Screen().Lines(), "\n"))
 			}
 		}
 	}
-	const refused = "tap again"
 	for {
-		l.tap(row())
-		if until(func() bool { return on(text) || on(refused) }, nil); on(text) {
+		var is place
+		since := time.Now()
+		until(func() bool {
+			if now := at(); now != is {
+				is, since = now, time.Now()
+			}
+			return is != place{} && len(l.got) == 0 && time.Since(since) > 400*time.Millisecond
+		})
+		l.send(fmt.Sprintf("\x1b[<0;%d;%dM\x1b[<0;%d;%dm", is.col, is.row, is.col, is.row))
+		if until(func() bool { return on(then) || on(refused) }); on(then) {
+			l.down = 0
 			return
 		}
 		l.send("\x1b[5~") // Page Up takes them away. While the user writes it does not
-		until(func() bool { return !on(refused) }, time.After(10*time.Second))
+		most := time.Now().Add(10 * time.Second)
+		until(func() bool { return !on(refused) || time.Now().After(most) })
+		l.pageDown(l.down)
 	}
+}
+
+// opens taps on a row.
+func (l *started) opens(then string, row func() int) {
+	l.t.Helper()
+	l.tapAt(then, func() place { return place{row(), 5} })
 }
 
 // rowOf waits until some texts are on the screen, and gives the row of the last one. What is drawn arrives in pieces.
@@ -402,7 +426,7 @@ func TestAFileOpensInThePane(t *testing.T) {
 	}
 	l := start(t, w, "yes")
 	l.rowOf("#42", "#87")                                                  // they come later and move the session
-	l.send("\x1b[6~")                                                      // its card is not there whole yet
+	l.pageDown(1)                                                          // its card is not there whole yet
 	l.opens("~/dev/docs-site", func() int { return l.rowOf("only-here") }) // Home has the text too, but not the folder
 	l.opens("found it", func() int { return l.rowOf("only-here") })
 	l.send("qq")
@@ -431,8 +455,7 @@ func TestGoToPaneIsNeverSilent(t *testing.T) {
 		w.Unseen(why)
 		words := strings.Fields(want)
 		time.Sleep(400 * time.Millisecond)
-		l.tap(l.rowOf("Go to pane"))
-		l.rowOf(words[len(words)-1])
+		l.opens(words[len(words)-1], func() int { return l.rowOf("Go to pane") })
 		for limit := time.After(patient); ; {
 			if got := strings.Join(strings.Fields(strings.Join(l.screen.Screen().Lines(), " ")), " "); strings.Contains(got, want) {
 				break
@@ -1095,41 +1118,19 @@ func TestSettings(t *testing.T) {
 }
 
 // end goes to the end of the page, also when something comes later and moves it.
-func (l *started) end() {
-	for range 8 {
-		l.send("\x1b[6~")
-		time.Sleep(300 * time.Millisecond)
-	}
-}
+func (l *started) end() { l.pageDown(8) }
 
-// touch taps where a text stands, once nothing moves any more, until another one is there.
+// touch taps where a text stands.
 func (l *started) touch(text, then string) {
 	l.t.Helper()
-	at := func(x string) (row, col int, there bool) {
+	l.tapAt(then, func() place {
 		for y, line := range l.screen.Screen().Lines() {
-			if before, _, found := strings.Cut(line, x); found {
-				return y + 1, utf8.RuneCountInString(before) + 1, true
+			if before, _, found := strings.Cut(line, text); found {
+				return place{y + 1, utf8.RuneCountInString(before) + 1}
 			}
 		}
-		return 0, 0, false
-	}
-	limit := time.After(patient)
-	for last := time.Now().Add(-time.Hour); ; {
-		if _, _, there := at(then); there {
-			return
-		}
-		if y, x, there := at(text); there && len(l.got) == 0 && time.Since(last) > 2*time.Second { // what it sees is what is there now
-			last = time.Now()
-			l.send(fmt.Sprintf("\x1b[<0;%d;%dM\x1b[<0;%d;%dm", x, y, x, y))
-		}
-		select {
-		case s := <-l.got:
-			l.take(s)
-		case <-time.After(100 * time.Millisecond):
-		case <-limit:
-			l.t.Fatalf("a tap on %q did not bring %q. There is:\n%s", text, then, strings.Join(l.screen.Screen().Lines(), "\n"))
-		}
-	}
+		return place{}
+	})
 }
 
 // All of the way through the tasks, with the real parts of Lens and real files: Home, a board, another column, a task, a

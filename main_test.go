@@ -1275,3 +1275,40 @@ func TestATaskIsChangedFromLens(t *testing.T) {
 		}
 	}
 }
+
+// Invariant 7: one Lens owns the socket. One that is in no pane any more makes room, and one that is in a pane stays.
+func TestInvariant7ALensWithoutAPaneMakesRoom(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	first := start(t, w, "yes")
+	if err := w.LensIs(first.Process.Pid); err != nil {
+		t.Fatal(err)
+	}
+	first.waitFor("shop-api")
+
+	second := start(t, w, "yes")
+	second.waitFor("already running in “invented”")
+	second.send("\r")
+	if err := second.Wait(); err != nil {
+		t.Errorf("it did not go there: %v, %s", err, second.said)
+	}
+	third := start(t, w, "yes")
+	third.waitFor("Press Enter to go there")
+	third.send("no\r")
+	if _ = third.Wait(); third.ProcessState.ExitCode() != 1 {
+		t.Errorf("exit code %d without going there", third.ProcessState.ExitCode())
+	}
+
+	if err := w.LensIs(0); err != nil { // as if the pane was closed, and its program held for a while
+		t.Fatal(err)
+	}
+	next := start(t, w, "yes")
+	next.waitFor("shop-api")
+	if err := first.Wait(); err != nil {
+		t.Errorf("the one without a pane did not end as on quit: %v, %s", err, first.said)
+	}
+	next.send("qq")
+	if err := next.Wait(); err != nil {
+		t.Error(err)
+	}
+}

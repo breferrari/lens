@@ -1,0 +1,1 @@
+Better: A second start says where Lens is, and replaces one without a pane.

@@ -1,9 +1,13 @@
 ---
 id: LENS-75
 title: Quit when the pane closes and take over from a Lens without one
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-25T22:58:18Z'
+updated_date: '2026-12-25T23:24:32Z'
+field_updated_at:
+  status: '2026-12-25T23:24:32.061Z'
+  content: '2026-12-25T23:24:32.061Z'
 labels: []
 dependencies: []
 references:
@@ -12,6 +16,10 @@ ordinal: 69000
 workflow_history:
   - at: '2026-12-25T22:58:20Z'
     status: To Do
+  - at: '2026-12-25T23:24:32Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6]}
 ---
 
 ## Description
@@ -22,10 +30,16 @@ The maintainer closed the pane of a Lens from outside. Its process stayed, with 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 It is known why the process stayed after its pane was closed, and a test shows it
-- [ ] #2 Lens ends cleanly, as on quit, when its terminal goes away: on a hangup, or when its input or output is closed
-- [ ] #3 A new start takes over from a Lens that has no pane any more, without asking
-- [ ] #4 How Lens tells that does not depend on one terminal only
-- [ ] #5 A Lens that is alive in a pane is left alone. The second start says where that one is, and offers to go there where the terminal can do that
-- [ ] #6 The spec and the page about using Lens say so
+- [x] #1 It is known why the process stayed after its pane was closed, and a test shows it
+- [x] #2 Lens ends cleanly, as on quit, when its terminal goes away: on a hangup, or when its input or output is closed
+- [x] #3 A new start takes over from a Lens that has no pane any more, without asking
+- [x] #4 How Lens tells that does not depend on one terminal only
+- [x] #5 A Lens that is alive in a pane is left alone. The second start says where that one is, and offers to go there where the terminal can do that
+- [x] #6 The spec and the page about using Lens say so
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Why it stayed: when a person closes a pane, Rex takes it out of every window but holds it for about a minute so that the close can be undone. The program keeps its terminal and gets no hangup. Lens already ended on a hangup and on closed input (TestThePaneIsUsableAgain). Now a second start asks the running one, which looks for its own pane in the list of the terminal, through the Panes of any terminal: TestInvariant7ALensWithoutAPaneMakesRoom, TestASecondStart.
+<!-- SECTION:FINAL_SUMMARY:END -->

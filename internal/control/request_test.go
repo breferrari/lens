@@ -114,3 +114,45 @@ func TestNobodyIsThere(t *testing.T) {
 		t.Errorf("after a crash: %v", err)
 	}
 }
+
+// A second start is told where the first one is. An older one does not know the question, and stays.
+func TestASecondStart(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct{ says, want error }{
+		"it is in a pane":        {core.Elsewhere{Pane: "s/b", Label: "Lens"}, core.Elsewhere{Pane: "s/b", Label: "Lens"}},
+		"nobody knows where":     {core.Elsewhere{}, core.Elsewhere{}},
+		"it is an older version": {errors.New("ask for one thing: show, ask or reload"), core.Elsewhere{}},
+		"it has no pane":         {nil, nil},
+	} {
+		path := place(t)
+		first, err := Own(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, stop := context.WithCancel(t.Context())
+		end := make(chan error, 1)
+		go func() {
+			err := first.Serve(ctx, func(r core.Request) error {
+				if !r.Start {
+					t.Errorf("%s: it was asked for %+v", name, r)
+				}
+				if c.says == nil {
+					stop()
+				}
+				return c.says
+			})
+			end <- errors.Join(err, first.Close())
+		}()
+		second, err := Instead(path)
+		if !errors.Is(err, c.want) {
+			t.Errorf("%s: got %#v, want %#v", name, err, c.want)
+		}
+		if second != nil {
+			_ = second.Close()
+		}
+		stop()
+		if err := <-end; err != nil {
+			t.Error(err)
+		}
+	}
+}

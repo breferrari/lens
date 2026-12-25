@@ -2,6 +2,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -10,7 +11,9 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"syscall"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -65,6 +68,11 @@ func run(args []string) (err error) {
 	}
 	for {
 		socket, err := control.Again(at, kept)
+		if errors.Is(err, control.ErrRunning) && kept == "" {
+			if socket, err = control.Instead(at); err != nil {
+				return thither(a, err)
+			}
+		}
 		if err != nil {
 			return err
 		}
@@ -181,4 +189,24 @@ func show(a app.App) error {
 	}
 	a.Options, a.PID = []tea.ProgramOption{tea.WithInput(tty.Input(os.Stdin, stop))}, os.Getpid()
 	return a.Run(ctx)
+}
+
+// thither offers to go to the Lens that is running, if it is known where that is. The error is why there is no second one.
+func thither(a app.App, err error) error {
+	at, ok := errors.AsType[core.Elsewhere](err)
+	if !ok || at.Pane == "" || a.Terminal.Abilities().Why(core.Focus) != "" || tty.Check(os.Stdin) != nil {
+		return err
+	}
+	in := "another pane"
+	if at.Label != "" {
+		in = fmt.Sprintf("“%s”", at.Label)
+	}
+	fmt.Printf("Lens is already running in %s.\nPress Enter to go there, or Ctrl-C to stay.\n", in)
+	if said, wrong := bufio.NewReader(os.Stdin).ReadString('\n'); wrong != nil || strings.TrimSpace(said) != "" {
+		return err
+	}
+	ctx, stop := context.WithTimeout(context.Background(), 10*time.Second)
+	defer stop()
+	panes, _ := a.Terminal.Panes(ctx) // without its own place the terminal chooses which app shows it
+	return a.Terminal.Focus(ctx, core.PaneOf(os.Getpid(), panes), at.Pane)
 }

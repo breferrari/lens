@@ -12,10 +12,12 @@ import (
 	"strconv"
 	"syscall"
 	"time"
+
+	"github.com/breferrari/lens/internal/core"
 )
 
 // ErrRunning means that another Lens has the socket.
-var ErrRunning = errors.New("a Lens pane is already running")
+var ErrRunning error = core.Elsewhere{}
 
 // Path is where the socket lives unless the user names another place: in a folder that only they can open.
 func Path() (string, error) {

@@ -24,9 +24,14 @@ const (
 // ErrNotRunning means that nobody owns the socket.
 var ErrNotRunning = errors.New("no Lens pane is running")
 
+// errSilent means that it ended, or hangs.
+var errSilent = errors.New("no answer from Lens")
+
 type reply struct {
 	OK    bool   `json:"ok,omitempty"`
 	Error string `json:"error,omitempty"`
+	Pane  string `json:"pane,omitempty"` // it is in, if it does not make room for another start
+	Label string `json:"label,omitempty"`
 }
 
 // Serve hands over each request until the context ends. take says whether it was accepted.
@@ -64,6 +69,9 @@ func answer(c net.Conn, take func(core.Request) error) error {
 	out := reply{OK: err == nil}
 	if err != nil {
 		out.Error = err.Error()
+		if at, ok := errors.AsType[core.Elsewhere](err); ok {
+			out.Pane, out.Label = string(at.Pane), at.Label
+		}
 	}
 	return json.NewEncoder(c).Encode(out) // which ends the line too
 }
@@ -107,7 +115,10 @@ func Send(ctx context.Context, path string, r core.Request) (err error) {
 	}
 	var got reply
 	if err := json.NewDecoder(io.LimitReader(c, most)).Decode(&got); err != nil {
-		return errors.New("no answer from Lens")
+		return errSilent
+	}
+	if got.Pane != "" {
+		return core.Elsewhere{Pane: core.PaneID(got.Pane), Label: core.Readable(got.Label)}
 	}
 	if got.Error != "" {
 		return errors.New(got.Error)
@@ -116,4 +127,22 @@ func Send(ctx context.Context, path string, r core.Request) (err error) {
 		return errors.New("it was not taken")
 	}
 	return nil
+}
+
+// Instead is Own for a second start: the Lens that has the socket ends if it is in no pane any more. If it is in one, the
+// error is a core.Elsewhere.
+func Instead(path string) (*Socket, error) {
+	err := Send(context.Background(), path, core.Request{Start: true})
+	if at, ok := errors.AsType[core.Elsewhere](err); ok {
+		return nil, at
+	}
+	if err != nil && !errors.Is(err, errSilent) && !errors.Is(err, ErrNotRunning) {
+		return nil, ErrRunning // an older version, which does not know this
+	}
+	for end := time.Now().Add(patience); ; time.Sleep(50 * time.Millisecond) {
+		s, err := Own(path)
+		if !errors.Is(err, ErrRunning) || time.Now().After(end) {
+			return s, err
+		}
+	}
 }

@@ -56,7 +56,7 @@
 
 | The prototype | In this version |
 |---|---|
-| `lens` starts the pane, and says so if one is already running | Kept |
+| `lens` starts the pane, and says so if one is already running in a pane | Kept. It also says where, and offers to go there |
 | `lens show FILE`, also for a folder, with `--title` | Kept |
 | `lens ask "Question" OPTION OPTION...`, with text or pictures | **Changed:** answers only into a pane with a known session at rest. It can no longer type into a plain shell, where a draft cannot be seen |
 | `lens reload` starts the new version in the same pane | Kept |
@@ -278,7 +278,8 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - A page was opened before and can no longer be read: it keeps what it showed, and says so.
 - A named pipe or a device is tapped: it is named and not read.
 - Claude Code changes how it draws prompts: Lens offers no answers and says that it cannot read this version.
-- Lens is started twice: the second one says that one is already running, and leaves the first alone.
+- Lens is started twice: the second one says that one is already running and where, offers to go there if the terminal can, and leaves the first alone. A Lens whose pane was closed does not count as running: it ends, and the new one takes its place without asking.
+- The pane of Lens is closed: Lens ends as on quit once its terminal goes away. A terminal can hold a closed pane for a while, so that closing it can be undone (Rex: about a minute). Lens runs on that long, unless another one is started.
 - Lens ends or crashes: the terminal is usable again, without leftover colours or mouse codes.
 - Wide characters, emoji, accents and right-to-left marks in outside text do not break the layout.
 

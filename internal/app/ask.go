@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"path/filepath"
+	"slices"
 
 	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/screen"
@@ -16,6 +17,9 @@ func (l *loop) serve() {
 	}
 	l.start(func(ctx context.Context) func() {
 		err := l.Requests(ctx, func(r core.Request) error {
+			if r.Start {
+				return l.another(ctx)
+			}
 			l.tell(r)
 			return ctx.Err()
 		})
@@ -149,4 +153,32 @@ func (l *loop) unready(a *screen.Ask, session string) string {
 	default:
 		return s.NoMessage()
 	}
+}
+
+// another is asked when a second Lens starts. This one ends if it was in a pane and the terminal has that no more: a pane
+// that was closed can run on for a while, so that closing it can be undone. In every other case it stays.
+func (l *loop) another(ctx context.Context) error {
+	known := make(chan bool, 1)
+	l.tell(done(func() { known <- l.placed }))
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case was := <-known:
+		if !was {
+			return core.Elsewhere{}
+		}
+	}
+	for range 2 { // a pane can be missing in one list, while it changes
+		panes, err := l.Terminal.Panes(ctx)
+		if err != nil {
+			return core.Elsewhere{}
+		}
+		for _, p := range panes {
+			if slices.Contains(p.PIDs, l.PID) {
+				return core.Elsewhere{Pane: p.ID, Label: p.Label}
+			}
+		}
+	}
+	l.tell(done(func() { l.room = true }))
+	return nil
 }

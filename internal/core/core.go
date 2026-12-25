@@ -352,11 +352,13 @@ func place(s *Session, panes []Pane, can Abilities) {
 // strings that a terminal would act on: OSC, DCS, APC, PM and SOS up to their end, then CSI, then the rest.
 var control = regexp.MustCompile(`\x1b[\]PX^_][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b\[[0-?]*[ -/]*[@-~]?|\x1b[ -/]*[0-~]?`)
 
+var spaces = strings.NewReplacer("\r\n", "\n", "\t", "    ") // made once, because every text on the screen goes through it
+
 // Clean takes everything out of a text from outside that a terminal would act on. Only line ends stay.
 func Clean(s string) string {
 	s = strings.ToValidUTF8(s, "\ufffd")
 	s = control.ReplaceAllString(s, "")
-	s = strings.NewReplacer("\r\n", "\n", "\t", "    ").Replace(s)
+	s = spaces.Replace(s)
 	return strings.Map(func(r rune) rune {
 		switch {
 		case r == '\n':

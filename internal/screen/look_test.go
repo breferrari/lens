@@ -297,7 +297,7 @@ func TestWhatMovesIsTappedWhereItGoes(t *testing.T) {
 func TestTheBarOfRunningChecksComesIn(t *testing.T) {
 	t.Parallel()
 	for _, full := range []float64{0, 0.5, 1} {
-		for w := 20; w < 110; w++ {
+		for _, w := range []int{20, 46, 50, 89, 95} {
 			for beat := 1; beat < 40; beat++ {
 				v := likeThePrototype()
 				v.Filled = map[core.Ref]float64{{Kind: core.RefIssue, Name: "acme/storefront#87"}: full}

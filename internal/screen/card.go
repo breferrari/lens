@@ -74,7 +74,7 @@ func (s *sheet) session(x core.Session, n, rows int) panel {
 			act = tinted("open ›", warm)
 		}
 	case x.State == core.Working:
-		sign, out.side = bit{"◉ ", Style{FG: breath(s.v, calm, 4, 0.45)}}, calm
+		sign, out.side = bit{"◐ ", Style{FG: breath(s.v, calm, 4, 0.45)}}, calm
 	}
 
 	names := wrap(oneLine(x.Name), w)
@@ -148,8 +148,11 @@ func (s *sheet) session(x core.Session, n, rows int) panel {
 		}
 	}
 	out.foot = 1 + own
-	if end := &out.lines[len(out.lines)-1]; rows == lastRows && len(last)+own == 0 && len(out.lines) <= head+1 && length(end.left)+1+Width(act.text) <= s.inside(n) {
-		end.right = []bit{act} // or it would be alone in a row. In a card with room to spare it is, or the text would go down with it
+	// Beside the last line, or it would be alone in a row. Where cards stand beside each other only a card of two rows does
+	// that, and none that has room to spare, or its text would go down with the button.
+	low := rows == lastRows && own == 0 && len(out.lines) <= head+1
+	if end := &out.lines[len(out.lines)-1]; len(last) == 0 && (n == 1 || low) && length(end.left)+1+Width(act.text) <= s.inside(n) {
+		end.right = []bit{act}
 		return out
 	}
 	out.lines = append(out.lines, ends{left: append([]bit{{indent, soft}}, last...), right: []bit{act}})

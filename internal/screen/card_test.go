@@ -50,12 +50,12 @@ func TestTheCardOfASession(t *testing.T) {
 		has     []string
 		not     []string
 	}{
-		"works": {with(works, func(s *core.Session) { s.Now, s.Agents, s.Full = "Running the tests", 3, 41 }), 2, core.Running, "◉", calm,
+		"works": {with(works, func(s *core.Session) { s.Now, s.Agents, s.Full = "Running the tests", 3, 41 }), 2, core.Running, "◐", calm,
 			[]string{"working 12 min", "context 41%", "Running the tests · 3 agents", "The search is quicker now.", " ◌ #42 ", "open ›"}, []string{"last prompt", "not committed"}},
-		"one agent":             {with(works, func(s *core.Session) { s.Now, s.Agents = "Waiting", 1 }), 0, core.Ready, "◉", calm, []string{"Waiting · 1 agent ", " ✓ #42 "}, []string{"agents", "context"}},
-		"only an agent":         {with(works, func(s *core.Session) { s.Agents = 1 }), 0, core.Ready, "◉", calm, []string{"  1 agent "}, []string{"· 1 agent"}},
-		"began by itself":       {with(works, func(s *core.Session) { s.Since = ago(200) }), 0, core.Failing, "◉", calm, []string{"working 12 min", "last prompt 3 h 20 min ago", " ✗ #42 "}, nil},
-		"nobody knows how long": {with(works, func(s *core.Session) { s.Began = time.Time{} }), 0, core.Draft, "◉", calm, []string{"working", "last prompt 12 min ago", " ○ #42 "}, []string{"working 12"}},
+		"one agent":             {with(works, func(s *core.Session) { s.Now, s.Agents = "Waiting", 1 }), 0, core.Ready, "◐", calm, []string{"Waiting · 1 agent ", " ✓ #42 "}, []string{"agents", "context"}},
+		"only an agent":         {with(works, func(s *core.Session) { s.Agents = 1 }), 0, core.Ready, "◐", calm, []string{"  1 agent "}, []string{"· 1 agent"}},
+		"began by itself":       {with(works, func(s *core.Session) { s.Since = ago(200) }), 0, core.Failing, "◐", calm, []string{"working 12 min", "last prompt 3 h 20 min ago", " ✗ #42 "}, nil},
+		"nobody knows how long": {with(works, func(s *core.Session) { s.Began = time.Time{} }), 0, core.Draft, "◐", calm, []string{"working", "last prompt 12 min ago", " ○ #42 "}, []string{"working 12"}},
 		"asks":                  {core.Session{State: core.Asking, Want: "has a question", Since: ago(2), Full: 80}, 1, core.Ready, "●", warm, []string{"has a question", "waits 2 min", "context 80%", "answer ›"}, []string{"not committed", "open ›"}},
 		"asked in words":        {core.Session{State: core.AtRest, Since: ago(2), Last: "All done.\n\nShall I merge it?"}, 0, core.Ready, "●", warm, []string{"asked you something", "waits 2 min", "Shall I merge it?", "answer ›"}, nil},
 		"finished":              {core.Session{State: core.AtRest, Since: ago(14), Last: "Done.", Full: 93}, 3, core.Ready, "○", quiet, []string{"finished 14 min ago", "context 93%", "Done.", "3 changed, not committed", "open ›"}, nil},
@@ -86,7 +86,7 @@ func TestTheCardOfASession(t *testing.T) {
 				}
 			}
 			if w == 46 { // on a phone
-				if i := slices.IndexFunc(rows, func(l string) bool { return strings.Contains(l, "#42") }); i < 0 || strings.Contains(rows[i], "›") || strings.Contains(rows[i], "committed") {
+				if i := slices.IndexFunc(rows, func(l string) bool { return strings.Contains(l, "#42") }); i < 0 || strings.Contains(rows[i], "answers") || strings.Contains(rows[i], "committed") {
 					t.Errorf("%s: the chips have no row of their own:\n%s", name, text)
 				}
 			}
@@ -151,7 +151,7 @@ func TestTheSignBreathes(t *testing.T) {
 			f := Draw(v, 46, 60)
 			_, at := card(t, f, id)
 			c := f.Rows[at.Y+1][at.X+2]
-			if want := map[string]string{"w": "●", "b": "◉"}[id]; c.Text != want {
+			if want := map[string]string{"w": "●", "b": "◐"}[id]; c.Text != want {
 				t.Fatalf("at %d the sign is %q", beat, c.Text)
 			}
 			light := int(c.FG.R) + int(c.FG.G) + int(c.FG.B)
@@ -176,6 +176,31 @@ func TestTheSignBreathes(t *testing.T) {
 			if n, _ := turns(id, change); n != 0 {
 				t.Errorf("%s: %s breathes", name, id)
 			}
+		}
+	}
+}
+
+// On a phone the button stands beside the last line, and has a row of its own only when that one is too long.
+func TestTheButtonIsBesideTheLastLine(t *testing.T) {
+	t.Parallel()
+	said := func(last string) core.Session {
+		return core.Session{ID: "s", Name: "shop", State: core.AtRest, Since: now, Last: last}
+	}
+	for name, c := range map[string]struct {
+		p    core.Picture
+		want string
+		rows int
+	}{
+		"one row":     {picture(said("Done.")), "Done.", 2},
+		"two rows":    {picture(said("The prices have two decimals everywhere now.")), "now.", 3},
+		"no room":     {picture(said("The prices have two decimals now yes")), "", 3},
+		"chips":       {shown(said("Done."), 0, core.Ready), "#42", 3},
+		"uncommitted": {shown(said("Done."), 3, core.Ready), "3 changed", 4},
+		"no words":    {picture(said("")), "finished", 1},
+	} {
+		rows, _ := card(t, Draw(View{Picture: c.p}, 46, 60), "s")
+		if end := rows[len(rows)-1]; len(rows) != c.rows || !strings.Contains(end, "open ›") || !strings.Contains(end, c.want) {
+			t.Errorf("%s: got\n%s", name, strings.Join(rows, "\n"))
 		}
 	}
 }

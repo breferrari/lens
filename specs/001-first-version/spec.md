@@ -290,6 +290,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
   - The time of one that works is how long it works. When its last prompt was at another time, the card says that too.
   - How full the context is counts against the size at which the agent makes it smaller by itself, as the agent's own display does. It is yellow from 75 percent and red from 90.
   - What Lens cannot know is left out, not guessed. Nothing is cut in the middle: what does not fit goes to the next row. Only what a session said last, or asks at length, ends after some rows, and its own screen has the rest.
+  - The button stands beside the last line. It has a row of its own when that line is too long, or when a card beside this one is taller.
   - The sign of one that works breathes: its brightness rises and falls slowly. That of one that waits does it faster and further. Both are still where the terminal has few colours or motion is off.
 - **FR-003**: A session counts as waiting when it has a prompt open, or when it is at rest and its last message ends in a question.
 - **FR-004**: Each source MUST be shown as one of: up to date, late with its age, or failed. An empty list MUST only appear when the source answered.

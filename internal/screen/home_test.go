@@ -48,7 +48,7 @@ func TestHome(t *testing.T) {
 	for _, size := range [][2]int{{50, 40}, {104, 44}} {
 		f := Draw(View{Picture: picture(asks, works, rests, unknown)}, size[0], size[1])
 		has(t, f, "1 waiting on you", "● shop  has a question · waits 2 min", "Working on it.", "answer ›",
-			"◉ docs  working", "last prompt 1 h", "○ site  finished just now", "○ odd  not known")
+			"◐ docs  working", "last prompt 1 h", "○ site  finished just now", "○ odd  not known")
 		text := f.String()
 		if strings.Index(text, "shop") > strings.Index(text, "docs") {
 			t.Errorf("who waits is not first:\n%s", text)

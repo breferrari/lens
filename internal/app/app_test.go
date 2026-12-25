@@ -49,7 +49,7 @@ func TestHomeOfTheInventedWorld(t *testing.T) {
 	}
 	for _, size := range [][2]int{{50, 40}, {104, 44}} {
 		text := screen.Draw(screen.View{Picture: p}, size[0], size[1]).String()
-		for _, want := range []string{"2 waiting on you", "● shop-api  wants permission", "● storefront  has a question", "waits 2 min", "context 78%", "◉ docs-site  working 4 min", "context 41%", "Checking the search page · 1 agent", "The search page now loads"} {
+		for _, want := range []string{"2 waiting on you", "● shop-api  wants permission", "● storefront  has a question", "waits 2 min", "context 78%", "◐ docs-site  working 4 min", "context 41%", "Checking the search page · 1 agent", "The search page now loads"} {
 			if !strings.Contains(text, want) {
 				t.Errorf("at %d columns, %q is not there:\n%s", size[0], want, text)
 			}

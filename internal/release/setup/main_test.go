@@ -52,10 +52,21 @@ func (h *hub) gh(in []byte, args ...string) ([]byte, error) {
 	case path == "/immutable-releases":
 		return fmt.Appendf(nil, `{"enabled":%v}`, h.immutable), nil
 	case path == "/rulesets":
+		body["id"] = 7
 		h.rules = append(h.rules, body)
 		return nil, nil
+	case path == "/rulesets/7" && method == "PUT":
+		body["id"] = 7
+		h.rules[0] = body
+		return nil, nil
+	case path == "/rulesets/7":
+		return json.Marshal(h.rules[0])
 	case strings.HasPrefix(path, "/rulesets?"):
-		return json.Marshal(h.rules)
+		short := []map[string]any{} // the list says nothing of what a ruleset forbids
+		for _, r := range h.rules {
+			short = append(short, map[string]any{"id": r["id"], "name": r["name"], "target": r["target"], "enforcement": r["enforcement"]})
+		}
+		return json.Marshal(short)
 	case method == "PUT":
 		h.allowed[env] = []map[string]any{}
 		return nil, nil
@@ -76,6 +87,46 @@ func (h *hub) gh(in []byte, args ...string) ([]byte, error) {
 
 func empty() *hub {
 	return &hub{admin: true, allowed: map[string][]map[string]any{}, secrets: map[string]string{}}
+}
+
+func (h *hub) forbids() string {
+	var out []string
+	for _, r := range h.rules[0]["rules"].([]any) {
+		out = append(out, r.(map[string]any)["type"].(string))
+	}
+	return strings.Join(out, " ")
+}
+
+// A repository that was set up before there was a button lets only an administrator make a tag.
+func TestAnOlderRulesetLetsTheButtonMakeATag(t *testing.T) {
+	t.Parallel()
+	h, file := empty(), filepath.Join(t.TempDir(), "keys.txt")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	old := `{"id":7,"name":"Releases","target":"tag","enforcement":"active","bypass_actors":[{"actor_id":5}],"conditions":{"ref_name":{"include":["refs/tags/v*"]}},"rules":[{"type":"creation"},{"type":"update"},{"type":"deletion"}]}`
+	h.rules = []map[string]any{{}}
+	if err := json.Unmarshal([]byte(old), &h.rules[0]); err != nil {
+		t.Fatal(err)
+	}
+	run := func(apply bool) string {
+		var said strings.Builder
+		if err := (setup{gh: h.gh, out: &said, repo: "o/r", keys: file, apply: apply}).run(); err != nil {
+			t.Fatal(err)
+		}
+		return said.String()
+	}
+	if said := run(false); h.forbids() != "creation update deletion" || !strings.Contains(said, "PUT repos/o/r/rulesets/7") {
+		t.Errorf("without -apply: %s, said %s", h.forbids(), said)
+	}
+	run(true)
+	if h.forbids() != "update deletion" || h.rules[0]["bypass_actors"] == nil || h.rules[0]["conditions"] == nil || h.rules[0]["enforcement"] != "active" {
+		t.Errorf("after -apply: %v", h.rules[0])
+	}
+	h.changes = 0
+	if run(true); h.changes != 0 {
+		t.Errorf("the second time: %d changes", h.changes)
+	}
 }
 
 func TestSetup(t *testing.T) {
@@ -116,7 +167,7 @@ func TestSetup(t *testing.T) {
 	if _, err := run(true, ""); err != nil {
 		t.Fatal(err)
 	}
-	if !h.immutable || len(h.rules) != 1 || len(h.allowed) != 2 || len(keys()) != 2 || !signs("release") || !signs("release-backup") {
+	if !h.immutable || len(h.rules) != 1 || len(h.allowed) != 2 || len(keys()) != 2 || !signs("release") || !signs("release-backup") || h.forbids() != "update deletion" {
 		t.Errorf("after -apply: %+v", h.rules)
 	}
 	if h.secrets["release"] == h.secrets["release-backup"] {

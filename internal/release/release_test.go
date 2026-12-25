@@ -61,6 +61,28 @@ func TestVersions(t *testing.T) {
 	}
 }
 
+func TestTheNextVersion(t *testing.T) {
+	for _, c := range []struct{ tags, bump, want string }{
+		{"", "patch", "v0.1.0"},
+		{"", "major", "v0.1.0"},
+		{"v0.1.0", "patch", "v0.1.1"},
+		{"v0.1.9", "patch", "v0.1.10"},
+		{"v0.9.0 v0.10.3 v0.2.0", "patch", "v0.10.4"}, // by number, not by letter
+		{"v0.10.3", "minor", "v0.11.0"},
+		{"v0.10.3", "major", "v1.0.0"},
+		{"v1.2.3 v2.0.0-rc1 vault notes", "patch", "v1.2.4"}, // other tags are no releases
+	} {
+		if got, err := Next(strings.Fields(c.tags), c.bump); err != nil || got != c.want {
+			t.Errorf("%s after %q: got %s, %v, want %s", c.bump, c.tags, got, err, c.want)
+		}
+	}
+	for _, bump := range []string{"", "Patch", "v1.2.3"} {
+		if got, err := Next([]string{"v1.2.3"}, bump); err == nil {
+			t.Errorf("%q was taken, and gave %s", bump, got)
+		}
+	}
+}
+
 func TestAnErrorDoesNotShowTheKey(t *testing.T) {
 	private, _ := pair(t, "x")
 	_, err := Sign(private[:30]+"!", "v1.2.3", nil)

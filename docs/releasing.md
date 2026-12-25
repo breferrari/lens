@@ -11,11 +11,17 @@ go run ./internal/release/setup breferrari/lens          # only says what it wou
 go run ./internal/release/setup -apply breferrari/lens   # does it
 ```
 
-It makes published releases impossible to change, and lets only administrators make a tag `v*`. It makes two environments, `release` and `release-backup`, that only a run for such a tag can use, each with a key of its own. The private halves go straight to GitHub, which never shows them again. The public halves go into `internal/release/keys.txt`: **commit that file**, because Lens trusts only the keys in it.
+It makes published releases impossible to change, and lets nobody but an administrator move or delete a tag `v*`. It makes two environments, `release` and `release-backup`, that only a run for such a tag can use, each with a key of its own. The private halves go straight to GitHub, which never shows them again. The public halves go into `internal/release/keys.txt`: **commit that file**, because Lens trusts only the keys in it.
 
 It can run again. What is there already stays.
 
 ## A release
+
+On GitHub: **Actions**, **Bump and release**, **Run workflow**. Choose what goes up: `patch`, `minor` or `major`. It takes the newest release tag, works out the next version, builds it, makes the tag on `main` and starts the release. Without any release yet, every choice gives `v0.1.0`.
+
+With **rehearse** on, it stops after the build: no tag, no release. It cannot try the signature, because only a run for a tag gets the key.
+
+By hand it is a tag, and then the version is yours to choose:
 
 ```sh
 git fetch origin
@@ -23,9 +29,15 @@ git tag v1.2.3 origin/main
 git push origin v1.2.3
 ```
 
-The workflow runs all checks, builds, signs, and publishes when every file is there. It refuses a commit that is not on `main`, and a key that Lens does not trust. If it failed on the way, run it again.
+The release workflow runs all checks, builds, signs, and publishes when every file is there. It refuses a commit that is not on `main`, and a key that Lens does not trust. If it failed on the way, run it again.
 
-An administrator can do all of this, so whoever has that account can publish a Lens that others trust.
+If the button made the tag but could not start the release, start it: `gh workflow run release.yml --ref v1.2.3`.
+
+## Who can release
+
+Whoever can write to the repository: with the button, or with a tag. So whoever has such an account can publish a Lens that others trust.
+
+To let each release wait for a yes, add yourself under "Required reviewers" of the environments `release` and `release-backup`, in the settings of the repository. GitHub gives a run the key only after that yes.
 
 ## If the first key is lost, or somebody else may have it
 

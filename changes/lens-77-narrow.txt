@@ -1,0 +1,1 @@
+Fixed: Home with tasks no longer ends in a pane of a few columns.

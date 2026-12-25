@@ -468,3 +468,16 @@ func TestTheTasksAreCutBetweenTwoOfThem(t *testing.T) {
 		}
 	}
 }
+
+// A pane is a few columns wide only while it is dragged, and Lens must not end there.
+func TestHomeWithTasksIsDrawnInAPaneOfAFewColumns(t *testing.T) {
+	t.Parallel()
+	b := train("May it?")
+	for w := 1; w <= 12; w++ {
+		for _, h := range []int{5, 14, 40} {
+			if f := Draw(View{Picture: withBoards(picture(asks), b)}, w, h); f.W != w || len(f.Rows) != h {
+				t.Fatalf("at %d×%d it drew %d×%d", w, h, f.W, len(f.Rows))
+			}
+		}
+	}
+}

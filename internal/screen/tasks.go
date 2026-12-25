@@ -316,6 +316,7 @@ func tally(b core.Board, w int) []ends {
 			kinds++
 		}
 	}
+	long = max(long, kinds) // also where the pane has no room for that
 	var bar []bit
 	for i, at, sum, seen := 0, 0, 0, 0; i < len(n); i++ {
 		if n[i] == 0 {

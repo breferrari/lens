@@ -437,6 +437,9 @@ func (w *World) look(name string, kind Kind) (rextest.Look, error) {
 	}
 	r := s.record
 	r.App = "claude-code"
+	if own := doing[name]; own != "" && kind == Busy {
+		r.Msg = own
+	}
 	return rextest.Look{Screen: s.screen, Record: &r, Files: map[string]string{
 		w.sessionFile(name):                     string(status),
 		filepath.Join(talk, name+"-0000.jsonl"): talked.String() + s.then,

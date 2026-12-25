@@ -132,6 +132,9 @@ var scenes = map[Kind]scene{
 	},
 }
 
+// doing is what a session is at while it works, where that is not what the scene says: two that work do not say the same.
+var doing = map[string]string{"storefront": "Building the empty cart", "shop-api": "Moving the orders to the new table"}
+
 // pictures is what a session writes that looks at pictures and says nothing: more than Lens reads at a time.
 func pictures() string {
 	one := `{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{}}]}}` + "\n" +

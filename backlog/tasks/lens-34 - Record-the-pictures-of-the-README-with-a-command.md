@@ -1,13 +1,13 @@
 ---
 id: LENS-34
 title: Record the pictures of the README with a command
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-24T14:52:32Z'
-updated_date: '2026-12-25T12:14:49Z'
+updated_date: '2026-12-25T12:15:07Z'
 field_updated_at:
-  status: '2026-12-25T11:35:15.712Z'
+  status: '2026-12-25T12:15:07.251Z'
   assignee: '2026-12-25T11:35:15.712Z'
   content: '2026-12-25T12:14:49.491Z'
 labels: []
@@ -24,6 +24,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-25T12:14:49Z'
     checked: {ac: [1, 2, 3, 4, 5, 6, 7]}
+  - at: '2026-12-25T12:15:07Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description

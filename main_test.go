@@ -445,7 +445,7 @@ func TestAFileOpensInThePane(t *testing.T) {
 		}
 	}
 	l := start(t, w, "yes")
-	l.rowOf("#42", "#87")                                                  // they come later and move the session
+	l.rowOf("#42", "#87", "WEB-15 asks")                                   // they come later and move the session
 	l.pageDown(1)                                                          // its card is not there whole yet
 	l.opens("~/dev/docs-site", func() int { return l.rowOf("only-here") }) // Home has the text too, but not the folder
 	l.opens("found it", func() int { return l.rowOf("only-here") })
@@ -463,7 +463,7 @@ func TestGoToPaneIsNeverSilent(t *testing.T) {
 	t.Parallel()
 	w := made(t)
 	l := start(t, w, "yes")
-	l.rowOf("#42", "#81")
+	l.rowOf("#42", "#81", "WEB-15 asks")
 	l.opens("Go to its pane", func() int { return l.rowOf("● storefront") })
 	for why, want := range map[string]string{
 		"client.perform: declined (status=403 code=refused)": "not shown: the Rex app on this device did not let Lens change the tab. Turn on Remote Control in its settings, under General, then tap again",
@@ -890,7 +890,7 @@ func TestWithoutDebugThereIsNoLog(t *testing.T) {
 	t.Parallel()
 	w := made(t)
 	l := start(t, w, "yes")
-	l.rowOf("#42", "#81")
+	l.rowOf("#42", "#81", "WEB-15 asks")
 	if first := l.screen.Screen().Lines()[0]; strings.HasPrefix(first, "●") {
 		t.Errorf("it shows that it records: %q", first)
 	}
@@ -930,7 +930,7 @@ func TestNoPictureIsLeft(t *testing.T) {
 			}
 			before := files(t, w.Home, temp)
 			l := start(t, w, "yes", "LENS_PICTURES="+album, "TMPDIR="+temp)
-			l.rowOf("#42", "#87")
+			l.rowOf("#42", "#87", "WEB-15 asks")
 			l.downTo("3 files  +3 −0", "2 more, nothing changed", "9 pictures")
 			l.opens("Snow", func() int { return l.rowOf("3 files  +3 −0", "2 more, nothing changed", "9 pictures") }) // the button is the last thing
 			l.waitFor("a=T")
@@ -1113,7 +1113,7 @@ func TestSettings(t *testing.T) {
 		w.Program("shop-api").Copy("clipboard_written", text)
 	}
 
-	l.rowOf("#42", "#81") // they come later and move the list
+	l.rowOf("#42", "#81", "WEB-15 asks") // they come later and move the list
 	l.opens("Go to its pane", func() int { return l.rowOf("● storefront") })
 	time.Sleep(400 * time.Millisecond)
 	l.send("1")
@@ -1164,7 +1164,7 @@ func TestTheTasksOfAProject(t *testing.T) {
 	t.Parallel()
 	w := made(t)
 	l := start(t, w, "yes")
-	l.rowOf("#42", "#87")
+	l.rowOf("#42", "#87", "WEB-15 asks")
 	l.downTo("3 files  +3 −0", "2 more, nothing changed") // all of it is there, so nothing moves any more
 	l.send("\x1b[5~\x1b[5~\x1b[B")
 	l.rowOf("storefront  ", "2 to do · 2 in progress · 2 done", "WAITS ON YOU  1", "● WEB-15", "May the page leave out", "IN PROGRESS  1", "◐ WEB-12", "2 of 3 checked", "● storefront", "next: Nothing is lost")
@@ -1219,7 +1219,7 @@ func TestATaskIsChangedFromLens(t *testing.T) {
 	t.Parallel()
 	w := made(t)
 	l := start(t, w, "debug")
-	l.rowOf("#42", "#87")
+	l.rowOf("#42", "#87", "WEB-15 asks")
 	l.downTo("3 files  +3 −0", "2 more, nothing changed") // all of it is there, so nothing moves any more
 	l.send("\x1b[5~\x1b[5~\x1b[B")
 	l.rowOf("May the page leave out", "next: Nothing is lost") // both are there only after the last key, and each key can take long

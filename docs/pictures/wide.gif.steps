@@ -18,10 +18,10 @@ tap WEB-12 … answer ›
 wait Their last order
 hold 2
 tap Their last order
-wait Choose it
+wait Choose “Their last order”
 finger 0.2
 hold 0.4
-tap Choose it
+tap Choose “Their last order”
 # It went. The other one was seen before.
 wait sent to storefront
 hold 0.6
@@ -30,11 +30,11 @@ tap answer ›
 wait don't ask again
 hold 1
 finger 0.5
-tap ○ Yes
-wait Choose it
+tap Yes
+wait Choose “Yes”
 finger 0.2
 hold 0.2
-tap Choose it
+tap Choose “Yes”
 # Nothing waits. The checks of a pull request end.
 wait sent to shop-api
 show storefront just done
@@ -50,7 +50,7 @@ wait In Progress
 hold 1
 finger 0.5
 tap WEB-12
-wait Acceptance criteria
+wait CRITERIA
 finger 0.2
 hold 1.8
 tap Back

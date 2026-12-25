@@ -1,0 +1,61 @@
+name: Bump and release
+
+# The button for a release: it works out the next version, builds it, makes the tag on main and starts release.yml on it.
+# docs/releasing.md explains it.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: What goes up
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      rehearse:
+        description: Only rehearse. Build it, but make no tag and no release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # the tag
+      actions: write # the start of release.yml
+    env:
+      BUMP: ${{ inputs.bump }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # all tags
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Work out the version
+        run: |
+          version=$(go run ./internal/release/next "$BUMP")
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "$BUMP gives $version" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Build it, with a tag that is only here
+        run: |
+          git tag "$VERSION"
+          tools/build-release "$VERSION"
+      - name: Make the tag and start the release
+        if: ${{ !inputs.rehearse }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$VERSION" -f sha="$GITHUB_SHA" --silent
+          gh workflow run release.yml --ref "$VERSION"
+          echo "Made the tag $VERSION and started the release." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

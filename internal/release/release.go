@@ -11,6 +11,8 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -61,6 +63,36 @@ var number = regexp.MustCompile(`^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$`)
 
 // IsVersion says whether a release may have this name: v1.2.3, and nothing after it.
 func IsVersion(s string) bool { return number.MatchString(s) }
+
+// Next is the version after the newest one of the tags. A bump is patch, minor or major. Without a release it is v0.1.0.
+func Next(tags []string, bump string) (string, error) {
+	at := slices.Index([]string{"major", "minor", "patch"}, bump)
+	if at < 0 {
+		return "", fmt.Errorf("%q is none of patch, minor and major", bump)
+	}
+	var newest []int
+	for _, t := range tags {
+		if !IsVersion(t) {
+			continue
+		}
+		v := make([]int, 3)
+		for i, n := range number.FindStringSubmatch(t)[1:] {
+			var err error
+			if v[i], err = strconv.Atoi(n); err != nil {
+				return "", fmt.Errorf("read the tag %s: %w", t, err)
+			}
+		}
+		if slices.Compare(v, newest) > 0 {
+			newest = v
+		}
+	}
+	if newest == nil {
+		return "v0.1.0", nil
+	}
+	newest[at]++
+	clear(newest[at+1:])
+	return fmt.Sprintf("v%d.%d.%d", newest[0], newest[1], newest[2]), nil
+}
 
 // message is what is signed. It names the version, so that an old release cannot be passed off as a new one.
 func message(version string, sums []byte) []byte {

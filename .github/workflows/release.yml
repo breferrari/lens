@@ -4,6 +4,7 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch: # on a tag, by bump.yml: a tag that a workflow pushes starts nothing
 
 permissions:
   contents: read

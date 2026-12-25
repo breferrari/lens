@@ -160,14 +160,36 @@ func (s setup) protect() error {
 		if r.Enforcement != "active" {
 			return fmt.Errorf("the ruleset %q is there but not active; look at it on GitHub", ruleset)
 		}
-		return s.say("ok  only an administrator can make, move or delete a tag %s", tags)
+		return s.loosen(r.ID)
 	}
-	return s.change("Let only an administrator make, move or delete a tag "+tags, "POST", "/rulesets", object{
+	return s.change("Let nobody but an administrator move or delete a tag "+tags, "POST", "/rulesets", object{
 		"name": ruleset, "target": "tag", "enforcement": "active",
 		"bypass_actors": []object{{"actor_id": admin, "actor_type": "RepositoryRole", "bypass_mode": "always"}},
 		"conditions":    object{"ref_name": object{"include": []string{"refs/tags/" + tags}, "exclude": []string{}}},
-		"rules":         []object{{"type": "creation"}, {"type": "update"}, {"type": "deletion"}},
+		"rules":         []object{{"type": "update"}, {"type": "deletion"}},
 	})
+}
+
+// loosen lets who can write make a release tag. The workflow that bumps the version does, and it is no administrator.
+func (s setup) loosen(id int) error {
+	at := fmt.Sprintf("/rulesets/%d", id)
+	var r struct {
+		Name        string            `json:"name"`
+		Target      string            `json:"target"`
+		Enforcement string            `json:"enforcement"`
+		Bypass      []json.RawMessage `json:"bypass_actors"`
+		Conditions  json.RawMessage   `json:"conditions"`
+		Rules       []object          `json:"rules"`
+	}
+	if err := s.read(&r, at); err != nil {
+		return err
+	}
+	all := len(r.Rules)
+	r.Rules = slices.DeleteFunc(r.Rules, func(x object) bool { return x["type"] == "creation" })
+	if len(r.Rules) == all {
+		return s.say("ok  nobody but an administrator can move or delete a tag %s", tags)
+	}
+	return s.change("Let who can write to the repository make a tag "+tags+", so that a release can be made with a button", "PUT", at, r)
 }
 
 func (s setup) environments() error {

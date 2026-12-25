@@ -117,7 +117,8 @@ func (s *sheet) short(waiting, others []core.Session) {
 	for _, text := range slices.Concat(failures(p), pullFailures(p), mentionFailures(p)) {
 		s.line(1, left(bit{text, Style{FG: bad}}))
 	}
-	if nothing(p, waiting) {
+	tasks := allAsking(p)
+	if nothing(p, waiting, tasks) {
 		s.line(1, left(bit{"✓", Style{FG: good}}, bit{" Nothing.", normal}))
 	}
 	button := func(l line, do Action) {
@@ -134,6 +135,9 @@ func (s *sheet) short(waiting, others []core.Session) {
 	}
 	for _, x := range waiting {
 		signed(ofSession(x, p.Now), title(x), Action{Kind: OpenSession, Session: x.ID})
+	}
+	for _, x := range tasks {
+		signed(waits, line{x.task.ID + asksWord + x.task.Asks[0].Text, Style{Bold: true, FG: warm}}, openTask(x.board, x.task))
 	}
 	for _, text := range groundFailures(p) {
 		s.line(1, left(bit{text, Style{FG: bad}}))
@@ -320,15 +324,18 @@ func failures(p core.Picture) (out []string) {
 	return out
 }
 
-func nothing(p core.Picture, waiting []core.Session) bool {
-	return len(waiting) == 0 && p.Sessions.Known() && p.Sessions.Err == nil
+func nothing(p core.Picture, waiting []core.Session, tasks []boardTask) bool {
+	return len(waiting)+len(tasks) == 0 && p.Sessions.Known() && p.Sessions.Err == nil
 }
 
+// waiting has a card for each session that waits, and below them a line for each task. The question of a task can stay
+// open for days, and the task has its whole entry under Tasks.
 func (s *sheet) waiting(list []core.Session) {
 	p := s.v.Picture
-	s.heading("WAITING ON YOU", len(list), "")
+	tasks := allAsking(p)
+	s.heading("WAITING ON YOU", len(list)+len(tasks), "")
 	s.warnings(failures(p))
-	if nothing(p, list) {
+	if nothing(p, list, tasks) {
 		s.line(2, left(bit{"✓", Style{FG: good}}, bit{" Nothing. ", normal}, bit{"Questions and prompts show up here.", soft}))
 	}
 	n := 1
@@ -336,6 +343,38 @@ func (s *sheet) waiting(list []core.Session) {
 		n = max(2, inRow(s.W, len(list)))
 	}
 	s.cardsOf(list, n)
+	for _, x := range tasks {
+		s.asking(x)
+	}
+	s.gap()
+}
+
+const asksWord = " asks: " // between a task and its question
+
+// asking is the line of a task that waits: its number and its question, in two rows if one has no room for them. A task
+// with several questions shows the first one, and its page has them all.
+func (s *sheet) asking(x boardTask) {
+	const in, below = 2, 4 // where its rows begin
+	id, act := oneLine(x.task.ID), []bit{{"answer ›", Style{FG: softer}}}
+	text, top := id+asksWord+oneLine(x.task.Asks[0].Text), s.y
+	row := func(text string) []bit {
+		if question, ok := strings.CutPrefix(text, id+asksWord); ok {
+			return []bit{{id, Style{FG: warm, Bold: true}}, {asksWord, soft}, {question, normal}}
+		}
+		return []bit{{text, normal}}
+	}
+	if w := s.W - 2 - in; Width(text)+1+length(act) <= w {
+		s.line(in, ends{left: row(text), right: act})
+	} else {
+		first := ""
+		if rows := wrap(text, w); len(rows) > 0 {
+			first = rows[0]
+		}
+		s.line(in, left(row(first)...))
+		s.line(below, ends{left: row(strings.TrimSpace(strings.TrimPrefix(text, first))), right: act})
+	}
+	s.blocks = append(s.blocks, block{top, s.y, nil})
+	s.Taps = append(s.Taps, Tap{X: 1, Y: top, W: s.W - 2, H: s.y - top, Do: openTask(x.board, x.task)})
 }
 
 // title is a session in one row, behind its sign.
@@ -384,6 +423,7 @@ func (s *sheet) sessions(list []core.Session) {
 	}
 	s.heading("SESSIONS", 0, "")
 	s.cardsOf(list, inRow(s.W, len(list)))
+	s.gap()
 }
 
 // more has the pictures.

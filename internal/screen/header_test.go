@@ -67,7 +67,7 @@ func TestTheHeaderCountsEverySection(t *testing.T) {
 	}
 }
 
-// The first count has all that waits on the user: sessions, and tasks with a question. The section below is for sessions.
+// The first count has all that waits on the user: sessions, and tasks with a question.
 func TestTheHeaderCountsTasksThatWaitToo(t *testing.T) {
 	t.Parallel()
 	asking := func(id, status string, at time.Time) core.Task {
@@ -93,9 +93,6 @@ func TestTheHeaderCountsTasksThatWaitToo(t *testing.T) {
 			f := Draw(View{Picture: c.p}, w, 60)
 			if head := rowsOf(f, 1) + "\n"; !strings.Contains(head, want) {
 				t.Errorf("%s at %d: no %q in %q", name, w, want, head)
-			}
-			if name == "only tasks" {
-				has(t, f, "✓ Nothing.") // no session
 			}
 		}
 	}

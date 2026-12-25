@@ -46,7 +46,6 @@ func (s *sheet) cardsOf(list []core.Session, n int) {
 		}
 	}
 	s.panels(cards, n)
-	s.gap()
 }
 
 // breath lets a colour get darker and come back, once in some seconds. It stands still where a colour cannot fade.

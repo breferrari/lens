@@ -141,10 +141,8 @@ func (v View) allWaiting(sessions []core.Session) (out []whoWaits) {
 	for _, x := range sessions {
 		out = append(out, whoWaits{oneLine(x.Name), x.Since})
 	}
-	for _, b := range v.Picture.Boards() {
-		for _, t := range tasksAsking(b) {
-			out = append(out, whoWaits{oneLine(t.ID), t.Asks[0].At})
-		}
+	for _, x := range allAsking(v.Picture) {
+		out = append(out, whoWaits{oneLine(x.task.ID), x.task.Asks[0].At})
 	}
 	return out
 }

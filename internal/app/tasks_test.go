@@ -225,6 +225,29 @@ func TestABoardAndBack(t *testing.T) {
 	})
 }
 
+// The line of a task under "Waiting on you" opens its page, wherever on it the finger is.
+func TestATaskThatWaitsIsOpenedFromItsLine(t *testing.T) {
+	t.Parallel()
+	k := job("SHOP-1", "In Progress", "Weigh a parcel")
+	k.Asks = []core.Question{{Text: "Grams or ounces?"}}
+	s := &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", k)}}}
+	withTasks(t, s, func(p *pane, a *agent, _ *hub) {
+		a.say(in("/shop", session("a", core.Working)))
+		p.wait(35 * time.Second)
+		y := slices.IndexFunc(strings.Split(p.now().String(), "\n"), func(l string) bool { return strings.Contains(l, "SHOP-1 asks: Grams or ounces?") })
+		if y < 0 {
+			t.Fatalf("the task has no line:\n%s", p.now())
+		}
+		for _, x := range []int{2, p.now().W - 4} {
+			p.send(at(tty.Press, x, y), at(tty.Release, x, y))
+			p.wait(time.Second)
+			p.shows("SHOP-1 Weigh a parcel", "Grams or ounces?", "It has no text yet.")
+			p.tap(home)
+			p.wait(time.Second)
+		}
+	})
+}
+
 func TestAnOpenTaskFollowsItsFile(t *testing.T) {
 	t.Parallel()
 	k := job("SHOP-1", "In Progress", "Weigh a parcel")

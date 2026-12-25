@@ -26,5 +26,5 @@ hold 1.2
 tap ○ Submit answers
 wait Submit 3 answers
 tap Submit 3 answers
-wait WAITING ON YOU 1
+wait WAITING ON YOU 2
 hold 3

@@ -207,3 +207,20 @@ func TestActionsCanBeCompared(t *testing.T) {
 		t.Error("a tap cannot be compared")
 	}
 }
+
+// In a pane of a few rows the head has one row for the title and one for what is below it. A longer one says that it goes
+// on.
+func TestALowPaneShowsThatATitleGoesOn(t *testing.T) {
+	t.Parallel()
+	v := onTask(web, web.Tasks[2])
+	v.Doc.Sub = "WEB-12 · In Progress · high · a project with quite a long name"
+	rows := strings.Split(Draw(v, 46, 12).String(), "\n")
+	for i, begins := range []string{" Keep the basket when somebody signs in", " WEB-12 · In Progress · high"} {
+		if l := strings.TrimRight(rows[i], " "); !strings.HasPrefix(l, begins) || !strings.HasSuffix(l, "…") {
+			t.Errorf("row %d is %q", i+1, l)
+		}
+	}
+	if l := strings.TrimRight(strings.Split(Draw(v, 66, 12).String(), "\n")[0], " "); l != " "+web.Tasks[2].Title {
+		t.Errorf("it has room, and is %q", l)
+	}
+}

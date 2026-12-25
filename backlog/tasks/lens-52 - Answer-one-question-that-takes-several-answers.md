@@ -1,13 +1,14 @@
 ---
 id: LENS-52
 title: Answer one question that takes several answers
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-25T00:01:20Z'
-updated_date: '2026-12-25T00:04:13Z'
+updated_date: '2026-12-25T00:45:34Z'
 field_updated_at:
   content: '2026-12-25T00:04:13.184Z'
+  status: '2026-12-25T00:45:34.246Z'
 labels: []
 dependencies:
   - LENS-51
@@ -19,6 +20,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-25T00:04:13Z'
     checked: {ac: [1, 2]}
+  - at: '2026-12-25T00:45:34Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description

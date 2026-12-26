@@ -1,9 +1,13 @@
 ---
 id: LENS-84
 title: Read what git, rex, backlog and the others write without a time to read it in
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-26T15:54:42Z'
+updated_date: '2026-12-26T16:39:01Z'
+field_updated_at:
+  status: '2026-12-26T16:39:01.023Z'
+  content: '2026-12-26T16:39:01.023Z'
 labels: []
 dependencies:
   - LENS-83
@@ -11,6 +15,10 @@ ordinal: 76000
 workflow_history:
   - at: '2026-12-26T15:54:46Z'
     status: To Do
+  - at: '2026-12-26T16:39:01Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -21,8 +29,14 @@ Seven more places run a program as gh was run before LENS-83: its output through
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A send through rex cannot be called failed because its output was not read in time
-- [ ] #2 The others behind a tap are read whole: a change of a task, and what opens a file or a picture
+- [x] #1 A send through rex cannot be called failed because its output was not read in time
+- [x] #2 The others behind a tap are read whole: a change of a task, and what opens a file or a picture
 - [ ] #3 The ones that are asked again are read whole: the panes, the events of rex, git and the notes
 - [ ] #4 They share the one function that gh uses
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Everything but the events of rex runs through whole.Output, which gh uses too. It also gives a program what it reads from a file, because a pipe for that had the same fault. The events of rex are left as they are: Lens reads them while rex runs and until the output ends, so no event is lost to a limit of time, and a file that is read after the end would give none at all. Open: only the reason that rex gives when its events stop comes through a pipe that has one second. If that is late, Lens can say 'rex stopped' in place of the reason, and it starts to listen again as before. So 3 and 4 are not ticked. The maintainer decides whether that is worth a change of its own.
+<!-- SECTION:NOTES:END -->

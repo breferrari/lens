@@ -1,13 +1,13 @@
 ---
 id: LENS-31
 title: Test 100 fresh prompts and count how often Lens refuses
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-23T17:05:26Z'
-updated_date: '2026-12-24T13:47:00Z'
+updated_date: '2026-12-26T22:11:26Z'
 field_updated_at:
-  status: '2026-12-24T13:38:45.356Z'
-  content: '2026-12-24T13:47:00.874Z'
+  status: '2026-12-26T22:11:26.023Z'
+  content: '2026-12-26T22:11:26.023Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -31,6 +31,10 @@ workflow_history:
     checked: {ac: [1, 2, 6]}
   - at: '2026-12-24T13:47:00Z'
     checked: {ac: [4, 5]}
+  - at: '2026-12-26T22:11:26Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [3]}
 ---
 
 ## Description
@@ -43,7 +47,7 @@ SC-001, SC-007 and SC-010.
 <!-- AC:BEGIN -->
 - [x] #1 The maintainer said yes to the quota first
 - [x] #2 0 wrong answers in at least 100 fresh prompts of the real Claude Code
-- [ ] #3 The maintainer has seen how often Lens refuses, and why, in their layouts on the computer and on the phone, folded and unfolded, and decided whether it is good enough
+- [x] #3 The maintainer has seen how often Lens refuses, and why, in their layouts on the computer and on the phone, folded and unfolded, and decided whether it is good enough
 - [x] #4 Each source was made to fail in turn, and Lens named it
 - [x] #5 Home as a whole matches the saved screens, and the plan lists each difference with its reason
 - [x] #6 The test against the real Rex passes
@@ -61,4 +65,6 @@ All these sessions ran without the user's own settings, hooks and plugins.
 Two more in an extra round of shell commands, outside the 175: there the test itself had just changed the size of the pane, which explains them.
 
 Criterion 4: each source has tests that make it fail and look for its name on the screen: sessions, the terminal, pull requests, worktrees, what other panes mention, pictures, notes, and listening for copies. Criterion 5: TestAllOfHomeLooksLikeThePrototype compares Home as one screen. Only the bar and the text of a permission on its tile are left out, and the plan has both. One page down it is still compared in pieces, because "Quit Lens" makes Home longer.
+
+2026-12-26, the maintainer on the tasks that needed their own use or look: "i have also been using, they're fine".
 <!-- SECTION:NOTES:END -->

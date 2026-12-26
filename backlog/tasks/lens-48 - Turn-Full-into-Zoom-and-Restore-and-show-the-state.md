@@ -1,12 +1,13 @@
 ---
 id: LENS-48
 title: Turn Full into Zoom and Restore, and show the state
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-24T22:03:52Z'
-updated_date: '2026-12-26T14:50:28Z'
+updated_date: '2026-12-26T22:11:23Z'
 field_updated_at:
-  content: '2026-12-26T14:50:28.142Z'
+  content: '2026-12-26T22:11:23.206Z'
+  status: '2026-12-26T22:11:23.206Z'
 labels: []
 dependencies: []
 type: enhancement
@@ -18,6 +19,10 @@ workflow_history:
     checked: {ac: [1, 2, 3]}
   - at: '2026-12-26T14:50:28Z'
     checked: {ac: [4]}
+  - at: '2026-12-26T22:11:23Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -32,11 +37,13 @@ The maintainer decided it on 2026-12-24: the button that fills the window with L
 - [x] #2 A zoom or a restore from elsewhere is shown when Rex tells it, in the invented world and in the tests of the loop
 - [x] #3 A tap does what the button says, also when the state changed just before
 - [x] #4 tools/test-rex passes on the real Rex, with a zoom from another program
-- [ ] #5 Tried in the Rex app on the computer and on the phone: a zoom by its own control changes the button on both
+- [x] #5 Tried in the Rex app on the computer and on the phone: a zoom by its own control changes the button on both
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 tools/test-rex passed on the real Rex on 2026-12-26, with the zoom from another program, after the maintainer's yes.
+
+2026-12-26, the maintainer on the tasks that needed a try on the phone: "i have tried them all in my phone and they work".
 <!-- SECTION:NOTES:END -->

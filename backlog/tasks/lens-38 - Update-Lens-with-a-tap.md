@@ -4,10 +4,10 @@ title: Update Lens with a tap
 status: Done
 assignee: []
 created_date: '2026-12-24T15:31:55Z'
-updated_date: '2026-12-26T22:06:56Z'
+updated_date: '2026-12-26T22:11:28Z'
 field_updated_at:
   status: '2026-12-25T23:56:49.964Z'
-  content: '2026-12-26T22:06:56.355Z'
+  content: '2026-12-26T22:11:28.787Z'
 labels: []
 dependencies:
   - LENS-37
@@ -48,6 +48,8 @@ Lens types into live sessions, so a file that is not verified must never run. No
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26, the first update on a real release, by the maintainer: a Lens built from the source of main before v0.2.0 showed the tile for v0.2.0 after a restart, with 'this one: built from the source'. Two taps installed it and it restarted in its pane. Checked afterwards: the file says lens v0.2.0, its checksum is the one in the release's SHA256SUMS, the same process runs the new program, and the old file is kept beside it. Not reported: whether the tile was gone afterwards, what the screen said about what is new, and how the bar of the download ended.
+
+2026-12-26, the maintainer on the same update: after the second tap it just restarted, with no update tile, straight to Home, and nothing said what is new in v0.2.0. Nothing was said about the bar of the download.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

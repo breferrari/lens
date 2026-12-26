@@ -113,6 +113,9 @@ type Style struct {
 // stands beside it, and a code without an end hides no more than its own line. Do not use it on a question that can be
 // answered: there an invisible character is a reason to refuse, so it has to stay where it can be found.
 func Readable(s string) string {
+	if isPlain(s) {
+		return s
+	}
 	var b strings.Builder
 	for i, l := range strings.Split(s, "\n") {
 		if i > 0 {

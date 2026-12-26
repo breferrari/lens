@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/breferrari/lens/internal/record"
 	"github.com/breferrari/lens/internal/rex"
+	"github.com/breferrari/lens/internal/whole"
 )
 
 // lockVar hands the lock of the control socket to the version that takes over. It is not a setting.
@@ -51,11 +51,8 @@ func try(ctx context.Context, self string) error {
 	ctx, end := context.WithTimeout(ctx, 30*time.Second) // the system checks a new program at its first start
 	defer end()
 	c := exec.CommandContext(ctx, self, "version")
-	c.WaitDelay = time.Second
-	var said bytes.Buffer
-	c.Stderr = &said
-	err := c.Run()
-	switch line, _, _ := strings.Cut(strings.TrimSpace(said.String()), "\n"); {
+	_, said, err := whole.Output(c, 0, 0)
+	switch line, _, _ := strings.Cut(strings.TrimSpace(string(said)), "\n"); {
 	case err == nil:
 		return nil
 	case ctx.Err() != nil:

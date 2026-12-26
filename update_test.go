@@ -207,3 +207,22 @@ func TestLensUpdatesItself(t *testing.T) {
 		t.Error(err, l.said)
 	}
 }
+
+// A new Lens that leaves something running, or a machine too busy to read in time, is still one that started.
+func TestANewLensThatAnsweredIsNotCalledFailed(t *testing.T) {
+	t.Parallel()
+	for name, x := range map[string]struct{ script, want string }{
+		"it started":      {"(sleep 5 &)\necho lens v0.2.0\n", ""},
+		"it says why not": {"(sleep 5 &)\necho 'cannot start here' >&2\necho more >&2\nexit 1\n", "cannot start here"},
+		"it says nothing": {"exit 3\n", "exit status 3"},
+	} {
+		self := filepath.Join(short(t), "lens")
+		if err := os.WriteFile(self, []byte("#!/bin/sh\n"+x.script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		err := try(t.Context(), self)
+		if got := fmt.Sprint(err); (x.want == "") != (err == nil) || x.want != "" && got != x.want {
+			t.Errorf("%s: %v, want %q", name, err, x.want)
+		}
+	}
+}

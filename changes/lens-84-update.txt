@@ -1,0 +1,1 @@
+Fixed: A good update is no longer called failed when the computer is busy.

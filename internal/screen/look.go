@@ -1,7 +1,6 @@
 package screen
 
 import (
-	"cmp"
 	"image/color"
 	"math"
 	"slices"
@@ -11,9 +10,9 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// The look of Lens is that of the prototype on the branch prototype/look. The library makes the outlines and the colours
-// in between. What comes from outside is written with put, so its width is counted as everywhere, and nothing
-// in it can act.
+// The look of Lens is that of the prototype on the branch prototype/look. The library has the signs of the outlines and
+// makes the colours in between. What comes from outside is written with put, so its width is counted as everywhere, and
+// nothing in it can act.
 var (
 	ink    = rgb(30, 30, 46) // on a bright fill
 	textFG = rgb(205, 214, 244)
@@ -76,51 +75,6 @@ func (v View) away(card int) int {
 	return int((1 - t) * (1 - t) * 10)
 }
 
-// stamp puts what the library made into the cells. It knows the codes that the library writes, and drops others.
-func (f *Frame) stamp(x, y int, s string) {
-	for i, l := range strings.Split(s, "\n") {
-		at, st := x, Style{}
-		for l != "" {
-			if strings.HasPrefix(l, "\x1b[") {
-				if end := strings.IndexByte(l, 'm'); end > 0 {
-					st, l = styled(st, l[2:end]), l[end+1:]
-					continue
-				}
-			}
-			end := strings.IndexByte(l[1:], 0x1b) + 1
-			if end < 1 {
-				end = len(l)
-			}
-			at, l = f.put(at, y+i, strings.TrimPrefix(l[:end], "\x1b"), st), l[end:]
-		}
-	}
-}
-
-func styled(st Style, codes string) Style {
-	var n []uint8
-	for c := range strings.SplitSeq(codes, ";") {
-		v, _ := strconv.ParseUint(cmp.Or(c, "0"), 10, 8)
-		n = append(n, uint8(v))
-	}
-	for i := 0; i < len(n); i++ {
-		switch {
-		case n[i] == 0:
-			st = Style{}
-		case n[i] == 1:
-			st.Bold = true
-		case (n[i] == 38 || n[i] == 48) && i+4 < len(n):
-			c := rgb(n[i+2], n[i+3], n[i+4])
-			if n[i] == 38 {
-				st.FG = c
-			} else {
-				st.BG = c
-			}
-			i += 4
-		}
-	}
-	return st
-}
-
 // bit is a piece of text with one look.
 type bit struct {
 	text string
@@ -178,10 +132,25 @@ type panel struct {
 	each  []Action // instead of do, what each line opens
 }
 
+// border is the outline of the library. Its signs are put here and not by it, because each card has one in each frame.
+var border = lipgloss.RoundedBorder()
+
 func (f *Frame) outline(x, y, w, h int, edge Color) {
-	if w >= 2 && h >= 2 {
-		f.stamp(x, y, lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lip(edge)).Width(w).Height(h).Render(""))
+	if w < 2 || h < 2 {
+		return
 	}
+	h = max(3, h) // the library has a row between the edges in any case
+	look := Style{FG: edge}
+	row := func(y int, left, fill, right string, inside Style) {
+		f.put(x, y, left, look)
+		f.put(x+1, y, strings.Repeat(fill, w-2), inside)
+		f.put(x+w-1, y, right, look)
+	}
+	row(y, border.TopLeft, border.Top, border.TopRight, look)
+	for i := 1; i < h-1; i++ {
+		row(y+i, border.Left, " ", border.Right, Style{})
+	}
+	row(y+h-1, border.BottomLeft, border.Bottom, border.BottomRight, look)
 }
 
 // panels puts cards below each other on a sheet, n in a row, and gives the first row below them. Those in one row are
@@ -252,6 +221,7 @@ type sheet struct {
 	cards int // so far
 	low   bool
 
+	spare    [][]Cell // rows for what comes next
 	blocks   []block
 	headings map[int]bool // the rows with one
 }
@@ -259,7 +229,10 @@ type sheet struct {
 // grow makes room for some more rows from y on.
 func (s *sheet) grow(rows int) {
 	if n := s.y + rows - s.H; n > 0 {
-		s.Rows = append(s.Rows, blank(s.W, n).Rows...)
+		if n > len(s.spare) { // most things need one or two, so there are some for the next ones too
+			s.spare = blank(s.W, n+12).Rows
+		}
+		s.Rows, s.spare = append(s.Rows, s.spare[:n]...), s.spare[n:]
 		s.H += n
 	}
 }

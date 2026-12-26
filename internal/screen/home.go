@@ -44,10 +44,8 @@ func (f *Frame) tile(x, y, w, h int, bg Color, lines []line, do Action) {
 func (f *Frame) block(x, y, w, h int, bg Color, lines []line, middle bool) {
 	first := max(0, (h-len(lines))/2)
 	if len(lines) == 2 && h == 4 { // two lines cannot sit in the middle of three rows, so it gets half a row above and below
-		for i := range w {
-			f.put(x+i, y, "▄", Style{FG: bg})
-			f.put(x+i, y+3, "▀", Style{FG: bg})
-		}
+		f.put(x, y, strings.Repeat("▄", max(0, w)), Style{FG: bg})
+		f.put(x, y+3, strings.Repeat("▀", max(0, w)), Style{FG: bg})
 		for i, l := range lines {
 			f.fill(x, y+1+i, w, bg, l, middle)
 		}
@@ -63,9 +61,7 @@ func (f *Frame) block(x, y, w, h int, bg Color, lines []line, middle bool) {
 }
 
 func (f *Frame) fill(x, y, w int, bg Color, l line, middle bool) {
-	for i := range w {
-		f.put(x+i, y, " ", Style{BG: bg})
-	}
+	f.put(x, y, strings.Repeat(" ", max(0, w)), Style{BG: bg})
 	l.BG = bg
 	text, in := clip(l.text, w-2), 1
 	if middle {
@@ -410,7 +406,10 @@ func lastWords(s core.Session) string {
 		return strings.TrimSpace(strings.NewReplacer("*", " ", "`", " ", "\n", " ").Replace(q))
 	}
 	for l := range strings.Lines(s.Last) {
-		if l = strings.TrimSpace(marks.ReplaceAllString(l, "")); strings.Trim(l, "-_") != "" { // not a line, and not the edge of code
+		if strings.ContainsAny(l, "#*`") {
+			l = marks.ReplaceAllString(l, "")
+		}
+		if l = strings.TrimSpace(l); strings.Trim(l, "-_") != "" { // not a line, and not the edge of code
 			return l
 		}
 	}

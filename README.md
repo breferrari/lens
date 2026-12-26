@@ -13,10 +13,6 @@ Lens is a pane for [Rex](https://www.superlogical.com/rex), a terminal multiplex
 </p>
 
 <p align="center">
-  <img src="docs/now.png" width="760" alt="The Lens home screen: two sessions waiting on you, three pull requests with their checks, one session working, and the tasks of two projects">
-</p>
-
-<p align="center">
   <img src="docs/answer.gif" width="360" alt="A light mark shows each tap: on a waiting question, on an answer, and on the button that chooses it. Then the session works again">
 </p>
 

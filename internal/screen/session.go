@@ -127,7 +127,7 @@ func (f *Frame) question(v View, s core.Session, goTo option) {
 		if why == "" {
 			list = append(list, option{title: p.Answers[0].Text, after: true, do: Action{Kind: Choose, Session: s.ID, Prompt: p.Page(), Answer: p.Answers[0].Key}})
 		}
-		f.choices(review(p, s, v.Elsewhere), v.Scroll, append(list, besides(p, s, way)...), v.Chosen)
+		f.choices(review(p, s, v), v.Scroll, append(list, besides(p, s, way)...), v.Chosen)
 		return
 	}
 	if why == "" {

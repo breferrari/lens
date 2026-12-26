@@ -54,6 +54,7 @@ const (
 	RealSeveral    Kind = "several questions" // one answer each. They behave as captured, too
 	RealTicks      Kind = "several answers"   // the first question takes more than one
 	RealAlone      Kind = "one with several"  // one question that is alone and takes more than one
+	RealReplaced   Kind = "words to replace"  // three questions, as in the capture where own words were replaced by a listed answer
 	RealWork       Kind = "real work"         // the box of RealRest in a session that works, and spoke long ago
 
 	Full Kind = "nearly full" // it works, and its context is at 92 percent
@@ -61,7 +62,7 @@ const (
 )
 
 // Kinds are all of them.
-var Kinds = []Kind{Question, Permission, MultiSelect, FreeText, Draft, Finished, JustDone, Busy, RealQuestion, RealPermission, RealRest, RealWork, RealSeveral, RealTicks, RealAlone, Full, Slow}
+var Kinds = []Kind{Question, Permission, MultiSelect, FreeText, Draft, Finished, JustDone, Busy, RealQuestion, RealPermission, RealRest, RealWork, RealSeveral, RealTicks, RealAlone, RealReplaced, Full, Slow}
 
 // Key is something typed into a session.
 type Key = rextest.Key

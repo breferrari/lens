@@ -133,7 +133,9 @@ func TestInvariant13NoSubmitWhileAnAnswerIsMissing(t *testing.T) {
 func TestInvariant13SubmitStandsBelowTheLastAnswer(t *testing.T) {
 	for _, w := range []int{46, 66, 95} {
 		for h := 10; h <= 44; h++ {
-			v := asks("has a question", several(4, 1, 2, 3))
+			p := several(4, 1, 2, 3)
+			p.Notes = []string{"", "", "only in May"}
+			v := asks("has a question", p)
 			v.Fresh, v.Elsewhere = false, []string{"not chosen here", "", "you chose Garden here"}
 			offered := false
 			for v.Scroll = 0; v.Scroll < 40; v.Scroll++ {
@@ -145,7 +147,7 @@ func TestInvariant13SubmitStandsBelowTheLastAnswer(t *testing.T) {
 					}
 				}
 				for y, l := range lines {
-					if strings.Contains(l, "you chose Garden here") {
+					if strings.Contains(l, "Note: only in May") { // the last of all
 						end = y
 					}
 				}
@@ -169,5 +171,29 @@ func TestTheLastPageSaysWhatIsNotFromHere(t *testing.T) {
 	got := screen.Draw(v, 46, 44).String()
 	if strings.Count(got, "chosen here") != 1 || !strings.Contains(got, "you chose Garden here") {
 		t.Errorf("it shows\n%s", got)
+	}
+}
+
+// Own words that a listed answer replaced are sent with it, so they stand below it, and whether they are from here is said
+// for them alone.
+func TestTheLastPageShowsTheNoteOfAnAnswer(t *testing.T) {
+	p := several(4, 1, 2, 3)
+	p.Notes = []string{"only in May", "", "7 red roses, and tulips from the garden behind the shop"}
+	v := asks("has a question", p)
+	v.Fresh = false
+	for _, x := range []struct{ answers, notes, want []string }{
+		{nil, nil, []string{"Pages Search Note: only in May Colour Blue Name 7 roses Note: 7 red roses, and tulips from the garden behind the shop"}},
+		{[]string{"", "", "not chosen here"}, []string{"not chosen here", "", ""}, []string{"Search Note: only in May not chosen here Colour Blue Name 7 roses not chosen here Note: 7 red"}},
+	} {
+		v.Elsewhere, v.OtherNotes = x.answers, x.notes
+		for _, w := range []int{46, 50, 66, 95, 104, 142} {
+			f := screen.Draw(v, w, 60)
+			got := strings.Join(strings.Fields(f.String()), " ")
+			for _, want := range append(x.want, "Submit answers") {
+				if !strings.Contains(got, want) {
+					t.Errorf("%d columns: there is no %q:\n%s", w, want, f)
+				}
+			}
+		}
 	}
 }

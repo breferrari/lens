@@ -614,7 +614,7 @@ func wrongPage(s core.Session, seen core.Seen, p core.Prompt) string {
 
 // shown gives every text that Lens would put on its own screen.
 func shown(p core.Prompt) map[string]string {
-	out := map[string]string{"request": p.Request, "refusal": p.Refusal, "rows for the pane": strings.Join(p.ByHand, "") + p.Own, "review": strings.Join(p.Review, "")}
+	out := map[string]string{"request": p.Request, "refusal": p.Refusal, "rows for the pane": strings.Join(p.ByHand, "") + p.Own, "review": strings.Join(p.Review, "") + strings.Join(p.Notes, "")}
 	for _, s := range p.Steps {
 		out["titles"] += s.Title
 	}

@@ -108,6 +108,14 @@ func (d *Dialog) key(k string) (submitted, over bool) {
 	return false, false
 }
 
+// note is the user's own words, if a listed answer took their place. The program keeps them.
+func (a Ask) note() string {
+	if a.Many || len(a.Picked) == 0 || a.Picked[0] == len(a.Rows) {
+		return ""
+	}
+	return a.Own
+}
+
 func (a Ask) answer(join string) string {
 	var out []string
 	for _, i := range a.Picked {
@@ -230,6 +238,9 @@ func (d *Dialog) screen() string {
 				said = grey + "Not answered" + off
 			}
 			lines = append(lines, "  \x1b[1m"+a.Title+":"+off+strings.Repeat(" ", wide-len([]rune(a.Title))+2)+said)
+			if note := a.note(); note != "" {
+				lines = append(lines, strings.Repeat(" ", wide+5)+"Note: "+note)
+			}
 		}
 		lines = append(lines, "", at(0)+grey+"1. "+off+name(0, "Submit answers"), at(1)+grey+"2. "+off+name(1, "Cancel"))
 	}
@@ -263,6 +274,9 @@ func (p *Pane) press(st *state, key string) error {
 		said += "\n" + mark + a.Text
 		if submitted {
 			said += " → " + a.answer(", ")
+			if note := a.note(); note != "" {
+				said += " · note: " + note
+			}
 			continue
 		}
 		var labels []string

@@ -489,6 +489,73 @@ func TestOwnWordsAnswerOneQuestion(t *testing.T) {
 	})
 }
 
+// The program sends own words that a listed answer replaced as a note with it. So Lens shows them before the submit, and
+// says of each, the answer and the note, whether it is from here.
+func TestReplacedWordsAreShownBeforeTheSubmit(t *testing.T) {
+	t.Parallel()
+	inDialog(t, world.RealSeveral, func(p *pane, w *world.World, _ *steered) {
+		p.step("1")
+		p.step("1")
+		p.writes("3", "7 roses")
+		p.step(toLeft)
+		p.step("2")
+		p.says("Name Little shop Note: 7 roses", "Submit answers")
+		p.hides("chosen here")
+		p.tap(p.button(screen.Choose, "1"))
+		p.says("Submit 3 answers")
+		time.Sleep(time.Second)
+		p.tap(p.confirm())
+		time.Sleep(4 * time.Second)
+		p.says("submitted to storefront", "SESSIONS")
+		want(t, w, "1137 roses\r"+toL+"21")
+	})
+	for _, x := range []struct {
+		name string
+		do   func(p *pane, there world.Program)
+		says string
+	}{
+		{"both in the pane", func(_ *pane, there world.Program) { there.Press("3", "7 roses", "\r", toL, "2") },
+			"Little shop not chosen here Note: 7 roses not chosen here"},
+		{"the words in the pane", func(p *pane, there world.Program) {
+			there.Press("3", "7 roses", "\r", toL)
+			time.Sleep(3 * time.Second)
+			p.step("2")
+		}, "Little shop Note: 7 roses not chosen here"},
+		{"the answer in the pane", func(p *pane, there world.Program) {
+			p.writes("3", "7 roses")
+			there.Press(toL, "2")
+		}, "Little shop you chose 7 roses here Note: 7 roses"},
+		{"more words in the pane", func(p *pane, there world.Program) {
+			p.writes("3", "7 roses")
+			p.step(toLeft)
+			p.step("2")
+			there.Press(toL, "3", " or 8", "\r", toL, "2")
+		}, "Little shop Note: 7 roses or 8 not chosen here"},
+	} {
+		inDialog(t, world.RealSeveral, func(p *pane, w *world.World, _ *steered) {
+			p.step("1")
+			p.step("1")
+			x.do(p, w.Program("storefront"))
+			time.Sleep(3 * time.Second)
+			p.says("Name " + x.says)
+			if n := strings.Count(p.now().String(), "chosen here"); n != strings.Count(x.says, "chosen here") {
+				t.Errorf("%s: it says %d times that something is not chosen here:\n%s", x.name, n, p.now())
+			}
+		})
+	}
+}
+
+// writes answers in own words.
+func (p *pane) writes(row, words string) {
+	p.t.Helper()
+	p.tap(p.button(screen.Write, row))
+	time.Sleep(time.Second)
+	p.types(words)
+	time.Sleep(time.Second)
+	p.tap(p.confirm())
+	time.Sleep(4 * time.Second)
+}
+
 func TestSeveralAnswersToOneQuestion(t *testing.T) {
 	t.Parallel()
 	inDialog(t, world.RealTicks, func(p *pane, w *world.World, _ *steered) {

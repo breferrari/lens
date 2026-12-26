@@ -45,7 +45,7 @@ const (
 func (Agent) Prompt(s core.Session, seen core.Seen) core.Prompt {
 	p, why := prompt(s, seen)
 	if why != "" {
-		p = core.Prompt{Refusal: why, Blank: p.Blank, Above: p.Above, Part: p.Part, Steps: p.Steps, At: p.At, Moves: p.Moves, Review: p.Review}
+		p = core.Prompt{Refusal: why, Blank: p.Blank, Above: p.Above, Part: p.Part, Steps: p.Steps, At: p.At, Moves: p.Moves, Review: p.Review, Notes: p.Notes}
 		if !p.Moves { // nothing may be typed for it
 			p.Part = core.Part{}
 		}

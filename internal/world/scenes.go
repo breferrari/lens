@@ -102,6 +102,15 @@ var scenes = map[Kind]scene{
 			{Title: "Pages", Text: "Which pages should be ready first?", Many: true, Rows: [][2]string{{"Search", "The product search page"}, {"Cart", "The shopping cart page"}, {"Checkout", "The payment and order page"}}},
 		},
 	},
+	RealReplaced: {
+		said: "Working on it.", status: "waiting", waiting: "input needed", ago: 2 * time.Minute,
+		record: rextest.Record{State: "blocked", Kind: "question"},
+		asks: []rextest.Ask{
+			{Title: "Weekend", Text: "Which day do you want the shop to be open on weekends?", Rows: [][2]string{{"Saturday", "Open Saturdays only"}, {"Sunday", "Open Sundays only"}, {"Both", "Open both weekend days"}}},
+			{Title: "Signature", Text: "Which flower is the shop's signature bloom?", Rows: [][2]string{{"Peonies", "Lush, full blooms"}, {"Tulips", "Bright spring cups"}, {"Roses", "Classic red and pink"}}},
+			{Title: "Delivery", Text: "How should the shop handle same-day delivery?", Rows: [][2]string{{"Free locally", "No charge within town"}, {"Flat fee", "Small fixed charge"}, {"Pickup only", "No delivery offered"}}},
+		},
+	},
 	RealRest: {
 		screen: restScreen(), said: "The cart page is done.\n\nShould I open a pull request?", status: "idle", ago: 6 * time.Minute,
 		record: rextest.Record{State: "idle"},

@@ -769,6 +769,62 @@ func TestTicksAndOwnWordsFromTheFirstTapToTheSubmit(t *testing.T) {
 	t.Log("\n" + got)
 }
 
+// Own words that a listed answer replaced go out with it. The log shows that they are the ones that were written, and not
+// what they are.
+func TestReplacedWordsFromTheFirstTapToTheSubmit(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	if err := w.Show("storefront", world.RealSeveral); err != nil {
+		t.Fatal(err)
+	}
+	l := start(t, w, "debug")
+	l.rowOf("debug: Lens writes down")
+	l.whole()
+	l.opens("Colour ›", func() int { return l.rowOf("● storefront") })
+	pick := func(answer, then string) {
+		t.Helper()
+		l.opens("Choose “"+answer+"”", func() int { return l.rowOf("○ " + answer) })
+		l.opens(then, func() int { return l.rowOf("Choose “" + answer + "”") })
+	}
+	pick("Search", "Which colour?")
+	l.opens("Enter sends it", func() int { return l.rowOf("✎ Type something else") })
+	l.send("only in zanzibar")
+	l.rowOf("only in zanzibar")
+	l.opens("What should the shop be called?", func() int { return l.rowOf("Choose what you wrote") })
+	l.touch("‹ Colour", "Open Colour again")
+	l.touch("Open Colour again", "Which colour?")
+	pick("Blue", "What should the shop be called?")
+	pick("Garden", "These answers go to storefront:")
+	l.rowOf("Blue", "Note: only in zanzibar")
+	l.opens("Submit 3 answers", func() int { return l.rowOf("○ Submit answers") })
+	l.opens("PULL REQUESTS", func() int { return l.rowOf("Submit 3 answers") })
+	if got, want := w.Program("storefront").Typed(), "13only in zanzibar\r\x1b[D111"; got != want {
+		t.Errorf("typed %q, want %q", got, want)
+	}
+	l.send("qq")
+	if err := l.Wait(); err != nil {
+		t.Errorf("%v: %s", err, l.said)
+	}
+	b, err := os.ReadFile(filepath.Join(w.Home, "Library/Logs/Lens/lens.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(b)
+	if why := proves(got, 3); why != "" {
+		t.Error(why)
+	}
+	wrote := regexp.MustCompile(` chose id=\w{8} at=2 sign=\w{8} answer=own text=(16:\w{8})\n`).FindStringSubmatch(got)
+	if wrote == nil || !regexp.MustCompile(` note id=\w{8} at=2 text=`+wrote[1]+` same=yes\n`).MatchString(got) {
+		t.Errorf("the note is not said to be what was written: %q", wrote)
+	}
+	for _, private := range []string{"storefront", "Colour", "Blue", "only in", "zanzibar", w.Home} {
+		if strings.Contains(got, private) {
+			t.Errorf("%q is in it", private)
+		}
+	}
+	t.Log("\n" + got)
+}
+
 // One question that takes several answers and is alone: it has a row that submits in place of a last page.
 func TestOneQuestionWithSeveralAnswersFromTheFirstTapToTheSubmit(t *testing.T) {
 	t.Parallel()

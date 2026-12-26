@@ -1,1 +1,1 @@
-Better: The header says how every section stands, with its signs and who waits.
+Better: The header says how each section stands, and a task that asks has its line.

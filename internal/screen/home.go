@@ -430,6 +430,37 @@ func lastWords(s core.Session) string {
 	return ""
 }
 
+// lastLines are the rows of a card: what lastWords gives, and the lines that follow it, each as it reads, with the number
+// or dash of a list. Empty lines are left out, so no row is empty while text follows.
+func lastLines(s core.Session) (out []string) {
+	if s.Question() != "" {
+		return []string{lastWords(s)}
+	}
+	for l := range strings.Lines(s.Last) {
+		if rest, list := strings.CutPrefix(strings.TrimSpace(l), "* "); list { // a star is cleared away as a mark, so it is a dash
+			l = "- " + rest
+		}
+		if strings.ContainsAny(l, "#*`") {
+			l = marks.ReplaceAllString(l, "")
+		}
+		if l = strings.TrimSpace(l); strings.Trim(l, "-_") != "" {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// inRowsOf breaks lines into at most n rows. Each line begins a row, and the last row is cut if its line goes on.
+func inRowsOf(lines []string, w, n int) (out []string) {
+	for _, l := range lines {
+		if len(out) >= n {
+			break
+		}
+		out = append(out, inRows(l, w, n-len(out))...)
+	}
+	return out
+}
+
 func (s *sheet) sessions(list []core.Session) {
 	if len(list) == 0 {
 		return

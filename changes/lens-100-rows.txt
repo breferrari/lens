@@ -1,0 +1,1 @@
+Fixed: The card of a session no longer has empty rows when its reply goes on as a list.

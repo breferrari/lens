@@ -119,7 +119,12 @@ func (s *sheet) session(x core.Session, n, rows int) panel {
 			out.lines = append(out.lines, row(bit{l, st}))
 		}
 	}
-	switch said := lastWords(x); {
+	says := func(st Style, rows int) {
+		for _, l := range inRowsOf(lastLines(x), w, rows) {
+			out.lines = append(out.lines, row(bit{l, st}))
+		}
+	}
+	switch {
 	case x.Waiting():
 		say(asked(p, x), normal, rows+2)
 		if x.NoTyping != "" {
@@ -132,9 +137,9 @@ func (s *sheet) session(x core.Session, n, rows int) panel {
 		for _, r := range pack(doing, " · ", w, 0) {
 			out.lines = append(out.lines, row(r...))
 		}
-		say(said, soft, rows)
+		says(soft, rows)
 	default:
-		say(said, normal, rows)
+		says(normal, rows)
 	}
 
 	// The last row has the button, and what is short enough to stand beside it.

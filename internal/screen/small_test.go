@@ -15,8 +15,8 @@ func TestWhatATileSays(t *testing.T) {
 	long := core.Session{ID: "l", Name: "docs", State: core.AtRest, Last: "\n\n## It is **done**\n\nAll of `it`.", Since: now}
 	new := core.Session{ID: "n", Name: "shop", State: core.Asking, Since: now} // the terminal said so before the agent wrote what it wants
 	f := Draw(View{Picture: picture(asked, long, new)}, 50, 40)
-	has(t, f, "LENS  ● 2 ", "● cart  asked you something", "Shall I   merge    #42 ?", "It is done", "● shop  waits for you")
-	for _, no := range []string{"The cart is done", "All of", "##", "**"} {
+	has(t, f, "LENS  ● 2 ", "● cart  asked you something", "Shall I   merge    #42 ?", "It is done", "All of it.", "● shop  waits for you")
+	for _, no := range []string{"The cart is done", "##", "**", "`"} {
 		if strings.Contains(f.String(), no) {
 			t.Errorf("%q is on the screen:\n%s", no, f)
 		}

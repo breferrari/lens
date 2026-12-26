@@ -62,12 +62,14 @@ internal/
 │   └── *.lua        short scripts: list the panes, look, read what they hold, and send if nothing changed
 ├── claude/          the agent: finds sessions, what they last said, reads a prompt and the message box
 ├── git/             worktrees, changes, commits
-├── github/          pull requests and issues, through gh
+├── github/          pull requests, issues and the releases of Lens, through gh
 ├── backlog/         the tasks of a project: finds the files of Backlog.md and reads them
 ├── reader/          turns a reference into a document: files, folders, pictures, colours
 ├── notes/           notes by name, and full text search
 ├── screen/          a picture and a size in; cells, tap areas and images out
 ├── tty/             between Bubble Tea and Lens: frames, keys, taps and pictures
+├── release/         which releases of Lens are real and which one is newer: versions, checksums, signatures, the public keys
+├── update/          downloads a release, checks it and puts it in the place of Lens. Never runs it
 ├── control/         the socket behind show, ask and reload
 ├── app/             the loop: where the user is, what is chosen, when to look again
 ├── terminaltest/    the tests every terminal has to pass, and an invented terminal with fewer abilities
@@ -84,6 +86,8 @@ internal/
 | `rex`, `claude`, `git`, `github`, `backlog`, `reader`, `notes`, `screen` | `core` |
 | `tty` | `screen`, for the cells it draws |
 | `control` | `core` |
+| `release` | `core` |
+| `update` | `release` |
 | `app` | `core`, `screen`, `tty`, `control` |
 | `main` | every part of Lens, but none of the three below |
 | `rextest` | nothing of Lens |
@@ -201,13 +205,22 @@ How long ago something was named is since Lens first saw it in that pane. It is 
 
 ## Where it differs from the prototype's screens
 
-**Releases** are built and signed by GitHub, from a tag on `main`. `internal/release` signs and checks them, and holds the public keys. A release also has notes about what changed, built from a small file for each change and covered by its signature. No part of Lens checks a signature before LENS-38. [How to release](../../docs/releasing.md).
+**Releases** are built and signed by GitHub, from a tag on `main`. `internal/release` signs and checks them, and holds the public keys. A release also has notes about what changed, built from a small file for each change and covered by its signature. `internal/update` checks both before it installs one. [How to release](../../docs/releasing.md).
 
 **Whether there is a newer one** (FR-057) is one question of `gh api graphql` to github.com: the tag of the newest release and the time of its commit. It names only the repository that Go wrote into the program. `internal/release` compares that with the version that Go wrote there too.
 
 - *A release* is older if its number is lower.
 - *A build from the source* has the number that would come after the last tag, and the time of its commit. A clone without tags has only the time, so its number says nothing. That is why the commit of the release has to be later too.
 - *"go run"*, and a build without Git, have no version. Nothing is asked then, and Home says nothing.
+
+**Updating with a tap** (FR-058) has two taps like everything that is hard to undo, and then these steps:
+
+1. `internal/update` compares the versions again, and `gh release download` brings the build for this computer, the checksums and the signature into a new folder beside the program. It asks the same repository on github.com.
+2. It checks the signature and then the checksum. The program is written from the bytes that were checked, not copied from the file.
+3. A link keeps the old program, a rename puts the new one in its place, and the old one becomes `lens.old`. So at every moment there is a whole Lens. If the last update did not start, the old one that still runs stays the one to go back to.
+4. Lens restarts as after `lens reload`, which tries the new program first. A `lens reload` that comes earlier is refused, because it could end the download.
+
+`gh` does not say how far a download is, so there is no bar for it, only the sign that Lens is busy. The keys are a value that `main` passes on. The tests pass the key of an invented release there, and nothing outside the program can: no setting and no command has it. So a release that `invent -newer` offers is always refused, and the whole way is tested in `TestLensUpdatesItself`.
 
 **Every page has the look of a newer prototype,** on the branch `prototype/look`, with its motion. It shows Home, the bar, a question, the dialog before quitting and the toast. `internal/screen/testdata/look` holds its frames at 50, 66 and 95 columns, and a test compares every cell. The pages that it does not show are drawn in the same language, and a test checks that they still say every word of the first prototype.
 

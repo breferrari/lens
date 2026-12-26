@@ -4,9 +4,12 @@
 //	go run ./internal/world/invent -storefront draft prototype/lens
 //	go build -o /tmp/lens . && go run ./internal/world/invent -signs /tmp/lens
 //	go build -o /tmp/lens . && go run ./internal/world/invent -bars /tmp/lens
+//	go build -o /tmp/lens . && go run ./internal/world/invent -newer /tmp/lens
 package main
 
 import (
+	"crypto/ed25519"
+	"encoding/base64"
 	"errors"
 	"flag"
 	"fmt"
@@ -41,7 +44,7 @@ func run() int {
 	}
 	signs := flag.Bool("signs", false, "show every sign that moves: a fourth session, and checks that run after one has failed")
 	bars := flag.Bool("bars", false, "let checks end in each minute, and a task meet its criteria, to see every bar move")
-	newer := flag.Bool("newer", false, "show that a newer release of Lens is there")
+	newer := flag.Bool("newer", false, "show a newer release of Lens. Its signature is wrong, so Lens refuses to install it")
 	flag.Parse()
 	fail := func(err error) int { fmt.Fprintln(os.Stderr, "invent:", err); return 1 }
 	if flag.NArg() == 0 {
@@ -68,7 +71,10 @@ func run() int {
 		}
 	}
 	if *newer {
-		if err := w.Release("v99.0.0", world.Now); err != nil {
+		// Lens trusts only the keys that are built into it, here too. So the invented release shows how one is refused.
+		wrong := []byte(base64.StdEncoding.EncodeToString(make([]byte, ed25519.SignatureSize)))
+		files := map[string][]byte{"lens-darwin-arm64": nil, "lens-darwin-x86_64": nil, "SHA256SUMS": nil, "SHA256SUMS.sig": wrong}
+		if err := w.Release("v99.0.0", world.Now, files); err != nil {
 			return fail(err)
 		}
 	}

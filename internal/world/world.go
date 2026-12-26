@@ -81,11 +81,25 @@ const (
 	signs  = "signs"            // a file that tells the stand-in for gh the same
 )
 
-const newest = "newest-release" // a file with what the stand-in for gh says about the newest release of Lens
+const (
+	newest   = "newest-release" // a file with what the stand-in for gh says about the newest release of Lens
+	releases = "releases"       // a folder with one for the files of each
+)
 
-// Release makes a version of Lens the newest one on GitHub, with the time of its commit. A new world has none.
-func (w *World) Release(version string, made time.Time) error {
-	return put(filepath.Join(filepath.Dir(w.Bin), newest), version+" "+made.UTC().Format(time.RFC3339))
+// Release makes a version of Lens the newest one on GitHub, with the time of its commit and the files that can be
+// downloaded. A new world has none.
+func (w *World) Release(version string, made time.Time, files map[string][]byte) error {
+	state := filepath.Dir(w.Bin)
+	dir := filepath.Join(state, releases, version)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	for name, b := range files {
+		if err := put(filepath.Join(dir, name), string(b)); err != nil {
+			return err
+		}
+	}
+	return put(filepath.Join(state, newest), version+" "+made.UTC().Format(time.RFC3339))
 }
 
 const lensPane = "block:00000000-0000-4000-8000-000000000000"

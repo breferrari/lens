@@ -139,9 +139,7 @@ func (s *sheet) short(waiting, others []core.Session) {
 	if text := updateFailure(p); text != "" {
 		s.line(1, left(bit{text, Style{FG: bad}}))
 	}
-	if u := p.Update.Value; u.Version != "" {
-		s.line(1, left(newer, bit{outNow(u), strong}))
-	}
+	s.shortUpdate(button)
 	for _, text := range groundFailures(p) {
 		s.line(1, left(bit{text, Style{FG: bad}}))
 	}

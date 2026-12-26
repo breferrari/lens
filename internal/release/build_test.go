@@ -20,7 +20,9 @@ func TestWhichReleaseIsNewerThanThisLens(t *testing.T) {
 	}{
 		{"v0.1.0", "v0.2.0", after, true},
 		{"v0.9.0", "v0.10.0", after, true}, // by number, not by letter
+		{"v0.10.0", "v0.9.0", after, false},
 		{"v0.1.0", "v0.1.0", release, false},
+		{"v1.9.9", "v2.0.0", after, true},
 		{"v0.2.0", "v0.1.9", after, false}, // an older line can get a release later
 		{"v0.1.0+dirty", "v0.1.0", after, false},
 		{"v0.1.0+dirty", "v0.1.1", after, true},
@@ -29,6 +31,8 @@ func TestWhichReleaseIsNewerThanThisLens(t *testing.T) {
 		{"v0.1.1-0." + noon, "v0.1.0", before, false},
 		{"v0.1.1-0." + noon, "v0.1.0", after, false},
 		{"v0.1.1-0." + noon, "v0.1.1", after, true},
+		{"v0.1.1-0." + noon + "+dirty", "v0.1.0", after, false},
+		{"v0.1.1-0." + noon + "+dirty", "v0.1.1", after, true},
 		{"v0.1.1-0." + noon + "+dirty", "v0.2.0", after, true},
 		{"v0.1.1-0." + noon, "v0.2.0", before, false},
 		{"v0.2.0-rc.1.0." + noon, "v0.2.0", after, true},

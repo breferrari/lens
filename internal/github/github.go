@@ -1,4 +1,4 @@
-// Package github reads issues and pull requests through the gh command. It changes nothing on GitHub.
+// Package github reads issues and pull requests, and downloads releases, through the gh command. It changes nothing on GitHub.
 package github
 
 import (
@@ -31,7 +31,7 @@ const (
 type Client struct {
 	Command string        // "" means gh, wherever the PATH has it
 	Env     []string      // nil means the environment of Lens
-	Limit   time.Duration // for opening one thing; 0 means 12 seconds
+	Limit   time.Duration // for one question; 0 means 12 seconds, and 5 minutes for a download
 	Code    string        // the folder with the user's projects
 
 	Markdown func(text string) []core.Paragraph

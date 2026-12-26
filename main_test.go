@@ -23,6 +23,7 @@ import (
 	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/reader"
 	"github.com/breferrari/lens/internal/record"
+	"github.com/breferrari/lens/internal/release"
 	"github.com/breferrari/lens/internal/rex"
 	"github.com/breferrari/lens/internal/tty/ttytest"
 	"github.com/breferrari/lens/internal/world"
@@ -39,6 +40,12 @@ func TestMain(m *testing.M) {
 			os.Args = append(os.Args, "--debug")
 		}
 		main()
+	case "update": // a released Lens, for which the invented world has a newer one
+		keys, err := release.ReadKeys(os.Getenv("LENS_TEST_KEYS"))
+		if err != nil || len(keys) == 0 {
+			panic("the test gave no key")
+		}
+		runOrExit(os.Args[1:], origin{build: about("v0.1.0"), keys: keys})
 	case "crash":
 		if err := show(app.App{Terminal: rex.Terminal{}, Agent: &crashes{}}); err != nil {
 			panic(err)

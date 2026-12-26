@@ -46,3 +46,23 @@ func (c Client) Newest(parent context.Context, repo string) (core.Release, error
 	}
 	return core.Release{Version: line(r.Tag), Made: r.Commit.CommittedDate}, nil
 }
+
+const patienceForFiles = 5 * time.Minute // a build has several megabytes, and a phone's network can be slow
+
+// Download puts the files of a release with these names into a folder. If the release has only some of them, it brings
+// those and does not fail. It asks github.com, like Newest, and checks nothing.
+func (c Client) Download(parent context.Context, repo, version, dir string, names []string) error {
+	ctx, stop := context.WithTimeout(parent, cmp.Or(c.Limit, patienceForFiles))
+	defer stop()
+	args := []string{"release", "download", version, "--dir", dir}
+	for _, n := range names {
+		args = append(args, "--pattern", n)
+	}
+	if _, err := c.run(ctx, place{repo: "github.com/" + repo}, args...); err != nil {
+		if ctx.Err() != nil {
+			return cmp.Or(parent.Err(), errSlow)
+		}
+		return err
+	}
+	return nil
+}

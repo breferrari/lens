@@ -32,14 +32,19 @@ import (
 )
 
 func main() {
-	if err := run(os.Args[1:]); err != nil {
+	b, _ := debug.ReadBuildInfo()
+	runOrExit(os.Args[1:], origin{build: b})
+}
+
+func runOrExit(args []string, from origin) {
+	if err := run(args, from); err != nil {
 		fmt.Fprintln(os.Stderr, "lens:", err)
 		os.Exit(code(err))
 	}
 }
 
 // run is the only place that names the terminal and the agent, with lens, and that reads settings.
-func run(args []string) (err error) {
+func run(args []string, from origin) (err error) {
 	if len(args) > 0 && args[0] == "version" {
 		return version(args[1:])
 	}
@@ -57,7 +62,7 @@ func run(args []string) (err error) {
 	if err != nil {
 		return fmt.Errorf("find the program of Lens: %w", err)
 	}
-	a, err := lens(self)
+	a, err := lens(self, from)
 	if err != nil {
 		return err
 	}
@@ -77,19 +82,23 @@ func run(args []string) (err error) {
 			return err
 		}
 		a.Requests, a.Note = socket.Serve, note
-		if err := show(a); !errors.Is(err, app.ErrReload) {
-			return errors.Join(err, socket.Close())
+		ended := show(a)
+		if !errors.Is(ended, app.ErrReload) {
+			return errors.Join(ended, socket.Close())
 		}
 		a.Log.Stop("lens reload") // the next one is started with --debug too
 		if kept, err = socket.Keep(); err != nil {
 			return err
 		}
 		note = "could not restart: " + replace(self, kept).Error()
+		if u, ok := errors.AsType[app.Updated](ended); ok { // its tile keeps that, and a note is gone after a tap
+			a.Failed, note = u.Version+" is installed, but it "+note+". This is still the old one. "+u.Back, ""
+		}
 	}
 }
 
 // lens puts the parts together.
-func lens(self string) (a app.App, err error) {
+func lens(self string, from origin) (a app.App, err error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return a, err
@@ -115,7 +124,6 @@ func lens(self string) (a app.App, err error) {
 			return a, fmt.Errorf("find the folder of notes: %w", err)
 		}
 	}
-	info, ok := debug.ReadBuildInfo()
 	log := &record.Log{Dir: record.Dir(home)}
 	terminal := rex.Terminal{Dry: os.Getenv("LENS_DRY"), Log: log}
 	return app.App{
@@ -123,7 +131,7 @@ func lens(self string) (a app.App, err error) {
 		Markdown: reader.Markdown,
 		Terminal: terminal,
 		Log:      log,
-		About:    built(info, ok),
+		About:    built(from.build, from.build != nil),
 		Device:   terminal.Device,
 		Agent:    claude.New(filepath.Join(home, ".claude")),
 		Openers: map[core.RefKind]core.Opener{
@@ -148,7 +156,8 @@ func lens(self string) (a app.App, err error) {
 		Repositories: repos.Repositories,
 		Pulls:        hub.Pulls,
 		Numbers:      hub.Numbers,
-		Newer:        newer(info, ok, hub),
+		Newer:        newer(from, hub),
+		Install:      install(from, hub, self),
 		Trees:        repos.Trees,
 		Stands:       (&git.Stander{Repos: repos}).Stands,
 		Past:         hub.Past,

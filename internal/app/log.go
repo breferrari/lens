@@ -79,6 +79,9 @@ func (l *loop) did(a screen.Action, where record.Fact) []record.Fact {
 	if a.Ref != (core.Ref{}) {
 		out = append(out, record.Is("kind", record.Word(a.Ref.Kind)), record.ID("ref", a.Ref.Name))
 	}
+	if a.Version != "" {
+		out = append(out, record.Version("version", a.Version))
+	}
 	if a.Prompt != "" {
 		id, at := core.PageOf(a.Prompt)
 		if out = append(out, record.ID("prompt", id)); at > 0 {
@@ -147,6 +150,15 @@ func (l *loop) pane() {
 	app := map[string]record.Word{"macos": "Rex for macOS", "ios": "Rex for iOS", "linux": "Rex for Linux", "windows": "Rex for Windows", "web": "Rex in a browser"}[d.Platform]
 	l.Log.Pane(record.Count("cols", l.w), record.Count("rows", l.h), record.Is("colours", cmp.Or(l.logs.colours, "not known")), record.Yes("pictures", l.view.CellW > 0),
 		record.Is("app", cmp.Or(app, "not known")), record.Version("app-version", d.Version))
+}
+
+// updated writes down how the installation of a release ended.
+func (l *loop) updated(u core.Update, err error) {
+	facts := []record.Fact{record.Version("version", u.Version), record.Is("outcome", "installed")}
+	if err != nil {
+		facts = append(facts[:1:1], append([]record.Fact{record.Is("outcome", "not installed")}, reason("why", err.Error())...)...)
+	}
+	l.Log.Add("updated", facts...)
 }
 
 // device asks which app shows Lens. The user may go from the phone to the computer while it records.
@@ -284,6 +296,11 @@ var sentences = []record.Word{
 	"agents cannot reach Lens any more",
 	"this Lens cannot restart by itself",
 	"trying the new version…",
+	underWay,
+	"Lens is about to restart, so nothing was installed",
+	"a newer release came, look again",
+	"that release is no longer there",
+	"The update did not work",
 	"the new version cannot start",
 	"the session that asked is not there",
 	"another session is in that pane now: choose again",

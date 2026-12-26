@@ -274,8 +274,10 @@ func TestLensShowsThatItAsksGitHubAgain(t *testing.T) {
 		one.Folder, two.Folder = "/shop", "/docs"
 		a.say(one, two)
 		time.Sleep(61 * time.Second)
-		signs := func() (n int) { // in seconds of the next two minutes, to a tenth
-			for range 1200 {
+		// GitHub is asked at every second look at the repositories, so at least every 64 seconds: 70 have one question and its
+		// answer in full, and never a third one.
+		signs := func() (n int) { // in tenths of the next 70 seconds
+			for range 700 {
 				time.Sleep(100 * time.Millisecond)
 				if strings.ContainsAny(p.now().String(), busySign) {
 					n++

@@ -403,8 +403,9 @@ func TestADialogLeadsToTheTaskToo(t *testing.T) {
 	}
 }
 
-// The cards of two projects are taller than what the sessions leave of a page. They are cut between two tasks, and never
-// inside one, so Home has no large empty part, and nothing is passed over by a page down.
+// The cards of two projects are taller than what the sessions leave of a page. They are cut where the page ends, also
+// inside a task, which is then there down to the last row. So Home has no empty part, and nothing is passed over by a page
+// down.
 func TestTheTasksAreCutBetweenTwoOfThem(t *testing.T) {
 	t.Parallel()
 	list := func(id string, titles ...string) (out []core.Task) {
@@ -440,7 +441,7 @@ func TestTheTasksAreCutBetweenTwoOfThem(t *testing.T) {
 							rows += a.H
 						}
 					}
-					if whole := len(wrap(k.ID+" "+k.Title, (&sheet{Frame: *f}).inside(1+w/90)-2)) + 2; rows != 0 && rows != whole {
+					if whole := len(wrap(k.ID+" "+k.Title, (&sheet{Frame: *f}).inside(1+w/90)-2)) + 2; rows != 0 && rows != whole && !(f.Down && reaches(f, openTask(b, k))) {
 						t.Fatalf("%d rows of %s at %d columns, %d down, and it has %d:\n%s", rows, k.ID, w, v.Scroll, whole, f)
 					} else if text := f.String(); (rows > 0) != strings.Contains(text, k.ID+" ") {
 						t.Fatalf("%s is drawn but cannot be tapped, or the other way round, at %d columns, %d down:\n%s", k.ID, w, v.Scroll, f)
@@ -480,4 +481,9 @@ func TestHomeWithTasksIsDrawnInAPaneOfAFewColumns(t *testing.T) {
 			}
 		}
 	}
+}
+
+// reaches says whether what does something is drawn down to the last row of the page, where it is cut.
+func reaches(f *Frame, do Action) bool {
+	return slices.ContainsFunc(f.Taps, func(a Tap) bool { return a.Do == do && a.Y+a.H == f.floor() })
 }

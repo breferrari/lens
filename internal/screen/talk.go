@@ -193,7 +193,7 @@ func (f *Frame) inside(v View) bool {
 // talk draws the page of a session: its card from Home, what the user asked it, what it asks or does or said, and where
 // its work is.
 func (f *Frame) talk(v View, t talk) {
-	s := &sheet{Frame: *blank(f.W, 0), v: v}
+	s := &sheet{Frame: *blank(f.W, 0), v: v, choice: true}
 	end := s.talk(v, t)
 	room := max(0, f.floor()-f.taken)
 	switch {

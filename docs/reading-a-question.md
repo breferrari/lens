@@ -101,6 +101,7 @@ Claude Code can ask two to four questions in one dialog. Measured on 2026-12-24 
 
 - **An answer that was given** has `✔` behind its label when its question is open again, and the cursor is on it. Own words stand in their row with the `✔`, and the cursor is on the first answer. Choosing again changes the answer and goes on.
 - **The last page** has `Title:  answer` for each question, or `Not answered`, then `1. Submit answers` and `2. Cancel`. **`1` submits also while questions have no answer**, so Lens has to refuse that itself. Several answers are in the order in which they were ticked.
+- **A ticked label with a comma or a quote mark in it stands in quote marks**, on the last page and in the record, and a quote mark inside it has a backslash before it: `"Notebooks [A5, dotted]", Tea`. Own words stand as they were typed.
 - **Afterwards** the screen has "Answered Claude's questions:" with each question and its answer, or "Declined to answer". Older ones can still be on the screen, so Lens counts them before the key.
 - **At 46 columns** the titles break between two titles, and the last line is only `enter to select · esc to cancel`, or `space to toggle · esc to cancel` if the question takes several answers. The arrows work there too.
 - **In a low pane** the first row of the titles goes out of the pane, and `↑ 2 more lines` is above the last line. Lens refuses that.
@@ -132,7 +133,7 @@ For Lens it is a dialog with one question, and the cursor on `Submit` is its las
 | Shell command to approve | Works, also from a subagent, in a resumed session, and with numbered lines in the command |
 | Permission for a file, a page, a search or an MCP tool | Works |
 | The same command asked again | Told apart |
-| Several questions in one | Works in the invented world, against captures of each page. Two fresh dialogs went through, with five right answers. See [above](#several-questions-in-one-dialog) |
+| Several questions in one | Works in the invented world, against captures of each page. 30 fresh dialogs went through at 142, 104, 100, 50 and 46 columns, with 89 right answers of 89, each compared with what Claude Code recorded. 5 more were refused on the last page at 50 and 46 columns, because an answer was longer than its line. See [above](#several-questions-in-one-dialog) |
 | One question that takes several answers | Works in the invented world, against captures of each step. See [below](#one-question-that-takes-several-answers) |
 | Free text row | Offers no answers while the cursor is there, because a digit is typed as text. For own words see [below](#own-words-as-the-answer) |
 | Plan to approve | Refuses. The record says only "approve plan" |

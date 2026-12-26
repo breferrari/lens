@@ -1,15 +1,15 @@
 ---
 id: LENS-51
 title: Answer a dialog with several questions
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-24T22:51:05Z'
-updated_date: '2026-12-24T23:39:39Z'
+updated_date: '2026-12-26T15:41:53Z'
 field_updated_at:
-  status: '2026-12-24T22:51:10.457Z'
+  status: '2026-12-26T15:41:53.345Z'
   assignee: '2026-12-24T22:51:10.457Z'
-  content: '2026-12-24T23:39:39.081Z'
+  content: '2026-12-26T15:41:53.345Z'
 labels: []
 dependencies:
   - LENS-46
@@ -26,6 +26,10 @@ workflow_history:
     checked: {ac: [1, 2, 3, 4, 5]}
   - at: '2026-12-24T23:39:39Z'
     checked: {ac: [6]}
+  - at: '2026-12-26T15:41:53Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [7]}
 ---
 
 ## Description
@@ -42,5 +46,11 @@ The feature of specs/003-several-questions: each question of a dialog is answere
 - [x] #4 Own words and several answers arrive as they were chosen, where the captures prove them
 - [x] #5 The lines of the log prove for each question that what was tapped is what was sent
 - [x] #6 send.lua passes on the real Rex with tools/test-rex
-- [ ] #7 30 fresh dialogs of the real program are answered without a wrong answer, after the maintainer's yes
+- [x] #7 30 fresh dialogs of the real program are answered without a wrong answer, after the maintainer's yes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+On 2026-12-26, with the maintainer's yes, 35 fresh dialogs of the real program were asked in five sessions of their own, at 142, 104, 100, 50 and 46 columns. 30 were submitted, with 89 answers, and each is what the program recorded: questions with one answer, with several, own words, and answers changed after going back. 5 were refused on the last page at 50 and 46 columns, because an answer was longer than its line, and nothing was sent for them. The two runs before proved nothing: the program that drove Lens was at fault, and it was first rehearsed in the invented world this time.
+<!-- SECTION:NOTES:END -->

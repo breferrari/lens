@@ -110,7 +110,7 @@ func Draw(v View, w, h int) *Frame {
 		}
 	}
 	page, talks := f.talkOf(v)
-	if len(page.acts) > 0 {
+	if len(page.acts) > 0 && page.under == 0 {
 		_, rows := f.shelves(page.acts, f.abreastOf(len(page.acts)))
 		f.taken += rows
 	}

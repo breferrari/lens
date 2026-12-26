@@ -19,6 +19,7 @@ type talk struct {
 	inside bool   // the user writes in the card of the question, and not below the page
 	failed string // why the sessions could not be read
 	acts   []act
+	under  int // rows that the buttons take straight under what it said, because it waits and the page has room; or 0
 }
 
 const (
@@ -43,7 +44,16 @@ func (f *Frame) talkOf(v View) (t talk, there bool) {
 			t.p = *v.Answers
 		}
 	case x.State != core.Asking:
-		t.acts = f.says(v, x)
+		if t.acts = f.says(v, x); x.Waiting() && len(t.acts) > 0 && v.Writing == nil {
+			// The page says that it waits on the user, so the answer is where it says so. A page without the room for
+			// all of it keeps the buttons at its end, where they are always in sight.
+			_, rows := f.shelves(t.acts, f.abreastOf(len(t.acts)))
+			s := &sheet{Frame: *blank(f.W, 0), v: v}
+			t.under = rows
+			if s.talk(v, t); s.H > f.floor()-f.taken {
+				t.under = 0
+			}
+		}
 	default:
 		return f.asking(v, t), true
 	}
@@ -90,8 +100,11 @@ func (f *Frame) abreastOf(n int) int {
 // says are the buttons for a session that asks nothing: what can be said to it, and the way to its pane.
 func (f *Frame) says(v View, x core.Session) (out []act) {
 	if x.MayType() && v.Can.Why(core.Send) == "" {
-		if x.NoWords() == "" {
-			out = append(out, act{name: "Write to it", do: Action{Kind: Write, Session: x.ID}})
+		if write := (act{name: "Write to it", do: Action{Kind: Write, Session: x.ID}}); x.NoWords() == "" {
+			if x.Waiting() { // it asked, so what is written is the answer, and that is the thing to do
+				write.name, write.main = "Answer it", true
+			}
+			out = append(out, write)
 		}
 		for _, m := range x.Messages() {
 			if x.Not(m) == "" {
@@ -210,6 +223,9 @@ func (f *Frame) talk(v View, t talk) {
 		}
 	}
 	f.Taps = slices.DeleteFunc(f.Taps, func(b Tap) bool { return b.Do.Kind == Choose && b.H < whole[b.Do] }) // nobody chooses what they cannot read
+	if t.under > 0 {
+		room = end
+	}
 	if len(t.acts) > 0 {
 		f.acts(t.acts, f.abreastOf(len(t.acts)), v.Chosen, room)
 	}
@@ -233,6 +249,10 @@ func (s *sheet) talk(v View, t talk) int {
 		s.does(v, t.Session)
 	}
 	end := s.y
+	if t.under > 0 { // the buttons stand here
+		s.grow(t.under)
+		s.y += t.under
+	}
 	s.gap()
 	if tiles := s.places(t.Session); len(tiles) > 0 {
 		s.panels(tiles, s.placed(len(tiles)))
@@ -334,10 +354,10 @@ func (s *sheet) request(x core.Session) {
 	if !x.AskedAt.IsZero() {
 		when = []bit{{agoText(s.v.Picture.Now, x.AskedAt), soft}}
 	}
-	if Width("YOU ASKED")+2+Width(text)+2+length(when) <= s.W-3 {
-		s.label("YOU ASKED", []bit{{text, Style{FG: softer}}}, when)
+	if Width("YOU SAID")+2+Width(text)+2+length(when) <= s.W-3 {
+		s.label("YOU SAID", []bit{{text, Style{FG: softer}}}, when)
 	} else {
-		s.label("YOU ASKED", nil, when)
+		s.label("YOU SAID", nil, when)
 		for _, l := range inRows(text, s.W-4, askedRow) {
 			s.line(2, left(bit{l, Style{FG: softer}}))
 		}

@@ -139,6 +139,7 @@ A session has finished, or ended its message with a question. I tap Yes, No or S
 6. **Given** I am writing, **When** the session asks something, **Then** no key that I press answers it. My words stay in the field, and Lens says why they cannot be sent now.
 7. **Given** I go back, or the words could not be sent, **When** I tap "Write to it" again, **Then** they are still there.
 8. **Given** a question with a row for my own words, **When** I tap that row, **Then** the same field opens below the question, and what I send is the answer, also if it begins with a digit.
+9. **Given** a session at rest whose last words end in a question, **When** I open it, **Then** its buttons stand straight under what it said, before the cards of its work, and the one that opens the field says "Answer it" and is the filled one. On a page without the room for all of it they are at its end, in sight. A session that asks nothing keeps its buttons at the end of the page, with "Write to it".
 
 ---
 

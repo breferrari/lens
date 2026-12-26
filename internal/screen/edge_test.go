@@ -12,10 +12,12 @@ import (
 
 var headingAlone = regexp.MustCompile(`^ [A-Z][A-Z ]+[ 0-9]* ─.*$`)
 
-// broken names what the page shows a part of: a card without one of its ends, or a heading with nothing below it. A list
-// may go on past the edge, if two of its entries are there: each of them is whole.
+// broken names what the page shows a part of in a way that it must not: a card without its upper end, one without its
+// lower end that does not go on to the last row of the page, or a heading with nothing below it. A card that does not fit
+// is cut at the last row, open at the bottom, so that it reads as going on.
 func broken(f *Frame) (out []string) {
 	end := f.H - barHeight(f.H)
+	floor := f.floor()
 	at := func(x, y int) string {
 		if y < 0 || y >= end {
 			return ""
@@ -40,6 +42,9 @@ func broken(f *Frame) (out []string) {
 				n := 1
 				for slices.Contains([]string{"│", "┃"}, at(x, y+n*c.by)) {
 					n++
+				}
+				if c.by == 1 && y+n == floor && f.Down {
+					continue // it goes on below
 				}
 				if at(x, y+n*c.by) != c.other && (n < 3 || !list(x, y+c.by)) {
 					out = append(out, fmt.Sprintf("row %d, column %d: a card with %d rows and one end", y, x, n))
@@ -146,6 +151,10 @@ func TestPagesThatScroll(t *testing.T) {
 				for _, h := range []int{18, 19, 21, 24, 28, 32, 40} {
 					p := pages{v, w, h, map[int]*Frame{}}
 					endsOutsideACard(t, p)
+					if name == "Home" || name == "a board" { // the pages of cards; the others keep what is chosen whole
+						leavesNoEmptyBand(t, p)
+					}
+					tapsOnlyWhatIsDrawn(t, p)
 					beginsWithSomething(t, p)
 					pagingPassesNothingOver(t, p)
 					saysThatThereIsMore(t, p)
@@ -160,6 +169,37 @@ func endsOutsideACard(t *testing.T, p pages) {
 	for n, f := range p.all {
 		if b := broken(f); len(b) > 0 {
 			t.Fatalf("%d rows, scrolled by %d: %q\n%s", p.h, n, b, f)
+		}
+	}
+}
+
+// A page that goes on is filled to its last row: what does not fit whole is there as far as it fits. Only the row
+// between two things, and a heading that would stand alone, may be left empty.
+func leavesNoEmptyBand(t *testing.T, p pages) {
+	t.Helper()
+	for n, f := range p.all {
+		if !f.Down {
+			continue
+		}
+		rows, empty := strings.Split(f.String(), "\n"), 0
+		for y := f.floor() - 1; y >= f.top && strings.TrimSpace(rows[y]) == ""; y-- {
+			empty++
+		}
+		if empty > 2 {
+			t.Fatalf("%d rows, scrolled by %d: %d empty rows above the end, and more follows\n%s", p.h, n, empty, f)
+		}
+	}
+}
+
+// Nothing takes a tap below the page: what is cut at the end takes one only where it is drawn.
+func tapsOnlyWhatIsDrawn(t *testing.T, p pages) {
+	t.Helper()
+	for n, f := range p.all {
+		for _, a := range f.Taps {
+			if a.Y >= f.floor() || a.Y+a.H <= f.floor() {
+				continue // of the bar, or whole
+			}
+			t.Fatalf("%d rows, scrolled by %d: a tap reaches from row %d over the end of the page at %d", p.h, n, a.Y, f.floor())
 		}
 	}
 }

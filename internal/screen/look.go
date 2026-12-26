@@ -220,6 +220,8 @@ type sheet struct {
 	y     int // the first free row
 	cards int // so far
 	low   bool
+	// choice says that the page has the answers to choose from. One that is not there whole is not there at all.
+	choice bool
 
 	spare    [][]Cell // rows for what comes next
 	blocks   []block
@@ -290,16 +292,22 @@ func (s *sheet) warnings(list []string) {
 func (f *Frame) show(s *sheet, from, end int) {
 	room := max(0, end-from)
 	f.top = from
-	first, last := f.window(layout{rows: s.H, blocks: s.blocks, heading: s.headings, alike: len(s.headings) == 0, empty: func(y int) bool {
+	empty := func(y int) bool {
 		return !slices.ContainsFunc(s.Rows[y], func(c Cell) bool { return strings.TrimSpace(c.Text) != "" || c.BG != Color{} })
-	}}, s.v.Scroll, room, room-4)
+	}
+	first, last := f.window(layout{rows: s.H, blocks: s.blocks, heading: s.headings, alike: len(s.headings) == 0, empty: empty}, s.v.Scroll, room, room-4)
+	whole := last
+	if f.Down && !s.choice { // what does not fit whole is there as far as it fits, open at the bottom: it goes on
+		for last = min(first+room, s.H); last > whole && (empty(last-1) || s.headings[last-1]); last-- {
+		}
+	}
 	for y := first; y < last; y++ {
 		copy(f.Rows[from+y-first], s.Rows[y])
 	}
 	var out []stretch // what is cut in one of two cards
 	for _, b := range s.blocks {
 		for _, e := range b.list {
-			if e.cut(first, last) {
+			if e.cut(first, whole) && (last == whole || e.from < first) { // at the end it goes on
 				out = append(out, e)
 				for y := max(first, e.from); y < min(last, e.to); y++ {
 					f.put(e.x+1, from+y-first, strings.Repeat(" ", e.w-2), Style{})

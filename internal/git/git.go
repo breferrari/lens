@@ -2,7 +2,6 @@
 package git
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"errors"
@@ -18,6 +17,7 @@ import (
 	"time"
 
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/whole"
 )
 
 const (
@@ -186,34 +186,17 @@ func (r Repos) upTo(ctx context.Context, limit int, in io.Reader, dir string, ar
 	}
 	// Its words are compared, so they have to be English. It must not ask a server for what is missing, nor the user.
 	c.Env = slices.Concat(env, []string{"LC_ALL=C", "GIT_NO_LAZY_FETCH=1", "GIT_TERMINAL_PROMPT=0"}) // never append: others may use it
-	c.WaitDelay = time.Second
-	out := start{most: limit}
-	var errs bytes.Buffer
-	c.Stdin, c.Stdout, c.Stderr = in, &out, &errs
-	err := c.Run()
+	c.Stdin = in
+	out, errs, err := whole.Output(c, int64(limit), 0)
 	switch e, ended := errors.AsType[*exec.ExitError](err); {
 	case ctx.Err() != nil:
 		return "", ctx.Err()
-	case err == nil, out.full:
-		return out.b.String(), nil
+	case err == nil, len(out) > limit: // then it was stopped
+		return string(out), nil
 	case errors.Is(err, exec.ErrNotFound):
 		return "", errors.New("git is not installed")
 	case ended:
-		return out.b.String(), &failure{e.ExitCode(), core.Readable(strings.TrimSpace(errs.String()))}
+		return string(out), &failure{e.ExitCode(), core.Readable(strings.TrimSpace(string(errs)))}
 	}
 	return "", fmt.Errorf("run git: %v", err) // not wrapped: a missing program is not a missing commit
-}
-
-// start keeps the start of what is written to it, and then makes the writer stop.
-type start struct {
-	b    bytes.Buffer
-	most int
-	full bool
-}
-
-func (s *start) Write(p []byte) (int, error) {
-	if s.full = s.b.Len() > s.most; s.full {
-		return 0, errors.New("that is enough")
-	}
-	return s.b.Write(p)
 }

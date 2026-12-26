@@ -9,7 +9,7 @@
 Lens is a pane for [Rex](https://www.superlogical.com/rex), a terminal multiplexer. When several Claude Code sessions run at once, one of them is usually waiting for an answer in a pane you are not looking at. Lens puts it at the top, and types your answer into the right pane. It works with a mouse, and from a phone in the Rex app.
 
 <p align="center">
-  <img src="docs/wide.gif" width="860" alt="Lens in a pane beside the sessions. A question and a permission are answered with taps, the checks of a pull request pass and its page opens, then the board of a project and one of its tasks, and Home again with nothing waiting">
+  <img src="docs/wide.png" width="860" alt="Lens in a pane beside the sessions. A question and a permission are answered with taps, the checks of a pull request pass and its page opens, then the board of a project and one of its tasks, and Home again with nothing waiting">
 </p>
 
 <p align="center">

@@ -1,15 +1,15 @@
 ---
 id: LENS-56
 title: Record Lens at the size of a terminal for the README
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-25T12:38:26Z'
-updated_date: '2026-12-25T18:04:41Z'
+updated_date: '2026-12-26T14:50:39Z'
 field_updated_at:
-  status: '2026-12-25T13:17:40.605Z'
+  status: '2026-12-26T14:50:39.414Z'
   assignee: '2026-12-25T13:17:40.605Z'
-  content: '2026-12-25T18:04:41.297Z'
+  content: '2026-12-26T14:50:28.891Z'
 labels: []
 dependencies:
   - LENS-55
@@ -26,6 +26,11 @@ workflow_history:
     checked: {ac: [1, 2]}
   - at: '2026-12-25T18:04:41Z'
     checked: {ac: [1, 2, 4, 5, 6]}
+  - at: '2026-12-26T14:50:28Z'
+    checked: {ac: [7]}
+  - at: '2026-12-26T14:50:39Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -42,5 +47,11 @@ The README has one still of Home and two recordings, both as wide as a phone. So
 - [x] #4 Two sessions at work do not say the same
 - [x] #5 The pull request says what it weighs. The two phone recordings stay as short as they are
 - [x] #6 It stands in the README above or beside the still of Home, and the pull request says why there
-- [ ] #7 The maintainer looked at it before the pull request
+- [x] #7 The maintainer looked at it before the pull request
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The maintainer looked at the recording on 2026-12-26 and said it looks good. On the page of the repository Safari had shown none of it, which LENS-79 fixes.
+<!-- SECTION:NOTES:END -->

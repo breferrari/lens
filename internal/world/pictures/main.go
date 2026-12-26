@@ -5,15 +5,19 @@
 //	tools/pictures              make all of them
 //	tools/pictures answer.gif   make only those with these names
 //
-// The steps are in docs/pictures. What moves is recorded while it moves, so two recordings differ a little.
+// The steps are in docs/pictures. What moves is recorded while it moves, so two recordings differ a little. A recording
+// is a GIF, or a PNG that moves if its name ends in .png: Safari shows nothing of a GIF with many large frames.
 package main
 
 import (
 	"bytes"
+	"compress/zlib"
 	"context"
+	"encoding/binary"
 	"errors"
 	"flag"
 	"fmt"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/gif"
@@ -118,7 +122,7 @@ func one(ctx context.Context, lens, dir, name, to string) error {
 	if err := os.Mkdir(work, 0o700); err != nil {
 		return err
 	}
-	if filepath.Ext(name) == ".gif" {
+	if s.moves() {
 		if len(films) != 1 {
 			return errors.New("an animation has one pane")
 		}
@@ -230,6 +234,7 @@ func animate(ctx context.Context, frame string, f film, dir, to string) error {
 }
 
 // shrink leaves out of each frame what the one before has already. ffmpeg does not, when the corners are transparent.
+// The first frame keeps the size of the picture, as a PNG that moves must have it.
 func shrink(from, to string) error {
 	b, err := os.ReadFile(from)
 	if err != nil {
@@ -266,12 +271,73 @@ func shrink(from, to string) error {
 			out.Delay[last] += g.Delay[i]
 			continue
 		}
+		if len(out.Image) == 0 {
+			box = all
+		}
 		out.Image = append(out.Image, next.SubImage(box).(*image.Paletted))
 		out.Delay, out.Disposal = append(out.Delay, g.Delay[i]), append(out.Disposal, gif.DisposalNone)
 	}
 	var small bytes.Buffer
-	if err := gif.EncodeAll(&small, &out); err != nil {
+	if filepath.Ext(to) == ".png" {
+		err = moving(&small, &out, none)
+	} else {
+		err = gif.EncodeAll(&small, &out)
+	}
+	if err != nil {
 		return err
 	}
 	return os.WriteFile(to, small.Bytes(), 0o600)
+}
+
+// moving writes the frames as a PNG that moves. Each frame is laid over what is shown, and through the colour none
+// the frames before are seen, as in the GIF. Go's own writer makes a PNG of one picture only.
+func moving(w io.Writer, g *gif.GIF, none uint8) error {
+	colours := g.Image[0].Palette
+	head := binary.BigEndian.AppendUint32(binary.BigEndian.AppendUint32(nil, uint32(g.Config.Width)), uint32(g.Config.Height))
+	var rgb []byte
+	for _, c := range colours {
+		r, g, b, _ := c.RGBA()
+		rgb = append(rgb, byte(r>>8), byte(g>>8), byte(b>>8))
+	}
+	seen := bytes.Repeat([]byte{255}, int(none)+1)
+	seen[none] = 0
+	out := slices.Concat([]byte("\x89PNG\r\n\x1a\n"), chunk("IHDR", append(head, 8, 3, 0, 0, 0)), chunk("PLTE", rgb), chunk("tRNS", seen),
+		chunk("acTL", binary.BigEndian.AppendUint32(binary.BigEndian.AppendUint32(nil, uint32(len(g.Image))), 0)))
+	number := uint32(0)
+	numbered := func() []byte { number++; return binary.BigEndian.AppendUint32(nil, number-1) }
+	for i, f := range g.Image {
+		at := numbered()
+		for _, n := range []int{f.Rect.Dx(), f.Rect.Dy(), f.Rect.Min.X, f.Rect.Min.Y} {
+			at = binary.BigEndian.AppendUint32(at, uint32(n))
+		}
+		at = binary.BigEndian.AppendUint16(binary.BigEndian.AppendUint16(at, uint16(g.Delay[i])), 100)
+		out = append(out, chunk("fcTL", append(at, 0, 1))...)
+		var rows bytes.Buffer
+		z, err := zlib.NewWriterLevel(&rows, zlib.BestCompression)
+		if err != nil {
+			return err
+		}
+		for y := range f.Rect.Dy() {
+			if _, err := z.Write(append([]byte{0}, f.Pix[y*f.Stride:][:f.Rect.Dx()]...)); err != nil {
+				return err
+			}
+		}
+		if err := z.Close(); err != nil {
+			return err
+		}
+		if i == 0 {
+			out = append(out, chunk("IDAT", rows.Bytes())...)
+		} else {
+			out = append(out, chunk("fdAT", append(numbered(), rows.Bytes()...))...)
+		}
+	}
+	_, err := w.Write(append(out, chunk("IEND", nil)...))
+	return err
+}
+
+// chunk is one piece of a PNG: how long it is, what it is, and a sum over both to check it.
+func chunk(kind string, data []byte) []byte {
+	b := append(binary.BigEndian.AppendUint32(nil, uint32(len(data))), kind...)
+	b = append(b, data...)
+	return binary.BigEndian.AppendUint32(b, crc32.ChecksumIEEE(b[4:]))
 }

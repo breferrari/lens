@@ -1,0 +1,1 @@
+Better: On a wide page of a session its task and worktree stand beside its last text.

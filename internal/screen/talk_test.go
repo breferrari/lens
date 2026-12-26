@@ -236,7 +236,7 @@ func rowWith(f *Frame, words string) int {
 // The page says that it waits on the user, so the answer is where it says so and not at the far end of the page.
 func TestASessionThatWaitsIsAnsweredUnderWhatItSaid(t *testing.T) {
 	t.Parallel()
-	for _, w := range []int{46, 137} {
+	for _, w := range []int{46, 120} {
 		v := talking(core.AtRest)
 		v.Picture.Sessions.Value[0].Last = "The dates are there.\n\nShall I open the pull request?"
 		f := Draw(v, w, 90)
@@ -275,5 +275,41 @@ func TestTheAnswerStaysInSightOnAShortPage(t *testing.T) {
 	f := Draw(v, 46, 30)
 	if y := rowWith(f, "Answer it"); y < 0 {
 		t.Errorf("the answer is not on the first screen:\n%s", f)
+	}
+}
+
+// A page that is wider than a text is read has the cards of the session's work beside the text, and not an empty third.
+func TestOnAWidePageTheCardsStandBesideWhatWasSaid(t *testing.T) {
+	t.Parallel()
+	for _, w := range []int{137, 200} {
+		v := talking(core.AtRest)
+		v.Picture.Sessions.Value[0].Last = strings.Repeat("The dates are there now. ", 30) + "\n\nShall I open the pull request?"
+		f := Draw(v, w, 90)
+		you, task := rowWith(f, "YOU SAID"), rowWith(f, "TASK")
+		if you < 0 || task < you || task > you+1 {
+			t.Errorf("at %d columns: YOU SAID is in row %d and the task in row %d:\n%s", w, you, task, f)
+		}
+		for y, l := range strings.Split(f.String(), "\n") {
+			if r := []rune(l); len(r) > read && strings.Contains(string(r[read:]), "dates") {
+				t.Errorf("at %d columns: row %d of the text is wider than it is read:\n%s", w, y, l)
+			}
+		}
+		for _, b := range f.Taps {
+			switch {
+			case b.Do.Kind == OpenTask && b.X < read-1:
+				t.Errorf("at %d columns: the task is at column %d, in the text", w, b.X)
+			case (b.Do.Kind == Write || b.Do.Kind == Choose) && b.X+b.W > read:
+				t.Errorf("at %d columns: a button under the text ends at column %d", w, b.X+b.W)
+			}
+		}
+		if answer, said := rowWith(f, "Answer it"), rowWith(f, "Shall I open"); answer < said || answer-said > 6 {
+			t.Errorf("at %d columns: it asked in row %d and the answer is in row %d:\n%s", w, said, answer, f)
+		}
+	}
+
+	// A narrower one has one column, as before.
+	f := Draw(talking(core.AtRest), 130, 90)
+	if said, task := rowWith(f, "The dates are there."), rowWith(f, "TASK"); task <= said {
+		t.Errorf("at 130 columns the task is in row %d, not below what it said in row %d:\n%s", task, said, f)
 	}
 }

@@ -29,6 +29,8 @@ type View struct {
 	Editing     core.Edit        // what is being changed now
 	Replies     *core.Edit       // the question of a task that Writing answers, or nil
 	Update      Updating         // how far the update of Lens is
+	Came        *Came            // for Home, that an update started this Lens, until the user has seen it
+	News        *News            // what releases bring, if that is what is open
 	Which       *string          // set while the user chooses a session on the page of a pull request: what to say, or "" to go there
 	Sending     bool             // it is on its way
 	Doc         *core.Document   // what is open, if it is no session. Without both it is Home
@@ -72,6 +74,8 @@ type Updating struct {
 	Chosen string // the version that is marked: a second tap installs it
 	Doing  string // what Lens does for it now, or ""
 	Why    string // why the last one did not work, and how to go back, or ""
+
+	Headline string // what the release says that it is about, or "" if Lens does not know
 }
 
 // The actions of the bar and of Home. What a tile of its own does is beside OpenSession.
@@ -114,6 +118,10 @@ func Draw(v View, w, h int) *Frame {
 		_, rows := f.shelves(page.acts, f.abreastOf(len(page.acts)))
 		f.taken += rows
 	}
+	if !v.elsewhere() && v.News != nil {
+		_, rows := f.shelves(v.News.acts(), 1)
+		f.taken += rows
+	}
 	switch {
 	case v.Ask != nil:
 		f.ask(v)
@@ -123,6 +131,8 @@ func Draw(v View, w, h int) *Frame {
 		f.document(v)
 	case v.Session != "":
 		f.session(v)
+	case v.News != nil:
+		f.news(v)
 	default:
 		f.home(v)
 	}
@@ -185,6 +195,9 @@ func (f *Frame) message(v View) bool {
 	s, _ := v.Picture.Session(cmp.Or(v.Session, v.For))
 	return barHeight(f.H) == 1 && v.Writing == nil && v.Chosen != "" && (v.Ask != nil || v.Doc != nil || s.State != core.Asking)
 }
+
+// elsewhere says whether a page of a session, a document or a question is open.
+func (v View) elsewhere() bool { return v.Session != "" || v.Doc != nil || v.Ask != nil }
 
 func (v View) toasts() bool { return v.Toast != "" && v.Beat-v.Toasted < ToastBeats }
 
@@ -312,7 +325,7 @@ func (f *Frame) bar(v View, look Style) {
 		send.on = h == 1 && f.field(v) && v.NotYet == "" && !v.Sending && v.Writing.Words() != ""
 	}
 
-	home := button{"⌂", "Home", Action{Kind: GoHome}, v.Session != "" || v.Doc != nil || v.Ask != nil, false, signHome}
+	home := button{"⌂", "Home", Action{Kind: GoHome}, v.elsewhere() || v.News != nil, false, signHome}
 	n := 0
 	for _, s := range v.Picture.Sessions.Value {
 		if s.Waiting() {
@@ -446,7 +459,7 @@ func (f *Frame) strip(v View, list []button, places []span, badge string, waitin
 	const h = 4
 	y := f.H - h
 	f.put(1, y, strings.Repeat("─", max(0, f.W-2)), Style{FG: rules})
-	atHome := v.Session == "" && v.Doc == nil && v.Ask == nil
+	atHome := !v.elsewhere() && v.News == nil
 	for i, at := range places {
 		b := list[i]
 		icon, name, bg, lit := faint, Style{FG: offFG}, Color{}, Color{}

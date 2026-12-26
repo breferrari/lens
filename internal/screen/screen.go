@@ -38,7 +38,7 @@ type Action struct {
 	Prompt  string    // for Choose and Confirm: which question it was meant for, or "" for a message
 	Answer  string    // and the key of the answer, or the words of the message
 	Edit    core.Edit // for Choose, Write and Confirm, if they are about a task and not a session
-	Version string    // for ChooseUpdate and InstallUpdate
+	Version string    // for what is about an update
 }
 
 // ActionKind names an action.
@@ -56,10 +56,13 @@ const (
 	Write    ActionKind = "write to it" // opens the field
 )
 
-// What the tile of a newer release does: the first tap says what is going to happen, and the second one does it.
+// What the tile of a newer release does: the first tap says what is going to happen, and the second one does it. After the
+// restart Home says that Lens was updated, until the user reads what is new or puts that away.
 const (
 	ChooseUpdate  ActionKind = "choose the update"
 	InstallUpdate ActionKind = "install the update"
+	ReadNews      ActionKind = "read what the update brought"
+	HideNews      ActionKind = "put the update away"
 )
 
 // Tap is an area that does something.

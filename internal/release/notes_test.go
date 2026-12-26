@@ -43,3 +43,49 @@ func TestNotesAreReadOnlyIfTheyAreSigned(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+// What an update brings is every release after the Lens that runs, up to the one that is installed.
+func TestWhatIsNewSinceALens(t *testing.T) {
+	t.Parallel()
+	all := []Version{{Version: "v1.10.0"}, {Version: "v1.9.0"}, {Version: "later"}, {Version: "v1.2.1"}, {Version: "v1.2.0"}, {Version: "v1.1.0"}}
+	for _, c := range []struct {
+		from, to string
+		want     []string
+	}{
+		{"v1.2.0", "v1.10.0", []string{"v1.10.0", "v1.9.0", "v1.2.1"}},
+		{"v1.2.0", "v1.9.0", []string{"v1.9.0", "v1.2.1"}},
+		{"v1.9.0", "v1.10.0", []string{"v1.10.0"}},
+		{"v1.0.0", "v1.9.5", []string{"v1.9.0", "v1.2.1", "v1.2.0", "v1.1.0"}},
+		{"v1.2.1-0.20260101100000-0123456789ab", "v1.10.0", []string{"v1.10.0"}}, // it knows no release of its own
+		{"v1.2.0+dirty", "v1.10.0", []string{"v1.10.0"}},
+		{"v0.0.0-20260101100000-0123456789ab", "v1.9.5", nil}, // and that one says nothing
+		{"v1.2.0", "latest", nil},
+	} {
+		from, ok := ReadBuild(c.from)
+		if !ok {
+			t.Fatal(c.from)
+		}
+		var got []string
+		for _, v := range Since(all, from, c.to) {
+			got = append(got, v.Version)
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("from %s to %s: got %q, want %q", c.from, c.to, got, c.want)
+		}
+	}
+}
+
+func TestANoteWithoutATextIsLeftOut(t *testing.T) {
+	t.Parallel()
+	private, key := pair(t, "release")
+	file := []byte(`{"versions":[{"version":"v1.2.3","notes":[{"kind":"new","text":" \u001b[2J "},{"kind":"new","text":"Something."}]}]}`)
+	sums := []byte(Sum(Notes, file))
+	signature, err := Sign(private, "v1.2.3", sums)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := ReadNotes([]Key{key}, "v1.2.3", file, sums, signature)
+	if err != nil || len(got) != 1 || !slices.Equal(got[0].Notes, []Note{{New, false, "Something."}}) {
+		t.Errorf("got %+v, %v", got, err)
+	}
+}

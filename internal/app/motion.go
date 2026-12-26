@@ -28,8 +28,11 @@ var spring = harmonica.NewSpring(harmonica.FPS(screen.Beats), 9, 0.8)
 // moves says whether anything on the screen does: on Home the name always does.
 func (l *loop) moves() bool {
 	v, m := &l.view, &l.motion
-	return l.home || l.signs() || l.sending || l.editing != nil || l.opening.loud || m.turned > 0 && v.Beat-m.turned < screen.BarBeats || l.chosen != nil || l.writing != nil || l.motion.off != 0 || v.Toast != "" || v.Quitting && v.Beat-v.QuitAt < screen.Beats/2
+	return l.atHome() || !l.home && l.signs() || l.sending || l.editing != nil || l.opening.loud || m.turned > 0 && v.Beat-m.turned < screen.BarBeats || l.chosen != nil || l.writing != nil || l.motion.off != 0 || v.Toast != "" || v.Quitting && v.Beat-v.QuitAt < screen.Beats/2
 }
+
+// atHome says whether Home itself is what is seen, and not what a release brings.
+func (l *loop) atHome() bool { return l.home && l.brought.page == nil }
 
 // signs says whether a sign on the open page turns or breathes.
 func (l *loop) signs() bool {
@@ -61,7 +64,7 @@ func (l *loop) keepMoving() {
 func (l *loop) comeIn() {
 	m, v := &l.motion, &l.view
 	var at *page
-	if !l.home {
+	if at = l.brought.page; !l.home {
 		at = l.pages[l.at].page
 	}
 	if m.drawn && m.at == at {

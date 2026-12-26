@@ -44,7 +44,7 @@ const (
 )
 
 // ReadNotes reads the file of notes of a release. It gives nothing unless a key signed the checksums for this version
-// and the file is the one in them. The texts are safe to draw, each on one line.
+// and the file is the one in them. The texts are safe to draw, each on one line. A note without a text is left out.
 func ReadNotes(keys []Key, version string, file, sums, signature []byte) ([]Version, error) {
 	if err := Verify(keys, version, sums, signature); err != nil {
 		return nil, err
@@ -66,9 +66,29 @@ func ReadNotes(keys []Key, version string, file, sums, signature []byte) ([]Vers
 				n.Kind = Also
 			}
 		}
+		v.Notes = slices.DeleteFunc(v.Notes, func(n Note) bool { return n.Text == "" })
 	}
 	return f.Versions, nil
 }
 
 // OneLine makes a text from outside safe to draw, and puts it on one line.
 func OneLine(s string) string { return strings.Join(strings.Fields(core.Readable(s)), " ") }
+
+// Since gives the releases that are newer than a build, up to a version, in the order of the file. A build from the source
+// knows no release of its own, so it gets only that version.
+func Since(all []Version, from Build, to string) (out []Version) {
+	last, err := numbers(to)
+	if err != nil {
+		return nil
+	}
+	for _, v := range all {
+		n, err := numbers(v.Version)
+		if err != nil || slices.Compare(n, last) > 0 {
+			continue
+		}
+		if from.name == "" && v.Version == to || from.name != "" && slices.Compare(n, from.number) > 0 {
+			out = append(out, v)
+		}
+	}
+	return out
+}

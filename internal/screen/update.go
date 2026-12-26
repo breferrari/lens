@@ -50,7 +50,7 @@ func (s *sheet) update() {
 	if why := s.v.Update.Why; u.Version == "" && why != "" { // that release is gone, and how to go back still matters
 		wrong = append(wrong, why)
 	}
-	if u.Version == "" && len(wrong) == 0 {
+	if u.Version == "" && len(wrong) == 0 && s.v.Came == nil {
 		return
 	}
 	s.heading("UPDATE", 0, "")
@@ -58,13 +58,14 @@ func (s *sheet) update() {
 	if u.Version != "" {
 		s.panels([]panel{s.updateCard(u)}, 1)
 	}
+	s.came()
 	s.gap()
 }
 
 func (s *sheet) updateCard(u core.Update) panel {
 	const indent = "  " // as wide as the sign
 	is := s.v.Update
-	out := panel{edge: rules, side: lilac, do: s.v.updateDo(), lines: []ends{left(newer, bit{outNow(u), strong})}}
+	out := panel{edge: rules, side: lilac, do: s.v.updateDo(), lines: headed(newer, outNow(u), is.Headline, s.inside(1))}
 	say := func(text string, st Style) {
 		for _, l := range wrap(oneLine(text), s.inside(1)-len(indent)) {
 			out.lines = append(out.lines, left(bit{indent + l, st}))
@@ -77,7 +78,7 @@ func (s *sheet) updateCard(u core.Update) panel {
 		say(s.v.busy(is.Doing), Style{FG: calm})
 	case s.v.updateChosen():
 		out.edge = lilac
-		out.lines[0] = left(newer, bit{"Install Lens " + u.Version + "?", strong}) // also where the button is below the edge of the pane
+		out.lines = []ends{left(newer, bit{"Install Lens " + u.Version + "?", strong})} // also where the button is below the edge of the pane
 		say(replaces(u), normal)
 		this = ends{right: []bit{pill(clip(installs(u), s.inside(1)-2), ink, good)}}
 	default:
@@ -95,12 +96,12 @@ func (s *sheet) updateCard(u core.Update) panel {
 // shortUpdate is the same in a low pane: a row to tap, and below it only what has to be read.
 func (s *sheet) shortUpdate(button func(line, Action)) {
 	u, is := s.v.Picture.Update.Value, s.v.Update
-	name, more := newer.text+outNow(u), bit{is.Why, Style{FG: bad}}
+	name, more := newer.text+outNow(u)+behindName(is.Headline), bit{is.Why, Style{FG: bad}}
 	switch {
 	case u.Version == "":
 		name = ""
 	case !is.Can:
-		s.line(1, left(newer, bit{outNow(u), strong}))
+		s.line(1, left(newer, bit{outNow(u), strong}, bit{behindName(is.Headline), normal}))
 		return
 	case is.Doing != "":
 		name, more.text = s.v.busy(is.Doing), ""

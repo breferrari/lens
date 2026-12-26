@@ -24,6 +24,8 @@ A Lens that is ending closes the connection without an answer, unless that is `{
 
 At a restart the old version gives the new one the lock of the socket, as an open file with its number in `LENS_LOCK`. That is not a setting: a number that is not this lock is ignored.
 
+After an update it also gives it the version that ran before, as Go wrote it into that program, in `LENS_UPDATED_FROM`. That is not a setting either: a value that is no such version is ignored.
+
 ## Keys
 
 | Key | Does |

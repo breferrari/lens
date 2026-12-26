@@ -117,6 +117,7 @@ So a new terminal is one package and one line in `main.go`, and a new agent is t
 | Tasks | every 10 seconds on Home, every 2 seconds for the project whose board or task is open. A file that did not change is not read again |
 | Pull requests | every 60 seconds, the same |
 | A newer release | when Lens starts, and then every 10 minutes, only on Home, also after a look that failed. Lens is kept open, so with an hour a release was seen late |
+| What a release says is new | once for each version, only on Home; after a look that failed again after 10 minutes |
 
 **Answering a prompt:**
 
@@ -205,7 +206,7 @@ How long ago something was named is since Lens first saw it in that pane. It is 
 
 ## Where it differs from the prototype's screens
 
-**Releases** are built and signed by GitHub, from a tag on `main`. `internal/release` signs and checks them, and holds the public keys. A release also has notes about what changed, built from a small file for each change and covered by its signature. `internal/update` checks both before it installs one. [How to release](../../docs/releasing.md).
+**Releases** are built and signed by GitHub, from a tag on `main`. `internal/release` signs and checks them, and holds the public keys. A release also has notes about what changed, built from a small file for each change and covered by its signature. `internal/update` checks the signature and the checksum before it installs a build or reads the notes. [How to release](../../docs/releasing.md).
 
 **Whether there is a newer one** (FR-057) is one question of `gh api graphql` to github.com: the tag of the newest release and the time of its commit. It names only the repository that Go wrote into the program. `internal/release` compares that with the version that Go wrote there too.
 
@@ -213,12 +214,19 @@ How long ago something was named is since Lens first saw it in that pane. It is 
 - *A build from the source* has the number that would come after the last tag, and the time of its commit. A clone without tags has only the time, so its number says nothing. That is why the commit of the release has to be later too.
 - *"go run"*, and a build without Git, have no version. Nothing is asked then, and Home says nothing.
 
+**What is new** (FR-059) is in `notes.json`, which has the notes of all versions, so the one of the newest release is enough. Once that is known, `gh release download` brings it with the checksums and the signature into a temporary folder, which is removed at once. No build is among them. It is read once for each version, and if that failed, again after 10 minutes. The tile does not wait for it: the headline comes a moment later.
+
+- `release.ReadNotes` checks the signature and the checksum and makes the texts safe. `release.Since` takes the versions between two. `main` hands them to the loop as `core.News`, so the screen knows nothing of files and keys.
+- The page stands in the place of Home, as the first tap does without notes. So it is not among the pages that Back and Next go through or that were opened earlier, and leaving it takes the first tap away. If the notes come after the first tap, the tile stays as it is under the user's eyes.
+- The restart hands the version that ran to the new Lens in `LENS_UPDATED_FROM`, beside the lock of the socket. The new one takes it out of its environment at once. So neither a `lens reload` nor a program that Lens starts gets it. The new Lens reads the notes itself, from the release that it is.
+- A Lens from before this does not hand anything over, so the first update to one that can says nothing after the restart.
+
 **Updating with a tap** (FR-058) has two taps like everything that is hard to undo, and then these steps:
 
 1. `internal/update` compares the versions again, and `gh release download` brings the build for this computer, the checksums and the signature into a new folder beside the program. It asks the same repository on github.com.
 2. It checks the signature and then the checksum. The program is written from the bytes that were checked, not copied from the file.
 3. A link keeps the old program, a rename puts the new one in its place, and the old one becomes `lens.old`. So at every moment there is a whole Lens. If the last update did not start, the old one that still runs stays the one to go back to.
-4. Lens restarts as after `lens reload`, which tries the new program first. A `lens reload` that comes earlier is refused, because it could end the download.
+4. Lens restarts as after `lens reload`, which tries the new program first, and tells the new one which version it replaced. A `lens reload` that comes earlier is refused, because it could end the download.
 
 `gh` does not say how far a download is, so there is no bar for it, only the sign that Lens is busy. The keys are a value that `main` passes on. The tests pass the key of an invented release there, and nothing outside the program can: no setting and no command has it. So a release that `invent -newer` offers is always refused, and the whole way is tested in `TestLensUpdatesItself`.
 
@@ -228,6 +236,7 @@ What Lens shows on Home and the newer prototype does not:
 
 - **The sum in the header** has the sign and the colour of each section (FR-055), who waits, and a third row with what is quiet and when the sessions were read. The prototype says in words how many wait, are ready and work. So the comparison leaves out the header but the name and the button that quits. At 66 columns the button is left out too: the prototype has it one row higher there, for want of room, and now the words give way. A newer release stands at the right of the third row, before the time of the sessions.
 - **States of a pull request:** `!` for one that is behind its base branch or blocked by a rule, and `○` for a draft. More than eight are behind a card, "5 more pull requests".
+- **What Lens was updated to** is one line under UPDATE, with "dismiss" at its end. In a narrow pane the headline is below it. A pane of a few rows that is also narrow has room for one button only, and that one reads the notes.
 - **What went wrong** is a red line below the heading it belongs to, and says since when. A session that cannot be answered says why on its card, and its button says "open".
 - **MORE** has the pictures, and **OPENED EARLIER** below it, the last heading, what was opened earlier and what an agent sent while something was being answered.
 - **Long texts:** a question or a title takes up to two rows in a narrow pane. A long name is cut before what is known about it.
@@ -253,6 +262,7 @@ What Lens shows on Home and the newer prototype does not:
 
 What the other pages have and the newer prototype does not:
 
+- **What a release brings** is a page with a card that says what is installed, the notes below it, and the button at the bottom, as on the page of a pull request. The notes have no card around them, so that each fits into two rows on a phone.
 - **"Go to pane"** on a question is a small button apart from the answers, so that it does not look like one. The number beside Home stays there too.
 - **The words of a message** are above the button that sends them, after "types:". The button of a merge names the number and the session.
 - **An answer in the user's own words** is written in the card, as in the prototype. If the question, its cards and the words do not fit on the page together, the field is above the button. A tap on another answer puts the words away, and they stay for later.

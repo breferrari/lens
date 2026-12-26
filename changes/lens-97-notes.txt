@@ -1,0 +1,1 @@
+New: Lens says what a release brings, before you install it and once after.

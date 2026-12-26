@@ -208,6 +208,13 @@ func TestNothingIsLeftRunning(t *testing.T) { // not parallel: it looks at all t
 					}})
 					return core.Installed{}, err
 				},
+				News: func(ctx context.Context, _, to string) ([]core.News, error) { // the same, so Lens says nothing of notes
+					_, err := update.News(ctx, to, update.Options{Download: func(ctx context.Context, version, dir string, names []string) error {
+						return hub.Download(ctx, "breferrari/lens", version, dir, names)
+					}})
+					return nil, err
+				},
+				Came:    core.Came{Version: "v0.1.0", From: "v0.0.9", Was: "v0.0.9"},
 				Try:     func(context.Context) error { return nil },
 				Known:   app.Known{File: files.Find, Commits: repos.Commits, Project: hub.Project, Notes: vault.Names},
 				Options: p.options(), Still: true,
@@ -367,6 +374,8 @@ func TestNothingIsLeftRunning(t *testing.T) { // not parallel: it looks at all t
 		for !strings.Contains(p.now().String(), "is out") {
 			tap(screen.PageUp)
 		}
+		tap(screen.HideNews)
+		done[screen.ReadNews] = true // one start has only one of the two: TestAfterAnUpdateHomeSaysSoUntilItWasRead does this one
 		tap(screen.ChooseUpdate, screen.InstallUpdate)
 		time.Sleep(3 * time.Second)
 		p.reads("The update did not work: download v0.2.0:", "release not found")

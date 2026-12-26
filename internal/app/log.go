@@ -56,6 +56,8 @@ func (l *loop) where() record.Fact {
 		return record.Is("page", "quit?")
 	case l.view.Session != "":
 		return record.Is("page", "session")
+	case l.view.News != nil:
+		return record.Is("page", "what is new")
 	case l.view.Ask != nil:
 		return record.Is("page", "question of an agent")
 	case l.view.Doc == nil:
@@ -159,6 +161,20 @@ func (l *loop) updated(u core.Update, err error) {
 		facts = append(facts[:1:1], append([]record.Fact{record.Is("outcome", "not installed")}, reason("why", err.Error())...)...)
 	}
 	l.Log.Add("updated", facts...)
+}
+
+// learned writes down whether the notes of a release could be read, and how many there are. Their words are not written,
+// and neither is why not: an error can have some of them.
+func (l *loop) learned(version string, list []core.News, err error) {
+	if err != nil {
+		l.Log.Add("news", record.Version("version", version), record.Is("outcome", "not read"))
+		return
+	}
+	n := 0
+	for _, r := range list {
+		n += len(r.Notes)
+	}
+	l.Log.Add("news", record.Version("version", version), record.Is("outcome", "read"), record.Count("releases", len(list)), record.Count("notes", n))
 }
 
 // device asks which app shows Lens. The user may go from the phone to the computer while it records.

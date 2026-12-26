@@ -145,6 +145,7 @@ func (s *sheet) short(waiting, others []core.Session) {
 		s.line(1, left(bit{text, Style{FG: bad}}))
 	}
 	s.shortUpdate(button)
+	s.shortCame()
 	for _, text := range groundFailures(p) {
 		s.line(1, left(bit{text, Style{FG: bad}}))
 	}

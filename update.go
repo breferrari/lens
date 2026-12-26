@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"runtime/debug"
 	"strings"
@@ -69,4 +70,53 @@ func install(from origin, hub github.Client, self string) func(context.Context, 
 		})
 		return core.Installed(r), err
 	}
+}
+
+// news reads what the releases between two versions say is new, from the signed file of the later one. The first one is this
+// program if it is not named. It is nil when newer is.
+func news(from origin, hub github.Client) func(ctx context.Context, since, to string) ([]core.News, error) {
+	repo, this, ok := from.source()
+	if !ok {
+		return nil
+	}
+	return func(ctx context.Context, since, to string) ([]core.News, error) {
+		before := this
+		if since != "" {
+			var known bool
+			if before, known = release.ReadBuild(since); !known {
+				return nil, errors.New("the version before is not known")
+			}
+		}
+		all, err := update.News(ctx, to, update.Options{
+			Download: func(ctx context.Context, version, dir string, names []string) error {
+				return hub.Download(ctx, repo, version, dir, names)
+			},
+			Keys: from.keys,
+		})
+		if err != nil {
+			return nil, err
+		}
+		var out []core.News
+		for _, v := range release.Since(all, before, to) {
+			n := core.News{Version: v.Version, Headline: v.Headline}
+			for _, x := range v.Notes {
+				n.Notes = append(n.Notes, core.Note{Kind: string(x.Kind), You: x.You, Text: x.Text})
+			}
+			out = append(out, n)
+		}
+		return out, nil
+	}
+}
+
+// updatedVar tells the version that takes over after an update which one was there before. It is not a setting.
+const updatedVar = "LENS_UPDATED_FROM"
+
+// came is the update that started this program, if the one before it said so.
+func came(from origin, before string) core.Came {
+	_, this, ok := from.source()
+	was, known := release.ReadBuild(before)
+	if !ok || !known || !release.IsVersion(this.String()) { // only a release comes from an update
+		return core.Came{}
+	}
+	return core.Came{Version: this.String(), From: before, Was: was.String()}
 }

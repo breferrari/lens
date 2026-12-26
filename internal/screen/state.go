@@ -120,6 +120,8 @@ func ofTask(p core.Picture, b core.Board, t core.Task) state {
 		return running(false)
 	case phase == core.Doing:
 		return state{still: "◐", FG: calm}
+	case phase == core.ToVerify: // nobody builds it, and it is not done
+		return state{still: "○", FG: blue}
 	}
 	return state{still: "○", Style: soft}
 }

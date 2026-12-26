@@ -110,7 +110,7 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 - **A task waits for one that was not found:** it says "waits for A-2 (not read)". Only a task that is done or was moved off the board is no reason to wait.
 - **A link leads out of the project:** it is followed, like every other link.
 - **The project is not in git, but a repository inside it is:** a session there belongs to the project, and its branch can name a task.
-- **A pane of a few rows:** Home has one row for each project, and one more after the waiting sessions if something of it was not read. That one opens the board, which has the names and reasons. And the board has the columns as one row of names.
+- **A pane of a few rows:** Home has one row for each project. If it has tasks to verify and no room for all counts, those done are left out, and then those to do. There is one more row after the waiting sessions if something of it was not read. That one opens the board, which has the names and reasons. And the board has the columns as one row of names.
 - **A card is taller than what is left of the page:** it is cut between two tasks, never inside one. If two cards stand beside each other, both end at the same row, and a task that would be cut there comes with the next rows.
 - **A session is in the folder of a workspace:** the boards of its projects are on Home too.
 
@@ -132,16 +132,17 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 
 **Home**
 
-- **FR-008**: Home MUST have one section, "Tasks", between the sessions and the worktrees. It has a card for each project: its name, how many tasks are to do, in progress and done, and every task in progress with its id, its title, how many criteria are met, and the sessions in its worktree.
-  - The three numbers are one bar in three parts, with the words beside it, or below it where there is no room.
-  - The tasks stand in four groups by whose move it is: waits on you, in progress, to do, done today. Each group says how many it has, and one with nothing in it is not there. The heading of the section says first how many wait on the user, and the projects with one that does come first.
-  - A task that waits on the user is only in that group, whether it is in progress or to do. It has its question, and "answer" where it is opened. It has a line under "Waiting on you" at the top of Home too ([FR-002](../001-first-version/spec.md)).
+- **FR-008**: Home MUST have one section, "Tasks", between the sessions and the worktrees. It has a card for each project: its name, how many tasks are to do, in progress, to verify if there are any, and done, and every task in progress with its id, its title, how many criteria are met, and the sessions in its worktree.
+  - The numbers are one bar with a part for each, with the words beside it, or below it where there is no room.
+  - The tasks stand in groups by whose move it is: waits on you, to verify, in progress, to do, done today. Each group says how many it has, and one with nothing in it is not there. The heading of the section says how many wait on the user, how many are to verify and how many are in progress, and leaves out the last ones where a row has no room for all. The projects with a task that waits on the user come first.
+  - A task that waits on the user is only in that group, whether it is in progress, to verify or to do. It has its question, and "answer" where it is opened. It has a line under "Waiting on you" at the top of Home too ([FR-002](../001-first-version/spec.md)).
+  - A task to verify (FR-009) has one row: its id, its title, and the first criterion that is not met, which says what to try. Both texts are cut where there is no room, and each has at least half of the room if it needs that. All of these tasks are there. They have no line under "Waiting on you" and are not in its number, unless they have a question.
   - In progress, those that a session works on come first, then those whose session waits on the user, then the rest. The open pull request of a task stands at the end of its title as a sign and a number, and the sessions in its worktree beside its criteria, each with its sign.
   - The criteria of a task are a bar with one piece for each, beside a sign that fills and the words. The bar stands still until a criterion is met. Then that piece fills, and when all are met the bar ends as FR-056 of the first version says: the gaps close, it turns green, and the words say so. Below it stands the first criterion that is not met, after "next:", on two rows at most.
-  - The first three tasks to do and the last three that were done today, by the clock of the user, have one row each, with how many criteria are met or when it was done. If there are more, the group says so: "3 of 84". Their titles are cut where there is no room. Those of the other tasks never are.
+  - The first three tasks to do and the last three that were done today, by the clock of the user, have one row each, with how many criteria are met or when it was done. If there are more, the group says so: "3 of 84". Their titles are cut where there is no room. Those of the tasks in progress and of those that wait on the user never are.
 - **FR-018**: A task with a question that has no answer MUST say "waits on you", or stand under it, with a yellow sign and the question. That is the question of Backlog.md, from `backlog task ask` until `backlog task answer`. Nothing else makes a task say it: Lens does not guess from the words of a title or a criterion.
-- **FR-009**: The first status of a project means "to do", the last one "done", and every other one "in progress". What was moved off the board is not counted.
-- **FR-010**: A tap on a task MUST open it, and a tap on the head of a card its board. The sign of a task is the same on Home, on its board and on its page: yellow if the task has a question, teal if it is in progress, and a green tick if it is done. It turns while a session works on the task, and breathes if the task has a question ([FR-054](../001-first-version/spec.md)). A session that waits on the user does not change it: the session has a sign of its own.
+- **FR-009**: The first status of a project means "to do", the last one "done", and every other one "in progress". One status between the first and the last can mean more: if its name is "to verify", in capitals or not, its tasks are built and wait only for somebody's own try. Lens goes by that name alone, because Backlog.md has no other sign for it. A project without such a status, or without a task in it, looks as if there was no such thing. What was moved off the board is not counted.
+- **FR-010**: A tap on a task MUST open it, and a tap on the head of a card its board. The sign of a task is the same on Home, on its board and on its page: yellow if the task has a question, teal if it is in progress, a blue circle if it is to verify, and a green tick if it is done. It turns while a session works on the task, and breathes if the task has a question ([FR-054](../001-first-version/spec.md)). A session that waits on the user does not change it: the session has a sign of its own.
 
 **Board and task**
 
@@ -182,7 +183,7 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 
 - **Board**: the tasks of one project, from all its worktrees, with its statuses in order and what could not be read.
 - **Task**: id, title, status, criteria, parts of text, and the tasks it waits for.
-- **Column**: one status, and whether it means to do, in progress or done.
+- **Column**: one status, and whether it means to do, in progress, to verify or done.
 
 ## Success Criteria
 

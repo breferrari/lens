@@ -25,7 +25,26 @@ func stages(b core.Board) bit {
 	if b.Err != nil {
 		return bit{"✗ not read", Style{FG: bad}}
 	}
-	return bit{fmt.Sprintf("%d to do · %d in progress · %d done", len(b.In(core.ToDo)), len(b.In(core.Doing)), len(b.In(core.Done))), soft}
+	return bit{strings.Join(inStages(b), " · "), soft}
+}
+
+// inStages is the same in pieces. Few projects have tasks to verify, so without one nothing is said of them.
+func inStages(b core.Board) []string {
+	list := []string{fmt.Sprintf("%d to do", len(b.In(core.ToDo))), fmt.Sprintf("%d in progress", len(b.In(core.Doing)))}
+	if n := len(b.In(core.ToVerify)); n > 0 {
+		list = append(list, fmt.Sprintf("%d to verify", n))
+	}
+	return append(list, fmt.Sprintf("%d done", len(b.In(core.Done))))
+}
+
+// asMany puts counts beside each other. Without room for all, the last ones are not there, because half a number is wrong.
+func asMany(list []string, room int) string {
+	for ; len(list) > 1; list = list[:len(list)-1] {
+		if text := strings.Join(list, " · "); Width(text) <= room {
+			return text
+		}
+	}
+	return strings.Join(list, "")
 }
 
 // boardFailures says what of a board could not be read.
@@ -77,9 +96,9 @@ func (s *sheet) with(b core.Board, t core.Task) string {
 
 func hasQuestion(t core.Task) bool { return len(t.Asks) > 0 }
 
-// tasksAsking are the tasks that wait on the user: those with a question on them, in progress or to do.
+// tasksAsking are the tasks that wait on the user: those with a question on them that are not done.
 func tasksAsking(b core.Board) (out []core.Task) {
-	for _, t := range slices.Concat(b.In(core.Doing), b.In(core.ToDo)) {
+	for _, t := range slices.Concat(b.In(core.Doing), b.In(core.ToVerify), b.In(core.ToDo)) {
 		if hasQuestion(t) {
 			out = append(out, t)
 		}
@@ -106,20 +125,27 @@ func (s *sheet) tasks() {
 		return
 	}
 	slices.SortStableFunc(list, func(a, b core.Board) int { return btoi(len(tasksAsking(a)) == 0) - btoi(len(tasksAsking(b)) == 0) })
-	n, doing, asks := inRow(s.W, len(list)), 0, 0
+	n, doing, verify, asks := inRow(s.W, len(list)), 0, 0, 0
 	var cards []panel
 	for _, b := range list {
 		cards = append(cards, s.project(b, n))
-		doing, asks = doing+len(b.In(core.Doing)), asks+len(tasksAsking(b))
+		doing, verify, asks = doing+len(b.In(core.Doing)), verify+len(b.In(core.ToVerify)), asks+len(tasksAsking(b))
 	}
-	about := fmt.Sprintf("%d in progress", doing)
-	if asks > 0 {
-		about = fmt.Sprintf("%d waits on you · %s", asks, about)
-		if asks > 1 {
-			about = strings.Replace(about, "waits", "wait", 1)
-		}
+	about := []string{fmt.Sprintf("%d in progress", doing)}
+	if verify > 0 {
+		about = slices.Insert(about, 0, fmt.Sprintf("%d to verify", verify))
 	}
-	s.heading("TASKS", 0, about)
+	switch {
+	case asks == 1:
+		about = slices.Insert(about, 0, "1 waits on you")
+	case asks > 1:
+		about = slices.Insert(about, 0, fmt.Sprintf("%d wait on you", asks))
+	}
+	text := strings.Join(about, " · ")
+	if verify > 0 {
+		text = asMany(about, s.W-len(" TASKS  ")-2)
+	}
+	s.heading("TASKS", 0, text)
 	s.warnings(failed)
 	level(cards, n)
 	s.panels(cards, n)
@@ -164,7 +190,8 @@ func (s *sheet) project(b core.Board, n int) panel {
 		add(openBoard(b), ends{}, left(bit{name, Style{FG: look, Bold: true}}, bit{text, soft}))
 	}
 	asks := tasksAsking(b)
-	doing, todo := slices.DeleteFunc(slices.Clone(b.In(core.Doing)), hasQuestion), slices.DeleteFunc(slices.Clone(b.In(core.ToDo)), hasQuestion)
+	rest := func(p core.Phase) []core.Task { return slices.DeleteFunc(b.In(p), hasQuestion) }
+	doing, verify, todo := rest(core.Doing), rest(core.ToVerify), rest(core.ToDo)
 	if len(asks) > 0 {
 		group("WAITS ON YOU", len(asks), 0, warm)
 	}
@@ -185,6 +212,12 @@ func (s *sheet) project(b core.Board, n int) panel {
 		}
 		far, _ := s.criteria(b, t, w, true)
 		add(openTask(b, t), far...)
+	}
+	if len(verify) > 0 {
+		group("TO VERIFY", len(verify), 0, quiet)
+	}
+	for _, t := range verify {
+		add(openTask(b, t), s.toTry(b, t, w))
 	}
 	slices.SortStableFunc(doing, func(x, y core.Task) int { return cmp.Compare(s.urge(b, x), s.urge(b, y)) })
 	if len(doing) > 0 {
@@ -276,6 +309,20 @@ func (s *sheet) oneRow(b core.Board, t core.Task, w int, right []bit) ends {
 	return ends{left: []bit{m, {t.ID + " ", look}, {title, normal}}, right: right}
 }
 
+// toTry is a task to verify in one row: its title and the first criterion that is not met, which says what to try. Each
+// has half of the room at least, if it needs that.
+func (s *sheet) toTry(b core.Board, t core.Task, w int) ends {
+	i := slices.IndexFunc(t.Criteria, func(c core.Check) bool { return !c.Checked })
+	if i < 0 {
+		return s.oneRow(b, t, w, nil)
+	}
+	m, look := s.sign(b, t)
+	title, try, gap := oneLine(t.Title), oneLine(t.Criteria[i].Text), " · "
+	room := max(0, w-Width(m.text+t.ID+" "+gap))
+	title = clip(title, max(room/2, room-Width(try)))
+	return left(m, bit{t.ID + " ", look}, bit{title, normal}, bit{gap, soft}, bit{clip(try, room-Width(title)), Style{FG: softer}})
+}
+
 // withOf names the sessions in the worktrees of a task, each with its sign, and gives the signs.
 func (s *sheet) withOf(b core.Board, t core.Task) (out, signs []bit) {
 	for _, x := range s.v.Picture.At(b, t) {
@@ -298,11 +345,12 @@ func (s *sheet) pullOf(b core.Board, t core.Task) []bit {
 	return nil
 }
 
-// tally is one bar in three parts, as long as the numbers beside it say. Without room beside them it has its own row.
+// tally is one bar with a part for each phase, as long as the numbers beside it say. Without room beside them it has its
+// own row.
 func tally(b core.Board, w int) []ends {
 	words := stages(b)
-	n := []int{len(b.In(core.ToDo)), len(b.In(core.Doing)), len(b.In(core.Done))}
-	all := n[0] + n[1] + n[2]
+	n := []int{len(b.In(core.ToDo)), len(b.In(core.Doing)), len(b.In(core.ToVerify)), len(b.In(core.Done))}
+	all := n[0] + n[1] + n[2] + n[3]
 	if b.Err != nil || all == 0 {
 		return []ends{left(words)}
 	}
@@ -324,13 +372,23 @@ func tally(b core.Board, w int) []ends {
 		}
 		sum, seen = sum+n[i], seen+1
 		end := seen + (sum*(long-kinds)+all/2)/all // every part has a cell at least
-		bar = append(bar, bit{strings.Repeat("▄", end-at), Style{FG: []Color{track, calm, good}[i]}})
+		bar = append(bar, bit{strings.Repeat("▄", end-at), Style{FG: []Color{track, calm, blue, good}[i]}})
 		at = end
 	}
 	if beside {
 		return []ends{left(append(bar, bit{"  ", soft}, words)...)}
 	}
-	return []ends{left(bar...), left(words)}
+	if n[2] == 0 {
+		return []ends{left(bar...), left(words)}
+	}
+	out, pieces := []ends{left(bar...)}, []bit{} // one count more may need a second row
+	for _, x := range inStages(b) {
+		pieces = append(pieces, bit{x, soft})
+	}
+	for _, r := range pack(pieces, " · ", w, 0) {
+		out = append(out, left(r...))
+	}
+	return out
 }
 
 // criteria is a bar with a piece for each criterion of a task, how many are met, and who is on it. The bar has as many

@@ -299,6 +299,7 @@ var sentences = []record.Word{
 	underWay,
 	"Lens is about to restart, so nothing was installed",
 	"a newer release came, look again",
+	"that release is no longer there",
 	"The update did not work",
 	"the new version cannot start",
 	"the session that asked is not there",

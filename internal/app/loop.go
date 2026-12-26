@@ -46,6 +46,7 @@ type App struct {
 	// Try starts the installed version once and ends it, to see whether it can start. nil means that Lens cannot restart.
 	Try      func(context.Context) error
 	Note     string // to say at the start
+	Failed   string // why the last update did not work, for its tile, if Lens starts again after one
 	Requests func(ctx context.Context, take func(core.Request) error) error
 	// Repositories tells which repository each folder belongs to. Pulls gives the open pull requests of one, and Trees its
 	// worktrees. nil if nobody can.
@@ -166,7 +167,8 @@ var ErrReload = errors.New("start again")
 
 // Updated is ErrReload after an update.
 type Updated struct {
-	Back string // how to go back, in words for the user
+	Version string // the one that is installed now
+	Back    string // how to go back, in words for the user
 }
 
 func (Updated) Error() string { return ErrReload.Error() }
@@ -192,6 +194,7 @@ func (a App) Run(ctx context.Context) error {
 	defer stop()
 
 	l.view.Note, l.view.Beat, l.view.Moves = a.Note, 1, !a.Still
+	l.update.why = a.Failed
 	if l.Now == nil {
 		l.Now = time.Now
 	}
@@ -293,7 +296,7 @@ func (l *loop) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	if l.reload && !l.sending && l.editing == nil && l.writing == nil && !l.quit {
 		if l.quit, l.ended = true, ErrReload; l.update.back != "" {
-			l.ended = Updated{l.update.back}
+			l.ended = Updated{l.update.version, l.update.back}
 		}
 	}
 	if l.room && !l.sending && l.editing == nil { // without a pane nobody can finish what they write

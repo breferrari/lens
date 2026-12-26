@@ -73,11 +73,17 @@ func (l *loop) failed(why string) {
 	}
 }
 
-// forgetsUpdate drops the mark when another release came in the place of the one that the user read about.
+// forgetsUpdate drops the mark when the release that the user read about is gone, or another one came in its place.
 func (l *loop) forgetsUpdate() {
-	if c := l.update.chosen; c != "" && c != l.view.Picture.Update.Value.Version {
-		l.update.chosen, l.view.Note = "", "a newer release came, look again"
+	switch now := l.view.Picture.Update.Value.Version; {
+	case l.update.chosen == "" || l.update.chosen == now:
+		return
+	case now == "":
+		l.view.Note = "that release is no longer there"
+	default:
+		l.view.Note = "a newer release came, look again"
 	}
+	l.update.chosen = ""
 }
 
 // showUpdate tells the screen how far it is.

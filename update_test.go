@@ -78,6 +78,51 @@ func offers(t *testing.T, w *world.World, private, script string) {
 	}
 }
 
+// The new version passes its try, and is gone when it is to take over. The old one goes on, and its tile keeps how to go
+// back, whatever is tapped.
+func TestAnUpdateThatCannotTakeOverSaysHowToGoBack(t *testing.T) {
+	t.Parallel()
+	w, dir := made(t), short(t)
+	real, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	program, err := os.ReadFile(real)
+	if err != nil {
+		t.Fatal(err)
+	}
+	self := filepath.Join(dir, "lens")
+	if err := os.WriteFile(self, program, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	private, public, err := release.NewKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	offers(t, w, private, "rm \"$0\"\n")
+	socket := "LENS_SOCK=" + filepath.Join(dir, "s")
+	l := startAt(t, w, self, "update", socket, "LENS_TEST_KEYS="+release.WriteKeys([]release.Key{{Name: "test", Public: public}}))
+	l.opens("Install v0.2.0", func() int { return l.rowOf("Lens v0.2.0 is out") })
+	l.opens("but it could not", func() int { return l.rowOf("Install v0.2.0") })
+	says := func(when string) {
+		t.Helper()
+		l.rowOf("but it could not", "update ›")
+		text := strings.Join(strings.Fields(strings.NewReplacer("│", " ", "┃", " ").Replace(strings.Join(l.screen.Screen().Lines(), "\n"))), " ")
+		_, tile, _ := strings.Cut(text, "UPDATE") // not the note above the bar
+		if !strings.Contains(tile, "v0.2.0 is out v0.2.0 is installed, but it could not restart: no such file or directory. This is still the old one. To go back, run: mv ") {
+			t.Errorf("%s it does not say how to go back:\n%s", when, text)
+		}
+	}
+	says("at first")
+	l.opens("Install v0.2.0", func() int { return l.rowOf("Lens v0.2.0 is out") })
+	l.send("\x1b[D") // back
+	says("after a tap")
+	l.send("qq")
+	if err := l.Wait(); err != nil {
+		t.Error(err, l.said)
+	}
+}
+
 // An installed Lens is updated with two taps: from a release that is not real, from one that does not start, and from a
 // right one, which takes over in the same pane.
 func TestLensUpdatesItself(t *testing.T) {

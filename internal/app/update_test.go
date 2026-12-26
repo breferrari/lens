@@ -12,6 +12,7 @@ import (
 	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/screen"
 	"github.com/breferrari/lens/internal/tty"
+	"github.com/breferrari/lens/internal/world"
 )
 
 // installer has a release, and somebody who installs it in ten seconds.
@@ -251,6 +252,67 @@ func TestAnotherReleaseIsNotInstalledInstead(t *testing.T) {
 		p.key("enter")
 		p.wait(time.Minute)
 		s.did(t, 0)
+	})
+}
+
+// A release can be taken back. Then no newer one came, and Lens does not say so.
+func TestAReleaseThatIsGoneIsNotInstalled(t *testing.T) {
+	t.Parallel()
+	var s installer
+	updating(t, &s, func(p *pane, _ *agent) {
+		p.wait(59 * time.Minute)
+		p.tap(chooseIt)
+		s.set(core.Update{}, nil, 0)
+		p.wait(2 * time.Minute)
+		p.shows("that release is no longer there")
+		p.hides("a newer release came")
+		p.hides("v0.2.0")
+		p.key("enter")
+		p.wait(time.Minute)
+		s.did(t, 0)
+	})
+}
+
+// late is a terminal that takes long to type.
+type late struct{ silent }
+
+func (l late) SendIf(ctx context.Context, id core.PaneID, seen core.Seen, part core.Part, in core.Input) (core.Outcome, error) {
+	select {
+	case <-time.After(8 * time.Second):
+	case <-ctx.Done():
+		return core.Failed, ctx.Err()
+	}
+	return l.silent.SendIf(ctx, id, seen, part, in)
+}
+
+// Invariant 4: another page takes the first tap away, also while an answer is on its way.
+func TestInvariant4TheFirstTapEndsWithThePageWhileAnAnswerIsSent(t *testing.T) {
+	t.Parallel()
+	s := installer{has: isOut}
+	inWorldAs(t, world.RealQuestion, app.App{Newer: s.newer, Install: s.install, Try: s.try}, func(term silent) core.Terminal { return late{term} }, func(p *pane, w *world.World) {
+		p.tap(p.button(screen.Choose, "2"))
+		p.wait(time.Second)
+		p.tap(p.button(screen.Confirm, "2"))
+		p.tap(home)
+		p.wait(time.Second)
+		p.tap(chooseIt)
+		p.shows("Install v0.2.0")
+		p.wait(time.Second)
+		p.tap(screen.Action{Kind: screen.OpenSession, Session: asker})
+		p.wait(time.Second)
+		p.tap(home)
+		p.wait(time.Second)
+		if got := typed(w); got != "" {
+			t.Fatalf("the answer was sent already: %q", got)
+		}
+		p.hides("Install v0.2.0")
+		p.shows("Lens v0.2.0 is out")
+		p.key("enter")
+		p.wait(time.Minute)
+		s.did(t, 0)
+		if got := typed(w); got != "2" { // and the answer still arrives
+			t.Errorf("typed %q, want 2", got)
+		}
 	})
 }
 

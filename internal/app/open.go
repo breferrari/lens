@@ -94,8 +94,9 @@ type opening struct {
 // leave gives up what is being opened, and what was chosen: the user goes somewhere else.
 func (l *loop) leave() {
 	l.arrive()
+	l.update.chosen = "" // no answer on its way needs it
 	if !l.sending {
-		l.chosen, l.which, l.picked, l.update.chosen = nil, nil, nil, ""
+		l.chosen, l.which, l.picked = nil, nil, nil
 		l.putAway()
 	}
 }

@@ -140,7 +140,7 @@ func TestAReleaseIsInstalledAndTheOldOneIsKept(t *testing.T) {
 func TestTheOneThatRunsStaysTheOldOne(t *testing.T) {
 	t.Parallel()
 	p := made(t)
-	for _, v := range []string{"v1.3.0", "v1.3.0", "v1.3.1"} {
+	for _, v := range []string{"v1.3.0", "v1.3.1", "v1.4.0"} {
 		p.offers(v)
 		if got, err := Install(t.Context(), v, p.Options); err != nil || got.Old != p.Program+".old" {
 			t.Errorf("%s: got %+v, %v", v, got, err)
@@ -273,6 +273,40 @@ func TestAnOlderVersionIsRefused(t *testing.T) {
 	p := made(t)
 	if _, err := Install(t.Context(), "latest", p.Options); err == nil || p.asked != nil {
 		t.Errorf("got %v, and it downloaded %q", err, p.asked)
+	}
+}
+
+// Somebody installed another Lens and did not reload it yet. It is not replaced by one that is no newer.
+func TestAnInstalledLensIsNotReplacedByAnOlderOne(t *testing.T) {
+	t.Parallel()
+	for installed, refused := range map[string]bool{
+		"v1.4.0":                               true,
+		"v1.3.0":                               true,
+		"v1.3.1-0.20260104100000-0123456789ab": true, // from a commit after the release
+		"v1.2.9":                               false,
+		"":                                     false, // nobody can read it
+		"(devel)":                              false,
+	} {
+		t.Run(installed, func(t *testing.T) {
+			t.Parallel()
+			p := made(t)
+			p.put("lens", program(p.dir, installed))
+			_, err := Install(t.Context(), "v1.3.0", p.Options)
+			if !refused {
+				if err != nil {
+					t.Error(err)
+				}
+				p.wants(map[string]string{"lens": "v1.3.0", "lens.old": installed})
+				return
+			}
+			if want := "the Lens on disk is already " + installed + ", so v1.3.0 is not needed. To start it, run: lens reload"; err == nil || err.Error() != want {
+				t.Errorf("got %v, want %q", err, want)
+			}
+			if p.asked != nil {
+				t.Errorf("it downloaded %q", p.asked)
+			}
+			p.wants(map[string]string{"lens": installed})
+		})
 	}
 }
 

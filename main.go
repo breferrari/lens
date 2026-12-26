@@ -91,8 +91,8 @@ func run(args []string, from origin) (err error) {
 			return err
 		}
 		note = "could not restart: " + replace(self, kept).Error()
-		if u, ok := errors.AsType[app.Updated](ended); ok {
-			note += ". " + u.Back
+		if u, ok := errors.AsType[app.Updated](ended); ok { // its tile keeps that, and a note is gone after a tap
+			a.Failed, note = u.Version+" is installed, but it "+note+". This is still the old one. "+u.Back, ""
 		}
 	}
 }

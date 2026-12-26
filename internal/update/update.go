@@ -67,6 +67,16 @@ func Install(ctx context.Context, version string, o Options) (Result, error) {
 	if err != nil {
 		return Result{}, fmt.Errorf("find the Lens that is installed: %w", err)
 	}
+	// Somebody may have installed another one that does not run yet. If its version cannot be read, nothing is known against it.
+	installed := o.versionOf(program)
+	if there, known := release.ReadBuild(installed); known {
+		switch newer, err := there.OlderThan(version, o.Made); {
+		case err != nil:
+			return Result{}, fmt.Errorf("cannot tell whether the release is newer than the Lens on disk: %w", err)
+		case !newer:
+			return Result{}, fmt.Errorf("the Lens on disk is already %s, so %s is not needed. To start it, run: lens reload", installed, version)
+		}
+	}
 	// Beside the program, because only there a rename is one step. Nobody but the user can write into it.
 	dir, err := os.MkdirTemp(filepath.Dir(program), ".lens-update-")
 	if err != nil {

@@ -42,6 +42,12 @@ func inWorld(t *testing.T, kind world.Kind, test func(p *pane, w *world.World)) 
 // inWorldWith can stand between Lens and the terminal.
 func inWorldWith(t *testing.T, kind world.Kind, with func(silent) core.Terminal, test func(p *pane, w *world.World)) {
 	t.Helper()
+	inWorldAs(t, kind, app.App{}, with, test)
+}
+
+// inWorldAs is for a Lens that has more parts.
+func inWorldAs(t *testing.T, kind world.Kind, lens app.App, with func(silent) core.Terminal, test func(p *pane, w *world.World)) {
+	t.Helper()
 	w, err := world.New(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -54,13 +60,9 @@ func inWorldWith(t *testing.T, kind world.Kind, with func(silent) core.Terminal,
 		p := &pane{t: t, w: 50, h: 40}
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan error, 1)
-		go func() {
-			ended <- app.App{
-				Terminal: with(silent{rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()}}),
-				Agent:    claude.New(filepath.Join(w.Home, ".claude")),
-				Options:  p.options(), Still: true, Home: w.Home,
-			}.Run(ctx)
-		}()
+		lens.Terminal = with(silent{rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()}})
+		lens.Agent, lens.Options, lens.Still, lens.Home = claude.New(filepath.Join(w.Home, ".claude")), p.options(), true, w.Home
+		go func() { ended <- lens.Run(ctx) }()
 		time.Sleep(time.Second)
 		p.tap(screen.Action{Kind: screen.OpenSession, Session: asker})
 		time.Sleep(time.Second)

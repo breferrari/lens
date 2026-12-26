@@ -299,6 +299,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
   - The time of one that works is how long it works. When its last prompt was at another time, the card says that too.
   - How full the context is counts against the size at which the agent makes it smaller by itself, as the agent's own display does. It is yellow from 75 percent and red from 90.
   - What Lens cannot know is left out, not guessed. Nothing is cut in the middle: what does not fit goes to the next row. Only what a session said last, or asks at length, ends after some rows, and its own screen has the rest.
+  - The rows of what it said last begin with its first line and go on with the lines that follow, each on a row of its own and as it reads, with the number or dash of a list. Empty lines are left out, so no row of a card is empty while text follows.
   - The button stands beside the last line. It has a row of its own when that line is too long, or when a card beside this one is taller.
   - What its sign does follows FR-054.
 - **FR-054**: A sign for how something stands MUST say by its motion what is true, wherever it is drawn. Turning says that something runs. Breathing, which is getting darker and brighter again, says look here.

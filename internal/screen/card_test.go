@@ -214,3 +214,29 @@ func TestTheContextIsOnTheSecondRow(t *testing.T) {
 		}
 	}
 }
+
+// A reply that goes on after an empty line, as a list too, fills the rows of the card: no row is empty while text follows.
+func TestTheRowsOfACardCarryTheTextThatFollows(t *testing.T) {
+	t.Parallel()
+	tall := core.Session{ID: "1", Name: strings.Repeat("a long name of a session ", 9), State: core.AtRest, Since: now, Last: "Done."}
+	list := core.Session{ID: "2", Name: "b", State: core.AtRest, Since: now, Last: "Two rules, in this order:\n\n1. The first one.\n2. The second one.\n\n- and a dash\n* and a star\n\nThe end."}
+	rows, _ := card(t, Draw(View{Picture: picture(tall, list)}, 137, 60), "2")
+	got := strings.Join(rows, "\n")
+	for _, x := range []string{"Two rules, in this order:", "1. The first one.", "2. The second one.", "- and a dash"} {
+		if !strings.Contains(got, x) {
+			t.Errorf("there is no %q:\n%s", x, got)
+		}
+	}
+	for i, r := range rows[1 : len(rows)-1] {
+		if strings.TrimSpace(strings.Trim(r, "│┃ ")) == "" {
+			t.Errorf("row %d is empty while text follows:\n%s", i+1, got)
+		}
+	}
+
+	// Alone it has its two rows, and each line of the reply begins a row. A star is a dash.
+	list.Last = "Two rules:\n\n* The first one.\n* The second one."
+	rows, _ = card(t, Draw(View{Picture: picture(list)}, 46, 60), "2")
+	if got := strings.Join(rows, "\n"); !strings.Contains(rows[1], "Two rules:") || !strings.Contains(rows[2], "- The first one.") || strings.Contains(got, "second") {
+		t.Errorf("got\n%s", got)
+	}
+}

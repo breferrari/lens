@@ -18,8 +18,9 @@ type Repo struct {
 	Past    Source[[]Past]
 	Rooms   map[string]Room // that left-over worktrees take, by their folder
 
-	On      string           // its name on GitHub, if an answer about its numbers said it
-	Numbers Source[[]Number] // what else GitHub said about the numbers that other panes name. It may have a value and an error
+	On      string            // its name on GitHub, if an answer about its numbers said it
+	Numbers Source[[]Number]  // what else GitHub said about the numbers that other panes name. It may have a value and an error
+	Of      map[string]Number // the pull request of each commit that other panes name, or none, by the whole id of the commit
 }
 
 // Pull is an open pull request.

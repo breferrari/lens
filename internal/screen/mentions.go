@@ -47,8 +47,8 @@ func mentionFailures(p core.Picture) (out []string) {
 }
 
 // mentioned sorts what the other panes mention: what Lens can say more about, what has a card further up on this page, and
-// the rest, of which it knows nothing but the name.
-func mentioned(v View) (lines []row, cards, rest []chip) {
+// the rest, of which it knows nothing but the name. trees says whether the page shows the worktrees too.
+func mentioned(v View, trees bool) (lines []row, cards, rest []chip) {
 	shown, _ := pulls(v)
 	for _, n := range v.Picture.Named() {
 		c := chip{text: n.Text, Style: colour(n), do: Action{Kind: OpenRef, Ref: n.Ref}}
@@ -57,6 +57,10 @@ func mentioned(v View) (lines []row, cards, rest []chip) {
 			c.sign = v.signed(ofPull(*n.Pull))
 			c.text, c.do.Ref = c.sign.text+" "+c.text, n.Pull.Ref
 			cards = append(cards, c)
+		case trees && n.Tree != nil && v.hasPlace(*n.Tree):
+			c.sign, _ = treeSign(*n.Tree)
+			c.text = c.sign.text + " " + c.text
+			cards = append(cards, c)
 		case n.Listed():
 			lines = append(lines, describe(v, n))
 		default:
@@ -64,6 +68,18 @@ func mentioned(v View) (lines []row, cards, rest []chip) {
 		}
 	}
 	return lines, cards, rest
+}
+
+// hasPlace says whether a worktree has rows of its own under Worktrees. One with nothing to say is only counted there.
+func (v View) hasPlace(t core.Tree) bool {
+	same := func(o core.Tree) bool { return o.Folder == t.Folder }
+	for _, r := range v.Picture.Repos {
+		if slices.ContainsFunc(r.Trees.Value, same) {
+			w := v.Picture.Work(r)
+			return w.Main != nil && same(*w.Main) || slices.ContainsFunc(w.Rows, same) || slices.ContainsFunc(w.Left, same)
+		}
+	}
+	return false
 }
 
 // describe says all that is known about one.
@@ -114,7 +130,7 @@ func (s *sheet) mentions() {
 	s.heading("MENTIONED IN YOUR OTHER PANES", 0, "")
 	s.warnings(mentionFailures(p))
 	s.gap()
-	lines, cards, rest := mentioned(s.v)
+	lines, cards, rest := mentioned(s.v, true)
 	switch {
 	case len(lines)+len(cards)+len(rest) > 0 || p.Mentions.Err != nil:
 	case p.Mentions.Known():
@@ -164,9 +180,9 @@ func colour(n core.Named) Style {
 	return normal
 }
 
-// smallMentions is the same with one row for each.
+// smallMentions is the same with one row for each. It is for the short Home, which only counts the worktrees.
 func smallMentions(v View) (out []chip) {
-	lines, cards, rest := mentioned(v)
+	lines, cards, rest := mentioned(v, false)
 	for _, r := range lines {
 		out = append(out, chip{text: r.inOne(), Style: r.name.Style, do: r.do})
 	}

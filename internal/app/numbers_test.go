@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os/exec"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -26,15 +28,20 @@ type desk struct {
 func (d *desk) take(a *app.App, w *world.World) {
 	working(a, w)
 	hub := a.Openers[core.RefIssue].(github.Client)
-	a.Numbers = func(ctx context.Context, r core.Repo, numbers []int) (core.Told, error) {
+	a.Numbers = func(ctx context.Context, q core.Lookup) (core.Told, error) {
 		d.mu.Lock()
-		d.asked = append(d.asked, fmt.Sprint(r.Name, numbers))
+		if len(q.Numbers) > 0 {
+			d.asked = append(d.asked, fmt.Sprint(q.Repo.Name, q.Numbers))
+		}
+		if len(q.Commits) > 0 {
+			d.asked = append(d.asked, fmt.Sprint(q.Repo.Name, " commits", len(q.Commits)))
+		}
 		err := d.failed
 		d.mu.Unlock()
 		if err != nil {
 			return core.Told{}, err
 		}
-		return hub.Numbers(ctx, r, numbers)
+		return hub.Numbers(ctx, q)
 	}
 }
 
@@ -46,6 +53,22 @@ func (d *desk) questions() string {
 	out := strings.Join(d.asked, " ")
 	d.asked = nil
 	return out
+}
+
+// write puts another text into a pane.
+func (c *counting) write(id core.PaneID, text string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.Texts[id] = core.Text{Text: text}
+}
+
+// comeBack leaves Home for a moment. Then the other panes are read soon, and not only at their next turn.
+func (p *pane) comeBack() {
+	p.t.Helper()
+	p.tap(openA)
+	p.wait(3 * time.Second)
+	p.tap(home)
+	p.wait(5 * time.Second)
 }
 
 func TestNumbersOfOtherPanesAreAskedAbout(t *testing.T) {
@@ -144,6 +167,148 @@ func TestAPageOpenedEarlierSaysHowItsNumberStands(t *testing.T) {
 		_, earlier, _ := strings.Cut(p.now().String(), "OPENED EARLIER")
 		if !strings.Contains(earlier, "#35") || !strings.Contains(earlier, "closed") {
 			t.Errorf("got %s", earlier)
+		}
+	})
+}
+
+// A pull request can be newer than the list of the open ones. Its card comes at once then, and it is a chip.
+func TestANewPullRequestGetsItsCardAtOnce(t *testing.T) {
+	t.Parallel()
+	var d desk
+	var lists atomic.Int32
+	take := func(a *app.App, w *world.World) {
+		d.take(a, w)
+		all := a.Pulls
+		a.Pulls = func(ctx context.Context, r core.Repo) ([]core.Pull, error) {
+			list, err := all(ctx, r)
+			if r.Name == "shop-api" && lists.Add(1) == 1 { // GitHub's first answer is from before
+				list = slices.DeleteFunc(list, func(q core.Pull) bool { return q.Number == 42 })
+			}
+			return list, err
+		}
+	}
+	beside(t, take, [3]string{"", "", "Opened #42"}, func(p *pane, _ *world.World, _ *counting) {
+		p.wait(10 * time.Second)
+		p.shows("PULL REQUESTS", "fix: keep the cart after signing in", "has a card", "✓ #42")
+		if n := lists.Load(); n != 2 {
+			t.Errorf("it asked for the list %d times, want 2", n)
+		}
+	})
+}
+
+// An answer can come after a while, and the same list is not asked for twice at one time: the older answer could come last.
+func TestTheListIsAskedForAgainOnlyAfterTheLastAnswer(t *testing.T) {
+	t.Parallel()
+	var d desk
+	var lists, runs, most atomic.Int32
+	take := func(a *app.App, w *world.World) {
+		d.take(a, w)
+		all := a.Pulls
+		a.Pulls = func(ctx context.Context, r core.Repo) ([]core.Pull, error) {
+			if r.Name != "shop-api" {
+				return all(ctx, r)
+			}
+			n := lists.Add(1)
+			most.Store(max(most.Load(), runs.Add(1)))
+			defer runs.Add(-1)
+			list, err := all(ctx, r)
+			if n <= 2 { // these are from before
+				list = slices.DeleteFunc(list, func(q core.Pull) bool { return q.Number == 42 })
+			}
+			if n == 2 {
+				time.Sleep(14 * time.Second)
+			}
+			return list, err
+		}
+	}
+	beside(t, take, [3]string{}, func(p *pane, _ *world.World, c *counting) {
+		for lists.Load() < 2 {
+			p.wait(time.Second)
+		}
+		c.write("2", "Opened #42")
+		p.comeBack()
+		if got := d.questions(); !strings.Contains(got, "shop-api[42]") || runs.Load() != 1 {
+			t.Fatalf("the list has to be on its way when GitHub names it: %s", got)
+		}
+		p.wait(12 * time.Second)
+		p.shows("fix: keep the cart after signing in", "✓ #42")
+		if n := lists.Load(); n != 3 || most.Load() != 1 {
+			t.Errorf("it asked for the list %d times, want 3, and %d at once", n, most.Load())
+		}
+	})
+}
+
+func TestNoListIsAskedForWhenHomeIsNotOpen(t *testing.T) {
+	t.Parallel()
+	var d desk
+	var lists atomic.Int32
+	take := func(a *app.App, w *world.World) {
+		d.take(a, w)
+		pulls, numbers := a.Pulls, a.Numbers
+		a.Pulls = func(ctx context.Context, r core.Repo) ([]core.Pull, error) {
+			list, err := pulls(ctx, r)
+			if r.Name == "shop-api" {
+				lists.Add(1)
+				list = slices.DeleteFunc(list, func(q core.Pull) bool { return q.Number == 42 })
+			}
+			return list, err
+		}
+		a.Numbers = func(ctx context.Context, q core.Lookup) (core.Told, error) {
+			told, err := numbers(ctx, q)
+			time.Sleep(10 * time.Second)
+			return told, err
+		}
+	}
+	beside(t, take, [3]string{}, func(p *pane, _ *world.World, c *counting) {
+		c.write("2", "Opened #42")
+		p.comeBack()
+		if got := d.questions(); got != "shop-api[42]" {
+			t.Fatalf("it asked %q", got)
+		}
+		p.tap(openA)
+		before := lists.Load()
+		p.wait(20 * time.Second)
+		if n := lists.Load(); n != before {
+			t.Errorf("it asked for the list %d times while a session was open", n-before)
+		}
+	})
+}
+
+// A commit is asked about when it is named, then only with the pull requests, and at once if it is named again.
+func TestACommitIsAskedAboutOnce(t *testing.T) {
+	t.Parallel()
+	var d desk
+	beside(t, d.take, [3]string{}, func(p *pane, w *world.World, c *counting) {
+		x := exec.Command("git", "rev-parse", "HEAD")
+		x.Dir = folders(w, "shop-api")[0]
+		id, err := x.Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		const question = "shop-api commits1"
+		text := "Did " + string(id[:9])
+		c.write("2", text)
+		p.wait(10 * time.Minute)
+		if n := strings.Count(d.questions(), question); n < 9 || n > 12 {
+			t.Errorf("in ten minutes it asked %d times", n)
+		}
+
+		// How long after the list it comes, so that no list is due in what follows.
+		for d.questions() == "" {
+			p.wait(time.Second)
+		}
+		p.wait(10 * time.Second)
+		if got := d.questions(); got != "" {
+			t.Errorf("nothing is new, and it asked %s", got)
+		}
+		c.write("2", "")
+		p.comeBack()
+		p.hides(string(id[:7]))
+		c.write("2", text)
+		p.comeBack()
+		p.shows(string(id[:7]))
+		if got := d.questions(); got != question {
+			t.Errorf("it was named again, and it asked %q", got)
 		}
 	})
 }

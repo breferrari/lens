@@ -50,8 +50,8 @@ type App struct {
 	Repositories func(ctx context.Context, folders []string) ([]core.Repo, error)
 	Pulls        func(context.Context, core.Repo) ([]core.Pull, error)
 	Trees        func(context.Context, core.Repo) ([]core.Tree, error)
-	// Numbers gives what GitHub says about these numbers of a repository: one question for all. nil if nobody can.
-	Numbers func(context.Context, core.Repo, []int) (core.Told, error)
+	// Numbers gives what GitHub says about these numbers and commits of a repository: one question for all. nil if nobody can.
+	Numbers func(context.Context, core.Lookup) (core.Told, error)
 	// Stands tells how the worktrees that are in the Repo stand to its server, Past gives the old pull requests of those
 	// that nobody uses any more, and Room is what a folder takes on the disk. nil if nobody can.
 	Stands func(context.Context, core.Repo) (core.Stands, error)
@@ -160,7 +160,7 @@ type done func()
 func (a App) Run(ctx context.Context) error {
 	ctx, stop := context.WithCancel(ctx)
 	var running sync.WaitGroup
-	l := &loop{App: a, can: a.Terminal.Abilities(), home: true}
+	l := &loop{App: a, can: a.Terminal.Abilities(), home: true, looked: newLookups()}
 	defer func() { // after everything else has ended, so that the last calls have their lines
 		if !errors.Is(l.ended, ErrReload) { // whoever restarts it writes that
 			l.Log.Stop("the end of Lens")

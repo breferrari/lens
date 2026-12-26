@@ -85,7 +85,7 @@ func (r Repos) about(ctx context.Context, dir string, hashes []string, in map[st
 		for _, h := range hashes {
 			if strings.HasPrefix(commit, h) {
 				c := in[h]
-				c.Subject, full[h] = core.Readable(subject), commit
+				c.Subject, c.Hash, full[h] = core.Readable(subject), commit, commit
 				in[h] = c
 			}
 		}

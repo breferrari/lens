@@ -36,10 +36,11 @@ func TestWhichFoldersHaveACommit(t *testing.T) {
 		t.Fatal(err)
 	}
 	subject = strings.TrimSpace(subject)
+	whole := at(docs, "HEAD")
 	folders := []string{w.Home, "relative", filepath.Join(w.Home, "gone"), shop, docs}
 	got, err := r.Commits(t.Context(), []string{"abcdef0123", both, "--help", tree, one}, folders)
 	if want := map[string]core.Commit{
-		both: {In: []string{shop, docs}, Subject: subject, On: "main"}, one: {In: []string{shop}, Subject: "More", On: "main"},
+		both: {Hash: whole, In: []string{shop, docs}, Subject: subject, On: "main"}, one: {Hash: one, In: []string{shop}, Subject: "More", On: "main"},
 	}; err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, %v, want %v", got, err, want)
 	}

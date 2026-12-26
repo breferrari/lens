@@ -95,3 +95,46 @@ func TestWhatGitHubSaysAboutANumber(t *testing.T) {
 		t.Error("nothing is asked, and it still says that it failed")
 	}
 }
+
+// The commits that a pane names go into the same question, by their whole ids. What is merged stays so.
+func TestCommitsAreAskedAboutToo(t *testing.T) {
+	t.Parallel()
+	hash := func(n int) string { return fmt.Sprintf("%040d", n) }
+	p := shops()
+	for i, in := range []string{"/shop", "/shop.b", "/docs", "/x", "/shop"} {
+		p.Mentions.Value = append(p.Mentions.Value, Mention{Ref: Ref{Kind: RefCommit, Name: hash(i)[33:], In: in}, Commit: Commit{Hash: hash(i)}})
+	}
+	p.Mentions.Value = append(p.Mentions.Value, p.Mentions.Value[0], Mention{Ref: Ref{Kind: RefCommit, Name: "abc", In: "/shop"}})
+	asks := func() string {
+		var out []string
+		for _, q := range p.Lookups() {
+			for _, h := range q.Commits {
+				out = append(out, q.Repo.Name+h[39:])
+			}
+		}
+		return strings.Join(out, " ")
+	}
+	if got := asks(); got != "shop0 shop1 shop4 docs2" {
+		t.Fatalf("it asks about %s", got)
+	}
+	in := Ref{Kind: RefIssue, Name: "acme/shop#40", In: "acme/shop"}
+	p.Tell(p.Lookups()[0], Told{On: "acme/shop", Of: map[string]Number{hash(0): {Ref: in, Number: 40, State: "merged"}, hash(1): {}, hash(4): {Ref: in, Number: 42, State: "open"}}}, nil, time.Unix(1, 0))
+	if got := asks(); got != "shop1 docs2" { // 42 is in the list of the open ones
+		t.Errorf("then it asks about %s", got)
+	}
+	p.Tell(p.Lookups()[0], Told{}, errors.New("made up"), time.Unix(2, 0))
+	p.Forget()
+	if of := p.Repos[0].Of; of[hash(0)].Number != 40 || of[hash(4)].Number != 42 {
+		t.Errorf("a failure takes what was known: %v", of)
+	}
+	if p.Repos[0].Numbers.Err == nil {
+		t.Error("only commits are asked about, and the failure is forgotten")
+	}
+	p.Mentions.Value = nil
+	if p.Forget(); len(p.Repos[0].Of) != 1 || p.Repos[0].Of[hash(0)].Number != 40 {
+		t.Errorf("nobody names them, and only what is merged stays so: %v", p.Repos[0].Of)
+	}
+	if p.Repos[0].Numbers.Err != nil {
+		t.Error("nothing is asked, and it still says that it failed")
+	}
+}

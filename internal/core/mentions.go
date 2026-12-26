@@ -24,6 +24,7 @@ type Mention struct {
 
 // Commit is what git says about one.
 type Commit struct {
+	Hash    string   // its whole id
 	In      []string // the folders whose repository has it
 	Subject string
 	On      string // the main branch, if it is on that
@@ -51,25 +52,43 @@ func (n Named) Listed() bool {
 func (p Picture) Named() (out []Named) {
 	list := slices.Clone(p.Mentions.Value)
 	slices.SortStableFunc(list, func(a, b Mention) int { return b.Seen.Compare(a.Seen) })
-	var of []string // for each of them, the repository of a number, or the place of a file in its repository
+	var of []string       // for each of them, the repository of a number, or the place of a file
+	var fulls []bool      // whether it was written with its whole path
+	var called [][]string // and the names that it can have, of which each says more
 	for _, m := range list {
-		n, at := Named{Mention: m}, ""
+		var whose *Number // the pull request of a commit
+		if q, known := p.pullOf(m); known {
+			m.Text = fmt.Sprintf("#%d", q.Number)
+			m.Ref, m.Folder, m.Commit = Ref{Kind: RefIssue, Name: m.Text, In: m.Ref.In}, m.Ref.In, Commit{}
+			whose = &q
+		}
+		at, names := "", []string{m.Text}
+		if m.Ref.Kind == RefFile {
+			at, names = p.names(m)
+		}
+		full := whole(m)
+		m.Text = names[0]
+		n := Named{Mention: m}
 		if i := slices.IndexFunc(p.Sessions.Value, func(s Session) bool { return m.Pane != "" && s.Pane == m.Pane }); i >= 0 {
 			n.From = p.Sessions.Value[i].Name
 		}
 		switch m.Ref.Kind {
 		case RefIssue:
-			if at, n.Pull, n.Says = p.number(m); n.Says != nil && n.Says.Missing {
+			if at, n.Pull, n.Says = p.number(m); n.Pull == nil && n.Says == nil {
+				n.Says = whose
+			}
+			if n.Says != nil && n.Says.Missing {
 				continue
 			}
 		case RefFile:
-			at = p.file(&n)
+			p.file(&n)
 		}
 		same := -1
 		for i, o := range out {
 			number := m.Ref.Kind == RefIssue && o.Ref.Kind == RefIssue
-			if o.Ref == n.Ref ||
-				!number && strings.EqualFold(o.Text, n.Text) && (of[i] == at || !o.Listed() && !n.Listed()) ||
+			loose := !full && !fulls[i] && !o.Listed() && !n.Listed() // a name alone, about which nothing is known
+			if o.Ref == n.Ref && n.Ref.Kind != RefChanges || m.Commit.Hash != "" && m.Commit.Hash == o.Commit.Hash ||
+				!number && (at != "" && of[i] == at || strings.EqualFold(o.Text, n.Text) && (of[i] == at || loose)) ||
 				number && digits(o.Ref) == digits(m.Ref) && (of[i] == "" || at == "" || sameRepo(of[i], at)) {
 				same = i
 				break
@@ -77,7 +96,7 @@ func (p Picture) Named() (out []Named) {
 		}
 		switch {
 		case same < 0:
-			out, of = append(out, n), append(of, at)
+			out, of, called, fulls = append(out, n), append(of, at), append(called, names), append(fulls, full)
 		case m.Ref.Kind == RefIssue && of[same] == "" && at != "": // a number of nobody knows what gives way to one with its repository
 			out[same], of[same] = n, at
 		}
@@ -88,7 +107,69 @@ func (p Picture) Named() (out []Named) {
 			out[i].Text = path.Base(of[i]) + " " + n.Text
 		}
 	}
+	for again := true; again; { // files with one name get the next one, until each has its own
+		again = false
+		count := map[string]int{}
+		for _, n := range out {
+			count[n.Text]++
+		}
+		for i, n := range out {
+			for count[n.Text] > 1 && out[i].Text == n.Text && len(called[i]) > 1 {
+				called[i] = called[i][1:]
+				out[i].Text, again = called[i][0], true
+			}
+		}
+	}
 	return out
+}
+
+// whole says whether something is written with its whole path. That is no name to show.
+func whole(m Mention) bool {
+	return m.Ref.Kind == RefFile && (path.IsAbs(m.Text) || strings.HasPrefix(m.Text, "~/"))
+}
+
+// names tells the place of a file, which is one for all the worktrees of a repository, or "" if nobody knows where it is.
+// The first of its names is the one to show, and the others say more, for when another thing has the same: its place in the
+// repository, that with the name of the project, and then with the folders around it.
+func (p Picture) names(m Mention) (place string, names []string) {
+	at, line := cmp.Or(m.Lost, m.Ref.Name), ""
+	if m.Ref.Line > 0 {
+		line = fmt.Sprintf(":%d", m.Ref.Line)
+	}
+	switch known := path.IsAbs(at); {
+	case !whole(m):
+		if names = []string{m.Text}; !known {
+			return "", names
+		}
+	case !known:
+		return "", []string{path.Base(m.Text)}
+	}
+	r, t, ok := p.treeOf(Session{Folder: at})
+	if !ok || at == t.Folder {
+		return at + line, append(names, above(at, line)...)
+	}
+	in := strings.TrimPrefix(at, t.Folder+"/") + line
+	names = append(names, in, r.Name+" "+in)
+	return r.Dir + "/" + in, append(names, above(path.Dir(strings.TrimSuffix(r.Dir, "/.git")), "/"+r.Name+" "+in)...)
+}
+
+// above gives the end of a path, each time with one folder more, and something after it.
+func above(at, after string) (out []string) {
+	parts := strings.Split(strings.Trim(at, "/"), "/")
+	for i := range slices.Backward(parts) {
+		out = append(out, strings.Join(parts[i:], "/")+after)
+	}
+	return out
+}
+
+// pullOf is the pull request that a commit belongs to, as its head, one of its commits or its merge commit.
+func (p Picture) pullOf(m Mention) (Number, bool) {
+	if m.Ref.Kind != RefCommit || m.Commit.Hash == "" {
+		return Number{}, false
+	}
+	r, _, ok := p.treeOf(Session{Folder: m.Ref.In})
+	q := r.Of[m.Commit.Hash]
+	return q, ok && q.Number > 0
 }
 
 func digits(r Ref) string {
@@ -157,19 +238,19 @@ func (p Picture) within(r Repo, folder string) bool {
 }
 
 // file finds the worktrees in which a file is not as it was committed, its own first, and what a tap on it opens: the
-// file as it is there, or the changes if it was deleted. It tells the place of the file in its repository.
-func (p Picture) file(n *Named) (place string) {
+// file as it is there, or the changes if it was deleted.
+func (p Picture) file(n *Named) {
 	at := n.Ref.Name
 	if n.Lost != "" {
 		at = n.Lost
 	}
 	r, own, ok := p.treeOf(Session{Folder: at})
 	if !ok {
-		return ""
+		return
 	}
 	if at == own.Folder {
 		n.Tree = &own
-		return r.Dir
+		return
 	}
 	in := strings.TrimPrefix(at, own.Folder+"/")
 	for _, t := range r.Trees.Value {
@@ -192,7 +273,6 @@ func (p Picture) file(n *Named) (place string) {
 	} else if i := slices.IndexFunc(n.Trees, func(t Tree) bool { return t.changed(in) != Deleted }); i >= 0 {
 		n.Ref.Name = path.Join(n.Trees[i].Folder, in)
 	}
-	return r.Dir + "/" + in
 }
 
 // changed says what happened to a file, or "".

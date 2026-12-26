@@ -212,11 +212,25 @@ func (f *Frame) card(items []core.Item, scroll int) {
 	for ; last < len(items) && tall+each[last] <= room; last++ {
 		tall += each[last]
 	}
-	f.outline(1, f.top, f.W-2, tall+2, rules)
+	end := f.top + tall + 1 // the row of the lower edge
+	if open := f.floor() - f.taken; last < len(items) && f.top+1+tall+gap < open {
+		// The next entry does not fit whole. It is there as far as it fits, and the card has no lower edge: it goes on.
+		end = open
+		f.outline(1, f.top, f.W-2, end-f.top, rules)
+		f.put(1, end-1, border.Left, Style{FG: rules})
+		f.put(2, end-1, strings.Repeat(" ", f.W-4), Style{})
+		f.put(f.W-2, end-1, border.Right, Style{FG: rules})
+		last = len(items)
+	} else {
+		f.outline(1, f.top, f.W-2, tall+2, rules)
+	}
 	y := f.top + 1
 	for i, it := range items[:last] {
 		if i < first {
 			continue
+		}
+		if y >= end {
+			break
 		}
 		x := f.put(3, y, clip(oneLine(it.Title), w), strong)
 		if one {
@@ -224,9 +238,11 @@ func (f *Frame) card(items []core.Item, scroll int) {
 			f.put(max(x+2, 3+w-Width(sub)), y, sub, soft)
 		}
 		for k, l := range subs[i] {
-			f.put(3, y+1+k, l, soft)
+			if y+1+k < end {
+				f.put(3, y+1+k, l, soft)
+			}
 		}
-		f.Taps = append(f.Taps, Tap{X: 1, Y: y, W: f.W - 2, H: each[i] - gap, Do: Action{Kind: OpenRef, Ref: it.Open}})
+		f.Taps = append(f.Taps, Tap{X: 1, Y: y, W: f.W - 2, H: min(each[i]-gap, end-y), Do: Action{Kind: OpenRef, Ref: it.Open}})
 		y += each[i]
 	}
 }

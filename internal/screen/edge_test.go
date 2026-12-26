@@ -151,7 +151,7 @@ func TestPagesThatScroll(t *testing.T) {
 				for _, h := range []int{18, 19, 21, 24, 28, 32, 40} {
 					p := pages{v, w, h, map[int]*Frame{}}
 					endsOutsideACard(t, p)
-					if name == "Home" || name == "a board" { // the pages of cards; the others keep what is chosen whole
+					if name == "Home" || name == "a board" || name == "a list" || name == "a long list" { // the others keep what is chosen whole
 						leavesNoEmptyBand(t, p)
 					}
 					tapsOnlyWhatIsDrawn(t, p)

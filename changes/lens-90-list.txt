@@ -1,0 +1,1 @@
+Better: A list of files shows the next entry as far as it fits, with no empty rows.

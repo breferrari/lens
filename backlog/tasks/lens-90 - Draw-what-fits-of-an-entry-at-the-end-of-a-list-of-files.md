@@ -1,9 +1,13 @@
 ---
 id: LENS-90
 title: Draw what fits of an entry at the end of a list of files
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-26T17:59:51Z'
+updated_date: '2026-12-26T19:30:25Z'
+field_updated_at:
+  status: '2026-12-26T19:30:25.913Z'
+  content: '2026-12-26T19:30:25.913Z'
 labels: []
 dependencies:
   - LENS-89
@@ -11,6 +15,10 @@ ordinal: 80000
 workflow_history:
   - at: '2026-12-26T17:59:56Z'
     status: To Do
+  - at: '2026-12-26T19:30:25Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -21,7 +29,7 @@ The page that lists files or what was found draws whole entries in one card, and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A list that goes on is drawn to its last row
-- [ ] #2 A tap on what is drawn of a cut entry opens it, and nothing takes a tap below the page
-- [ ] #3 A page down begins with the cut entry, whole
+- [x] #1 A list that goes on is drawn to its last row
+- [x] #2 A tap on what is drawn of a cut entry opens it, and nothing takes a tap below the page
+- [x] #3 A page down begins with the cut entry, whole
 <!-- AC:END -->

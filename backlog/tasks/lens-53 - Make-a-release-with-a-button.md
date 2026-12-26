@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-25T08:57:58Z'
-updated_date: '2026-12-25T09:35:07Z'
+updated_date: '2026-12-26T03:14:25Z'
 field_updated_at:
   status: '2026-12-25T08:58:15.672Z'
   assignee: '2026-12-25T08:58:15.672Z'
-  content: '2026-12-25T09:35:07.353Z'
+  content: '2026-12-26T03:14:25.008Z'
 labels: []
 dependencies: []
 references:
@@ -23,6 +23,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-25T09:35:07Z'
     checked: {ac: [1, 2, 3, 6]}
+  - at: '2026-12-26T03:14:25Z'
+    checked: {ac: [7]}
 ---
 
 ## Description
@@ -39,5 +41,11 @@ A release is a tag that the maintainer types by hand. A button on GitHub does th
 - [ ] #4 A rehearsal says the version and builds, and leaves no tag and no release
 - [ ] #5 One command of the maintainer changes the setting on GitHub, and a release tag still cannot be moved or deleted
 - [x] #6 A tag made by hand still releases, and docs/releasing.md has both ways and says who can release
-- [ ] #7 The first release was made with the button
+- [x] #7 The first release was made with the button
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Criterion 7: release v0.1.0 of 2026-12-25 was made by the release workflow, started with the button.
+<!-- SECTION:NOTES:END -->

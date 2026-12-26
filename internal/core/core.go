@@ -400,7 +400,9 @@ var spaces = strings.NewReplacer("\r\n", "\n", "\t", "    ") // made once, becau
 // Clean takes everything out of a text from outside that a terminal would act on. Only line ends stay.
 func Clean(s string) string {
 	s = strings.ToValidUTF8(s, "\ufffd")
-	s = control.ReplaceAllString(s, "")
+	if strings.IndexByte(s, 0x1b) >= 0 { // each of them begins with it, and most texts have none: they are cleaned at every drawing
+		s = control.ReplaceAllString(s, "")
+	}
 	s = spaces.Replace(s)
 	return strings.Map(func(r rune) rune {
 		switch {

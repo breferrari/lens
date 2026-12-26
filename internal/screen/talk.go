@@ -20,11 +20,16 @@ type talk struct {
 	failed string // why the sessions could not be read
 	acts   []act
 	under  int // rows that the buttons take straight under what it said, because it waits and the page has room; or 0
+	// beside says that the cards of its work stand in a column at the right of what was said, because the page is wider
+	// than a text is read.
+	beside bool
 }
 
 const (
-	lastRead = 94 // columns of a text that is read from its first line to its last
-	askedRow = 3  // rows of what the user asked: they know the rest
+	lastRead = 94           // columns of a text that is read from its first line to its last
+	read     = lastRead + 2 // with its margins: the column of what was said, where cards stand beside it
+	tileRoom = 40           // columns that a card of its work needs beside the text, with the gap
+	askedRow = 3            // rows of what the user asked: they know the rest
 )
 
 // talkOf says whether the page of a session is what is open, and what it has. A pane of a few rows has no room for
@@ -44,10 +49,14 @@ func (f *Frame) talkOf(v View) (t talk, there bool) {
 			t.p = *v.Answers
 		}
 	case x.State != core.Asking:
+		if tiles := (&sheet{Frame: *blank(f.W-read+1, 0), v: v}); v.Writing == nil && f.W >= read+tileRoom {
+			t.beside = len(tiles.places(x)) > 0
+		}
 		if t.acts = f.says(v, x); x.Waiting() && len(t.acts) > 0 && v.Writing == nil {
 			// The page says that it waits on the user, so the answer is where it says so. A page without the room for
 			// all of it keeps the buttons at its end, where they are always in sight.
-			_, rows := f.shelves(t.acts, f.abreastOf(len(t.acts)))
+			in := f.column(t)
+			_, rows := in.shelves(t.acts, in.abreastOf(len(t.acts)))
 			s := &sheet{Frame: *blank(f.W, 0), v: v}
 			t.under = rows
 			if s.talk(v, t); s.H > f.floor()-f.taken {
@@ -223,12 +232,28 @@ func (f *Frame) talk(v View, t talk) {
 		}
 	}
 	f.Taps = slices.DeleteFunc(f.Taps, func(b Tap) bool { return b.Do.Kind == Choose && b.H < whole[b.Do] }) // nobody chooses what they cannot read
-	if t.under > 0 {
-		room = end
-	}
-	if len(t.acts) > 0 {
+	switch in := f.column(t); {
+	case len(t.acts) == 0:
+	case t.under > 0 && in != f: // under the text, as wide as it
+		in.acts(t.acts, in.abreastOf(len(t.acts)), v.Chosen, end)
+		for y := end; y < min(end+t.under, f.H); y++ {
+			copy(f.Rows[y], in.Rows[y])
+		}
+		f.Taps = append(f.Taps, in.Taps...)
+	case t.under > 0:
+		f.acts(t.acts, f.abreastOf(len(t.acts)), v.Chosen, end)
+	default:
 		f.acts(t.acts, f.abreastOf(len(t.acts)), v.Chosen, room)
 	}
+}
+
+// column is the page as wide as the buttons under what was said are: the column of the text if cards stand beside it,
+// and else all of it.
+func (f *Frame) column(t talk) *Frame {
+	if !t.beside {
+		return f
+	}
+	return blank(read, f.H)
 }
 
 // talk puts the page on the sheet and gives the row after what is asked or said, before the tiles.
@@ -238,6 +263,9 @@ func (s *sheet) talk(v View, t talk) int {
 	}
 	s.panels([]panel{s.about(t.Session)}, 1)
 	s.gap()
+	if t.beside {
+		return s.besides(v, t)
+	}
 	s.request(t.Session)
 	switch {
 	case t.asks:
@@ -257,6 +285,41 @@ func (s *sheet) talk(v View, t talk) int {
 	if tiles := s.places(t.Session); len(tiles) > 0 {
 		s.panels(tiles, s.placed(len(tiles)))
 	}
+	return end
+}
+
+// besides puts what was said in a column as wide as a text is read, and the cards of the session's work in a column at
+// its right, from the same row on. The page is wide, and a text is not: so the room beside it is used.
+func (s *sheet) besides(v View, t talk) int {
+	left, right := &sheet{Frame: *blank(read, 0), v: v}, &sheet{Frame: *blank(s.W-read+1, 0), v: v}
+	left.request(t.Session)
+	left.does(v, t.Session)
+	end := s.y + left.y
+	if t.under > 0 { // the buttons stand here
+		left.grow(t.under)
+		left.y += t.under
+	}
+	right.panels(right.places(t.Session), 1)
+	top := s.y
+	s.grow(max(left.y, right.y))
+	for _, part := range []struct {
+		*sheet
+		x int
+	}{{left, 0}, {right, read - 1}} {
+		for y := range part.y {
+			copy(s.Rows[top+y][part.x:], part.Rows[y])
+		}
+		for _, b := range part.Taps {
+			b.X, b.Y = b.X+part.x, b.Y+top
+			s.Taps = append(s.Taps, b)
+		}
+		for _, b := range part.blocks {
+			b.from, b.to = b.from+top, b.to+top
+			s.blocks = append(s.blocks, b)
+		}
+		s.cards += part.cards
+	}
+	s.y = top + max(left.y, right.y)
 	return end
 }
 

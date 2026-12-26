@@ -212,6 +212,28 @@ func TestANewVersionThatCannotStart(t *testing.T) {
 	})
 }
 
+// The second time the release is on disk already, so it is refused. The way back to the old one must stay on the tile.
+func TestTheWayBackStaysWhenTheSameReleaseIsRefused(t *testing.T) {
+	t.Parallel()
+	s := installer{broken: errors.New("made up")}
+	updating(t, &s, func(p *pane, _ *agent) {
+		p.wait(time.Second)
+		p.tap(chooseIt)
+		p.wait(time.Second)
+		p.tap(installIt)
+		p.wait(12 * time.Second)
+		p.reads("v0.2.0 is installed, but it cannot start: made up")
+		s.change(func() { s.wrong = errors.New("the Lens on disk is already v0.2.0") })
+		p.wait(time.Second)
+		p.tap(chooseIt)
+		p.wait(time.Second)
+		p.tap(installIt)
+		p.wait(12 * time.Second)
+		p.reads("v0.2.0 is installed, but it cannot start: made up", "This is still the old one.", "mv '/opt/my tools/lens.old' '/opt/my tools/lens'")
+		p.hides("did not work")
+	})
+}
+
 // A reload that somebody else asks for must not start what is only half installed, nor end the download.
 func TestAReloadWaitsForTheUpdate(t *testing.T) {
 	t.Parallel()

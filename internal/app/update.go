@@ -16,9 +16,13 @@ type updating struct {
 	doing   string // what goes on, in words, or ""
 	why     string // why the last one did not work
 	back    string // how to go back, once it is installed
+	stays   string // what the tile said before, about a version that is installed and cannot start
 }
 
-const underWay = "an update is on its way already"
+const (
+	underWay     = "an update is on its way already"
+	installedBut = " is installed, but it " // after a version that cannot start or take over
+)
 
 // updates says whether an update goes on, and tells the user.
 func (l *loop) updates() bool {
@@ -46,7 +50,7 @@ func (l *loop) installUpdate(version string) {
 		l.view.Note = "Lens is about to restart, so nothing was installed"
 		return
 	}
-	l.update = updating{version: version, doing: "downloading and checking " + version + "…"}
+	l.update = updating{version: version, doing: "downloading and checking " + version + "…", stays: l.update.why}
 	l.start(func(ctx context.Context) func() {
 		r, err := l.Install(ctx, u)
 		return func() { l.calmly(func() { l.installed(u, r, err) }) }
@@ -56,7 +60,12 @@ func (l *loop) installUpdate(version string) {
 // installed goes on with the restart that "lens reload" has too, which tries the new version first.
 func (l *loop) installed(u core.Update, r core.Installed, err error) {
 	l.updated(u, err)
-	if err != nil {
+	switch stays := l.update.stays; {
+	case err != nil && strings.HasPrefix(stays, u.Version+installedBut):
+		l.update = updating{}
+		l.failed(stays) // it is on disk as before, and so is the way back
+		return
+	case err != nil:
 		l.update = updating{}
 		l.failed("The update did not work: " + err.Error())
 		return

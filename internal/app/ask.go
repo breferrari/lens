@@ -84,7 +84,7 @@ func (l *loop) restart() {
 			case err == nil:
 			case u.back != "":
 				l.update = updating{}
-				l.failed(u.version + " is installed, but it cannot start: " + why(err) + ". This is still the old one. " + u.back)
+				l.failed(u.version + installedBut + "cannot start: " + why(err) + ". This is still the old one. " + u.back)
 			default:
 				l.view.Note = "the new version cannot start: " + why(err)
 			}

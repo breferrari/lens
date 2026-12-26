@@ -1,12 +1,12 @@
 ---
 id: LENS-36
 title: Publish signed builds as releases
-status: In Progress
+status: To verify
 assignee: []
 created_date: '2026-12-24T15:31:49Z'
-updated_date: '2026-12-26T03:14:24Z'
+updated_date: '2026-12-26T22:47:50Z'
 field_updated_at:
-  status: '2026-12-24T19:38:30.146Z'
+  status: '2026-12-26T22:47:50.612Z'
   content: '2026-12-26T03:14:24.283Z'
 labels: []
 dependencies: []
@@ -25,6 +25,9 @@ workflow_history:
     checked: {ac: [2, 4]}
   - at: '2026-12-26T03:14:24Z'
     checked: {ac: [1]}
+  - at: '2026-12-26T22:47:50Z'
+    from: In Progress
+    status: To verify
 ---
 
 ## Description

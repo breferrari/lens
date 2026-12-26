@@ -1,12 +1,12 @@
 ---
 id: LENS-70
 title: Give every bar one place and one way to end
-status: In Progress
+status: To verify
 assignee: []
 created_date: '2026-12-25T15:57:30Z'
-updated_date: '2026-12-25T22:52:58Z'
+updated_date: '2026-12-26T22:47:58Z'
 field_updated_at:
-  status: '2026-12-25T18:30:21.383Z'
+  status: '2026-12-26T22:47:58.631Z'
   content: '2026-12-25T22:52:58.019Z'
 labels: []
 dependencies: []
@@ -24,6 +24,9 @@ workflow_history:
     checked: {ac: [8]}
   - at: '2026-12-25T22:52:58Z'
     checked: {ac: [8]}
+  - at: '2026-12-26T22:47:58Z'
+    from: In Progress
+    status: To verify
 ---
 
 ## Description

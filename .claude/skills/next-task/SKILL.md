@@ -13,13 +13,13 @@ One task, one worktree, one pull request.
 4. **Plan.** Read the task, its spec and the constitution. Write a short plan in the task, show it, and **wait for a yes from the person you work for**. No answer is not a yes.
 5. **Build, test first.** One failing test per criterion, failing for the right reason. Each invariant touched has its `TestInvariant<N>` test.
 6. **Check.** Run `tools/check`, and read the change against `docs/go.md`. For anything on screen, look at it at 50 columns and at 104, in the invented world.
-7. **Close.** Check each criterion with its evidence, set the task to Done, and update the spec if behaviour changed. All of it goes in the same pull request.
+7. **Close.** Check each criterion with its evidence, set the task to Done, or to To verify if every open criterion needs the maintainer, and update the spec if behaviour changed. All of it goes in the same pull request.
 8. **Open the pull request** against `main`, assigned to `@me` if you have write access. Report what was checked and what was not. The maintainer merges.
 9. **Clean up once it is merged.** From another worktree with the current `main`, run `tools/clean-up`. If it says `you decide`, ask the person you work for: never force it. GitHub deletes the remote branch. On a fork, delete your own.
 
 ## A question comes up
 
-Put it in the task with `tools/backlog task ask` and take another ready task. Answer it yourself only when the spec, the constitution or a decision already does. Do the same with a step that only the maintainer can do, such as a test on their phone: Lens then shows the task under "waits on you".
+Put it in the task with `tools/backlog task ask` and take another ready task. Answer it yourself only when the spec, the constitution or a decision already does. A step that only the maintainer can do, such as a test on their phone, stays an open criterion. When it is all that is left, the task goes to To verify. `task ask` is for a question that holds up the work.
 
 ## Stop and ask when
 

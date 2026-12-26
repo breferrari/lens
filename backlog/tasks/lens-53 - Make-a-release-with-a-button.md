@@ -1,13 +1,13 @@
 ---
 id: LENS-53
 title: Make a release with a button
-status: In Progress
+status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-25T08:57:58Z'
-updated_date: '2026-12-26T03:14:25Z'
+updated_date: '2026-12-26T22:47:55Z'
 field_updated_at:
-  status: '2026-12-25T08:58:15.672Z'
+  status: '2026-12-26T22:47:55.392Z'
   assignee: '2026-12-25T08:58:15.672Z'
   content: '2026-12-26T03:14:25.008Z'
 labels: []
@@ -25,6 +25,9 @@ workflow_history:
     checked: {ac: [1, 2, 3, 6]}
   - at: '2026-12-26T03:14:25Z'
     checked: {ac: [7]}
+  - at: '2026-12-26T22:47:55Z'
+    from: In Progress
+    status: To verify
 ---
 
 ## Description

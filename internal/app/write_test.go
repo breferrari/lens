@@ -59,7 +59,7 @@ func TestWhatWasWrittenIsKept(t *testing.T) {
 		time.Sleep(time.Second)
 		p.tap(p.button(screen.GoBack, ""))
 		time.Sleep(time.Second)
-		p.shows("Write to it", "Go to its pane")
+		p.shows("Answer it", "Go to its pane")
 		p.key("w")
 		time.Sleep(time.Second)
 		p.shows("later", "Send it")

@@ -53,7 +53,7 @@ func TestThePageOfASessionSaysWhatIsKnown(t *testing.T) {
 			core.AtRest:  {"finished", "4 min ago", "IT LAST SAID", "The dates are there.", "Write to it", "Status?", "Go to its pane"},
 		} {
 			f := Draw(talking(state), w, 90)
-			for _, x := range append(want, "storefront", "/work", "Opus 5.6", "context", "62%", "YOU ASKED", "22 min ago", "Show the delivery date at checkout", "TASK", "WEB-12") {
+			for _, x := range append(want, "storefront", "/work", "Opus 5.6", "context", "62%", "YOU SAID", "22 min ago", "Show the delivery date at checkout", "TASK", "WEB-12") {
 				if !strings.Contains(words(f), x) {
 					t.Errorf("%s at %d columns: there is no %q:\n%s", state, w, x, f)
 				}
@@ -68,7 +68,7 @@ func TestWhatIsNotKnownIsLeftOut(t *testing.T) {
 	s := &v.Picture.Sessions.Value[0]
 	s.Asked, s.Model, s.Full, s.Folder = "", "", 0, "/elsewhere"
 	got := Draw(v, 137, 60).String()
-	for _, x := range []string{"YOU ASKED", "context", "PULL REQUEST", "TASK", "WORKTREE"} {
+	for _, x := range []string{"YOU SAID", "context", "PULL REQUEST", "TASK", "WORKTREE"} {
 		if strings.Contains(got, x) {
 			t.Errorf("there is %q:\n%s", x, got)
 		}
@@ -220,5 +220,60 @@ func TestTheLettersChange(t *testing.T) {
 	}
 	if len(seen) < 10 {
 		t.Errorf("in a second there are only %d of them", len(seen))
+	}
+}
+
+// rowWith is the first row that has these words, or -1.
+func rowWith(f *Frame, words string) int {
+	for y, l := range strings.Split(f.String(), "\n") {
+		if strings.Contains(l, words) {
+			return y
+		}
+	}
+	return -1
+}
+
+// The page says that it waits on the user, so the answer is where it says so and not at the far end of the page.
+func TestASessionThatWaitsIsAnsweredUnderWhatItSaid(t *testing.T) {
+	t.Parallel()
+	for _, w := range []int{46, 137} {
+		v := talking(core.AtRest)
+		v.Picture.Sessions.Value[0].Last = "The dates are there.\n\nShall I open the pull request?"
+		f := Draw(v, w, 90)
+		said, answer, tile := rowWith(f, "Shall I open"), rowWith(f, "Answer it"), rowWith(f, "TASK")
+		if said < 0 || answer < said || tile < answer {
+			t.Errorf("at %d columns: it said in row %d, the answer is in row %d and the task in row %d:\n%s", w, said, answer, tile, f)
+		}
+		if answer-said > 6 {
+			t.Errorf("at %d columns: the answer is %d rows below what it said:\n%s", w, answer-said, f)
+		}
+		for _, x := range []string{"Yes", "No", "Go to its pane"} {
+			if y := rowWith(f, x); y < said || y > tile {
+				t.Errorf("at %d columns: %q is in row %d:\n%s", w, x, y, f)
+			}
+		}
+		if strings.Contains(f.String(), "Write to it") {
+			t.Errorf("at %d columns: the button that writes has two names:\n%s", w, f)
+		}
+		if !slices.ContainsFunc(f.Taps, func(b Tap) bool { return b.Do.Kind == Write && b.Y <= answer && answer < b.Y+b.H }) {
+			t.Errorf("at %d columns: nothing writes to it", w)
+		}
+
+		// One that asks nothing keeps its buttons at the end.
+		f = Draw(talking(core.AtRest), w, 90)
+		if write, tile := rowWith(f, "Write to it"), rowWith(f, "TASK"); write < tile {
+			t.Errorf("at %d columns: a session that asks nothing has its buttons in row %d, above the task in row %d", w, write, tile)
+		}
+	}
+}
+
+// A page that is too short for all of it keeps the buttons in sight, at its end.
+func TestTheAnswerStaysInSightOnAShortPage(t *testing.T) {
+	t.Parallel()
+	v := talking(core.AtRest)
+	v.Picture.Sessions.Value[0].Last = strings.Repeat("The dates are there. ", 60) + "\n\nShall I open the pull request?"
+	f := Draw(v, 46, 30)
+	if y := rowWith(f, "Answer it"); y < 0 {
+		t.Errorf("the answer is not on the first screen:\n%s", f)
 	}
 }

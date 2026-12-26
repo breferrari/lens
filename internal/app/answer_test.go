@@ -458,14 +458,28 @@ func TestInvariant2NoMessageOverADraft(t *testing.T) {
 
 func TestInvariant13NoMessageWhileItWorks(t *testing.T) {
 	t.Parallel()
-	inWorld(t, world.Busy, func(p *pane, w *world.World) {
-		p.tap(p.button(screen.Choose, "Where are we? Short answer."))
-		p.shows("working: this comes back when it is at rest")
-		p.key("1", "enter")
-		if p.has(screen.Confirm) {
-			t.Errorf("it can be sent:\n%s", p.now())
-		}
-	})
+	// It started to work just before the first tap: Yes and No are for one at rest.
+	for _, words := range []string{"yes", "no"} {
+		inWorld(t, world.RealRest, func(p *pane, w *world.World) {
+			do := p.button(screen.Choose, words)
+			if err := w.Show("storefront", world.RealWork); err != nil {
+				t.Fatal(err)
+			}
+			p.tap(do)
+			time.Sleep(3 * time.Second)
+			p.shows("working: this comes back when it is at rest")
+			for _, b := range p.now().Taps {
+				if b.Do.Answer == words {
+					t.Errorf("there is a button for %q:\n%s", words, p.now())
+				}
+			}
+			p.key("enter")
+			time.Sleep(3 * time.Second)
+			if got := typed(w); got != "" || p.has(screen.Confirm) {
+				t.Errorf("%q was typed, and it can be sent: %v", got, p.has(screen.Confirm))
+			}
+		})
+	}
 	// It starts to work between the two taps.
 	inWorld(t, world.RealRest, func(p *pane, w *world.World) {
 		p.tap(p.button(screen.Choose, "yes"))
@@ -480,6 +494,75 @@ func TestInvariant13NoMessageWhileItWorks(t *testing.T) {
 			t.Errorf("%q was typed, and it is still chosen: %v", got, p.has(screen.Confirm))
 		}
 	})
+}
+
+// "Status?" changes nothing, so it may go to a session that works, as "What's left?" may. Not to one that asks.
+func TestStatusReachesASessionThatWorks(t *testing.T) {
+	t.Parallel()
+	const status = "Where are we? Short answer."
+	for name, first := range map[string]func(p *pane){
+		"a tap": func(p *pane) { p.tap(p.button(screen.Choose, status)) },
+		"a key": func(p *pane) { p.key("1") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			inWorld(t, world.RealWork, func(p *pane, w *world.World) {
+				first(p)
+				p.shows("types: "+status, "Send it")
+				p.hides("at rest")
+				time.Sleep(3 * time.Second)
+				if got := typed(w); got != "" {
+					t.Errorf("one tap typed %q", got)
+				}
+				w.Program("storefront").Works() // its record changes with each step
+				p.tap(p.button(screen.Confirm, status))
+				time.Sleep(3 * time.Second)
+				if got := typed(w); got != status+"\r" {
+					t.Errorf("typed %q\n%s", got, p.now())
+				}
+				p.shows("sent to")
+			})
+		})
+	}
+	// It is done between the two taps, and has said something: that is no reason to choose again.
+	inWorld(t, world.RealWork, func(p *pane, w *world.World) {
+		p.tap(p.button(screen.Choose, status))
+		if err := w.Show("storefront", world.RealRest); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(5 * time.Second)
+		p.tap(p.button(screen.Confirm, status))
+		time.Sleep(3 * time.Second)
+		if got := typed(w); got != status+"\r" {
+			t.Errorf("typed %q\n%s", got, p.now())
+		}
+	})
+	for name, c := range map[string]struct {
+		then func(w *world.World) error
+		says string
+	}{
+		"it asks now": {func(w *world.World) error { return w.Show("storefront", world.RealQuestion) }, asksNow},
+		"a draft": {func(w *world.World) error {
+			w.Program("storefront").Draw(strings.Repeat("─", 40) + "\n❯\u00a0hello\n" + strings.Repeat("─", 40) + "\x1b[2;8H")
+			return nil
+		}, "it has an unsent draft: nothing was typed"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			inWorld(t, world.RealWork, func(p *pane, w *world.World) {
+				p.tap(p.button(screen.Choose, status))
+				time.Sleep(time.Second)
+				do := p.button(screen.Confirm, status)
+				if err := c.then(w); err != nil {
+					t.Fatal(err)
+				}
+				p.tap(do)
+				time.Sleep(3 * time.Second)
+				p.shows(c.says)
+				if got := typed(w); got != "" || p.has(screen.Confirm) {
+					t.Errorf("%q was typed, and it is still chosen: %v", got, p.has(screen.Confirm))
+				}
+			})
+		})
+	}
 }
 
 // A tap on Go to pane that shows nothing says why.

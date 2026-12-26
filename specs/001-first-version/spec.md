@@ -16,13 +16,13 @@
 
 | The prototype | In this version |
 |---|---|
-| Home: who is waiting, pull requests, sessions, mentioned, worktrees, pictures, opened earlier | Kept |
+| Home: who is waiting, pull requests, sessions, mentioned, worktrees, pictures, opened earlier | Kept, with the worktrees above what was mentioned. Brought in line with Home as it is on 2026-12-26 |
 | A summary at the top of Home, and the number waiting on the Home button of every other screen | Kept |
 | Question and permission prompt, with its answers | **Changed:** answers only when Rex and the screen agree. Otherwise it shows the prompt, says why, and has a button to its pane. This includes plans, where the prototype offers answers although it cannot be sure. Several questions in one dialog are [a feature of their own](../003-several-questions/spec.md) |
-| "Type something" and "Chat about this" lead to the pane | "Type something" opens a field in Lens for the user's own words. "Chat about this" still leads to the pane |
+| "Type something" and "Chat about this" lead to the pane | "Type something" opens a field in Lens for the user's own words. "Chat about this" still leads to the pane, and where a question has that row, "Type something" leads there too, because that shape was not tried. Brought in line with Lens as it is on 2026-12-26 |
 | A session that is not asking: its last message, and Yes, No or Status? | **Changed:** the words are shown before the confirming tap, and Yes and No go only to a session at rest. Status? and what you write yourself also go to one that works |
 | A session outside this terminal: its last message, without buttons | Kept |
-| Pull request: facts, checks, text and comments, "Merge it" and "What's left?" | **Changed:** the button says "Merge #42", and both go only to a session at rest. With two sessions in the repository you choose; the prototype picked one |
+| Pull request: facts, checks, text and comments, "Merge it" and "What's left?" | **Changed:** the button says "Merge #42" and goes only to a session at rest. "What's left?" also goes to one that works. With two sessions in the repository you choose; the prototype picked one. Brought in line with FR-013 on 2026-12-26 |
 | Worktrees of a project, "Browse the files", and the changes in each | Kept |
 | Reader: notes and text, code with colours and line numbers, a file at a given line, pictures, folders, commits, issues with their comments | Kept |
 | A folder of pictures as a gallery | Kept |
@@ -289,7 +289,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 
 **Seeing**
 
-- **FR-001**: Home MUST list, in this order: who is waiting, pull requests, other sessions, the tasks of each project ([their spec](../004-backlog-view/spec.md)), what the other panes mention, worktrees, the folder of pictures, and what was opened earlier.
+- **FR-001**: Home MUST list, in this order: who is waiting, pull requests, other sessions, the tasks of each project ([their spec](../004-backlog-view/spec.md)), worktrees, what the other panes mention, the folder of pictures, and what was opened earlier. Brought in line on 2026-12-26 with Home as the maintainer used and reworked it: before, what was mentioned stood above the worktrees.
 - **FR-002**: A waiting session MUST show its name, what it wants, and since when.
   - Below the cards of the sessions, a task with a question MUST have one line without a box: its number, its question and "answer". It is a line because such a question can stay open for days, and the task has its whole entry under Tasks. A tap anywhere on it opens the page of the task. Where one row has no room for the question the line has two, and only what does not fit in those is cut. Of several questions it has the first.
   - The number in the heading counts sessions and tasks. "Nothing" stands there only when neither waits. The number on the Home button counts sessions only.

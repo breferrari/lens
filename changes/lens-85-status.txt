@@ -1,0 +1,1 @@
+Fixed: On the page of a session that works, Status? can be sent to it.

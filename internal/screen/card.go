@@ -37,12 +37,15 @@ const lastRows = 2
 func (s *sheet) cardsOf(list []core.Session, n int) {
 	var cards []panel
 	for some := range slices.Chunk(list, n) {
-		tall := 0
+		from, tall := len(cards), 0
 		for _, x := range some {
-			tall = max(tall, len(s.session(x, n, lastRows).lines))
+			c := s.session(x, n, lastRows)
+			cards, tall = append(cards, c), max(tall, len(c.lines))
 		}
-		for _, x := range some { // the lower one of two shows more of its text
-			cards = append(cards, s.session(x, n, lastRows+tall-len(s.session(x, n, lastRows).lines)))
+		for i, x := range some { // the lower one of two shows more of its text
+			if less := tall - len(cards[from+i].lines); less > 0 {
+				cards[from+i] = s.session(x, n, lastRows+less)
+			}
 		}
 	}
 	s.panels(cards, n)

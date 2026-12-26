@@ -399,8 +399,13 @@ var spaces = strings.NewReplacer("\r\n", "\n", "\t", "    ") // made once, becau
 
 // Clean takes everything out of a text from outside that a terminal would act on. Only line ends stay.
 func Clean(s string) string {
+	if isPlain(s) {
+		return s
+	}
 	s = strings.ToValidUTF8(s, "\ufffd")
-	s = control.ReplaceAllString(s, "")
+	if strings.IndexByte(s, 0x1b) >= 0 { // each of them begins with it, and most texts have none: they are cleaned at every drawing
+		s = control.ReplaceAllString(s, "")
+	}
 	s = spaces.Replace(s)
 	return strings.Map(func(r rune) rune {
 		switch {
@@ -411,4 +416,15 @@ func Clean(s string) string {
 		}
 		return r
 	}, s)
+}
+
+// isPlain says whether a text has only letters, digits and signs of ASCII, and line ends. Most texts are like that, and
+// there is nothing to take out of them.
+func isPlain(s string) bool {
+	for i := range len(s) {
+		if c := s[i]; (c < ' ' || c > '~') && c != '\n' {
+			return false
+		}
+	}
+	return true
 }

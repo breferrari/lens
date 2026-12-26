@@ -3,7 +3,6 @@ package tty
 
 import (
 	"bytes"
-	"fmt"
 	"image"
 	_ "image/png" // every picture of a frame is one
 	"strconv"
@@ -50,22 +49,37 @@ func (p *Pictures) View(f *screen.Frame) tea.View {
 // Content is the text of a frame, with its looks.
 func Content(f *screen.Frame) string {
 	var b strings.Builder
+	b.Grow(2 * f.W * f.H)
+	var last struct { // a line is one character many times, and it is slow to measure
+		text, out string
+		w         int
+	}
 	for y, r := range f.Rows {
 		if y > 0 {
 			b.WriteByte('\n')
 		}
-		now := screen.Style{}
-		for x := 0; x < len(r); {
-			w := 1
-			for x+w < len(r) && r[x+w].Text == "" { // the other half of a wide character
-				w++
+		now, rest := screen.Style{}, 0
+		for x, c := range r {
+			if rest > 0 { // of a wide character
+				rest--
+				continue
 			}
-			if r[x].Style != now {
-				now = r[x].Style
+			if c.Style != now {
+				now = c.Style
 				b.WriteString(code(now))
 			}
-			b.WriteString(fit(safe(r[x].Text), w))
-			x += w
+			w := 1
+			for x+w < len(r) && r[x+w].Text == "" {
+				w++
+			}
+			if text := c.Text; w == 1 && len(text) == 1 && text[0] >= ' ' && text[0] <= '~' { // most of them
+				b.WriteByte(text[0])
+				continue
+			} else if text != last.text || w != last.w {
+				last.text, last.out, last.w = text, fit(safe(text), w), w
+			}
+			b.WriteString(last.out)
+			rest = w - 1
 		}
 		if now != (screen.Style{}) {
 			b.WriteString("\x1b[0m")
@@ -96,28 +110,35 @@ func safe(s string) string {
 }
 
 func code(s screen.Style) string {
-	c := "\x1b[0"
+	c := append(make([]byte, 0, 48), "\x1b[0"...)
 	if s.Bold {
-		c += ";1"
+		c = append(c, ";1"...)
 	}
 	if s.Dim {
-		c += ";2"
+		c = append(c, ";2"...)
 	}
 	if s.Italic {
-		c += ";3"
+		c = append(c, ";3"...)
 	}
 	if s.Underline {
-		c += ";4"
+		c = append(c, ";4"...)
 	}
-	return c + color(s.FG, 3) + color(s.BG, 4) + "m"
+	return string(append(color(color(c, s.FG, ";38"), s.BG, ";48"), 'm'))
 }
 
-func color(c screen.Color, layer int) string {
+func color(to []byte, c screen.Color, layer string) []byte {
+	var numbers []uint8
 	switch c.Kind {
 	case screen.Palette:
-		return fmt.Sprintf(";%d8;5;%d", layer, c.R)
+		numbers = []uint8{5, c.R}
 	case screen.Exact:
-		return fmt.Sprintf(";%d8;2;%d;%d;%d", layer, c.R, c.G, c.B)
+		numbers = []uint8{2, c.R, c.G, c.B}
+	default:
+		return to
 	}
-	return ""
+	to = append(to, layer...)
+	for _, n := range numbers {
+		to = strconv.AppendUint(append(to, ';'), uint64(n), 10)
+	}
+	return to
 }

@@ -3,6 +3,7 @@
 package screen
 
 import (
+	"bytes"
 	"strings"
 
 	"github.com/breferrari/lens/internal/core"
@@ -95,10 +96,14 @@ func (f *Frame) At(x, y int) *Tap {
 
 func blank(w, h int) *Frame {
 	f := &Frame{W: w, H: h, Step: 1, top: bodyTop, Rows: make([][]Cell, h)}
+	all := make([]Cell, w*h)
 	for y := range f.Rows {
-		f.Rows[y] = make([]Cell, w)
-		for x := range f.Rows[y] {
-			f.Rows[y][x].Text = " "
+		f.Rows[y] = all[y*w : (y+1)*w : (y+1)*w]
+	}
+	if len(all) > 0 {
+		all[0].Text = " "
+		for n := 1; n < len(all); n *= 2 {
+			copy(all[n:], all[:n])
 		}
 	}
 	return f
@@ -106,19 +111,28 @@ func blank(w, h int) *Frame {
 
 // String is the text of a frame, without its looks.
 func (f *Frame) String() string {
-	var b strings.Builder
+	b := make([]byte, 0, 2*f.W*f.H)
 	for _, r := range f.Rows {
-		var l strings.Builder
-		for _, c := range r {
-			l.WriteString(c.Text)
+		from := len(b)
+		for i := range r {
+			b = append(b, r[i].Text...)
 		}
-		b.WriteString(strings.TrimRight(l.String(), " ") + "\n")
+		b = append(b[:from+len(bytes.TrimRight(b[from:], " "))], '\n')
 	}
-	return b.String()
+	return string(b)
 }
 
 // put writes a text and returns the column after it. What does not fit is left out.
 func (f *Frame) put(x, y int, s string, st Style) int {
+	if simple(s) {
+		if y >= 0 && y < f.H {
+			r := f.Rows[y][:f.W]
+			for i := max(0, -x); i < len(s) && x+i < len(r); i++ {
+				r[x+i] = Cell{s[i : i+1], st}
+			}
+		}
+		return x + len(s)
+	}
 	for p, w := range parts(s) {
 		if y >= 0 && y < f.H && x >= 0 && x+w <= f.W {
 			switch {
@@ -146,6 +160,9 @@ func clip(s string, w int) string {
 	}
 	if w < 1 {
 		return ""
+	}
+	if simple(s) {
+		return s[:w-1] + "…"
 	}
 	n, end := 0, 0
 	for p, c := range parts(s) {

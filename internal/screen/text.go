@@ -11,6 +11,16 @@ const (
 	inColor = 0xfe0f
 )
 
+// simple says whether each byte of a text is one character in one column. Most texts are like that.
+func simple(s string) bool {
+	for i := range len(s) {
+		if s[i] >= 0x80 {
+			return false
+		}
+	}
+	return true
+}
+
 // parts gives what the user sees as one character, with its columns. It is never cut in two.
 func parts(s string) iter.Seq2[string, int] {
 	return func(yield func(string, int) bool) {
@@ -49,7 +59,7 @@ func parts(s string) iter.Seq2[string, int] {
 // joins says whether r belongs to the character before it.
 func joins(first, last, r rune, flags int) bool {
 	switch {
-	case r < 0x300 && last != joiner: // most letters, and a long text asks about every one of them
+	case (r < 0x300 || isDrawn(r)) && last != joiner: // most letters, and a long text asks about every one of them
 		return false
 	case runeWidth(r) == 0, unicode.Is(unicode.Mc, r):
 		return true
@@ -60,6 +70,9 @@ func joins(first, last, r rune, flags int) bool {
 	}
 	return isFlag(r) && flags == 1 && isFlag(last)
 }
+
+// isDrawn says whether r is one of the lines, blocks and simple shapes that cards are made of.
+func isDrawn(r rune) bool { return r >= 0x2500 && r < 0x25fd }
 
 func isFlag(r rune) bool { return r >= 0x1f1e6 && r <= 0x1f1ff }
 
@@ -75,7 +88,7 @@ func isPicture(r rune) bool {
 // runeWidth is the columns of a character that stands alone.
 func runeWidth(r rune) int {
 	switch {
-	case r < 0x300:
+	case r < 0x300, isDrawn(r):
 		return 1
 	case unicode.In(r, unicode.Mn, unicode.Me), r >= 0x1160 && r <= 0x11ff, r >= 0xd7b0 && r <= 0xd7fb, // the later letters of a Hangul syllable
 		r >= 0x200b && r <= 0x200f, r >= 0x2028 && r <= 0x202e, r >= 0x2060 && r <= 0x206f, r == 0x061c, r == 0xfeff, r >= 0xe0000 && r <= 0xe0fff,
@@ -89,6 +102,9 @@ func runeWidth(r rune) int {
 
 // Width is how many columns a text takes.
 func Width(s string) (n int) {
+	if simple(s) {
+		return len(s)
+	}
 	for _, w := range parts(s) {
 		n += w
 	}

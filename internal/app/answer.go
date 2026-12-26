@@ -49,13 +49,13 @@ func (l *loop) choose(a screen.Action) {
 			l.chosen = &choice{session: s.ID, key: a.Answer, ask: q}
 			return
 		}
-		c := choice{session: a.Session, key: a.Answer, read: s}
+		c, list := choice{session: a.Session, key: a.Answer, read: s}, s.Messages()
 		if !l.home {
 			if d := l.pages[l.at].doc; d != nil && d.Pull != nil {
-				c.pull = d.Pull.Number
-				c.asks = slices.ContainsFunc(d.Pull.Messages(), func(m core.Message) bool { return m.Asks && m.Words == c.key })
+				c.pull, list = d.Pull.Number, d.Pull.Messages()
 			}
 		}
+		c.asks = slices.ContainsFunc(list, func(m core.Message) bool { return m.Asks && m.Words == c.key })
 		if why := l.unsaid(c); why != "" {
 			l.view.Note = why
 			return
@@ -87,10 +87,13 @@ func (l *loop) choose(a screen.Action) {
 func (l *loop) unsaid(c choice) string {
 	s, _ := l.view.Picture.Session(c.session)
 	if c.pull == 0 || l.home {
-		if why := s.NoMessage(); why != "" || same(s, c.read) {
+		if why := s.Not(core.Message{Words: c.key, Asks: c.asks}); why != "" {
 			return why
 		}
-		return saidMore
+		if c.read.State == core.AtRest && s.State == core.AtRest && !same(s, c.read) { // one that works talks all the time
+			return saidMore
+		}
+		return ""
 	}
 	d := l.pages[l.at].doc
 	if d == nil || d.Pull == nil || d.Pull.Number != c.pull {

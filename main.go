@@ -115,6 +115,7 @@ func lens(self string) (a app.App, err error) {
 			return a, fmt.Errorf("find the folder of notes: %w", err)
 		}
 	}
+	info, ok := debug.ReadBuildInfo()
 	log := &record.Log{Dir: record.Dir(home)}
 	terminal := rex.Terminal{Dry: os.Getenv("LENS_DRY"), Log: log}
 	return app.App{
@@ -122,7 +123,7 @@ func lens(self string) (a app.App, err error) {
 		Markdown: reader.Markdown,
 		Terminal: terminal,
 		Log:      log,
-		About:    built(debug.ReadBuildInfo()),
+		About:    built(info, ok),
 		Device:   terminal.Device,
 		Agent:    claude.New(filepath.Join(home, ".claude")),
 		Openers: map[core.RefKind]core.Opener{
@@ -147,6 +148,7 @@ func lens(self string) (a app.App, err error) {
 		Repositories: repos.Repositories,
 		Pulls:        hub.Pulls,
 		Numbers:      hub.Numbers,
+		Newer:        newer(info, ok, hub),
 		Trees:        repos.Trees,
 		Stands:       (&git.Stander{Repos: repos}).Stands,
 		Past:         hub.Past,

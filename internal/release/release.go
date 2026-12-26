@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 )
 
@@ -75,12 +74,9 @@ func Next(tags []string, bump string) (string, error) {
 		if !IsVersion(t) {
 			continue
 		}
-		v := make([]int, 3)
-		for i, n := range number.FindStringSubmatch(t)[1:] {
-			var err error
-			if v[i], err = strconv.Atoi(n); err != nil {
-				return "", fmt.Errorf("read the tag %s: %w", t, err)
-			}
+		v, err := numbers(t)
+		if err != nil {
+			return "", err
 		}
 		if slices.Compare(v, newest) > 0 {
 			newest = v

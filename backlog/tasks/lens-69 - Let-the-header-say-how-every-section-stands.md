@@ -4,10 +4,10 @@ title: Let the header say how every section stands
 status: In Progress
 assignee: []
 created_date: '2026-12-25T15:57:27Z'
-updated_date: '2026-12-25T18:08:35Z'
+updated_date: '2026-12-25T23:37:26Z'
 field_updated_at:
   status: '2026-12-25T18:08:35.944Z'
-  content: '2026-12-25T18:08:35.944Z'
+  content: '2026-12-25T23:37:26.302Z'
 labels: []
 dependencies: []
 references:
@@ -20,6 +20,8 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3, 5]}
+  - at: '2026-12-25T23:37:26Z'
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -33,6 +35,6 @@ The header counts in plain text today. The maintainer decided that each count lo
 - [x] #1 Every count has the sign and the colour of its section: waits on you, failing, ready, running and working
 - [x] #2 Beside the first one stands who waits and for how long
 - [x] #3 A third row beside the logo has what is quiet: finished sessions, tasks in progress and worktrees that are left over
-- [ ] #4 At the right stands an update that is ready, and when Lens looked last
+- [x] #4 At the right stands an update that is ready, and when Lens looked last
 - [x] #5 On a phone the counts are one short row of signs
 <!-- AC:END -->

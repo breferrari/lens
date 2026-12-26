@@ -95,6 +95,7 @@ func (f *Frame) home(v View) {
 	}
 	s.gap()
 	s.waiting(waiting)
+	s.update()
 	s.pulls()
 	s.sessions(others)
 	s.tasks()
@@ -134,6 +135,12 @@ func (s *sheet) short(waiting, others []core.Session) {
 	}
 	for _, x := range tasks {
 		signed(waits, line{x.task.ID + asksWord + x.task.Asks[0].Text, Style{Bold: true, FG: warm}}, openTask(x.board, x.task))
+	}
+	if text := updateFailure(p); text != "" {
+		s.line(1, left(bit{text, Style{FG: bad}}))
+	}
+	if u := p.Update.Value; u.Version != "" {
+		s.line(1, left(newer, bit{outNow(u), strong}))
 	}
 	for _, text := range groundFailures(p) {
 		s.line(1, left(bit{text, Style{FG: bad}}))
@@ -248,11 +255,20 @@ func (s *sheet) header(waiting, others []core.Session) {
 	s.Taps = append(s.Taps, Tap{X: chip - 1, Y: 0, W: s.W - chip + 1, H: 3, Do: Action{Kind: Quit}})
 
 	last := ends{left: s.v.tallied(s.v.quiet(others), &soft, 0, 1, room)}
+	if u := p.Update.Value; u.Version != "" {
+		if ready := []bit{newer, {"update " + oneLine(u.Version), strong}}; length(ready) <= room-length(last.left)-2 {
+			last.right = ready
+		}
+	}
 	if at := p.Sessions.At; !at.IsZero() { // of the sessions only: the pull requests say by themselves how old they are
+		var gap []bit
+		if len(last.right) > 0 {
+			gap = []bit{{between, soft}}
+		}
 		read := bit{"sessions read " + at.Format("15:04"), soft}
-		if beside := room - length(last.left) - 2; Width(read.text) <= beside { // or what is quiet is said without it
+		if beside := room - length(last.left) - length(last.right) - length(gap) - 2; Width(read.text) <= beside { // or what is quiet is said without it
 			read.text = fits(beside, s.v.again(s.v.Reading, read.text), read.text)
-			last.right = []bit{read}
+			last.right = slices.Concat(last.right, gap, []bit{read})
 		}
 	}
 	s.ends(beside, 2, room, last)

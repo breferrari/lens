@@ -27,6 +27,8 @@ const (
 	repull   = 60 * time.Second       // between looks at the pull requests
 	repast   = 10 * time.Minute       // between looks at the pull requests that are not open any more
 	reroom   = time.Hour              // between measures of the room that a worktree takes
+	renewer  = time.Hour              // between looks for a newer release
+	unnewer  = 10 * time.Minute       // the same after one that failed
 	recount  = 30 * time.Second       // between looks into the folder of pictures
 	lost     = 10 * time.Second       // a finger that is silent for so long was lifted where nobody saw it
 	keep     = 60                     // pages to go back to
@@ -61,8 +63,10 @@ type App struct {
 	Boards func(context.Context, core.Ground) ([]core.Board, error)
 	// Edit makes a change to a task, and its error says why not in words for the user. Edits says whether there is a program
 	// for that. nil if nobody can.
-	Edit     func(context.Context, core.Edit) error
-	Edits    func() bool
+	Edit  func(context.Context, core.Edit) error
+	Edits func() bool
+	// Newer looks for a release that is newer than this Lens, and gives none if there is none. nil if that cannot be told.
+	Newer    func(context.Context) (core.Update, error)
 	Known    Known                                                   // what tells whether something is there that another pane names
 	Watch    string                                                  // the session of the terminal whose panes are read; "" means the one Lens is in
 	Folders  []string                                                // where a name is looked for after the folders of the panes
@@ -118,6 +122,8 @@ type loop struct {
 	w, h     int
 	counted  time.Time            // when the pictures were counted last
 	counts   bool                 // it is being done
+	next     time.Time            // when to look for a newer release again
+	newest   bool                 // it is being done
 	pulled   time.Time            // when the pull requests were asked for last
 	asked    time.Time            // and the repositories
 	asking   int                  // how much of that still runs
@@ -200,6 +206,7 @@ func (l *loop) Init() tea.Cmd {
 	l.serve()
 	l.look()
 	l.count()
+	l.releases()
 	l.tick()
 	l.keepMoving()
 	return tea.RequestImageSupport
@@ -217,6 +224,7 @@ func (l *loop) regular() {
 	l.look()
 	l.device()
 	l.count()
+	l.releases()
 	l.repos()
 	l.tasks()
 	l.reread()
@@ -430,6 +438,29 @@ func (l *loop) count() {
 		return func() {
 			l.counts = false
 			l.calmly(func() { l.view.Picture.Pictures.Set(n, err, l.Now()) })
+		}
+	})
+}
+
+// releases looks for a newer release, when Lens starts and then seldom, while Home can be seen. It downloads nothing.
+func (l *loop) releases() {
+	if l.Newer == nil || l.newest || !l.home || time.Now().Before(l.next) {
+		return
+	}
+	l.newest = true
+	l.start(func(ctx context.Context) func() {
+		ctx, end := context.WithTimeout(ctx, patience)
+		defer end()
+		u, err := l.Newer(ctx)
+		if err != nil {
+			err = errors.New(why(err))
+		}
+		return func() {
+			l.newest, l.next = false, time.Now().Add(renewer)
+			if err != nil {
+				l.next = time.Now().Add(unnewer)
+			}
+			l.calmly(func() { l.view.Picture.Update.Set(u, err, l.Now()) })
 		}
 	})
 }

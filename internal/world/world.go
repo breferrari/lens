@@ -81,6 +81,13 @@ const (
 	signs  = "signs"            // a file that tells the stand-in for gh the same
 )
 
+const newest = "newest-release" // a file with what the stand-in for gh says about the newest release of Lens
+
+// Release makes a version of Lens the newest one on GitHub, with the time of its commit. A new world has none.
+func (w *World) Release(version string, made time.Time) error {
+	return put(filepath.Join(filepath.Dir(w.Bin), newest), version+" "+made.UTC().Format(time.RFC3339))
+}
+
 const lensPane = "block:00000000-0000-4000-8000-000000000000"
 
 func itoa(n int) string { return strconv.Itoa(n) }

@@ -40,9 +40,13 @@ var planned = map[string][]Task{
 
 func about(text string) string { return "\n## Description\n\n" + text + "\n" }
 
+// asked stands where a question says when it was asked. PutTask puts the time there, which is some minutes before the
+// time of the world: the list of tasks is made before the command invent sets that.
+const asked = "Asked a while ago"
+
 // question is one that nobody answered yet, as Backlog.md writes it.
 func question(text string) string {
-	return "\n## Questions & answers\n\n<!-- SECTION:QUESTIONS:BEGIN -->\n### Q1\n\nAsked 2026-01-01T09:00:00Z\n\n> " + text + "\n<!-- SECTION:QUESTIONS:END -->\n"
+	return "\n## Questions & answers\n\n<!-- SECTION:QUESTIONS:BEGIN -->\n### Q1\n\n" + asked + "\n\n> " + text + "\n<!-- SECTION:QUESTIONS:END -->\n"
 }
 
 // criteria makes a list with boxes. Each one begins with what is in its box.
@@ -94,6 +98,7 @@ func (w *World) plan(p project) error {
 // PutTask writes the file of a task into a project, and gives it the time of the change, as if somebody just did it.
 func PutTask(dir string, t Task) error {
 	at := t.Moved.UTC().Format("2006-01-02T15:04:05Z")
+	t.Text = strings.ReplaceAll(t.Text, asked, "Asked "+Now.Add(-6*time.Minute).UTC().Format(time.RFC3339))
 	head := fmt.Sprintf("---\nid: %s\ntitle: %s\nstatus: %s\nassignee: []\ncreated_date: '%s'\nfield_updated_at:\n  status: '%s'\n  content: '%s'\nlabels: []\ndependencies: [%s]\n", t.ID, t.Title, t.Status, Now.Add(-72*time.Hour).UTC().Format("2006-01-02T15:04:05Z"), at, at, t.Needs)
 	if t.Priority != "" {
 		head += "priority: " + t.Priority + "\n"

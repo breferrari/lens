@@ -109,7 +109,7 @@ var theIssue = issue{
 	Number: 39, Title: "The cart is empty after signing in", State: "OPEN",
 	Body:   "I put three things in the cart. Then I signed in, and the cart was empty.\n\n1. Add something\n2. Sign in\n3. Look at the cart",
 	Labels: []label{{"bug"}, {"cart"}}, Author: login{"grace"},
-	Comments: []comment{{login{"ada"}, "2025-12-30T09:00:00Z", "I can see it too. It happens only with a guest cart."}},
+	Comments: []comment{{login{"ada"}, Now.Add(-49 * time.Hour).UTC().Format(time.RFC3339), "I can see it too. It happens only with a guest cart."}},
 }
 
 // finished is what a pull request says once its checks passed, if it said nothing before.

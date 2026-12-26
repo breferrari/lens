@@ -1,15 +1,15 @@
 ---
 id: LENS-9
 title: Run as a pane with taps, keys and the bar
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-23T17:04:27Z'
-updated_date: '2026-12-24T00:16:29Z'
+updated_date: '2026-12-26T22:11:20Z'
 field_updated_at:
-  status: '2026-12-23T17:18:45.805Z'
+  status: '2026-12-26T22:11:20.360Z'
   assignee: '2026-12-23T17:18:45.805Z'
-  content: '2026-12-24T00:16:29.070Z'
+  content: '2026-12-26T22:11:20.360Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -28,6 +28,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-23T17:37:44Z'
     checked: {ac: [1, 2, 3, 4, 5, 6]}
+  - at: '2026-12-26T22:11:20Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [7]}
 ---
 
 ## Description
@@ -44,7 +48,7 @@ One goroutine owns the screen and the state. The bar gets a seventh button, Next
 - [x] #4 TestInvariant7: the socket is private, a second Lens says that one is running, and a socket left by a crash is replaced
 - [x] #5 The terminal is usable again after quitting and after a crash
 - [x] #6 LENS_SOCK names another place for the socket
-- [ ] #7 The maintainer has tapped the bar on the phone and accepted it, or Next has moved
+- [x] #7 The maintainer has tapped the bar on the phone and accepted it, or Next has moved
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -57,4 +61,6 @@ The terminal is asked only when a session file changed, or every 20 seconds. Eve
 Text that is pasted into the pane of Lens presses no buttons.
 
 To judge on the phone: in a pane of less than 50 columns the bar has no Follow, Next, Full or Up.
+
+2026-12-26, the maintainer on the tasks that needed a try on the phone: "i have tried them all in my phone and they work".
 <!-- SECTION:NOTES:END -->

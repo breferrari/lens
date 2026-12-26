@@ -1,15 +1,15 @@
 ---
 id: LENS-54
 title: Make the card of a pull request easier to read
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-25T08:58:02Z'
-updated_date: '2026-12-25T09:35:10Z'
+updated_date: '2026-12-26T22:11:24Z'
 field_updated_at:
-  status: '2026-12-25T09:35:10.971Z'
+  status: '2026-12-26T22:11:24.574Z'
   assignee: '2026-12-25T09:35:10.971Z'
-  content: '2026-12-25T09:35:10.971Z'
+  content: '2026-12-26T22:11:24.574Z'
 labels: []
 dependencies: []
 ordinal: 48000
@@ -20,6 +20,10 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3, 4, 5, 6]}
+  - at: '2026-12-26T22:11:24Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [7]}
 ---
 
 ## Description
@@ -36,5 +40,11 @@ The loudest text on every card is the part that repeats, and what tells the card
 - [x] #4 The left edge has the colour of the state: red failing, green ready, teal running, grey draft. Yellow is only for what waits on you
 - [x] #5 What fails comes first, then what is ready, then what runs, then drafts
 - [x] #6 Every card has open, and a tap anywhere on it still opens it
-- [ ] #7 The maintainer looked at it on the phone at 46 columns
+- [x] #7 The maintainer looked at it on the phone at 46 columns
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26, the maintainer on the tasks that needed a try on the phone: "i have tried them all in my phone and they work".
+<!-- SECTION:NOTES:END -->

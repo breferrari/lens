@@ -12,7 +12,7 @@ It shows your real sessions, and you can tap everything. What it would type goes
 
 ## Update it
 
-Home says when a newer release of Lens is there, under **Update**. It looks when Lens starts and then every hour, while Home is open. If it could not look, it says why. A Lens that you built yourself hears only of a release that was made after its commit. One that does not know its version, as with `go run`, says nothing about releases.
+Home says when a newer release of Lens is there, under **Update**. It looks when Lens starts and then every 10 minutes, while Home is open. If it could not look, it says why. A Lens that you built yourself hears only of a release that was made after its commit. One that does not know its version, as with `go run`, says nothing about releases.
 
 Tap it, and Lens says what will happen. Nothing is downloaded before you tap **Install** with the version on it. Lens then downloads the release, checks its checksum and its signature, puts it in the place of the old one and starts again in the same pane. If something is wrong, nothing changes and the tile says why.
 

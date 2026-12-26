@@ -1,0 +1,1 @@
+Better: Lens looks for a newer release every 10 minutes instead of every hour.

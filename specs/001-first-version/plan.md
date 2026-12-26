@@ -116,7 +116,7 @@ So a new terminal is one package and one line in `main.go`, and a new agent is t
 | The room of a left-over worktree | once, and then every hour, one at a time, only on Home |
 | Tasks | every 10 seconds on Home, every 2 seconds for the project whose board or task is open. A file that did not change is not read again |
 | Pull requests | every 60 seconds, the same |
-| A newer release | when Lens starts, and then every hour, only on Home; 10 minutes after a look that failed |
+| A newer release | when Lens starts, and then every 10 minutes, only on Home, also after a look that failed. Lens is kept open, so with an hour a release was seen late |
 
 **Answering a prompt:**
 

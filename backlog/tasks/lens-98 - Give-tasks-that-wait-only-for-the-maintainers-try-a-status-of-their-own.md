@@ -4,12 +4,17 @@ title: Give tasks that wait only for the maintainer's try a status of their own
 status: To Do
 assignee: []
 created_date: '2026-12-26T22:12:15Z'
+updated_date: '2026-12-26T22:42:44Z'
+field_updated_at:
+  content: '2026-12-26T22:42:44.202Z'
 labels: []
 dependencies: []
 ordinal: 88000
 workflow_history:
   - at: '2026-12-26T22:12:20Z'
     status: To Do
+  - at: '2026-12-26T22:42:44Z'
+    checked: {ac: [3, 4, 5, 6]}
 ---
 
 ## Description
@@ -22,8 +27,8 @@ The maintainer saw ten tasks in progress on Home and asked whether they were sta
 <!-- AC:BEGIN -->
 - [ ] #1 The backlog has the status To verify between In Progress and Done, and the rule for it is written where the other rules for a status are
 - [ ] #2 The tasks that are in that state are moved
-- [ ] #3 The card of a project on Home has them under their own heading, one line each with number, title and what is to be tried
-- [ ] #4 The header and the line of tasks count them apart from in progress
-- [ ] #5 The page of the board has the column
-- [ ] #6 A project without that status is drawn as before
+- [x] #3 The card of a project on Home has them under their own heading, one line each with number, title and what is to be tried
+- [x] #4 The header and the line of tasks count them apart from in progress
+- [x] #5 The page of the board has the column
+- [x] #6 A project without that status is drawn as before
 <!-- AC:END -->

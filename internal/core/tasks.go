@@ -100,6 +100,8 @@ const (
 	ToDo    Phase = "to do"
 	Doing   Phase = "in progress"
 	Done    Phase = "done"
+	// ToVerify is built, and only somebody's own try is missing. Few projects have a status for that.
+	ToVerify Phase = "to verify"
 )
 
 // Ground is where projects are looked for: a repository with its worktrees, or a folder that is in none.
@@ -397,7 +399,8 @@ func (b Board) place(status string) int {
 	return slices.IndexFunc(b.Statuses, func(s string) bool { return strings.EqualFold(s, strings.TrimSpace(status)) })
 }
 
-// Phase follows the rule of Backlog.md: work begins after the first status and ends with the last one.
+// Phase follows the rule of Backlog.md: work begins after the first status and ends with the last one. Backlog.md has no
+// word for what is built and waits for somebody's try. So a status between those two means that only if it is called so.
 func (b Board) Phase(status string) Phase {
 	switch b.place(status) {
 	case -1:
@@ -406,6 +409,9 @@ func (b Board) Phase(status string) Phase {
 		return ToDo
 	case len(b.Statuses) - 1:
 		return Done
+	}
+	if strings.EqualFold(strings.TrimSpace(status), string(ToVerify)) {
+		return ToVerify
 	}
 	return Doing
 }

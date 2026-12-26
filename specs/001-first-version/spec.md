@@ -303,7 +303,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
   - The button stands beside the last line. It has a row of its own when that line is too long, or when a card beside this one is taller.
   - What its sign does follows FR-054.
 - **FR-054**: A sign for how something stands MUST say by its motion what is true, wherever it is drawn. Turning says that something runs. Breathing, which is getting darker and brighter again, says look here.
-  - It stands still if nothing runs and nothing is asked: a session that finished (○), a pull request that is ready (✓) or fails (✗), and a task in progress that no session works on (◐).
+  - It stands still if nothing runs and nothing is asked: a session that finished (○), a pull request that is ready (✓) or fails (✗), a task in progress that no session works on (◐), and a task to verify (○, in blue).
   - It turns if something runs: a session that works, a task that a session works on (both ◐), and checks that run. All of them are the same half-circle, ◐ ◓ ◑ ◒.
   - It breathes if the user is asked: a question, a permission, or a task with a question (●).
   - It turns and breathes, more slowly than a question does, if something runs and is worth a look: a session with 90 percent of its context or more, and one that waits on something slow.
@@ -315,7 +315,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - **FR-055**: The header of Home MUST say how every section stands. Each count wears the sign and the colour of its section, and one that is zero is not there.
   - *First row:* ● how much waits on the user, sessions and tasks with a question together, and beside it who waits and for how long, as many as there is room for. A task has its number there. The heading of the section "Waiting on you" has the same number (FR-002). If nothing waits it says "nothing waiting", and before the first look "could not look yet".
   - *Second row:* pull requests that fail (✗), that are ready to merge (✓) and whose checks run (◐), and sessions that work (◐).
-  - *Third row:* what is quiet: sessions that finished, tasks in progress and worktrees left over. At its right stand a newer release (FR-057) and when the sessions were read last, if there is room. The pull requests say their own time in their heading.
+  - *Third row:* what is quiet: sessions that finished, tasks to verify, tasks in progress and worktrees left over. At its right stand a newer release (FR-057) and when the sessions were read last, if there is room. The pull requests say their own time in their heading.
   - What its signs do follows FR-054. One sign stands for several things, so it does what the one among them does that is worth a look, or else one that runs. ✗ always stands still here, so that it is not taken for checks that run.
   - With less room the counts have fewer words, then only their numbers. No number is ever cut, and the button that quits stays in its place.
   - On a phone the header is one row: each count is its sign and its number. "Nothing waiting" gives way there if there is no room for it, because the line below says it too. Below 18 rows the header says only who waits.

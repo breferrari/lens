@@ -160,7 +160,15 @@ func (s *sheet) short(waiting, others []core.Session) {
 	}
 	for _, b := range p.Boards() {
 		if b.Err == nil {
-			button(line{b.Name + ": " + stages(b).text, strong}, openBoard(b))
+			text := stages(b).text
+			if all := inStages(b); len(b.In(core.ToVerify)) > 0 { // without room for all, what goes on counts most
+				for _, some := range [][]string{all, all[:3], all[1:3]} {
+					if text = strings.Join(some, " · "); Width(b.Name+": "+text) <= s.W-4 {
+						break
+					}
+				}
+			}
+			button(line{b.Name + ": " + text, strong}, openBoard(b))
 		}
 	}
 	for _, c := range smallMentions(s.v) {

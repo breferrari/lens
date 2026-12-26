@@ -76,6 +76,7 @@ func TestWhatASignDoes(t *testing.T) {
 		"in progress, its session asks":     {task("In Progress", false, asking), "◐", false},
 		"in progress, its session works":    {task("In Progress", false, busy), half, false},
 		"to do, a session works on it":      {task("To Do", false, busy), half, false},
+		"to verify":                         {ofTask(core.Picture{}, tried("shop"), job("A-1", "To verify", "One", 1, 2)), "○", false},
 		"with a question":                   {task("In Progress", true, busy), "●", true},
 		"to do, with a question":            {task("To Do", true), "●", true},
 		"done, with a question":             {task("Done", true, busy), "✓", false},

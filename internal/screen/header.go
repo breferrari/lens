@@ -99,16 +99,19 @@ func (v View) goesOn(others []core.Session) (out []counted) {
 // quiet is what nobody has to look at now.
 func (v View) quiet(others []core.Session) []counted {
 	p, over := v.Picture, 0
-	var tasks []state
-	for _, b := range p.Boards() {
-		for _, t := range b.In(core.Doing) {
-			t.Asks = nil // its question is not what is counted here
-			tasks = append(tasks, ofTask(p, b, t))
+	tasks := func(which core.Phase) counted {
+		var all []state
+		for _, b := range p.Boards() {
+			for _, t := range b.In(which) {
+				t.Asks = nil // its question is not what is counted here
+				all = append(all, ofTask(p, b, t))
+			}
 		}
-	}
-	doing := counted{}
-	if n := len(tasks); n > 0 {
-		doing = counted{most(tasks), n, shorter(n, count(n, "task")+" in progress", "in progress")}
+		n := len(all)
+		if n == 0 {
+			return counted{}
+		}
+		return counted{most(all), n, shorter(n, count(n, "task")+" "+string(which), string(which))}
 	}
 	for _, r := range p.Repos {
 		for _, t := range r.Trees.Value {
@@ -116,7 +119,7 @@ func (v View) quiet(others []core.Session) []counted {
 		}
 	}
 	return []counted{
-		v.sessions(in(others, core.AtRest), "finished"), doing,
+		v.sessions(in(others, core.AtRest), "finished"), tasks(core.ToVerify), tasks(core.Doing),
 		{state{still: "○", Style: soft}, over, shorter(over, count(over, "worktree")+" left over", "left over")},
 	}
 }

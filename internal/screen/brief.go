@@ -82,7 +82,7 @@ func (s *sheet) since(b core.Board, t core.Task) string {
 	case t.Moved.IsZero():
 	case p == core.Done:
 		return name + " " + ago(now, t.Moved)
-	case p == core.Doing:
+	case p == core.Doing, p == core.ToVerify:
 		return name + " " + strings.TrimSuffix(lasting(now, t.Moved), " 0 min")
 	}
 	return name
@@ -107,6 +107,8 @@ func (s *sheet) headOf(b core.Board, t core.Task) panel {
 		out.side, word = good, tinted(stands, good)
 	case p == core.Doing:
 		out.side, word = calm, tinted(stands, calm)
+	case p == core.ToVerify:
+		out.side, word = blue, tinted(stands, blue)
 	}
 	add("", t.Priority, " priority")
 	add("milestone ", t.Milestone, "")

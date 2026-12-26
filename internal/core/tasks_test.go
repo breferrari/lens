@@ -158,6 +158,51 @@ func TestColumns(t *testing.T) {
 	}
 }
 
+// Only a status that is called so, and stands where work is under way, means that a try is all that is missing.
+func TestWhichStatusIsToVerify(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		statuses []string
+		status   string
+		want     Phase
+	}{
+		"between the first and the last": {[]string{"To Do", "In Progress", "To verify", "Done"}, "To verify", ToVerify},
+		"with other capitals":            {[]string{"To Do", "In Progress", "To Verify", "Done"}, " to verify", ToVerify},
+		"the others are as they were":    {[]string{"To Do", "In Progress", "To verify", "Done"}, "In Progress", Doing},
+		"another name":                   {[]string{"To Do", "In Progress", "Review", "Done"}, "Review", Doing},
+		"a name that only has the words": {[]string{"To Do", "Ready to verify", "Done"}, "Ready to verify", Doing},
+		"the first one":                  {[]string{"To verify", "Done"}, "To verify", ToDo},
+		"the last one":                   {[]string{"To Do", "To verify"}, "To verify", Done},
+		"the settings do not have it":    {[]string{"To Do", "In Progress", "Done"}, "To verify", NoPhase},
+	} {
+		if got := (Board{Statuses: c.statuses}).Phase(c.status); got != c.want {
+			t.Errorf("%s: got %q, want %q", name, got, c.want)
+		}
+	}
+}
+
+// Nobody builds a task that is to verify, so it does not belong to a worktree only because its status changed there. The
+// tasks that need it still wait.
+func TestATaskToVerify(t *testing.T) {
+	t.Parallel()
+	statuses := []string{"To Do", "In Progress", "To verify", "Done"}
+	next := job("A-2", "To Do", 1, 1)
+	next.Needs = []string{"A-1"}
+	b := Join("/a", "a", []Copy{
+		{Tree: Tree{Folder: "/a", Branch: "main"}, Statuses: statuses, Tasks: []Task{job("A-1", "In Progress", 1, 1), next}},
+		{Tree: Tree{Folder: "/b", Branch: "x"}, Statuses: statuses, Tasks: []Task{job("A-1", "To verify", 2, 2)}},
+	})
+	if got := b.In(ToVerify); len(got) != 1 || got[0].ID != "A-1" || len(b.In(Doing)) != 0 {
+		t.Errorf("to verify are %+v", got)
+	}
+	if got := b.Trees[1].Tasks(); len(got) != 0 {
+		t.Errorf("the worktree has %v", got)
+	}
+	if got := b.Waits(b.Tasks[1]); len(got) != 1 || got[0].ID != "A-1" {
+		t.Errorf("A-2 waits for %+v", got)
+	}
+}
+
 func TestATaskWaitsForWhatIsNotDone(t *testing.T) {
 	t.Parallel()
 	k := job("A-1", "To Do", 1, 1)

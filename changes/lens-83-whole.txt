@@ -1,0 +1,1 @@
+Fixed: An answer from GitHub is no longer lost or cut when the computer is busy.

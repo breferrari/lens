@@ -27,8 +27,8 @@ const (
 	repull   = 60 * time.Second       // between looks at the pull requests
 	repast   = 10 * time.Minute       // between looks at the pull requests that are not open any more
 	reroom   = time.Hour              // between measures of the room that a worktree takes
-	renewer  = time.Hour              // between looks for a newer release
-	unnewer  = 10 * time.Minute       // the same after one that failed
+	renewer  = 10 * time.Minute       // between looks for a newer release
+	unnewer  = 10 * time.Minute       // the same after one that failed: not sooner, because the normal wait is short
 	recount  = 30 * time.Second       // between looks into the folder of pictures
 	lost     = 10 * time.Second       // a finger that is silent for so long was lifted where nobody saw it
 	keep     = 60                     // pages to go back to

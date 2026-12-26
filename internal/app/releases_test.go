@@ -53,16 +53,16 @@ func TestHomeLooksForANewerRelease(t *testing.T) {
 	t.Parallel()
 	var s stock
 	runApp(t, app.App{Newer: s.newer}, func(p *pane, _ *agent, _ *counting) {
-		p.wait(50 * time.Minute)
+		p.wait(9 * time.Minute)
 		p.hides("UPDATE")
 		if n := s.times(); n != 1 {
-			t.Errorf("in 50 minutes it asked %d times", n)
+			t.Errorf("in 9 minutes it asked %d times", n)
 		}
 		s.set(isOut, nil, 0)
-		p.wait(11 * time.Minute)
+		p.wait(2 * time.Minute)
 		p.shows("Lens v0.2.0 is out")
 		if n := s.times(); n != 2 {
-			t.Errorf("in an hour it asked %d times", n)
+			t.Errorf("in 11 minutes it asked %d times", n)
 		}
 
 		// Only while Home can be seen.
@@ -95,7 +95,7 @@ func TestASilentGitHubDelaysNoScreen(t *testing.T) {
 	})
 }
 
-// Invariant 8: a failure is said, what was known stays, and the next try comes sooner.
+// Invariant 8: a failure is said, what was known stays, and the next try comes.
 func TestInvariant8AFailedLookForAReleaseIsSaid(t *testing.T) {
 	t.Parallel()
 	s := stock{err: errors.New("gh is not signed in to GitHub")}

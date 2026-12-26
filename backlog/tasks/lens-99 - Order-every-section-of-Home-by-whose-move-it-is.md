@@ -1,15 +1,23 @@
 ---
 id: LENS-99
 title: Order every section of Home by whose move it is
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-26T22:21:36Z'
+updated_date: '2026-12-26T23:08:24Z'
+field_updated_at:
+  status: '2026-12-26T23:08:24.628Z'
+  content: '2026-12-26T23:08:24.628Z'
 labels: []
 dependencies: []
 ordinal: 89000
 workflow_history:
   - at: '2026-12-26T22:21:38Z'
     status: To Do
+  - at: '2026-12-26T23:08:24Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -20,7 +28,13 @@ The maintainer asked how the order of the cards on Home is decided, for tasks, p
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each section of Home has the three steps in that order, and by name inside each
-- [ ] #2 A card changes its place only when its state changes
-- [ ] #3 Nothing moves under a finger
+- [x] #1 Each section of Home has the three steps in that order, and by name inside each
+- [x] #2 A card changes its place only when its state changes
+- [x] #3 Nothing moves under a finger
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Pull requests were in that order already, by their stage. Nothing moves under a finger: that was held before by the loop, which draws calmly while a finger is down, and is not changed. A worktree that does not merge or cannot be read, and one in which a session waits, count as the user's move too.
+<!-- SECTION:NOTES:END -->

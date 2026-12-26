@@ -212,6 +212,9 @@ type place struct{ row, col int }
 // tapAt taps on something, once it has stood still for as long as Lens asks for, until the screen has a text that only
 // the page behind it has. A tap that was taken can be slow to draw, and one more would land on the page that it opens. So
 // it taps again only if Lens says so, and after those words are gone.
+//
+// It reads all that Lens has written before it looks, and does not wait for Lens to write nothing: Home moves 30 times a
+// second, and on a slow machine something new is always there, so that the tap was never sent.
 func (l *started) tapAt(then string, at func() place) {
 	l.t.Helper()
 	const refused = "moved just then" // not "tap again", because a line of a task says that of itself
@@ -219,7 +222,18 @@ func (l *started) tapAt(then string, at func() place) {
 	limit := time.After(patient)
 	until := func(ok func() bool) {
 		l.t.Helper()
-		for !ok() {
+		for {
+			for more := true; more; {
+				select {
+				case s := <-l.got:
+					l.take(s)
+				default:
+					more = false
+				}
+			}
+			if ok() {
+				return
+			}
 			if l.odd != nil {
 				l.t.Fatal(l.odd)
 			}
@@ -239,7 +253,7 @@ func (l *started) tapAt(then string, at func() place) {
 			if now := at(); now != is {
 				is, since = now, time.Now()
 			}
-			return is != place{} && len(l.got) == 0 && time.Since(since) > 400*time.Millisecond
+			return is != place{} && time.Since(since) > 400*time.Millisecond
 		})
 		l.send(fmt.Sprintf("\x1b[<0;%d;%dM\x1b[<0;%d;%dm", is.col, is.row, is.col, is.row))
 		if until(func() bool { return on(then) || on(refused) }); on(then) {
@@ -257,6 +271,14 @@ func (l *started) tapAt(then string, at func() place) {
 func (l *started) opens(then string, row func() int) {
 	l.t.Helper()
 	l.tapAt(then, func() place { return place{row(), 5} })
+}
+
+// whole waits until Home has what comes after the sessions and moves the rows under a finger: the pull requests, which
+// the header counts, and the tasks, of which one is named on a session. A tap before that goes to the row where
+// something was: to nothing, and then no page opens, or to another card.
+func (l *started) whole() {
+	l.t.Helper()
+	l.rowOf("✗ 1", "SHOP-7")
 }
 
 // rowOf waits until some texts are on the screen, and gives the row of the last one. What is drawn arrives in pieces.
@@ -539,6 +561,7 @@ func TestTheLogSaysWhatHappened(t *testing.T) {
 	if first := l.screen.Screen().Lines()[0]; !strings.HasPrefix(first, "●") {
 		t.Errorf("there is no sign that it records: %q", first)
 	}
+	l.whole()
 	l.opens("Go to its pane", func() int { return l.rowOf("● storefront") })
 	w.Unseen("client.perform: declined (status=403 code=refused)")
 	l.opens("Remote Control", func() int { return l.rowOf("Go to its pane") })
@@ -621,6 +644,7 @@ func TestADialogWithSeveralQuestionsFromTheFirstTapToTheSubmit(t *testing.T) {
 	}
 	l := start(t, w, "debug")
 	l.rowOf("debug: Lens writes down")
+	l.whole()
 	l.opens("Colour ›", func() int { return l.rowOf("● storefront") }) // its question is on Home too
 	pick := func(answer, button, then string) {
 		t.Helper()
@@ -702,6 +726,7 @@ func TestTicksAndOwnWordsFromTheFirstTapToTheSubmit(t *testing.T) {
 	}
 	l := start(t, w, "debug")
 	l.rowOf("debug: Lens writes down")
+	l.whole()
 	l.opens("Colour ›", func() int { return l.rowOf("● storefront") })
 	l.opens("Tick Checkout", func() int { return l.rowOf("○ Checkout") })
 	l.opens("Tick Checkout and Search", func() int { return l.rowOf("○ Search") })
@@ -752,6 +777,7 @@ func TestOneQuestionWithSeveralAnswersFromTheFirstTapToTheSubmit(t *testing.T) {
 	}
 	l := start(t, w, "debug")
 	l.rowOf("debug: Lens writes down")
+	l.whole()
 	l.opens("Submit ›", func() int { return l.rowOf("● storefront") })
 	l.opens("Tick Checkout", func() int { return l.rowOf("○ Checkout") })
 	l.opens("Tick Checkout and Search", func() int { return l.rowOf("○ Search") })

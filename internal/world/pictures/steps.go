@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -67,6 +68,16 @@ func read(text string) (s script, err error) {
 		}
 	}
 	return s, nil
+}
+
+// moves says whether the picture is a recording: one of its steps begins it.
+func (s script) moves() bool {
+	for _, p := range s.panes {
+		if slices.ContainsFunc(p, func(s step) bool { return s.do == "record" }) {
+			return true
+		}
+	}
+	return false
 }
 
 // piece is something that Lens wrote, and when.

@@ -102,6 +102,7 @@ func TestAnUpdateThatCannotTakeOverSaysHowToGoBack(t *testing.T) {
 	offers(t, w, private, "rm \"$0\"\n")
 	socket := "LENS_SOCK=" + filepath.Join(dir, "s")
 	l := startAt(t, w, self, "update", socket, "LENS_TEST_KEYS="+release.WriteKeys([]release.Key{{Name: "test", Public: public}}))
+	l.whole() // the tile can be there before the tasks, which move it
 	l.opens("Install v0.2.0", func() int { return l.rowOf("Lens v0.2.0 is out") })
 	l.opens("but it could not", func() int { return l.rowOf("Install v0.2.0") })
 	says := func(when string) {
@@ -157,6 +158,7 @@ func TestLensUpdatesItself(t *testing.T) {
 
 	offers(t, w, stranger, "touch \"$0.ran\"\n")
 	l := startAt(t, w, self, "update", "LENS_SOCK="+filepath.Join(dir, "s"), "LENS_TEST_KEYS="+release.WriteKeys([]release.Key{{Name: "test", Public: public}}))
+	l.whole() // the tile can be there before the tasks, which move it
 	twice := func(then string) {
 		t.Helper()
 		l.opens("Install v0.2.0", func() int { return l.rowOf("Lens v0.2.0 is out") })

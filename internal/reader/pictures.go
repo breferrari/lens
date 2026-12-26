@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/whole"
 )
 
 const (
@@ -180,8 +181,7 @@ func (p *Pictures) draw(ctx context.Context, path string, max int) (picture *cor
 	if s.format == "svg" {
 		program, c = "rsvg-convert", p.rsvg(ctx, s)
 	}
-	c.WaitDelay = time.Second
-	b, err := c.Output()
+	b, _, err := whole.Output(c, 0, 0)
 	if why := failure(ctx, program, err); why != "" {
 		return nil, why
 	}

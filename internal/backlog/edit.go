@@ -1,7 +1,6 @@
 package backlog
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"os"
@@ -14,6 +13,7 @@ import (
 	"time"
 
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/whole"
 )
 
 // Command is an installed Backlog.md. It makes the changes, so that the files stay as it wants them: Lens writes none.
@@ -109,10 +109,8 @@ func (c Command) run(ctx context.Context, name, dir string, args []string) (stri
 	env = slices.DeleteFunc(slices.Clone(env), func(s string) bool { return strings.HasPrefix(s, "BACKLOG_CWD=") })
 	x.Env = append(env, "NO_COLOR=1")
 	x.Cancel = func() error { return x.Process.Signal(syscall.SIGTERM) } // it may be writing
-	x.WaitDelay = time.Second
-	var out, errs bytes.Buffer
-	x.Stdout, x.Stderr = &out, &errs
-	err := x.Run()
-	text, _, _ := strings.Cut(strings.TrimSpace(cmp.Or(strings.TrimSpace(errs.String()), out.String())), "\n\n")
+	x.WaitDelay = time.Second                                            // after that it is killed
+	out, errs, err := whole.Output(x, 0, 0)
+	text, _, _ := strings.Cut(strings.TrimSpace(cmp.Or(strings.TrimSpace(string(errs)), string(out))), "\n\n")
 	return line(text), err
 }

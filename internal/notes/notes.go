@@ -2,7 +2,6 @@
 package notes
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -17,10 +16,10 @@ import (
 	"slices"
 	"strings"
 	"syscall"
-	"time"
 	"unicode"
 
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/whole"
 )
 
 // By the prototype's rule, fewer letters or more words than these are not worth a search.
@@ -232,21 +231,18 @@ func (h hit) about() string {
 // ask runs qmd. It searches for words and uses no model.
 func (f Folder) ask(ctx context.Context, text string) (hits []hit, err error) {
 	c := exec.CommandContext(ctx, cmp.Or(f.Command, "qmd"), "--index", f.Index, "search", text, "--json", "-n", "8")
-	c.WaitDelay = time.Second
-	var out, errs bytes.Buffer
-	c.Stdout, c.Stderr = &out, &errs
-	err = c.Run()
+	out, errs, err := whole.Output(c, 0, 0)
 	switch _, ended := errors.AsType[*exec.ExitError](err); {
 	case ctx.Err() != nil:
 		return nil, ctx.Err()
 	case errors.Is(err, exec.ErrNotFound):
 		return nil, errors.New("qmd is not installed")
 	case ended:
-		return nil, failure(errs.String())
+		return nil, failure(string(errs))
 	case err != nil:
 		return nil, fmt.Errorf("run qmd: %v", err) // not wrapped: a missing program is not a missing note
 	}
-	if json.Unmarshal(out.Bytes(), &hits) != nil { // what is wrong with it helps nobody who reads a screen
+	if json.Unmarshal(out, &hits) != nil { // what is wrong with it helps nobody who reads a screen
 		return nil, errors.New("qmd's answer could not be read")
 	}
 	return hits, nil

@@ -68,7 +68,7 @@ So comparing the lines does not make the gap longer, as far as these numbers can
 
 **Rationale**: Go's library reads PNG, JPEG and GIF but not SVG, WebP or HEIC, and cannot scale well. A second way for some formats would be more code for the same result.
 
-**Pictures without files**: the prototype has the helpers write temporary pictures and deletes them at the end, so a killed one leaves them. `magick` can read the open file as `/dev/fd/0` and write to a pipe. Then it needs no file at all: with ImageMagick 7.1.2 every format still opened while the system refused it any write. A test holds this.
+**Pictures without files**: the prototype has the helpers write temporary pictures and deletes them at the end, so a killed one leaves them. `magick` can read the open file as `/dev/fd/0` and write to one that Lens opened and that has no name any more. Then it needs no file of its own at all: with ImageMagick 7.1.2 every format still opened while the system refused it any write. A test holds this.
 
 **What a terminal has to do**: Rex takes the pictures by the kitty protocol. Asked for one after the code that clears them, it answered that there is none, so they are really gone. It gives the size of a cell with the size of the pane, so no command is needed for that.
 

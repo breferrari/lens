@@ -25,6 +25,7 @@ import (
 	"github.com/breferrari/lens/internal/record"
 	"github.com/breferrari/lens/internal/release"
 	"github.com/breferrari/lens/internal/rex"
+	"github.com/breferrari/lens/internal/rex/rextest"
 	"github.com/breferrari/lens/internal/tty/ttytest"
 	"github.com/breferrari/lens/internal/world"
 	"github.com/breferrari/lens/internal/world/reference"
@@ -1324,6 +1325,37 @@ func TestATaskIsChangedFromLens(t *testing.T) {
 		if strings.Contains(string(b), private) {
 			t.Errorf("%q is in the log", private)
 		}
+	}
+}
+
+// A send that went through must not be called failed. Rex may leave something running that still has its output, and a
+// busy machine may not let Lens read in time: what rex said is there when it has ended, and Lens says that it was sent.
+func TestASendThatWentThroughIsNotCalledFailed(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	if err := w.Show("storefront", world.RealQuestion); err != nil {
+		t.Fatal(err)
+	}
+	real, at := filepath.Join(w.Bin, "real", rextest.Name), filepath.Join(w.Bin, rextest.Name)
+	script := fmt.Sprintf("#!/bin/sh\ncase \"$*\" in *'-- send: types'*) (sleep 5 &) ;; esac\nexec %q \"$@\"\n", real)
+	if err := errors.Join(os.Mkdir(filepath.Dir(real), 0o700), os.Rename(at, real), os.WriteFile(at, []byte(script), 0o700)); err != nil {
+		t.Fatal(err)
+	}
+	l := start(t, w, "debug")
+	l.whole()
+	l.touch("● storefront", "Go to its pane")
+	l.touch("○ Their last order", "● Their last order")
+	l.touch("Choose “Their last order”", "PULL REQUESTS") // it goes back to Home only after an answer that arrived
+	l.send("qq")
+	if err := l.Wait(); err != nil {
+		t.Errorf("%v: %s", err, l.said)
+	}
+	if got := w.Program("storefront").Typed(); got != "2" {
+		t.Errorf("typed %q, want 2", got)
+	}
+	b, err := os.ReadFile(filepath.Join(w.Home, "Library/Logs/Lens/lens.log"))
+	if err != nil || !strings.Contains(string(b), " outcome=sent ") || strings.Contains(string(b), "not sure") {
+		t.Errorf("the log does not say that it was sent: %v\n%s", err, b)
 	}
 }
 

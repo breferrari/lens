@@ -153,6 +153,23 @@ func TestInvariant8GitThatFailsSaysSo(t *testing.T) {
 	}
 }
 
+// git may leave something running that still has its output, as its upkeep in the background would. What it said is whole
+// when it has ended.
+func TestWhatGitLeavesRunningDoesNotLoseTheAnswer(t *testing.T) {
+	t.Parallel()
+	dev, r := made(t)
+	docs := filepath.Join(dev, "docs-site")
+	hash := commit(t, r, docs, "a.txt", "one\n", "Say one")
+	real, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Command = script(t, "(sleep 5 &)\nexec '"+real+`' "$@"`)
+	if d, err := r.Open(t.Context(), named(hash), []string{docs}); err != nil || !strings.Contains(text(d), "\n+one\n") {
+		t.Errorf("got %q, %v", text(d), err)
+	}
+}
+
 func script(t *testing.T, text string) string {
 	t.Helper()
 	at := filepath.Join(t.TempDir(), "git")

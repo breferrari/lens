@@ -1,0 +1,1 @@
+Fixed: An answer that was sent is no longer called uncertain on a busy computer.

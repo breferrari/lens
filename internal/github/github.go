@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -19,13 +18,13 @@ import (
 	"time"
 
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/whole"
 )
 
 const (
 	patience = 12 * time.Second
-	atOnce   = 6                      // how many gh run beside each other
-	most     = 32_000_000             // bytes of one answer
-	look     = 100 * time.Millisecond // how often Lens looks whether an answer has become too long
+	atOnce   = 6          // how many gh run beside each other
+	most     = 32_000_000 // bytes of one answer
 )
 
 // Client opens issues and pull requests by their number, and lists the open pull requests of a repository. gh knows who the user is.
@@ -552,7 +551,7 @@ func (c Client) run(ctx context.Context, at place, args ...string) ([]byte, erro
 	// The folder decides which repository is meant, not a setting. Its words are compared, so they have to be English and
 	// without colours. It must not ask the user.
 	x.Env = slices.Concat(env, []string{"GH_REPO=", "LC_ALL=C", "GH_FORCE_TTY=", "CLICOLOR_FORCE=", "NO_COLOR=1", "GH_PROMPT_DISABLED=1", "GH_NO_UPDATE_NOTIFIER=1"}) // never append: several run at once
-	out, errs, err := whole(x)
+	out, errs, err := whole.Output(x, most, most)
 	switch e, ended := errors.AsType[*exec.ExitError](err); {
 	case ctx.Err() != nil:
 		return nil, ctx.Err()
@@ -566,54 +565,6 @@ func (c Client) run(ctx context.Context, at place, args ...string) ([]byte, erro
 		return nil, fmt.Errorf("run gh: %v", err) // not wrapped: a missing folder is not a missing issue
 	}
 	return out, nil
-}
-
-// whole runs a program and gives all that it wrote, and its errors. The program writes into files and not to Lens: so
-// nothing has to be read while it runs, and when it has ended, what it wrote is whole. Read through a pipe, an answer was
-// cut when Lens did not get its turn in time on a busy machine, and a child that kept the output open held Lens up.
-// The files have no name any more when the program starts, so nothing of an answer stays, however Lens ends. A program
-// that writes without end is stopped when it has written too much.
-func whole(x *exec.Cmd) (out, errs []byte, err error) {
-	var files [2]*os.File
-	for i := range files {
-		f, err := os.CreateTemp("", "lens-") // for this user only
-		if err != nil {
-			return nil, nil, err
-		}
-		defer func() { _ = f.Close() }() // it was only read
-		if err := os.Remove(f.Name()); err != nil {
-			return nil, nil, err
-		}
-		files[i] = f
-	}
-	x.Stdout, x.Stderr = files[0], files[1]
-	if err := x.Start(); err != nil {
-		return nil, nil, err
-	}
-	ended := make(chan struct{})
-	go func() {
-		for {
-			select {
-			case <-ended:
-				return
-			case <-time.After(look):
-				for _, f := range files {
-					if at, err := f.Stat(); err == nil && at.Size() > most {
-						_ = x.Process.Kill() // it may have ended just now
-						return
-					}
-				}
-			}
-		}
-	}()
-	err = x.Wait()
-	close(ended)
-	read := func(f *os.File) []byte {
-		b, failed := io.ReadAll(io.NewSectionReader(f, 0, most+1))
-		err = cmp.Or(err, failed)
-		return b
-	}
-	return read(files[0]), read(files[1]), err
 }
 
 // absent is how gh says that something is not there, or that a folder has nothing on GitHub. It has no codes for this.

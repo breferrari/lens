@@ -170,6 +170,28 @@ func TestAnswersToSendThatAreNotClear(t *testing.T) {
 	}
 }
 
+// Rex may leave something running that still has its output. What it said is whole when it has ended.
+func TestWhatRexLeavesRunningDoesNotLoseTheAnswer(t *testing.T) {
+	t.Parallel()
+	r := []core.Record{{ID: "1", State: core.Asking}}
+	seen := core.Seen{Pane: "s/p", Before: r, After: r, Lines: []core.Line{{Text: "a", Raw: "a"}}}
+	o, err := command(t, `(sleep 5 &)`+"\n"+`echo '{"outcome":"sent"}'`).SendIf(t.Context(), "s/p", seen, core.Part{To: 1}, core.Input{Text: "1"})
+	if o != core.Sent || err != nil {
+		t.Errorf("a send: got %v, %v", o, err)
+	}
+
+	w, err := world.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(w.Close)
+	c := command(t, "(sleep 5 &)\nexec '"+filepath.Join(w.Bin, "rex")+`' "$@"`)
+	c.Env = w.Env()
+	if panes, err := c.Panes(t.Context()); err != nil || len(panes) != 4 {
+		t.Errorf("the panes: got %d, %v", len(panes), err)
+	}
+}
+
 func TestLookFillsTheCellsThatRexSkips(t *testing.T) {
 	t.Parallel()
 	s, err := command(t, `printf '%s' '{"lines":["a\u001b[3Cb\u001b[Cc\u001b[44m\u001b[2X\u001b[2C\u001b[0md"]}'`).Look(t.Context(), "s/p", 0)

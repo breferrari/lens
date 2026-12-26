@@ -33,6 +33,8 @@ Start it with `lens --debug`. It then writes down what it decides, one line for 
 
 The file has what you tapped, what Lens made of it, what Rex answered and why Lens refused. It never has the text of a session, a question, an answer, a file or something you copied. A text is there only as its length and a sign, which is the same for the same text. Rex's own error messages are written as they are. Lens sends the file nowhere, only you can read it, and it stays below 10 MB with the older one, `lens.old.log`.
 
+Apart from that file, and also without `--debug`: what Rex, git and the other programs answer, and what Lens gives Rex to type, passes through files in the folder for temporary files, so that nothing of it is lost when the computer is busy. That includes what a pane shows and what you type. Such a file is for you only and has no name any more before the first letter is written into it, so nobody can open it, and it is gone when the program has answered, however Lens ends. Lens keeps nothing of them.
+
 The first line says which Lens and which terminal it was. A line `pane` often follows right after it: Rex says only then which app shows Lens. [Every kind of line](../specs/002-log/contracts/line.md) is explained in the specification.
 
 ## What each part does

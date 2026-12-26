@@ -18,6 +18,7 @@ import (
 
 	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/record"
+	"github.com/breferrari/lens/internal/whole"
 )
 
 var (
@@ -507,13 +508,12 @@ func (t Terminal) run(ctx context.Context, in []byte, args ...string) ([]byte, e
 	defer stop()
 	c := exec.CommandContext(ctx, command, args...)
 	c.Env, c.Stdin = t.Env, bytes.NewReader(in)
-	c.WaitDelay = time.Second // a child that keeps the output open must not hold Lens up
-	o, err := c.Output()
+	o, errs, err := whole.Output(c, 0, 0)
 	if ctx.Err() != nil {
 		return nil, fmt.Errorf("rex did not answer in time: %w", ctx.Err())
 	}
-	if e, ok := errors.AsType[*exec.ExitError](err); ok {
-		return nil, fmt.Errorf("rex: %s: %w", core.Clean(strings.TrimSpace(string(e.Stderr))), err)
+	if _, ended := errors.AsType[*exec.ExitError](err); ended {
+		return nil, fmt.Errorf("rex: %s: %w", core.Clean(strings.TrimSpace(string(errs))), err)
 	}
 	return o, err
 }

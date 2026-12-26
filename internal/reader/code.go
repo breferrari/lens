@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/breferrari/lens/internal/core"
+	"github.com/breferrari/lens/internal/whole"
 )
 
 const patience = 5 * time.Second // with bat, before the text is shown without colours
@@ -34,8 +35,7 @@ func (f Files) colour(ctx context.Context, name, text string) (out, why string) 
 	defer stop()
 	c := exec.CommandContext(ctx, cmp.Or(f.Bat, "bat"), "--color=always", "--style=numbers", "--wrap=never", "--paging=never", "--file-name="+name, "-")
 	c.Stdin = strings.NewReader(text)
-	c.WaitDelay = time.Second
-	b, err := c.Output()
+	b, _, err := whole.Output(c, 0, 0)
 	if why := failure(ctx, "bat", err); why != "" {
 		return "", why
 	}

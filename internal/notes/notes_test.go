@@ -276,3 +276,12 @@ func TestASearchThatHangsEndsWithTheTimeLimit(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+// qmd may leave something running that still has its output. What it found is whole when it has ended.
+func TestWhatQmdLeavesRunningDoesNotLoseTheNotes(t *testing.T) {
+	t.Parallel()
+	f, _ := shelf(t, "Carts expire after thirty days.md", "shop/Guest carts (v1.2).md").says(t, two, "(sleep 5 &)")
+	if d, err := f.Open(t.Context(), search("carts"), nil); err != nil || len(d.Items) != 2 {
+		t.Errorf("got %+v, %v", d.Items, err)
+	}
+}

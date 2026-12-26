@@ -156,7 +156,7 @@ func (p Picture) names(m Mention) (place string, names []string) {
 // above gives the end of a path, each time with one folder more, and something after it.
 func above(at, after string) (out []string) {
 	parts := strings.Split(strings.Trim(at, "/"), "/")
-	for i := len(parts) - 1; i >= 0; i-- {
+	for i := range slices.Backward(parts) {
 		out = append(out, strings.Join(parts[i:], "/")+after)
 	}
 	return out

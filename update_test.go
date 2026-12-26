@@ -200,7 +200,7 @@ func TestLensUpdatesItself(t *testing.T) {
 		}
 	}
 	holds(self+".old", old)
-	l.seen = ""
+	l.seen.Reset()
 	l.waitFor("storefront")
 	l.send("qq")
 	if err := l.Wait(); err != nil {

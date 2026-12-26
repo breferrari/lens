@@ -173,7 +173,7 @@ So Lens shows the note below its answer, as the program does, and lets the user 
 | Three rows or more, or an answer of two rows with a note | No capture shows it |
 | Signs that may take two columns, in the note or in the answer above it | As for a long answer |
 
-**What it rests on:** a note in one row on two captures, at 46 and 100 columns, and in two rows on two, at 46 and 50. What is sent rests on one page, with a note in one row. Two free columns and breaks between words fit every capture, so Lens takes them for every width. No capture shows a wrapped note in a pane wider than 50 columns, two notes on one page, or a note in a question that takes several answers.
+**What it rests on:** a note in one row on two captures, at 46 and 100 columns, and in two rows on two, at 46 and 50. What is sent rests on one page, with a note in one row. Two free columns and breaks between words fit every capture, so Lens takes them for every width. No capture shows a wrapped note in a pane wider than 50 columns, two notes on one page, or a note in a question that takes several answers. **Not captured, and not refused:** two notes on one page, which Lens reads each as the one below its own answer, and a note in a question that takes several answers. Lens leaves own words in such a question to the pane, so a note there was written in the pane, and Lens shows it with "not chosen here".
 
 ### One question that takes several answers
 

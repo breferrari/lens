@@ -59,7 +59,7 @@ func init() {
 	why["a question has no answer"] = notAll
 	why["the cursor is on Next"] = onNext
 	why["which question is open is not known"] = whichOpen
-	why["an answer has a note"] = longAnswer
+	why["an answer has a note"] = aNote
 }
 
 func TestEachPageOfADialogWithSeveralQuestions(t *testing.T) {
@@ -314,7 +314,11 @@ func TestAnAnswerInTwoRowsIsReadOnlyIfItIsCertain(t *testing.T) {
 		seen := swap(t, all["wrapped-last"].seen, x.old, x.new)
 		p := pageOf(seen)
 		if x.reads == "" {
-			if p.Refusal != longAnswer || len(p.Answers) > 0 || len(p.Review) > 0 || !p.Moves {
+			want := longAnswer
+			if name == "a note" {
+				want = aNote
+			}
+			if p.Refusal != want || len(p.Answers) > 0 || len(p.Review) > 0 || !p.Moves {
 				t.Errorf("%s: %q, %q, %q", name, p.Refusal, offered(p), p.Review)
 			}
 		} else if p.Refusal != "" || len(p.Review) != 4 || p.Review[0] != x.reads {

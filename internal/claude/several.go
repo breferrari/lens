@@ -342,6 +342,9 @@ func (d dialog) review(p *core.Prompt, asks []string, lines, rows []core.Line) s
 		}
 		if more > 1 {
 			next := cells(lines[1].Raw)
+			if firstOf(next) == at && strings.HasPrefix(text(next[at:]), "Note: ") {
+				return aNote // also if the note has rows of its own
+			}
 			if more > 2 || text(next) != asks[1] || !d.goesOn(c, next, at) {
 				return longAnswer
 			}

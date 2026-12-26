@@ -32,6 +32,7 @@ const (
 	whichOpen     = "Lens cannot tell which of its questions is open"
 	notAll        = "not every question has an answer yet"
 	longAnswer    = "an answer does not fit into its line on the last page, so Lens cannot read it"
+	aNote         = "words you replaced are still on the last page as a note, so submit it in its pane"
 	onFreeText    = "the cursor is on a row for typing, where a key would be typed as text"
 	onNext        = "the cursor is on Next, where Lens does not know what a key does"
 	typed         = "something has already been typed into the question"

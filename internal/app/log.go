@@ -363,6 +363,7 @@ var sentences = []record.Word{
 	"Lens cannot tell which of its questions is open",
 	"not every question has an answer yet",
 	"an answer does not fit into its line on the last page, so Lens cannot read it",
+	"words you replaced are still on the last page as a note, so submit it in its pane",
 	"the cursor is on Next, where Lens does not know what a key does",
 	"it keeps changing",
 	"another question of it is open now, nothing was sent",

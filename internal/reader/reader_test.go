@@ -210,6 +210,16 @@ func TestBatGivesTheColours(t *testing.T) {
 	}
 }
 
+// bat may leave something running that still has its output. The colours are whole when it has ended.
+func TestWhatBatLeavesRunningDoesNotLoseTheColours(t *testing.T) {
+	t.Parallel()
+	_, f := home(t)
+	f.Bat = script(t, "(sleep 5 &)\nexec cat")
+	if d := open(t, f, "~/shelf/cart.ts", 0); d.Note != "" || text(d) != reference.Shelf()["cart.ts"] {
+		t.Errorf("got note %q, text %.60q", d.Note, text(d))
+	}
+}
+
 func TestWithoutBatCodeOpensWithoutColours(t *testing.T) {
 	t.Parallel()
 	_, f := home(t)

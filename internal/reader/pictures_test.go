@@ -231,6 +231,15 @@ func TestAHelperThatFailsOrHangs(t *testing.T) {
 	}
 }
 
+// A helper may leave something running that still has its output. The picture is whole when it has ended.
+func TestWhatAHelperLeavesRunningDoesNotLoseThePicture(t *testing.T) {
+	t.Parallel()
+	_, a := album(t, "(sleep 5 &)\nexec cat")
+	if d := open(t, a.Files, "~/pictures/01 Morning.png", 0); d.Image == nil || d.Image.W != 320 {
+		t.Errorf("got %q", text(d))
+	}
+}
+
 func TestPicturesAreKept(t *testing.T) {
 	t.Parallel()
 	dir, a := album(t, `echo >> "$0.runs"; cat`)

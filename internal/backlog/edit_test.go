@@ -158,3 +158,19 @@ func TestABacklogThatHangsIsEnded(t *testing.T) {
 		t.Errorf("it is %+v", u)
 	}
 }
+
+// Backlog.md may leave something running that still has its output. A change that was made is not called refused.
+func TestWhatBacklogLeavesRunningDoesNotLoseTheChange(t *testing.T) {
+	t.Parallel()
+	_, c, file, read := edits(t)
+	real := c.Name
+	c.Name = filepath.Join(t.TempDir(), "backlog")
+	if err := os.WriteFile(c.Name, []byte("#!/bin/sh\n(sleep 5 &)\nexec '"+real+"' \"$@\"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	e := core.Edit{Kind: core.TickCriterion, Task: "WEB-12", Path: file, At: 3, Text: "Nothing is lost when the connection breaks"}
+	err := c.Edit(t.Context(), e)
+	if _, made := e.Of(read()); err != nil || !made {
+		t.Errorf("got %v, and it is in the file: %v", err, made)
+	}
+}

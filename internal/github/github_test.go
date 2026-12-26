@@ -272,6 +272,17 @@ func TestARepositoryThatIsNotOnGitHub(t *testing.T) {
 	}
 }
 
+// gh may leave something running that still has its output, as a helper that it started would. What gh said is whole
+// when gh has ended, so the answer is there, and Lens does not wait for the other program.
+func TestWhatGhLeavesRunningDoesNotLoseTheAnswer(t *testing.T) {
+	t.Parallel()
+	s := made(t)
+	s.Command = s.script("(sleep 5 &)\nexec '" + s.Command + `' "$@"`)
+	if d := s.open("#42", "", s.in("shop-api")...); d.Ref.In != "acme/shop-api" {
+		t.Errorf("got %q, %+v", d.Note, d.Ref)
+	}
+}
+
 func TestTheChecksInWords(t *testing.T) {
 	t.Parallel()
 	c := func(name, conclusion, at string) check {

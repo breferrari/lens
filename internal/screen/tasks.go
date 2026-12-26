@@ -116,15 +116,32 @@ func allAsking(p core.Picture) (out []boardTask) {
 	return out
 }
 
-// tasks has a card for each project of Backlog.md: how much there is to do, and all that is in progress. Those with a
-// task that waits on the user come first.
+// boardsByMove are the projects with tasks in the order of Home: those with a task that waits on the user, those with a
+// task that a session works on now, and the rest. Among those that are alike it is the name, so a card changes its place
+// only when its state changes.
+func boardsByMove(p core.Picture) []core.Board {
+	list := p.Boards()
+	move := func(b core.Board) int {
+		switch {
+		case len(tasksAsking(b)) > 0:
+			return 0
+		case slices.ContainsFunc(b.Tasks, func(t core.Task) bool { return worked(p, b, t) }):
+			return 1
+		}
+		return 2
+	}
+	slices.SortStableFunc(list, func(a, b core.Board) int { return cmp.Compare(move(a), move(b)) })
+	return list
+}
+
+// tasks has a card for each project of Backlog.md: how much there is to do, and all that is in progress. They are in the
+// order of boardsByMove.
 func (s *sheet) tasks() {
 	p := s.v.Picture
-	list, failed := p.Boards(), taskFailures(p)
+	list, failed := boardsByMove(p), taskFailures(p)
 	if len(list)+len(failed) == 0 {
 		return
 	}
-	slices.SortStableFunc(list, func(a, b core.Board) int { return btoi(len(tasksAsking(a)) == 0) - btoi(len(tasksAsking(b)) == 0) })
 	n, doing, verify, asks := inRow(s.W, len(list)), 0, 0, 0
 	var cards []panel
 	for _, b := range list {

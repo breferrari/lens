@@ -81,7 +81,12 @@ func (f *Frame) home(v View) {
 			others = append(others, s)
 		}
 	}
-	slices.SortStableFunc(others, func(a, b core.Session) int { return cmp.Compare(rank(a), rank(b)) })
+	slices.SortStableFunc(others, func(a, b core.Session) int {
+		if a.State == core.AtRest && b.State == core.AtRest { // the one that finished last is the one to look at
+			return b.Since.Compare(a.Since)
+		}
+		return cmp.Compare(rank(a), rank(b))
+	})
 	end := max(0, f.floor())
 	s := &sheet{Frame: *blank(f.W, 0), v: v, low: f.H < 18}
 	s.header(waiting, others)
@@ -158,7 +163,7 @@ func (s *sheet) short(waiting, others []core.Session) {
 	for _, x := range others {
 		signed(ofSession(x, p.Now), title(x), Action{Kind: OpenSession, Session: x.ID})
 	}
-	for _, b := range p.Boards() {
+	for _, b := range boardsByMove(p) {
 		if b.Err == nil {
 			text := stages(b).text
 			if all := inStages(b); len(b.In(core.ToVerify)) > 0 { // without room for all, what goes on counts most
@@ -174,7 +179,7 @@ func (s *sheet) short(waiting, others []core.Session) {
 	for _, c := range smallMentions(s.v) {
 		button(line{c.text, Style{Bold: true, FG: c.FG}}, c.do)
 	}
-	for _, r := range byName(p) {
+	for _, r := range byMove(p) {
 		button(line{r.Name + ": " + s.v.counts(r), strong}, openTrees(r))
 	}
 	for _, r := range s.allAgain() {

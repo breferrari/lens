@@ -9,10 +9,26 @@ import (
 	"github.com/breferrari/lens/internal/core"
 )
 
-// byName is the repositories in an order that does not change with who works.
-func byName(p core.Picture) []core.Repo {
+// byMove is the repositories in the order of Home. First those with the user's move: a worktree has changes that nobody
+// works on, does not merge or cannot be read, or a session in it waits. Then those in which a session works, then the
+// quiet ones. Among those that are alike it is the name and the folder, never what moved last: a card changes its place
+// only when its state changes.
+func byMove(p core.Picture) []core.Repo {
+	move := func(r core.Repo) int {
+		out := 2
+		for _, t := range r.Trees.Value {
+			in := p.Within(t)
+			switch {
+			case slices.ContainsFunc(in, core.Session.Waiting), t.Err != nil, len(r.Standing(t).Conflicts) > 0, t.Changed > 0 && len(in) == 0:
+				return 0
+			case slices.ContainsFunc(in, isWorking):
+				out = 1
+			}
+		}
+		return out
+	}
 	return slices.SortedStableFunc(slices.Values(p.Repos), func(a, b core.Repo) int {
-		return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.Dir, b.Dir))
+		return cmp.Or(cmp.Compare(move(a), move(b)), cmp.Compare(a.Name, b.Name), cmp.Compare(a.Dir, b.Dir))
 	})
 }
 
@@ -22,7 +38,7 @@ func openTrees(r core.Repo) Action {
 
 // trees has a card for each project. In a pane for one column each worktree still has its rows.
 func (s *sheet) trees() {
-	list := byName(s.v.Picture)
+	list := byMove(s.v.Picture)
 	if len(list) == 0 {
 		return
 	}

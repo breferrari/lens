@@ -300,6 +300,12 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
   - How full the context is counts against the size at which the agent makes it smaller by itself, as the agent's own display does. It is yellow from 75 percent and red from 90.
   - What Lens cannot know is left out, not guessed. Nothing is cut in the middle: what does not fit goes to the next row. Only what a session said last, or asks at length, ends after some rows, and its own screen has the rest.
   - The rows of what it said last begin with its first line and go on with the lines that follow, each on a row of its own and as it reads, with the number or dash of a list. Empty lines are left out, so no row of a card is empty while text follows.
+- **FR-060**: Every section of Home MUST have its cards in one order, by whose move it is: first what is the user's move, then what moves now, then what is quiet. Among those that are alike the order is the name and then the folder, never what moved last, so a card changes its place only when its state changes. Nothing moves under a finger.
+  - Sessions: those that wait, those that work, those at rest, and among those at rest the one that finished last first.
+  - Pull requests: failing, with conflicts, ready to merge, with checks running, and the rest.
+  - Projects with tasks: one with a task that waits on the user, one with a task that a session works on now, and the rest.
+  - Projects with worktrees: one with a worktree that has changes and no session, that does not merge or cannot be read, or in which a session waits; one in which a session works; and the quiet ones.
+  - A pane of a few rows, with one row for each, has the same order.
   - The button stands beside the last line. It has a row of its own when that line is too long, or when a card beside this one is taller.
   - What its sign does follows FR-054.
 - **FR-054**: A sign for how something stands MUST say by its motion what is true, wherever it is drawn. Turning says that something runs. Breathing, which is getting darker and brighter again, says look here.

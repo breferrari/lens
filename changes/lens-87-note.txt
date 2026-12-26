@@ -1,0 +1,1 @@
+Better: Lens says so when words you replaced keep a dialog from being submitted.

@@ -588,5 +588,79 @@
         "Cart, Checkout"
       ]
     }
+  },
+  "wrapped-last": {
+    "what": "46 columns, the last page: an answer with two ticks goes on in a second row",
+    "key": "enter",
+    "want": {
+      "at": 5,
+      "answered": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "offer": [
+        "1 Submit answers"
+      ],
+      "review": [
+        "\"Vestidos \\\"festa\\\"\", Bolsas de couro",
+        "10% de desconto",
+        "3 of them, but \"later\" (no. 42)",
+        "4 \"in May\" (18)"
+      ]
+    }
+  },
+  "note-last": {
+    "what": "46 columns, the last page: own words, then a listed answer instead. The words are still there, as a note",
+    "key": "right",
+    "want": {
+      "at": 3,
+      "answered": [
+        1,
+        2
+      ],
+      "refuse": "an answer has a note"
+    }
+  },
+  "note-ticks-last": {
+    "what": "46 columns, the same, with a note of two rows below another question's two ticks",
+    "key": "2",
+    "want": {
+      "at": 4,
+      "answered": [
+        1,
+        2,
+        3
+      ],
+      "refuse": "an answer has a note"
+    }
+  },
+  "note-middle-last": {
+    "what": "46 columns, the same, with the note in the middle of the page",
+    "key": "right",
+    "want": {
+      "at": 5,
+      "answered": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "refuse": "an answer has a note"
+    }
+  },
+  "note-50-last": {
+    "what": "50 columns, the same",
+    "key": "2",
+    "want": {
+      "at": 4,
+      "answered": [
+        1,
+        2,
+        3
+      ],
+      "refuse": "an answer has a note"
+    }
   }
 }

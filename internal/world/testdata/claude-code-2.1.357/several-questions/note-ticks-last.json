@@ -1,0 +1,207 @@
+{
+ "Pane": "p",
+ "Before": [
+  {
+   "ID": "2026-01-01T10:13:00.000000Z",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: Which flavors should Sorveteria Gelo Azul (a small shop I invented) stock for summer? (pick any) (Doce de leite · Açaí com granola · Maracujá [fresco] · Sem açúcar (diet))",
+   "PID": 4242
+  }
+ ],
+ "After": [
+  {
+   "ID": "2026-01-01T10:13:00.000000Z",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: Which flavors should Sorveteria Gelo Azul (a small shop I invented) stock for summer? (pick any) (Doce de leite · Açaí com granola · Maracujá [fresco] · Sem açúcar (diet))",
+   "PID": 4242
+  }
+ ],
+ "Lines": [
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "──────────────────────────────────────────────",
+   "Raw": "──────────────────────────────────────────────"
+  },
+  {
+   "Text": "  Ask  Sabor ✔   Porção ✔   Cone ✔   Submit ",
+   "Raw": "  \u001b[0m\u001b[1mAsk\u001b[0m  Sabor ✔   Porção ✔   Cone ✔  \u001b[0m\u001b[1m\u001b[7m Submit \u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  Sabor:   Maracujá [fresco], Doce de leite",
+   "Raw": "  \u001b[0m\u001b[1mSabor:\u001b[0m   Maracujá [fresco], Doce de leite"
+  },
+  {
+   "Text": "  Porção:  Grande \"família\" 1 L",
+   "Raw": "  \u001b[0m\u001b[1mPorção:\u001b[0m \u001b[1CGrande\u001b[1C\"família\"\u001b[1C1\u001b[1CL"
+  },
+  {
+   "Text": "  Cone:    Só nos fins de semana",
+   "Raw": "  \u001b[0m\u001b[1mCone:\u001b[0m    Só nos fins\u001b[1Cde\u001b[1Csemana"
+  },
+  {
+   "Text": "           Note: 1 of them, but \"later\" (no.",
+   "Raw": "           Note: 1 of them, but \"later\" (no."
+  },
+  {
+   "Text": "           79)",
+   "Raw": "           79)"
+  },
+  {
+   "Text": "    ",
+   "Raw": "    "
+  },
+  {
+   "Text": "  ❯ 1. Submit answers",
+   "Raw": "  \u001b[0m\u001b[38;2;177;185;249m❯\u001b[0m \u001b[0m\u001b[38;2;168;168;168m1. \u001b[0m\u001b[38;2;177;185;249mSubmit answers\u001b[0m"
+  },
+  {
+   "Text": "    2. Cancel",
+   "Raw": "    \u001b[0m\u001b[38;2;168;168;168m2. \u001b[0mCancel"
+  },
+  {
+   "Text": "    ",
+   "Raw": "    "
+  },
+  {
+   "Text": "  enter to select · esc to cancel",
+   "Raw": "  \u001b[0m\u001b[38;2;168;168;168menter to select · esc to cancel\u001b[0m"
+  },
+  {
+   "Text": "  ",
+   "Raw": "  "
+  },
+  {
+   "Text": " ",
+   "Raw": " "
+  },
+  {
+   "Text": " ",
+   "Raw": " "
+  },
+  {
+   "Text": "  ",
+   "Raw": "  "
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "    ",
+   "Raw": "    "
+  },
+  {
+   "Text": "  ",
+   "Raw": "  "
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  }
+ ],
+ "Cursor": {
+  "Row": 33,
+  "Col": 3
+ }
+}

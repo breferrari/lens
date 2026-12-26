@@ -1,0 +1,1 @@
+Better: A dialog can be submitted when an answer runs over its line on the last page.

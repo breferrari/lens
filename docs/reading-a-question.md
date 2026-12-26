@@ -102,6 +102,8 @@ Claude Code can ask two to four questions in one dialog. Measured on 2026-12-24 
 - **An answer that was given** has `✔` behind its label when its question is open again, and the cursor is on it. Own words stand in their row with the `✔`, and the cursor is on the first answer. Choosing again changes the answer and goes on.
 - **The last page** has `Title:  answer` for each question, or `Not answered`, then `1. Submit answers` and `2. Cancel`. **`1` submits also while questions have no answer**, so Lens has to refuse that itself. Several answers are in the order in which they were ticked.
 - **A ticked label with a comma or a quote mark in it stands in quote marks**, on the last page and in the record, and a quote mark inside it has a backslash before it: `"Notebooks [A5, dotted]", Tea`. Own words stand as they were typed.
+- **An answer longer than its line goes on in the row below**, from the column where the answer began (`wrapped-last`). No title begins there: titles are bold and begin in the third column. [Which of them Lens reads](#a-long-answer-on-the-last-page) is below.
+- **Own words that were replaced by a listed answer are still there**, in a row of their own below that answer: `Note: 3 "in May" (56)`. All four captures of such a change show it: `note-last`, `note-ticks-last`, `note-middle-last` and `note-50-last`. The mark and the title are as for any answer. Lens refuses to submit that, because nobody chose to send the note.
 - **Afterwards** the screen has "Answered Claude's questions:" with each question and its answer, or "Declined to answer". Older ones can still be on the screen, so Lens counts them before the key.
 - **At 46 columns** the titles break between two titles, and the last line is only `enter to select · esc to cancel`, or `space to toggle · esc to cancel` if the question takes several answers. The arrows work there too.
 - **In a low pane** the first row of the titles goes out of the pane, and `↑ 2 more lines` is above the last line. Lens refuses that.
@@ -110,14 +112,39 @@ Claude Code can ask two to four questions in one dialog. Measured on 2026-12-24 
 **What Lens leaves to the pane, because no capture shows it:**
 
 - own words in a question that takes several answers, or in a row that has text already
-- an answer on the last page that is longer than its line
+- an answer on the last page with a note below it, or longer than its line in [a form that is not certain](#a-long-answer-on-the-last-page)
 - "Chat about this", answers with a preview, and plan mode
 
 **Two titles are read wrongly, and both are refused:** one with three spaces in it looks like two, and one that ends in `✔` looks answered.
 
-**A listed answer in place of own words:** no capture shows whether the old words stay in their row. If they do, that question is answered in its pane, and the way to the others stays open.
+**A listed answer in place of own words:** the old words stay as a note on the last page. No capture shows whether they also stay in their row. If they do, that question is answered in its pane, and the way to the others stays open.
 
 **Not seen, and checked after the key instead:** whether the mark behind the title goes with the last tick. If the dialog does something else, Lens says so and types nothing more.
+
+### A long answer on the last page
+
+Captured on 2026-12-26 at 46 and 50 columns.
+
+```text
+  Peças:   "Vestidos \"festa\"", Bolsas de
+           couro
+  Preço:   10% de desconto
+```
+
+- **Two columns stay free at the right edge.** At 46 columns a row with 44 is there (`note-ticks-last`), and a word that would have ended in column 45 went to the next row (`note-middle-last`). `wrapped-last` and `note-50-last` fit that too.
+- **A row ends between two words**, and the space there is not shown. Only a word that is longer than a whole row is cut, and then the row is full (`read-outside-50`). A hyphen is no place to break (`long-write-50`).
+
+So Lens joins two rows with a space if the second begins right below the answer, looks the same, and its first word had no room in the first. How many spaces were there cannot be seen, so two would be read as one. It refuses:
+
+| Form | Why |
+|---|---|
+| A first row that is full to the last column it may use | A long word may have been cut there, and then no space belongs between the rows |
+| A second row whose first word had room above | It is something else, such as a note or a new line in own words |
+| A second row that begins with `Note:` | It is a note, or looks like one |
+| Three rows or more | No capture shows an answer like that |
+| Signs that may take two columns, such as Chinese ones or emoji | No capture shows where such a row ends |
+
+One capture shows a long answer. That the width and the breaks are the same for all rows there rests on the four with a note.
 
 ### One question that takes several answers
 
@@ -133,7 +160,7 @@ For Lens it is a dialog with one question, and the cursor on `Submit` is its las
 | Shell command to approve | Works, also from a subagent, in a resumed session, and with numbered lines in the command |
 | Permission for a file, a page, a search or an MCP tool | Works |
 | The same command asked again | Told apart |
-| Several questions in one | Works in the invented world, against captures of each page. 30 fresh dialogs went through at 142, 104, 100, 50 and 46 columns, with 89 right answers of 89, each compared with what Claude Code recorded. 5 more were refused on the last page at 50 and 46 columns, because an answer was longer than its line. See [above](#several-questions-in-one-dialog) |
+| Several questions in one | Works in the invented world, against captures of each page. 30 fresh dialogs went through at 142, 104, 100, 50 and 46 columns, with 89 right answers of 89, each compared with what Claude Code recorded. 5 more were refused on the last page at 50 and 46 columns: one because an answer was longer than its line, which Lens reads now, and four because own words that were replaced stood there as a note. See [above](#several-questions-in-one-dialog) |
 | One question that takes several answers | Works in the invented world, against captures of each step. See [below](#one-question-that-takes-several-answers) |
 | Free text row | Offers no answers while the cursor is there, because a digit is typed as text. For own words see [below](#own-words-as-the-answer) |
 | Plan to approve | Refuses. The record says only "approve plan" |

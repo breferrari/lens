@@ -1,0 +1,207 @@
+{
+ "Pane": "p",
+ "Before": [
+  {
+   "ID": "2026-01-01T10:14:00.000000Z",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: For Floricultura Jasmim (a small shop I invented), which bouquet should be the signature? (Buê \"campo\" · Arranjo [mesa] 25 cm · Rosas, 12 unidades)",
+   "PID": 4242
+  }
+ ],
+ "After": [
+  {
+   "ID": "2026-01-01T10:14:00.000000Z",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: For Floricultura Jasmim (a small shop I invented), which bouquet should be the signature? (Buê \"campo\" · Arranjo [mesa] 25 cm · Rosas, 12 unidades)",
+   "PID": 4242
+  }
+ ],
+ "Lines": [
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "──────────────────────────────────────────────",
+   "Raw": "──────────────────────────────────────────────"
+  },
+  {
+   "Text": "  Ask  Flores ✔   Entrega ✔   Vaso ✔",
+   "Raw": "  \u001b[0m\u001b[1mAsk\u001b[0m  Flores ✔   Entrega ✔   Vaso ✔"
+  },
+  {
+   "Text": "   Cartão ✔   Submit ",
+   "Raw": "   Cartão ✔  \u001b[0m\u001b[1m\u001b[7m Submit \u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "  Flores:   Rosas, 12 unidades ",
+   "Raw": "  \u001b[0m\u001b[1mFlores:\u001b[0m   Rosas, 12 unidades "
+  },
+  {
+   "Text": "  Entrega:  Agendada (1–7 dias)",
+   "Raw": "  \u001b[0m\u001b[1mEntrega:\u001b[0m  Agendada (1–7\u001b[1Cdias)"
+  },
+  {
+   "Text": "            Note: 4 of them, but \"later\"",
+   "Raw": "            Note: 4 of\u001b[1Cthem,\u001b[1Cbut\u001b[1C\"later\""
+  },
+  {
+   "Text": "            (no. 83)",
+   "Raw": "            (no. 83)"
+  },
+  {
+   "Text": "  Vaso:     Cerâmica \"artesanal\"",
+   "Raw": "  \u001b[0m\u001b[1mVaso:\u001b[0m     Cerâmica \"artesanal\""
+  },
+  {
+   "Text": "  Cartão:   Sim, sempre",
+   "Raw": "\u001b[2C\u001b[0m\u001b[1mCartão:\u001b[0m   Sim, sempre"
+  },
+  {
+   "Text": "       ",
+   "Raw": " \u001b[1C     "
+  },
+  {
+   "Text": "  ❯ 1. Submit answers",
+   "Raw": "  \u001b[0m\u001b[38;2;177;185;249m❯\u001b[0m \u001b[0m\u001b[38;2;168;168;168m1. \u001b[0m\u001b[38;2;177;185;249mSubmit answers\u001b[0m"
+  },
+  {
+   "Text": "    2. Cancel",
+   "Raw": " \u001b[1C  \u001b[0m\u001b[38;2;168;168;168m2. \u001b[0mCancel"
+  },
+  {
+   "Text": "       ",
+   "Raw": "\u001b[2C \u001b[1C   "
+  },
+  {
+   "Text": "  enter to select · esc to cancel",
+   "Raw": "  \u001b[0m\u001b[38;2;168;168;168menter to select · esc to cancel\u001b[0m"
+  },
+  {
+   "Text": "  ",
+   "Raw": "  "
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  }
+ ],
+ "Cursor": {
+  "Row": 39,
+  "Col": 3
+ }
+}

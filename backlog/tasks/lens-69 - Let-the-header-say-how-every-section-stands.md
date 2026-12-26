@@ -1,12 +1,12 @@
 ---
 id: LENS-69
 title: Let the header say how every section stands
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-25T15:57:27Z'
-updated_date: '2026-12-25T23:37:26Z'
+updated_date: '2026-12-26T03:12:58Z'
 field_updated_at:
-  status: '2026-12-25T18:08:35.944Z'
+  status: '2026-12-26T03:12:58.838Z'
   content: '2026-12-25T23:37:26.302Z'
 labels: []
 dependencies: []
@@ -22,6 +22,9 @@ workflow_history:
     checked: {ac: [1, 2, 3, 5]}
   - at: '2026-12-25T23:37:26Z'
     checked: {ac: [4]}
+  - at: '2026-12-26T03:12:58Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description

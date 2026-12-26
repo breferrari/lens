@@ -1,0 +1,1 @@
+Better: Lens draws its screen with less work.

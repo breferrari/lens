@@ -320,21 +320,34 @@ func (d dialog) review(p *core.Prompt, asks []string, lines, rows []core.Line) s
 		asks = asks[:len(asks)-1]
 	}
 	switch {
-	case !p.Moves || d.ticks() || len(d.rows) != 2 || !d.rows[0].cursor || d.rows[0].text() != "Submit answers" || d.rows[1].text() != "Cancel" || len(asks) < len(p.Steps):
+	case !p.Moves || d.ticks() || len(d.rows) != 2 || !d.rows[0].cursor || d.rows[0].text() != "Submit answers" || d.rows[1].text() != "Cancel":
 		return unreadable
-	case len(asks) > len(p.Steps):
-		return longAnswer
 	}
 	none := cells(rows[0].Raw)[len("  > ")].style // as faint as the number of a row
 	var all []string
-	for i, s := range p.Steps {
-		c, name := cells(lines[i].Raw), "  "+s.Title+":  "
+	for _, s := range p.Steps {
+		if len(asks) == 0 {
+			return unreadable
+		}
+		c, name := cells(lines[0].Raw), "  "+s.Title+":  "
 		n := len([]rune(name))
-		if text(c) != asks[i] || !strings.HasPrefix(asks[i], name) || !c[2].bold || c[len(c)-1].bold {
+		if text(c) != asks[0] || !strings.HasPrefix(asks[0], name) || !c[2].bold || c[len(c)-1].bold {
 			return unreadable
 		}
 		said := strings.TrimSpace(text(c[n:]))
 		at := n + firstOf(c[n:])
+		more := 1 // a title begins in the third column, and what goes on below it further right
+		for more < len(asks) && strings.HasPrefix(asks[more], "   ") {
+			more++
+		}
+		if more > 1 {
+			next := cells(lines[1].Raw)
+			if more > 2 || text(next) != asks[1] || !d.goesOn(c, next, at) {
+				return longAnswer
+			}
+			said += " " + text(next[at:])
+		}
+		asks, lines = asks[more:], lines[more:]
 		switch empty := said == "Not answered" && c[at].style == none; {
 		case said == "" || empty == s.Answered:
 			return unreadable
@@ -345,6 +358,9 @@ func (d dialog) review(p *core.Prompt, asks []string, lines, rows []core.Line) s
 		}
 		all = append(all, said)
 	}
+	if len(asks) > 0 {
+		return unreadable
+	}
 	p.Review = all
 	if len(p.Unanswered()) > 0 {
 		return notAll
@@ -352,6 +368,23 @@ func (d dialog) review(p *core.Prompt, asks []string, lines, rows []core.Line) s
 	p.Answers = []core.Answer{{Key: d.rows[0].key, Text: d.rows[0].text()}}
 	return ""
 }
+
+// goesOn says whether an answer that begins in a column goes on in the row below, with a space between the two. The
+// program leaves two columns free at the right edge and breaks between two words. If it had room for the next word, the
+// row is something else, and if no column is left, one long word may be cut in two. Words that were replaced by a listed
+// answer stay below it as a note, which nobody chose to send.
+func (d dialog) goesOn(c, next []cell, at int) bool {
+	row, below := text(c), text(next)
+	if firstOf(next) != at || next[at].style != c[at].style || next[len(next)-1].bold || strings.ContainsFunc(row+below, maybeWide) {
+		return false
+	}
+	word, _, _ := strings.Cut(below[at:], " ")
+	room := d.width - 2 - columns(row)
+	return word != "Note:" && room > 0 && room < 1+columns(word)
+}
+
+// maybeWide says whether a sign may take two columns. The terminal decides that, so more are named here than do.
+func maybeWide(r rune) bool { return r >= 0x1100 && (r < 0x2000 || r >= 0x231a) }
 
 // ends finds what the screen says about dialogs that are over, in their order.
 func ends(seen core.Seen) (out []bool) {

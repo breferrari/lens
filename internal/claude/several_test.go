@@ -59,6 +59,7 @@ func init() {
 	why["a question has no answer"] = notAll
 	why["the cursor is on Next"] = onNext
 	why["which question is open is not known"] = whichOpen
+	why["an answer has a note"] = longAnswer
 }
 
 func TestEachPageOfADialogWithSeveralQuestions(t *testing.T) {
@@ -292,6 +293,43 @@ func TestAPageThatNoCaptureShowsIsNotAnswered(t *testing.T) {
 	}
 }
 
+// An answer goes on in a second row only where its next word had no room, and looks as the capture of one does. Whatever
+// else stands below an answer is not a part of it for certain.
+func TestAnAnswerInTwoRowsIsReadOnlyIfItIsCertain(t *testing.T) {
+	t.Parallel()
+	all := several(t)
+	const first, second = "Bolsas\x1b[1Cde", "           couro"
+	for name, x := range map[string]struct{ old, new, reads string }{
+		"as captured":                    {first, first, `"Vestidos \"festa\"", Bolsas de couro`},
+		"one column is left":             {first, first + "z", `"Vestidos \"festa\"", Bolsas dez couro`},
+		"no column is left":              {first, first + "zz", ""}, // it may be one word that was cut in two
+		"the next word had room":         {second, "           c", ""},
+		"a sign that may be wider":       {first, "Bolsas 界", ""},
+		"a wider sign in the second row": {second, "           界界", ""},
+		"one column to the right":        {second, " " + second, ""},
+		"one column to the left":         {second, second[1:], ""},
+		"in another look":                {second, "           \x1b[1mcouro", ""},
+		"a note":                         {second, "           Note: couro", ""},
+	} {
+		seen := swap(t, all["wrapped-last"].seen, x.old, x.new)
+		p := pageOf(seen)
+		if x.reads == "" {
+			if p.Refusal != longAnswer || len(p.Answers) > 0 || len(p.Review) > 0 || !p.Moves {
+				t.Errorf("%s: %q, %q, %q", name, p.Refusal, offered(p), p.Review)
+			}
+		} else if p.Refusal != "" || len(p.Review) != 4 || p.Review[0] != x.reads {
+			t.Errorf("%s: %q, %q", name, p.Refusal, p.Review)
+		}
+	}
+	// No capture shows an answer in three rows.
+	seen := all["wrapped-last"].seen
+	i := slices.IndexFunc(seen.Lines, func(l core.Line) bool { return l.Text == second })
+	seen.Lines = slices.Insert(slices.Clone(seen.Lines), i, drawn("           e carteiras de couro vegetal"))
+	if p := pageOf(seen); p.Refusal != longAnswer || len(p.Answers) > 0 {
+		t.Errorf("three rows: %q, %q", p.Refusal, p.Review)
+	}
+}
+
 // Whatever line of a capture is lost, doubled or from another page, Lens never says something that is not on the page.
 func TestDamagedPagesNeverMislead(t *testing.T) {
 	t.Parallel()
@@ -331,6 +369,11 @@ func TestDamagedPagesNeverMislead(t *testing.T) {
 		}
 		if p.Last() && (len(p.Unanswered()) > 0 || len(p.Review) != len(p.Steps)) {
 			t.Errorf("%s, %s: submits %+v with %q", name, what, p.Steps, p.Review)
+		}
+		for i, said := range p.Review {
+			if !strings.Contains(drawn, p.Steps[i].Title+": "+said) {
+				t.Errorf("%s, %s: reads %q", name, what, said)
+			}
 		}
 	}
 	for _, name := range names {

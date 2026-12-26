@@ -1,0 +1,207 @@
+{
+ "Pane": "p",
+ "Before": [
+  {
+   "ID": "2026-01-01T10:15:00.000000Z",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: Should the shop start a customer loyalty program? (Stamp card (10th free) · Points app · No program yet)",
+   "PID": 4242
+  }
+ ],
+ "After": [
+  {
+   "ID": "2026-01-01T10:15:00.000000Z",
+   "State": "asking",
+   "Kind": "question",
+   "Msg": "answer: Should the shop start a customer loyalty program? (Stamp card (10th free) · Points app · No program yet)",
+   "PID": 4242
+  }
+ ],
+ "Lines": [
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "──────────────────────────────────────────────────",
+   "Raw": "──────────────────────────────────────────────────"
+  },
+  {
+   "Text": "  Ask  Loyalty ✔   Bags ✔   Parking ✔   Submit ",
+   "Raw": "  \u001b[0m\u001b[1mAsk\u001b[0m  Loyalty ✔   Bags ✔   Parking ✔  \u001b[0m\u001b[1m\u001b[7m Submit \u001b[0m"
+  },
+  {
+   "Text": "  ",
+   "Raw": "  "
+  },
+  {
+   "Text": "  Loyalty:  No program yet",
+   "Raw": "\u001b[2C\u001b[0m\u001b[1mLoyalty:\u001b[0m  No program yet"
+  },
+  {
+   "Text": "  Bags:     Cloth tote (\"keepers\")",
+   "Raw": "  \u001b[0m\u001b[1mBags:\u001b[0m     Cloth\u001b[1Ctote\u001b[1C(\"keepers\")"
+  },
+  {
+   "Text": "  Parking:  2 spaces (street)",
+   "Raw": "  \u001b[0m\u001b[1mParking:\u001b[0m  2 spaces\u001b[1C(street)"
+  },
+  {
+   "Text": "            Note: 4 of them, but \"later\" (no.",
+   "Raw": "\u001b[2C \u001b[1C  \u001b[1C     Note: 4 of them, but \"later\"\u001b[1C(no."
+  },
+  {
+   "Text": "            98) ",
+   "Raw": " \u001b[1C          98) "
+  },
+  {
+   "Text": "       ",
+   "Raw": "       "
+  },
+  {
+   "Text": "  ❯ 1. Submit answers",
+   "Raw": " \u001b[1C\u001b[0m\u001b[38;2;177;185;249m❯\u001b[0m \u001b[0m\u001b[38;2;168;168;168m1. \u001b[0m\u001b[38;2;177;185;249mSubmit answers\u001b[0m"
+  },
+  {
+   "Text": "    2. Cancel",
+   "Raw": "\u001b[2C  \u001b[0m\u001b[38;2;168;168;168m2. \u001b[0mCancel"
+  },
+  {
+   "Text": "  ",
+   "Raw": "  "
+  },
+  {
+   "Text": "  enter to select · esc to cancel",
+   "Raw": "  \u001b[0m\u001b[38;2;168;168;168menter to select · esc to cancel\u001b[0m"
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  },
+  {
+   "Text": "",
+   "Raw": ""
+  }
+ ],
+ "Cursor": {
+  "Row": 40,
+  "Col": 3
+ }
+}

@@ -30,7 +30,7 @@ The record cannot prove the text of questions 2 to 4. They are treated like the 
 
 | Part | Change |
 |---|---|
-| `core` | `Prompt` gets `Steps` (title, answered), `At`, `Many`, `Moves` (an arrow turns the page), and for the last page `Review`, the answers it lists. `Prompt.Page()` is the record's id with the place, and is what a tap carries. Today a tap carries the id alone, **and that is the same for all questions of a dialog**, so a tap for the first could choose in the second. `Prompt.Same` compares the steps too. `Input` gets `Press`: nothing, left or right |
+| `core` | `Prompt` gets `Steps` (title, answered), `At`, `Many`, `Moves` (an arrow turns the page), and for the last page `Review`, the answers it lists, with `Notes`, the own words below them that they replaced. `Prompt.Page()` is the record's id with the place, and is what a tap carries. Today a tap carries the id alone, **and that is the same for all questions of a dialog**, so a tap for the first could choose in the second. `Prompt.Same` compares the steps too. `Input` gets `Press`: nothing, left or right |
 | `claude` | The reader above. `Prompt` gives a page of a dialog in place of the refusal |
 | `rex` | `SendIf` types `Press` as `ESC [ D` or `ESC [ C`. It is a closed list, so a text still cannot have a control code. The script itself compares as before |
 | `app` | What follows a key, below. Looking again every 2 seconds while such a page is open |
@@ -95,7 +95,7 @@ What a look said counts only until the next one. If that fails or cannot be read
 | After submit the dialog is still open | "it was not submitted", and the last step as it is |
 | The screen says "Declined to answer" | "it was closed without answers" |
 
-Lens remembers, until the record changes, which answer it typed for which place. Of several answers it remembers what was ticked when its own last key had arrived, and nothing if the last tick was taken away. It uses that for one thing only: on the last step it says "not from here" or "you chose Green here" where the dialog shows something else. It never makes a mark or an answer appear.
+Lens remembers, until the record changes, which answer it typed for which place. Of several answers it remembers what was ticked when its own last key had arrived, and nothing if the last tick was taken away. Own words it remembers a second time beside the answer, because the dialog keeps them as a note when a listed answer takes their place. It uses that for one thing only: on the last step it says "not chosen here" or "you chose Green here" where the dialog shows something else, and "not chosen here" of a note with other words. It never makes a mark or an answer appear.
 
 ## Constitution Check
 

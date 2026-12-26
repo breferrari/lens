@@ -182,6 +182,7 @@ func (l *loop) reply(s core.Session, p core.Prompt, words string) {
 			r := stepped{note: note}
 			if sent {
 				r = l.answered(ctx, s, p, words)
+				r.own = true
 			}
 			return func() {
 				l.calmly(func() {

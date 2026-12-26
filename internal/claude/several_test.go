@@ -17,10 +17,10 @@ import (
 type dialogs map[string]struct {
 	What, Key string
 	Want      struct {
-		At                    int
-		Answered              []int
-		Offer, Review, Ticked []string
-		Given, Refuse, Ended  string
+		At                           int
+		Answered                     []int
+		Offer, Review, Notes, Ticked []string
+		Given, Refuse, Ended         string
 	}
 	seen core.Seen
 }
@@ -91,6 +91,9 @@ func TestEachPageOfADialogWithSeveralQuestions(t *testing.T) {
 		if p.At != want.At || !slices.Equal(answered, want.Answered) || !slices.Equal(offered(p), want.Offer) || strings.Join(given, "+") != want.Given ||
 			!slices.Equal(ticked, want.Ticked) || !slices.Equal(p.Review, want.Review) {
 			t.Errorf("%s: got page %d with %v answered, %q, given %q, ticked %q, review %q\nwant %+v", name, p.At, answered, offered(p), given, ticked, p.Review, want)
+		}
+		if notes := want.Notes; !slices.Equal(p.Notes, notes) && (notes != nil || strings.Join(p.Notes, "") != "") {
+			t.Errorf("%s: the notes are %q, want %q", name, p.Notes, notes)
 		}
 		if p.Many != (p.Refusal == "" && (strings.HasPrefix(name, "many") || strings.HasPrefix(name, "alone")) && p.At == 1) {
 			t.Errorf("%s: takes several answers: %v", name, p.Many)
@@ -334,6 +337,65 @@ func TestAnAnswerInTwoRowsIsReadOnlyIfItIsCertain(t *testing.T) {
 	}
 }
 
+// Words that were replaced by a listed answer stand below it as a note, and are sent with it. Only one that can be read
+// whole is shown.
+func TestANoteIsReadOnlyIfItIsCertain(t *testing.T) {
+	t.Parallel()
+	all := several(t)
+	const one, answer = "           Note: 3 \"in May\"\x1b[1C(56)", "Barro \"vermelho\" "
+	const row, two = "            Note: 4 of\x1b[1Cthem,\x1b[1Cbut\x1b[1C\"later\"", "            (no. 83)"
+	for name, x := range map[string]struct{ of, old, new, reads string }{
+		"in one row":                      {"note-last", one, one, `3 "in May" (56)`},
+		"the answer had room for it":      {"note-last", answer, answer[:len(answer)-1] + "1234567", `3 "in May" (56)`},
+		"it may belong to the answer":     {"note-last", answer, answer[:len(answer)-1] + "12345678901234", ""},
+		"nothing in it":                   {"note-last", one, "           Note:", ""},
+		"it is cut":                       {"note-last", one, "           Note: 3 \"in Ma…", ""},
+		"one column to the right":         {"note-last", one, " " + one, ""},
+		"one column to the left":          {"note-last", one, one[1:], ""},
+		"in another look":                 {"note-last", one, "           \x1b[2mNote: 3", ""},
+		"bold at its end":                 {"note-last", one, "           Note: 3 \x1b[1min May", ""},
+		"a sign that may be wider":        {"note-last", one, "           Note: 界", ""},
+		"such a sign in the answer":       {"note-last", answer, "Barro 界", ""},
+		"in two rows":                     {"note-middle-last", two, two, `4 of them, but "later" (no. 83)`},
+		"one column is left":              {"note-middle-last", row, row + "zzz", `4 of them, but "later"zzz (no. 83)`},
+		"no column is left":               {"note-middle-last", row, row + "zzzz", ""}, // it may be one word that was cut in two
+		"the next word had room":          {"note-middle-last", two, "            (n. 83)", ""},
+		"the second row further right":    {"note-middle-last", two, " " + two, ""},
+		"a wider sign in its second row":  {"note-middle-last", two, "            (界界)", ""},
+		"the second row is a note itself": {"note-middle-last", two, "            Note: 83", ""},
+	} {
+		p := pageOf(swap(t, all[x.of].seen, x.old, x.new))
+		if x.reads == "" {
+			if p.Refusal != aNote && p.Refusal != longAnswer || len(p.Answers) > 0 || p.Review != nil || p.Notes != nil || !p.Moves {
+				t.Errorf("%s: %q, %q, %q, %q", name, p.Refusal, offered(p), p.Review, p.Notes)
+			}
+		} else if p.Refusal != "" || strings.Join(p.Notes, "") != x.reads {
+			t.Errorf("%s: %q, %q", name, p.Refusal, p.Notes)
+		}
+	}
+	// No capture shows one in three rows, or below an answer that has two.
+	for name, x := range map[string]struct{ of, before, row string }{
+		"three rows":          {"note-middle-last", two, `            and "then" some more of them`},
+		"below a long answer": {"wrapped-last", "  \x1b[0m\x1b[1mPreço:", "           Note: 3"},
+	} {
+		seen := all[x.of].seen
+		i := slices.IndexFunc(seen.Lines, func(l core.Line) bool { return strings.HasPrefix(l.Raw, x.before) })
+		seen.Lines = slices.Insert(slices.Clone(seen.Lines), i, drawn(x.row))
+		if p := pageOf(seen); p.Refusal != aNote && p.Refusal != longAnswer || len(p.Answers) > 0 {
+			t.Errorf("%s: %q, %q", name, p.Refusal, p.Notes)
+		}
+	}
+}
+
+// A page with another note is another page, or a tap for the one could submit the other.
+func TestInvariant1AnotherNoteIsAnotherPage(t *testing.T) {
+	t.Parallel()
+	seen := several(t)["note-sent-last"].seen
+	if p, q := pageOf(seen), pageOf(swap(t, seen, "\x1b[1CMay", "\x1b[1CJune")); p.Refusal+q.Refusal != "" || p.Same(q) || !p.Same(p) {
+		t.Errorf("refused with %q and %q, the same: %v", p.Refusal, q.Refusal, p.Same(q))
+	}
+}
+
 // Whatever line of a capture is lost, doubled or from another page, Lens never says something that is not on the page.
 func TestDamagedPagesNeverMislead(t *testing.T) {
 	t.Parallel()
@@ -377,6 +439,9 @@ func TestDamagedPagesNeverMislead(t *testing.T) {
 		for i, said := range p.Review {
 			if !strings.Contains(drawn, p.Steps[i].Title+": "+said) {
 				t.Errorf("%s, %s: reads %q", name, what, said)
+			}
+			if note := p.Notes[i]; note != "" && !strings.Contains(drawn, said+" Note: "+note) {
+				t.Errorf("%s, %s: reads the note %q", name, what, note)
 			}
 		}
 	}

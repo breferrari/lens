@@ -129,13 +129,19 @@ func and(list []string) string {
 	return strings.Join(list[:len(list)-1], ", ") + " and " + list[len(list)-1]
 }
 
-// review is the text of the last page. elsewhere says for each answer what the user has to know about it, if anything.
-func review(p core.Prompt, s core.Session, elsewhere []string) (ps []core.Paragraph) {
+// review is the text of the last page. The view says for each answer and each note what the user has to know about it, if
+// anything.
+func review(p core.Prompt, s core.Session, v View) (ps []core.Paragraph) {
 	add := func(text string, look core.Style, indent string) {
 		for _, x := range plain(text) {
 			x.Spans[0].Text, x.Spans[0].Style = indent+x.Spans[0].Text, look
 			x.Indent = len(indent)
 			ps = append(ps, x)
+		}
+	}
+	says := func(all []string, i int) {
+		if i < len(all) && all[i] != "" {
+			add(all[i], core.Style{Bold: true}, "  ")
 		}
 	}
 	add("These answers go to "+s.Name+":", core.Style{Bold: true}, "")
@@ -147,8 +153,10 @@ func review(p core.Prompt, s core.Session, elsewhere []string) (ps []core.Paragr
 			continue
 		}
 		add(said, core.Style{}, "  ")
-		if i < len(elsewhere) && elsewhere[i] != "" {
-			add(elsewhere[i], core.Style{Bold: true}, "  ")
+		says(v.Elsewhere, i)
+		if i < len(p.Notes) && p.Notes[i] != "" { // the session gets this too
+			add("Note: "+p.Notes[i], core.Style{}, "  ")
+			says(v.OtherNotes, i)
 		}
 	}
 	if none := p.Unanswered(); len(none) > 0 {

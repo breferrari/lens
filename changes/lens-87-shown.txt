@@ -1,0 +1,1 @@
+Better: Words you replaced with a listed answer are shown before you submit.

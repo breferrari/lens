@@ -531,9 +531,9 @@ func (l *loop) draw() {
 			v.NotYet = l.unready(v.Ask, l.chosen.session)
 		}
 	}
-	v.Elsewhere = nil
+	v.Elsewhere, v.OtherNotes = nil, nil
 	if s, there := v.Picture.Session(v.Session); there {
-		v.Elsewhere = l.elsewhere(s, v.Picture.Prompts[s.ID])
+		v.Elsewhere, v.OtherNotes = l.elsewhere(s, v.Picture.Prompts[s.ID])
 	}
 	v.Writing, v.Answers = nil, nil
 	if w := l.writing; w != nil {

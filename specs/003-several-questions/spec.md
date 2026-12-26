@@ -58,6 +58,7 @@ The dialog can change while I read: somebody turns the page in the pane, answers
 3. **Given** the dialog was submitted or closed in the pane, **When** I confirm, **Then** nothing is typed, and Lens says that it is not open any more.
 4. **Given** a question was answered in the pane, **When** I look at Lens, **Then** within a few seconds it shows that.
 5. **Given** the last step shows an answer that I did not choose in Lens, **When** I read it, **Then** Lens says that it is not from here.
+6. **Given** I answered in my own words and then chose a listed answer instead, **When** I read the last step, **Then** I see both, the words as "Note: only in May", because the dialog sends both.
 
 ### User Story 4 - Own words and several answers (Priority: P2)
 
@@ -112,15 +113,15 @@ One question of the dialog takes my own words, or more than one answer.
 
 **The last step**
 
-- **FR-013**: It MUST show each question with its answer as the dialog shows it, whole, before submit is offered.
+- **FR-013**: It MUST show each question with its answer as the dialog shows it, whole, before submit is offered. Own words that a listed answer replaced are [sent with it as a note](../../docs/reading-a-question.md#a-note-below-an-answer), so the note MUST be shown too.
 - **FR-014**: Submit MUST be offered only if every question has an answer. The dialog itself takes it earlier, so Lens MUST refuse it.
-- **FR-015**: Lens MUST compare the last step with what was chosen in Lens, and say it for each answer that is not from here or not the same.
+- **FR-015**: Lens MUST compare the last step with what was chosen in Lens, and say it for each answer that is not from here or not the same. It MUST say the same of a note whose words were not written in Lens for that question.
 - **FR-016**: Lens MUST say that it was submitted only if the dialog is gone and nothing says that it was declined.
 
 **What stays refused**
 
 - **FR-017**: The whole dialog is refused, with its text, the reason and a way to its pane, if the titles, the marks or the open question cannot be read for certain.
-- **FR-018**: One question is refused, while the others can be answered, if it does not fit its pane or has a form that no capture shows. "Chat about this", answers with a preview, and notes to an answer belong here. An answer on the last step that is longer than its line is read if it goes on in one more row and [nothing about it is uncertain](../../docs/reading-a-question.md#a-long-answer-on-the-last-page). Otherwise it belongs here too.
+- **FR-018**: One question is refused, while the others can be answered, if it does not fit its pane or has a form that no capture shows. "Chat about this" and answers with a preview belong here. An answer on the last step that is longer than its line is read if it goes on in one more row and [nothing about it is uncertain](../../docs/reading-a-question.md#a-long-answer-on-the-last-page), and so is a note below an answer. Otherwise the last step belongs here too.
 - **FR-019**: One question that is alone and takes several answers is answered like a dialog with one question. In place of a last page it has a row that submits. Lens MUST show what is ticked before it submits, and there is no way back from that step in Lens.
 
 **The log**

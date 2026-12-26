@@ -128,6 +128,7 @@ The words of the terminal in `why` are the one exception. They come from the err
 | `dialog` | such a dialog was read, or its titles changed | `session`, `id`, `questions`, `titles` (a sign for each) |
 | `question` | another page is open, or its answers or marks changed | `id`, `at`, `sign`, `answers`, `picked`, `marked`, `by` |
 | `review` | the last page came, for each question | `id`, `at`, `text`, `same` |
+| `note` | the same, for each note below an answer | `id`, `at`, `text`, `same` |
 | `chose` | just before each key that a confirmed step needs | `id`, `at`, `sign`, then `answer`, `key`, `text`, or only `press`. Own words need two: `answer=own` with the `key` of their row, then `answer=own` with their `text` |
 | `typed` | as above | `at`, `sign`, then `key`, `press` or `text`, then the rest as above |
 | `shows` | Lens looked at what became of an answer | `id`, `after`, [`at`, `marked`, `picked`, `screen`], `outcome` |
@@ -140,7 +141,7 @@ The words of the terminal in `why` are the one exception. They come from the err
 - **`sign`** stands for the text of the question, and is `none` on the last page.
 - **`picked`** is the answers that the question has, `marked` the questions that have one.
 - **`by`** says how Lens knows which one is open: `record and titles` for the first, `titles` for the others. If it does not know, there is no such line, and `no-answers` in `prompt` says why.
-- **`same`** compares what the last page lists with what was chosen in Lens: `yes`, `no`, `not from here`, or `no answer`.
+- **`same`** compares what the last page lists with what was chosen in Lens: `yes`, `no`, `not from here`, or `no answer`. For a `note` it is `yes` or `not from here`: whether these words were written in Lens for that question.
 - **If nothing was typed**, `typed` says why, and there is no `shows`.
 - **`after`** is the question that the key was for, and `screen` a sign for everything that the dialog shows now.
 

@@ -20,6 +20,7 @@ type View struct {
 	For         string           // the session that gets it, if its page is not the one that is open
 	Ask         *Ask             // the question of an agent, if that is what is open
 	Elsewhere   []string         // for the last page of a dialog: what the user has to know of each answer, such as that it is not from here
+	OtherNotes  []string         // the same for the note below each answer
 	NotYet      string           // why what is chosen cannot be sent now, or ""
 	Writing     *Field           // what the user writes to Session
 	Answers     *core.Prompt     // the question that Writing answers, or nil

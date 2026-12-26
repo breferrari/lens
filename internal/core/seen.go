@@ -165,6 +165,7 @@ type Prompt struct {
 	Many   bool     // the question that is open takes several answers. Those that are Given are ticked
 	Own    string   // the answer that it has, if that is the user's own words
 	Review []string // on the last page, the answer to each question as the dialog shows it, or "" for one without
+	Notes  []string // beside each of the Review, own words that this answer replaced and that are sent with it, or ""
 	Moves  bool     // a key can go to the page beside it. Then there is a Part, also if the question is refused
 
 	Ends []bool // the dialogs of that sort that are over and still on screen, the newest last: whether they were answered
@@ -219,7 +220,7 @@ func (p Prompt) ID() string {
 // Same says whether a later look found the same question with the same answers, on the same page.
 func (p Prompt) Same(q Prompt) bool {
 	return p.ID() != "" && p.Page() == q.Page() && p.Request == q.Request && p.Refusal == q.Refusal && slices.Equal(p.Answers, q.Answers) &&
-		slices.Equal(p.Steps, q.Steps) && p.Many == q.Many && p.Own == q.Own && p.Moves == q.Moves && slices.Equal(p.Review, q.Review)
+		slices.Equal(p.Steps, q.Steps) && p.Many == q.Many && p.Own == q.Own && p.Moves == q.Moves && slices.Equal(p.Review, q.Review) && slices.Equal(p.Notes, q.Notes)
 }
 
 // Blank is the empty row of a question in which the user can write an answer of their own. Without a Name there is none.

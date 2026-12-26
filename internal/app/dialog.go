@@ -64,29 +64,36 @@ type stepped struct {
 	is   record.Word
 	now  *core.Prompt // what is open now, if that is known
 	took string       // the answer that the question has now, or ""
+	own  bool         // which is in the user's own words
 	none bool         // it has none any more
 	over bool         // the dialog was submitted
 }
 
 // answers is what was chosen here in one dialog, by the place of the question.
 type answers struct {
-	id string
-	of map[int]string
+	id    string
+	of    map[int]string
+	words map[int]string // the user's own words, also after a listed answer took their place: the dialog keeps them as a note
 }
 
 // remember keeps what was chosen, to compare it with the last page.
-func (l *loop) remember(s core.Session, p core.Prompt, text string) {
+func (l *loop) remember(s core.Session, p core.Prompt, text string, own bool) {
 	if l.gave == nil {
 		l.gave = map[string]answers{}
 	}
 	if l.gave[s.ID].id != p.ID() {
-		l.gave[s.ID] = answers{p.ID(), map[int]string{}}
+		l.gave[s.ID] = answers{p.ID(), map[int]string{}, map[int]string{}}
 	}
 	l.gave[s.ID].of[p.At] = text
+	if own {
+		l.gave[s.ID].words[p.At] = text
+	}
 }
 
-// elsewhere says for each answer on the last page whether it is not what was chosen here.
-func (l *loop) elsewhere(s core.Session, p core.Prompt) (out []string) {
+const notFromHere = "not chosen here"
+
+// elsewhere says for each answer on the last page, and for the note below it, whether it is not what was chosen here.
+func (l *loop) elsewhere(s core.Session, p core.Prompt) (out, notes []string) {
 	gave := l.gave[s.ID]
 	for i, said := range p.Review {
 		mine, here := gave.of[i+1]
@@ -94,14 +101,29 @@ func (l *loop) elsewhere(s core.Session, p core.Prompt) (out []string) {
 		case said == "":
 			out = append(out, "")
 		case !here || gave.id != p.ID():
-			out = append(out, "not chosen here")
+			out = append(out, notFromHere)
 		case !sameAnswer(mine, said):
 			out = append(out, "you chose "+strings.ReplaceAll(mine, "\n", ", ")+" here")
 		default:
 			out = append(out, "")
 		}
 	}
-	return out
+	for i, note := range p.Notes {
+		says := ""
+		if note != "" && !l.wrote(s, p, i+1, note) {
+			says = notFromHere
+		}
+		notes = append(notes, says)
+	}
+	return out, notes
+}
+
+// wrote says whether a note is what the user wrote here for that question. How many spaces are between two words cannot
+// be seen where it goes on in a second row.
+func (l *loop) wrote(s core.Session, p core.Prompt, at int, note string) bool {
+	gave := l.gave[s.ID]
+	mine, here := gave.words[at]
+	return here && gave.id == p.ID() && slices.Equal(strings.Fields(mine), strings.Fields(note))
 }
 
 // sameAnswer compares what was chosen with what the dialog shows. Several answers have a line each, and the dialog has
@@ -383,7 +405,7 @@ func (l *loop) submit(ctx context.Context, s core.Session, p core.Prompt, key st
 func (l *loop) arrived(s core.Session, p core.Prompt, r stepped) {
 	l.sending, l.stepping, l.chosen, l.view.Note, l.news = false, "", nil, r.note, true
 	if r.took != "" {
-		l.remember(s, p, r.took)
+		l.remember(s, p, r.took, r.own)
 		if r.note == "" {
 			l.sent(s, strings.ReplaceAll(r.took, "\n", ", "))
 		}
@@ -528,7 +550,7 @@ func (l *loop) sawDialog(s core.Session, p core.Prompt) {
 		by = "record and titles"
 	}
 	facts := []record.Fact{id, record.Count("at", p.At), record.ID("sign", p.Request), record.Count("answers", len(p.Answers)), record.Counts("picked", picks(p)), record.Counts("marked", marked(p)), record.Is("by", by)}
-	now := record.Same(facts) + strings.Join(p.Review, "\n")
+	now := record.Same(facts) + strings.Join(slices.Concat(p.Review, p.Notes), "\n")
 	if last[1][s.ID] == now {
 		return
 	}
@@ -548,5 +570,15 @@ func (l *loop) sawDialog(s core.Session, p core.Prompt) {
 			is = "no"
 		}
 		l.Log.Add("review", id, record.Count("at", i+1), record.Text("text", said), record.Is("same", is))
+	}
+	for i, note := range p.Notes {
+		if note == "" {
+			continue
+		}
+		is := record.Word("not from here")
+		if l.wrote(s, p, i+1, note) {
+			is = "yes"
+		}
+		l.Log.Add("note", id, record.Count("at", i+1), record.Text("text", note), record.Is("same", is))
 	}
 }

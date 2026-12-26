@@ -26,8 +26,9 @@ func TestTheDialogBehavesAsCaptured(t *testing.T) {
 			{{"", "first"}, {right, "second"}, {left, ""}, {"2", "chosen"}, {left, "first-again"}, {"1", ""}, {"1", "third"}, {"3", "own-row"}, {"7 roses", "own-text"}, {"\r", "last"}, {left, "own-again"}, {right, "last"}, {"1", "submitted"}},
 			{{right, ""}, {right, ""}, {right, "last-none"}, {left, ""}, {left, ""}, {left, ""}, {"2", "chosen"}, {right, ""}, {right, "last-one"}, {"2", "declined"}},
 		},
-		world.RealTicks: {{{"", "many"}, {"2", "many-one"}, {"3", "many-two"}, {"2", "many-less"}, {"2", ""}, {"4", "many-own-row"}, {"roses", "many-own-text"}, {"\r", "many-next"}, {"\r", "many-second"}, {"1", "many-last"}}},
-		world.RealAlone: {{{"", "alone"}, {"2", "alone-one"}, {"3", "alone-two"}, {right, "alone-submit"}}},
+		world.RealTicks:    {{{"", "many"}, {"2", "many-one"}, {"3", "many-two"}, {"2", "many-less"}, {"2", ""}, {"4", "many-own-row"}, {"roses", "many-own-text"}, {"\r", "many-next"}, {"\r", "many-second"}, {"1", "many-last"}}},
+		world.RealReplaced: {{{"", ""}, {"4", ""}, {"only in May", ""}, {"\r", ""}, {left, ""}, {"3", ""}, {"1", ""}, {"1", "note-sent-last"}}},
+		world.RealAlone:    {{{"", "alone"}, {"2", "alone-one"}, {"3", "alone-two"}, {right, "alone-submit"}}},
 	} {
 		for _, chain := range chains {
 			w, err := world.New(t.TempDir())

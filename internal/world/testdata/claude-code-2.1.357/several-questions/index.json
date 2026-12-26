@@ -620,11 +620,21 @@
         1,
         2
       ],
-      "refuse": "an answer has a note"
+      "offer": [
+        "1 Submit answers"
+      ],
+      "review": [
+        "Barro \"vermelho\"",
+        "Duas queimas (padrão)"
+      ],
+      "notes": [
+        "3 \"in May\" (56)",
+        ""
+      ]
     }
   },
   "note-ticks-last": {
-    "what": "46 columns, the same, with a note of two rows below another question's two ticks",
+    "what": "46 columns, the same, with a note of two rows below another question's two ticks. The first row is full to the last column it may use",
     "key": "2",
     "want": {
       "at": 4,
@@ -647,7 +657,21 @@
         3,
         4
       ],
-      "refuse": "an answer has a note"
+      "offer": [
+        "1 Submit answers"
+      ],
+      "review": [
+        "Rosas, 12 unidades",
+        "Agendada (1–7 dias)",
+        "Cerâmica \"artesanal\"",
+        "Sim, sempre"
+      ],
+      "notes": [
+        "",
+        "4 of them, but \"later\" (no. 83)",
+        "",
+        ""
+      ]
     }
   },
   "note-50-last": {
@@ -660,7 +684,43 @@
         2,
         3
       ],
-      "refuse": "an answer has a note"
+      "offer": [
+        "1 Submit answers"
+      ],
+      "review": [
+        "No program yet",
+        "Cloth tote (\"keepers\")",
+        "2 spaces (street)"
+      ],
+      "notes": [
+        "",
+        "",
+        "4 of them, but \"later\" (no. 98)"
+      ]
+    }
+  },
+  "note-sent-last": {
+    "what": "100 columns, the last page of a dialog that was submitted after this: the note went with the answer",
+    "want": {
+      "at": 4,
+      "answered": [
+        1,
+        2,
+        3
+      ],
+      "offer": [
+        "1 Submit answers"
+      ],
+      "review": [
+        "Both",
+        "Peonies",
+        "Free locally"
+      ],
+      "notes": [
+        "only in May",
+        "",
+        ""
+      ]
     }
   }
 }

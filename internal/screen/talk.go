@@ -371,7 +371,7 @@ func (s *sheet) asks(v View, t talk) {
 	}
 	switch {
 	case p.Review != nil && t.MayType():
-		s.words(review(p, t.Session, v.Elsewhere), s.W)
+		s.words(review(p, t.Session, v), s.W)
 	case t.why != "":
 		s.words(refusal(t), s.W)
 	case t.Want != core.WantsPermission:

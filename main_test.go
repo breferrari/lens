@@ -78,18 +78,31 @@ type started struct {
 	outside *os.File
 	inside  *os.File
 	before  syscall.Termios
-	said    *strings.Builder // what it wrote to the error output
-	got     chan string      // what it drew
-	seen    string
+	said    *strings.Builder    // what it wrote to the error output
+	got     chan string         // what it drew
+	seen    strings.Builder     // all that it drew. A string that grows with each read is copied each time, and the reading falls behind
+	part    string              // of a frame that has not ended
 	screen  *reference.Terminal // the same, drawn
 	odd     error               // what it does not know
 	down    int                 // the pages that it went down on this page
 }
 
+// take draws what Lens wrote, frame by frame: the screen never has half of one. What comes after the last whole frame
+// waits for its end. A read ends where it ends, and on a slow machine Lens has always begun the next frame by then, so a
+// test that waited for a read to end with a frame waited for as long as it had.
 func (l *started) take(s string) {
-	l.seen += s
-	if l.odd == nil {
-		_, l.odd = io.WriteString(l.screen, s)
+	const begin, end = "\x1b[?2026h", "\x1b[?2026l"
+	l.seen.WriteString(s)
+	l.part += s
+	whole := l.part[:strings.LastIndex(l.part, end)+1]
+	if whole != "" {
+		whole += end[1:]
+	}
+	if rest := l.part[len(whole):]; !strings.Contains(rest, begin) && !strings.HasSuffix(rest, "\x1b") {
+		whole = l.part // it is in no frame
+	}
+	if l.part = l.part[len(whole):]; l.odd == nil {
+		_, l.odd = io.WriteString(l.screen, whole)
 	}
 }
 
@@ -160,12 +173,12 @@ const patient = 90 * time.Second
 func (l *started) waitFor(text string) {
 	l.t.Helper()
 	limit := time.After(patient)
-	for !strings.Contains(l.seen, text) {
+	for !strings.Contains(l.seen.String(), text) {
 		select {
 		case s := <-l.got:
 			l.take(s)
 		case <-limit:
-			l.t.Fatalf("%q did not come. It drew %q and said %q", text, l.seen, l.said)
+			l.t.Fatalf("%q did not come. It drew %q and said %q", text, l.seen.String(), l.said)
 		}
 	}
 }
@@ -207,6 +220,16 @@ func (l *started) downTo(texts ...string) {
 	}
 }
 
+// logged gives the last lines of the log, if Lens writes one. It holds no text of a session, so it can be printed.
+func (l *started) logged(lines int) string {
+	b, err := os.ReadFile(filepath.Join(l.Dir, "Library/Logs/Lens/lens.log"))
+	if err != nil {
+		return "there is none: " + err.Error()
+	}
+	all := strings.Split(strings.TrimSpace(string(b)), "\n")
+	return strings.Join(all[max(0, len(all)-lines):], "\n")
+}
+
 // place is where something stands, or nothing.
 type place struct{ row, col int }
 
@@ -215,12 +238,14 @@ type place struct{ row, col int }
 // it taps again only if Lens says so, and after those words are gone.
 //
 // It reads all that Lens has written before it looks, and does not wait for Lens to write nothing: Home moves 30 times a
-// second, and on a slow machine something new is always there, so that the tap was never sent.
+// second, and on a slow machine something new is always there, so that the tap was never sent. It must read all of it:
+// a look at a screen that is behind taps where something was, and that opens another thing or nothing.
 func (l *started) tapAt(then string, at func() place) {
 	l.t.Helper()
 	const refused = "moved just then" // not "tap again", because a line of a task says that of itself
 	on := func(x string) bool { return strings.Contains(strings.Join(l.screen.Screen().Lines(), "\n"), x) }
 	limit := time.After(patient)
+	doing, taps := "it waited for the place to stand still", 0
 	until := func(ok func() bool) {
 		l.t.Helper()
 		for {
@@ -243,28 +268,40 @@ func (l *started) tapAt(then string, at func() place) {
 				l.take(s)
 			case <-time.After(50 * time.Millisecond):
 			case <-limit:
-				l.t.Fatalf("%q did not come. There is:\n%s", then, strings.Join(l.screen.Screen().Lines(), "\n"))
+				l.t.Fatalf("%q did not come while %s, after %d taps. There is:\n%s\nThe end of the log:\n%s", then, doing, taps, strings.Join(l.screen.Screen().Lines(), "\n"), l.logged(60))
 			}
 		}
 	}
 	for {
 		var is place
 		since := time.Now()
+		looks, moves, began, slowest := 0, []string{}, time.Now(), time.Duration(0)
 		until(func() bool {
-			if now := at(); now != is {
+			looks++
+			asked := time.Now()
+			now := at()
+			slowest = max(slowest, time.Since(asked))
+			if now != is {
 				is, since = now, time.Now()
+				moves = append(moves, fmt.Sprintf("%v at %v", now, time.Since(began).Round(time.Millisecond)))
 			}
+			doing = fmt.Sprintf("it waited for the place to stand still: %d looks in %v, the slowest took %v, it moved %d times, last %v",
+				looks, time.Since(began).Round(time.Second), slowest.Round(time.Millisecond), len(moves), moves[max(0, len(moves)-6):])
 			return is != place{} && time.Since(since) > 400*time.Millisecond
 		})
 		l.send(fmt.Sprintf("\x1b[<0;%d;%dM\x1b[<0;%d;%dm", is.col, is.row, is.col, is.row))
+		taps++
+		doing = fmt.Sprintf("it waited for the page after a tap at row %d", is.row)
 		if until(func() bool { return on(then) || on(refused) }); on(then) {
 			l.down = 0
 			return
 		}
+		doing = "it waited for the refusal to go"
 		l.send("\x1b[5~") // Page Up takes them away. While the user writes it does not
 		most := time.Now().Add(10 * time.Second)
 		until(func() bool { return !on(refused) || time.Now().After(most) })
 		l.pageDown(l.down)
+		doing = "it waited for the place to stand still again"
 	}
 }
 
@@ -282,7 +319,7 @@ func (l *started) whole() {
 	l.rowOf("✗ 1", "SHOP-7")
 }
 
-// rowOf waits until some texts are on the screen, and gives the row of the last one. What is drawn arrives in pieces.
+// rowOf waits until some texts are on the screen, and gives the row of the last one. The screen has whole frames only.
 func (l *started) rowOf(texts ...string) (row int) {
 	l.t.Helper()
 	limit := time.After(patient)
@@ -290,7 +327,7 @@ func (l *started) rowOf(texts ...string) (row int) {
 		if l.odd != nil {
 			l.t.Fatal(l.odd)
 		}
-		lines, all := l.screen.Screen().Lines(), strings.HasSuffix(l.seen, "\x1b[?2026l")
+		lines, all := l.screen.Screen().Lines(), true
 		for _, x := range texts {
 			row = 1 + slices.IndexFunc(lines, func(line string) bool { return strings.Contains(line, x) })
 			all = all && row > 0
@@ -769,6 +806,62 @@ func TestTicksAndOwnWordsFromTheFirstTapToTheSubmit(t *testing.T) {
 	t.Log("\n" + got)
 }
 
+// Own words that a listed answer replaced go out with it. The log shows that they are the ones that were written, and not
+// what they are.
+func TestReplacedWordsFromTheFirstTapToTheSubmit(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	if err := w.Show("storefront", world.RealSeveral); err != nil {
+		t.Fatal(err)
+	}
+	l := start(t, w, "debug")
+	l.rowOf("debug: Lens writes down")
+	l.whole()
+	l.opens("Colour ›", func() int { return l.rowOf("● storefront") })
+	pick := func(answer, then string) {
+		t.Helper()
+		l.opens("Choose “"+answer+"”", func() int { return l.rowOf("○ " + answer) })
+		l.opens(then, func() int { return l.rowOf("Choose “" + answer + "”") })
+	}
+	pick("Search", "Which colour?")
+	l.opens("Enter sends it", func() int { return l.rowOf("✎ Type something else") })
+	l.send("only in zanzibar")
+	l.rowOf("only in zanzibar")
+	l.opens("What should the shop be called?", func() int { return l.rowOf("Choose what you wrote") })
+	l.touch("‹ Colour", "Open Colour again")
+	l.touch("Open Colour again", "Which colour?")
+	pick("Blue", "What should the shop be called?")
+	pick("Garden", "These answers go to storefront:")
+	l.rowOf("Blue", "Note: only in zanzibar")
+	l.opens("Submit 3 answers", func() int { return l.rowOf("○ Submit answers") })
+	l.opens("PULL REQUESTS", func() int { return l.rowOf("Submit 3 answers") })
+	if got, want := w.Program("storefront").Typed(), "13only in zanzibar\r\x1b[D111"; got != want {
+		t.Errorf("typed %q, want %q", got, want)
+	}
+	l.send("qq")
+	if err := l.Wait(); err != nil {
+		t.Errorf("%v: %s", err, l.said)
+	}
+	b, err := os.ReadFile(filepath.Join(w.Home, "Library/Logs/Lens/lens.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(b)
+	if why := proves(got, 3); why != "" {
+		t.Error(why)
+	}
+	wrote := regexp.MustCompile(` chose id=\w{8} at=2 sign=\w{8} answer=own text=(16:\w{8})\n`).FindStringSubmatch(got)
+	if wrote == nil || !regexp.MustCompile(` note id=\w{8} at=2 text=`+wrote[1]+` same=yes\n`).MatchString(got) {
+		t.Errorf("the note is not said to be what was written: %q", wrote)
+	}
+	for _, private := range []string{"storefront", "Colour", "Blue", "only in", "zanzibar", w.Home} {
+		if strings.Contains(got, private) {
+			t.Errorf("%q is in it", private)
+		}
+	}
+	t.Log("\n" + got)
+}
+
 // One question that takes several answers and is alone: it has a row that submits in place of a last page.
 func TestOneQuestionWithSeveralAnswersFromTheFirstTapToTheSubmit(t *testing.T) {
 	t.Parallel()
@@ -990,7 +1083,7 @@ func TestNoPictureIsLeft(t *testing.T) {
 			_ = l.Wait() // how it ended is told by TestThePaneIsUsableAgain
 			if name != "when it is killed" {
 				l.waitFor(back)
-				if strings.LastIndex(l.seen, "a=d") < strings.LastIndex(l.seen, "a=T") {
+				if strings.LastIndex(l.seen.String(), "a=d") < strings.LastIndex(l.seen.String(), "a=T") {
 					t.Error("the pictures stay in the pane")
 				}
 			}

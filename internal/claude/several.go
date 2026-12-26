@@ -324,7 +324,7 @@ func (d dialog) review(p *core.Prompt, asks []string, lines, rows []core.Line) s
 		return unreadable
 	}
 	none := cells(rows[0].Raw)[len("  > ")].style // as faint as the number of a row
-	var all []string
+	var all, notes []string
 	for _, s := range p.Steps {
 		if len(asks) == 0 {
 			return unreadable
@@ -340,15 +340,19 @@ func (d dialog) review(p *core.Prompt, asks []string, lines, rows []core.Line) s
 		for more < len(asks) && strings.HasPrefix(asks[more], "   ") {
 			more++
 		}
+		note := ""
 		if more > 1 {
 			next := cells(lines[1].Raw)
-			if firstOf(next) == at && strings.HasPrefix(text(next[at:]), "Note: ") {
-				return aNote // also if the note has rows of its own
-			}
-			if more > 2 || text(next) != asks[1] || !d.goesOn(c, next, at) {
+			if word, _, _ := strings.Cut(text(next[firstOf(next):]), " "); firstOf(next) == at && word == noted {
+				var whole bool
+				if note, whole = d.note(c, asks[1:more], lines[1:more], at); !whole {
+					return aNote
+				}
+			} else if more > 2 || text(next) != asks[1] || !d.goesOn(c, next, at) {
 				return longAnswer
+			} else {
+				said += " " + text(next[at:])
 			}
-			said += " " + text(next[at:])
 		}
 		asks, lines = asks[more:], lines[more:]
 		switch empty := said == "Not answered" && c[at].style == none; {
@@ -359,12 +363,12 @@ func (d dialog) review(p *core.Prompt, asks []string, lines, rows []core.Line) s
 		case empty:
 			said = ""
 		}
-		all = append(all, said)
+		all, notes = append(all, said), append(notes, note)
 	}
 	if len(asks) > 0 {
 		return unreadable
 	}
-	p.Review = all
+	p.Review, p.Notes = all, notes
 	if len(p.Unanswered()) > 0 {
 		return notAll
 	}
@@ -374,8 +378,7 @@ func (d dialog) review(p *core.Prompt, asks []string, lines, rows []core.Line) s
 
 // goesOn says whether an answer that begins in a column goes on in the row below, with a space between the two. The
 // program leaves two columns free at the right edge and breaks between two words. If it had room for the next word, the
-// row is something else, and if no column is left, one long word may be cut in two. Words that were replaced by a listed
-// answer stay below it as a note, which nobody chose to send.
+// row is something else, and if no column is left, one long word may be cut in two.
 func (d dialog) goesOn(c, next []cell, at int) bool {
 	row, below := text(c), text(next)
 	if firstOf(next) != at || next[at].style != c[at].style || next[len(next)-1].bold || strings.ContainsFunc(row+below, maybeWide) {
@@ -383,7 +386,29 @@ func (d dialog) goesOn(c, next []cell, at int) bool {
 	}
 	word, _, _ := strings.Cut(below[at:], " ")
 	room := d.width - 2 - columns(row)
-	return word != "Note:" && room > 0 && room < 1+columns(word)
+	return word != noted && room > 0 && room < 1+columns(word)
+}
+
+// noted is what stands before own words that were replaced by a listed answer.
+const noted = "Note:"
+
+// note reads the rows below an answer that begin with that. The program sends them with the answer, so it says false if it
+// is not certain that this is all of them, or if the answer had no room for the first word: then it may go on there.
+func (d dialog) note(answer []cell, asks []string, lines []core.Line, at int) (said string, whole bool) {
+	row := cells(lines[0].Raw)
+	if len(lines) > 2 || text(row) != asks[0] || row[at].style != answer[at].style || row[len(row)-1].bold ||
+		strings.ContainsFunc(text(answer)+text(row), maybeWide) || d.width-2-columns(text(answer)) < 1+columns(noted) {
+		return "", false
+	}
+	said = strings.TrimSpace(strings.TrimPrefix(text(row[at:]), noted))
+	if said != "" && len(lines) == 2 {
+		next := cells(lines[1].Raw)
+		if text(next) != asks[1] || !d.goesOn(row, next, at) {
+			return "", false
+		}
+		said += " " + text(next[at:])
+	}
+	return said, said != "" && !cut(said)
 }
 
 // maybeWide says whether a sign may take two columns. The terminal decides that, so more are named here than do.

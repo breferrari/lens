@@ -198,6 +198,23 @@ func (w *World) LensIs(pid int) error {
 	return w.store.Put(rextest.Pane{ID: lensPane, Name: "lens", CWD: filepath.Join(w.Home, "dev", names[0]), PID: pid})
 }
 
+// Beside gives another program a pane of its own.
+func (w *World) Beside(pid int) error {
+	return w.store.Put(rextest.Pane{ID: fmt.Sprintf("block:00000000-0000-4000-8000-1%011d", pid), Name: "beside", CWD: w.Home, PID: pid})
+}
+
+// LensGoes closes the pane of Lens. Its program is not told, as while Rex holds a pane so that closing it can be undone.
+func (w *World) LensGoes() error { return w.store.Remove(lensPane) }
+
+// InFront is the name of the pane that was gone to last: that of a session, "lens" or "beside". Nothing at first.
+func (w *World) InFront() string {
+	name, err := w.store.Front()
+	if err != nil {
+		panic(err) // an unreadable record must not look like "nowhere"
+	}
+	return name
+}
+
 // start runs a process that stands for a session, because Lens finds a session's pane through its process.
 func (w *World) start(name string) error {
 	c := exec.Command(filepath.Join(w.Bin, "claude"))

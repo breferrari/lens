@@ -14,6 +14,8 @@ It shows your real sessions, and you can tap everything. What it would type goes
 
 Build again, then run `./lens reload`. The new version starts in the same pane with the same settings.
 
+Only one Lens runs at a time. If you start a second one, it says where the first one is, if that is known. In a pane it also offers to go there: press Enter. If the pane of the first one was closed, the new one takes its place, which takes a second or two.
+
 ## Find out why something did not work
 
 Start it with `lens --debug`. It then writes down what it decides, one line for each thing, in `~/Library/Logs/Lens/lens.log`, and a red dot at the top left shows that it does. Do what went wrong, note the time, and look it up in the file. `lens reload` keeps this on.

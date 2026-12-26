@@ -3,7 +3,10 @@ package app
 import (
 	"cmp"
 	"context"
+	"errors"
 	"path/filepath"
+	"slices"
+	"time"
 
 	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/screen"
@@ -16,6 +19,9 @@ func (l *loop) serve() {
 	}
 	l.start(func(ctx context.Context) func() {
 		err := l.Requests(ctx, func(r core.Request) error {
+			if r.Start {
+				return l.another(ctx)
+			}
 			l.tell(r)
 			return ctx.Err()
 		})
@@ -149,4 +155,55 @@ func (l *loop) unready(a *screen.Ask, session string) string {
 	default:
 		return s.NoMessage()
 	}
+}
+
+const (
+	pause  = time.Second     // between two lists of the panes
+	decide = 6 * time.Second // for all of another: less than the second Lens waits for the answer
+)
+
+// another is asked when a second Lens starts. This one ends if its pane was closed: a terminal can hold that for a while,
+// so that closing it can be undone. A list can lack a pane that is there, so two of them and the terminal's own word about
+// this pane have to agree. When in doubt Lens stays.
+func (l *loop) another(ctx context.Context) error {
+	ctx, end := context.WithTimeout(ctx, decide)
+	defer end()
+	known := make(chan core.PaneID, 1)
+	l.tell(done(func() {
+		l.room = false // what was found the last time does not count any more
+		known <- l.placed
+	}))
+	var own core.PaneID
+	select {
+	case <-ctx.Done():
+		return core.Elsewhere{}
+	case own = <-known:
+	}
+	for i := range 2 {
+		if i > 0 {
+			select {
+			case <-ctx.Done():
+				return core.Elsewhere{}
+			case <-time.After(pause):
+			}
+		}
+		panes, err := l.Terminal.Panes(ctx)
+		if err != nil {
+			return core.Elsewhere{}
+		}
+		for _, p := range panes {
+			if slices.Contains(p.PIDs, l.PID) {
+				return core.Elsewhere{Pane: p.ID, Label: p.Label}
+			}
+		}
+		if own == "" || len(panes) == 0 {
+			return core.Elsewhere{}
+		}
+	}
+	got, err := l.Terminal.Read(ctx, []core.PaneID{own})
+	if err != nil || ctx.Err() != nil || len(got) != 1 || !errors.Is(got[0].Err, core.ErrGone) {
+		return core.Elsewhere{}
+	}
+	l.tell(done(func() { l.room = true }))
+	return nil
 }

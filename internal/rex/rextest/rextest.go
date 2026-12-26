@@ -67,6 +67,7 @@ type state struct {
 	Turn   int // counts what was asked or said, so that every record is a new one
 	Copies []copied
 	Unseen string // why the app does not show a pane that Lens goes to, in the words of the script
+	Front  string // the name of the pane that somebody went to last
 	Zoomed string // the pane that fills the window
 	View   int    // counts the changes of the layout, as the real Rex does
 	Looks  int    // counts the scripts that ran: each one attaches to the session, and the real Rex tells that too
@@ -196,6 +197,20 @@ func (s Store) Put(p Pane) error {
 		st.Panes = append(st.Panes, &p)
 		return nil
 	})
+}
+
+// Remove takes a pane away.
+func (s Store) Remove(id string) error {
+	return s.with(true, func(st *state) error {
+		st.Panes = slices.DeleteFunc(st.Panes, func(p *Pane) bool { return p.ID == id })
+		return nil
+	})
+}
+
+// Front is the name of the pane that somebody went to last.
+func (s Store) Front() (name string, err error) {
+	err = s.with(false, func(st *state) error { name = st.Front; return nil })
+	return
 }
 
 // Draw clears the screen of a pane and draws on it, as a program does. What was there goes to the scrollback.
@@ -464,15 +479,27 @@ func (s Store) answer(args []string) error {
 			return nil
 		})
 	case call == "do" && strings.HasPrefix(at["-e"], "-- focus:"):
-		var in struct{ To struct{ Block string } }
+		var in struct{ From, To target }
 		if err := json.NewDecoder(os.Stdin).Decode(&in); err != nil {
 			return err
 		}
 		return s.with(true, func(st *state) error {
-			if st.Zoomed != in.To.Block { // another pane in the same window takes the focus
+			find := func(at target) int {
+				return slices.IndexFunc(st.Panes, func(p *Pane) bool { return p.ID == at.Block && at.Session == session })
+			}
+			i, why := find(in.To), st.Unseen
+			if i < 0 {
+				return refusal{1, "the pane is gone"}
+			}
+			to := st.Panes[i]
+			if find(in.From) < 0 { // then no app is known to ask, but the focus moves
+				why = "nobody"
+			}
+			if st.Zoomed != to.ID { // another pane in the same window takes the focus
 				st.zoom("")
 			}
-			return say(map[string]string{"why": st.Unseen})
+			st.Front = to.Name
+			return say(map[string]string{"why": why})
 		})
 	case call == "do" && strings.HasPrefix(at["-e"], "-- device:"):
 		return say(map[string]string{"platform": "macos", "version": "1.0.2"})
@@ -556,6 +583,9 @@ func (s Store) answer(args []string) error {
 	}
 	return refusal{1, "the stand-in does not know: rex " + strings.Join(args, " ")}
 }
+
+// target is how a script is told of a pane.
+type target struct{ Session, Block string }
 
 // input is what the scripts look and send are given.
 type input struct {

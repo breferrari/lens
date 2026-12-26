@@ -142,6 +142,8 @@ type loop struct {
 	drafts   map[string]screen.Field // what was written and not sent, by what it is for
 	trying   bool                    // the installed version is being tried
 	reload   bool                    // it can start, and does when nothing is being sent
+	placed   core.PaneID             // the pane that Lens was in when the terminal had it in its list last
+	room     bool                    // the terminal has it no more, and another Lens wants to start
 	start    func(func(context.Context) func())
 	tell     func(tea.Msg) // from beside the loop
 	drawn    tty.Pictures
@@ -270,6 +272,9 @@ func (l *loop) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if l.reload && !l.sending && l.editing == nil && l.writing == nil && !l.quit {
 		l.quit, l.ended = true, ErrReload
 	}
+	if l.room && !l.sending && l.editing == nil { // without a pane nobody can finish what they write
+		l.quit = true
+	}
 	if l.quit {
 		return l, tea.Quit
 	}
@@ -334,6 +339,10 @@ func (l *loop) look() {
 			l.looking, l.view.Reading, l.found = false, 0, found
 			l.calmly(func() {
 				Update(&l.view.Picture, found, l.can, l.PID, l.Now())
+				if own := l.view.Picture.Own; own != "" {
+					l.placed = own
+					l.room = l.room && !all // closing it was undone. Without a new list this says nothing
+				}
 				l.recheck()
 				l.saw()
 			})

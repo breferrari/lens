@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Request is what a command wants from the Lens that runs: to show something, to ask something, or to start again.
+// Request is what a command wants from the Lens that runs: to show something, to ask something, to start again, or to make room for another start.
 type Request struct {
 	Pane    string   `json:"pane,omitempty"` // it came from, by what it is called inside: Pane.Inside
 	Show    string   `json:"show,omitempty"` // a path in full
@@ -15,6 +15,20 @@ type Request struct {
 	Ask     string   `json:"ask,omitempty"`
 	Options []Option `json:"options,omitempty"`
 	Reload  bool     `json:"reload,omitempty"` // with the version that is installed now
+	Start   bool     `json:"start,omitempty"`  // another Lens was started: end, unless this one is in a pane
+}
+
+// Elsewhere is why another start is refused: a Lens is there already.
+type Elsewhere struct {
+	Pane  PaneID // it is in, or empty if that is not known
+	Label string // of the session of the terminal that this pane is in
+}
+
+func (e Elsewhere) Error() string {
+	if e.Label == "" {
+		return "a Lens pane is already running"
+	}
+	return fmt.Sprintf("a Lens pane is already running in “%s”", e.Label)
 }
 
 // Option is one answer to choose.
@@ -26,9 +40,9 @@ type Option struct {
 // Wrong says what does not fit, or gives nil.
 func (r Request) Wrong() error {
 	switch {
-	case r.Reload && r.Show == "" && r.Ask == "":
+	case r.Reload != r.Start && r.Show == "" && r.Ask == "":
 		return nil
-	case r.Reload || (r.Show == "") == (r.Ask == ""):
+	case r.Reload || r.Start || (r.Show == "") == (r.Ask == ""):
 		return errors.New("ask for one thing: show, ask or reload")
 	case r.Show != "" && !filepath.IsAbs(r.Show):
 		return errors.New("the path is not whole")

@@ -16,7 +16,7 @@ Home says when a newer release of Lens is there, under **Update**, and in a few 
 
 Tap it, and Lens says what will happen and what is new since the version that you have. What you have to do yourself comes first, with a ●. A Lens that you built yourself shows only what the newest release brings. No program is downloaded before you tap **Install** with the version on it. Lens then downloads the release, checks its checksum and its signature, puts it in the place of the old one and starts again in the same pane. If something is wrong, nothing changes and the tile says why.
 
-After the restart Home says once to which version Lens was updated. Tap the line to read what is new, or **dismiss** to put it away.
+After the restart Home says once to which version Lens was updated. Tap the line to read what is new, or **dismiss** to put it away. The Lens that updates has to tell the new one, so the update from v0.2.0 says nothing afterwards; every later one does.
 
 What is new comes from a file of the release, which Lens shows only if its checksum and signature are right. If it cannot read that file, you can update all the same, without the notes.
 

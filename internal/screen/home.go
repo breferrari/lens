@@ -117,7 +117,8 @@ func (s *sheet) short(waiting, others []core.Session) {
 	for _, text := range slices.Concat(failures(p), pullFailures(p), mentionFailures(p)) {
 		s.line(1, left(bit{text, Style{FG: bad}}))
 	}
-	if nothing(p, waiting) {
+	tasks := allAsking(p)
+	if nothing(p, waiting, tasks) {
 		s.line(1, left(bit{"✓", Style{FG: good}}, bit{" Nothing.", normal}))
 	}
 	button := func(l line, do Action) {
@@ -134,6 +135,9 @@ func (s *sheet) short(waiting, others []core.Session) {
 	}
 	for _, x := range waiting {
 		signed(ofSession(x, p.Now), title(x), Action{Kind: OpenSession, Session: x.ID})
+	}
+	for _, x := range tasks {
+		signed(waits, line{x.task.ID + asksWord + x.task.Asks[0].Text, Style{Bold: true, FG: warm}}, openTask(x.board, x.task))
 	}
 	for _, text := range groundFailures(p) {
 		s.line(1, left(bit{text, Style{FG: bad}}))
@@ -186,9 +190,10 @@ var Name = []string{"█   █▀▀ █▄ █ █▀▀", "█   █▀▀ █
 func NameColour(column, beat int) Color { return shade(column, len([]rune(Name[0])), beat) }
 
 // header has the name, the sum of it all, and the chip that quits. On a phone the sum is one row of signs. In a low pane it
-// says only who waits, because its rows are needed for the sessions.
+// says only how many wait, because its rows are needed for the sessions.
 func (s *sheet) header(waiting, others []core.Session) {
-	p, n := s.v.Picture, len(waiting)
+	p, all := s.v.Picture, s.v.allWaiting(waiting)
+	n := len(all)
 	first := bit{strconv.Itoa(n) + " waiting on you", Style{FG: warm, Bold: true}}
 	switch {
 	case !p.Sessions.Known():
@@ -214,7 +219,7 @@ func (s *sheet) header(waiting, others []core.Session) {
 		first.Style = soft
 		room, sum := chip-1-x, []bit{first}
 		if !s.low {
-			sum = s.signs(first, waiting, others, room)
+			sum = s.signs(first, n, others, room)
 		}
 		s.ends(x, 0, room, left(sum...))
 		if s.W >= noChip {
@@ -235,9 +240,9 @@ func (s *sheet) header(waiting, others []core.Session) {
 	const beside = 22
 	room := s.W - beside - 2
 	sum := []bit{first}
-	if n > 0 {
+	if n > 0 && p.Sessions.Known() {
 		sum = []bit{s.v.sign(waits), first}
-		sum = append(sum, s.v.who(waiting, room-length(sum))...)
+		sum = append(sum, s.v.who(all, room-length(sum))...)
 	}
 	s.ends(beside, 0, room, left(sum...))
 
@@ -260,10 +265,9 @@ func (s *sheet) header(waiting, others []core.Session) {
 
 // signs is the sum on a phone: each count is its sign and the number. That nothing waits gives way to them, because it
 // stands right below too.
-func (s *sheet) signs(first bit, waiting, others []core.Session, room int) []bit {
+func (s *sheet) signs(first bit, n int, others []core.Session, room int) []bit {
 	list := s.v.goesOn(others)
-	if len(waiting) > 0 {
-		n := len(waiting)
+	if n > 0 && s.v.Picture.Sessions.Known() {
 		return s.v.tallied(append([]counted{{waits, n, shorter(n, "", "")}}, list...), nil, 2, 2, room)
 	}
 	least := 0
@@ -320,15 +324,18 @@ func failures(p core.Picture) (out []string) {
 	return out
 }
 
-func nothing(p core.Picture, waiting []core.Session) bool {
-	return len(waiting) == 0 && p.Sessions.Known() && p.Sessions.Err == nil
+func nothing(p core.Picture, waiting []core.Session, tasks []boardTask) bool {
+	return len(waiting)+len(tasks) == 0 && p.Sessions.Known() && p.Sessions.Err == nil
 }
 
+// waiting has a card for each session that waits, and below them a line for each task. The question of a task can stay
+// open for days, and the task has its whole entry under Tasks.
 func (s *sheet) waiting(list []core.Session) {
 	p := s.v.Picture
-	s.heading("WAITING ON YOU", len(list), "")
+	tasks := allAsking(p)
+	s.heading("WAITING ON YOU", len(list)+len(tasks), "")
 	s.warnings(failures(p))
-	if nothing(p, list) {
+	if nothing(p, list, tasks) {
 		s.line(2, left(bit{"✓", Style{FG: good}}, bit{" Nothing. ", normal}, bit{"Questions and prompts show up here.", soft}))
 	}
 	n := 1
@@ -336,6 +343,38 @@ func (s *sheet) waiting(list []core.Session) {
 		n = max(2, inRow(s.W, len(list)))
 	}
 	s.cardsOf(list, n)
+	for _, x := range tasks {
+		s.asking(x)
+	}
+	s.gap()
+}
+
+const asksWord = " asks: " // between a task and its question
+
+// asking is the line of a task that waits: its number and its question, in two rows if one has no room for them. A task
+// with several questions shows the first one, and its page has them all.
+func (s *sheet) asking(x boardTask) {
+	const in, below = 2, 4 // where its rows begin
+	id, act := oneLine(x.task.ID), []bit{{"answer ›", Style{FG: softer}}}
+	text, top := id+asksWord+oneLine(x.task.Asks[0].Text), s.y
+	row := func(text string) []bit {
+		if question, ok := strings.CutPrefix(text, id+asksWord); ok {
+			return []bit{{id, Style{FG: warm, Bold: true}}, {asksWord, soft}, {question, normal}}
+		}
+		return []bit{{text, normal}}
+	}
+	if w := s.W - 2 - in; Width(text)+1+length(act) <= w {
+		s.line(in, ends{left: row(text), right: act})
+	} else {
+		first := ""
+		if rows := wrap(text, w); len(rows) > 0 {
+			first = rows[0]
+		}
+		s.line(in, left(row(first)...))
+		s.line(below, ends{left: row(strings.TrimSpace(strings.TrimPrefix(text, first))), right: act})
+	}
+	s.blocks = append(s.blocks, block{top, s.y, nil})
+	s.Taps = append(s.Taps, Tap{X: 1, Y: top, W: s.W - 2, H: s.y - top, Do: openTask(x.board, x.task)})
 }
 
 // title is a session in one row, behind its sign.
@@ -384,6 +423,7 @@ func (s *sheet) sessions(list []core.Session) {
 	}
 	s.heading("SESSIONS", 0, "")
 	s.cardsOf(list, inRow(s.W, len(list)))
+	s.gap()
 }
 
 // more has the pictures.

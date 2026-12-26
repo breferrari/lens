@@ -1,7 +1,7 @@
 # The worktrees of one project.
 size 72 27
 show storefront real question
-wait WAITING ON YOU 2
+wait WAITING ON YOU 3
 hold 1.5
 find storefront  4 worktrees
 tap storefront  4 worktrees

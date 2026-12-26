@@ -67,6 +67,43 @@ func TestTheHeaderCountsEverySection(t *testing.T) {
 	}
 }
 
+// The first count has all that waits on the user: sessions, and tasks with a question.
+func TestTheHeaderCountsTasksThatWaitToo(t *testing.T) {
+	t.Parallel()
+	asking := func(id, status string, at time.Time) core.Task {
+		k := job(id, status, "One", 0, 2)
+		k.Asks = []core.Question{{Text: "May it?", At: at}, {Text: "And that?", At: now.Add(-time.Minute)}}
+		return k
+	}
+	b := board("shop", "", asking("A-1", "In Progress", now.Add(-3*time.Hour)), asking("A-2", "To Do", time.Time{}), job("A-3", "In Progress", "Three", 0, 0))
+	b.Tasks[1].Asks = b.Tasks[1].Asks[:1]
+	for name, c := range map[string]struct {
+		p    core.Picture
+		want map[int]string
+	}{
+		"both": {withBoards(picture(asks, works), b), map[int]string{
+			288: "● 3 waiting on you  shop 2 min · A-1 3 h 0 min · A-2\n", 137: "● 3 waiting on you  shop 2 min · A-1 3 h 0 min · A-2\n",
+			60: "● 3 waiting on you  shop 2 min\n", 47: "LENS  ● 3  ◐ 1", 46: "LENS  ● 3  ◐ 1",
+		}},
+		"only tasks": {withBoards(picture(works), b), map[int]string{
+			288: "● 2 waiting on you  A-1 3 h 0 min · A-2\n", 137: "● 2 waiting on you  A-1 3 h 0 min · A-2\n", 47: "LENS  ● 2  ◐ 1", 46: "LENS  ● 2  ◐ 1",
+		}},
+	} {
+		for w, want := range c.want {
+			f := Draw(View{Picture: c.p}, w, 60)
+			if head := rowsOf(f, 1) + "\n"; !strings.Contains(head, want) {
+				t.Errorf("%s at %d: no %q in %q", name, w, want, head)
+			}
+		}
+	}
+	if head := rowsOf(Draw(View{Picture: withBoards(picture(), b)}, 137, 17), 1); !strings.Contains(head, "2 waiting on you") {
+		t.Errorf("in a low pane: %q", head)
+	}
+	if head := rowsOf(Draw(View{Picture: withBoards(core.Picture{}, b)}, 137, 60), 1); !strings.Contains(head, "could not look yet") {
+		t.Errorf("before the first look at the sessions: %q", head)
+	}
+}
+
 // A sign moves as on its card, and the words beside it stand still.
 func TestTheHeaderMovesOnlyItsSigns(t *testing.T) {
 	t.Parallel()

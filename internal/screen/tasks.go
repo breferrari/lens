@@ -87,6 +87,16 @@ func tasksAsking(b core.Board) (out []core.Task) {
 	return out
 }
 
+// allAsking are those of all projects, as Home names them.
+func allAsking(p core.Picture) (out []boardTask) {
+	for _, b := range p.Boards() {
+		for _, t := range tasksAsking(b) {
+			out = append(out, boardTask{b, t})
+		}
+	}
+	return out
+}
+
 // tasks has a card for each project of Backlog.md: how much there is to do, and all that is in progress. Those with a
 // task that waits on the user come first.
 func (s *sheet) tasks() {

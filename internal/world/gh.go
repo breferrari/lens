@@ -17,6 +17,7 @@ import (
 type check struct {
 	Name         string `json:"name"`
 	WorkflowName string `json:"workflowName"`
+	Status       string `json:"status,omitempty"`
 	Conclusion   string `json:"conclusion"`
 	StartedAt    string `json:"startedAt"`
 	CompletedAt  string `json:"completedAt"`
@@ -108,7 +109,7 @@ var theIssue = issue{
 	Number: 39, Title: "The cart is empty after signing in", State: "OPEN",
 	Body:   "I put three things in the cart. Then I signed in, and the cart was empty.\n\n1. Add something\n2. Sign in\n3. Look at the cart",
 	Labels: []label{{"bug"}, {"cart"}}, Author: login{"grace"},
-	Comments: []comment{{login{"ada"}, "2025-12-30T09:00:00Z", "I can see it too. It happens only with a guest cart."}},
+	Comments: []comment{{login{"ada"}, Now.Add(-49 * time.Hour).UTC().Format(time.RFC3339), "I can see it too. It happens only with a guest cart."}},
 }
 
 // finished is what a pull request says once its checks passed, if it said nothing before.
@@ -191,6 +192,9 @@ func numbers(args []string, repo string, list []pull) int {
 // refuses the rest. It fails with the words of the real one.
 func gh(args []string) int {
 	fail := func(text string) int { fmt.Fprintln(os.Stderr, text); return 1 }
+	if _, err := os.Stat(filepath.Join(os.Getenv(stateVar), slow)); err == nil {
+		time.Sleep(3 * time.Second)
+	}
 	say := func(v any) int {
 		if err := json.NewEncoder(os.Stdout).Encode(v); err != nil {
 			return fail("write the answer: " + err.Error())
@@ -260,8 +264,11 @@ func gh(args []string) int {
 		}
 		return say(map[string]any{"data": map[string]any{"repository": found}})
 	}
-	list := []pull{}
-	for _, q := range pulls[name] {
+	open, list := pulls[name], []pull{}
+	if m, on := minute(); on {
+		open = going(name, open, m)
+	}
+	for _, q := range open {
 		if _, err := os.Stat(filepath.Join(os.Getenv(stateVar), signs)); err == nil && q.Number == 81 {
 			q.Checks = append(slices.Clone(q.Checks), ck("e2e", ""))
 		}

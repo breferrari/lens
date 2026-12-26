@@ -181,6 +181,10 @@ func ofCheck(how core.Going) state {
 		return state{still: "✗", FG: bad}
 	case core.GivenUp:
 		return state{still: "○", Style: soft}
+	case core.Waits: // nothing runs yet
+		return state{still: "◌", Style: soft}
+	case core.Skipped:
+		return state{still: "○", Style: soft}
 	case core.Runs:
 		return running(false)
 	}
@@ -227,8 +231,8 @@ func SignsMove(p core.Picture, session string, d *core.Document) bool {
 		return d.Column < len(all) && slices.ContainsFunc(all[d.Column].Tasks, func(t core.Task) bool { return ofTask(p, *d.Board, t).moves() })
 	case d.Paper != nil:
 		repo, _ := p.Repo(d.Ref.In)
-		return at(p.In(repo)) || slices.ContainsFunc(d.Paper.Checks, func(c core.Run) bool { return ofCheck(c.How).moves() }) ||
-			slices.ContainsFunc(repo.Pulls.Value, func(q core.Pull) bool { return q.Ref == d.Ref && ofPull(q).moves() }) ||
+		return at(p.In(repo)) || d.Pull != nil && ofPull(*d.Pull).moves() ||
+			slices.ContainsFunc(d.Paper.Checks, func(c core.Run) bool { return c.How.Open() }) || // also one that waits: a light passes over the others
 			slices.ContainsFunc(tasksOf(p, d.Ref), func(x boardTask) bool { return worked(p, x.board, x.task) })
 	}
 	return false

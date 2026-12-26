@@ -138,25 +138,115 @@ func (s *sheet) pull(q core.RepoPull, n int) panel {
 	number := fmt.Sprintf(" #%d", q.Number)
 	name := give(q.Repo.Name, w-1-Width(state.text), number)
 	lines = append(lines, ends{left: []bit{{indent, soft}, {name, Style{FG: softer, Bold: true}}, {number, soft}}, right: []bit{state}})
-	last := ends{left: []bit{{indent, soft}}, right: []bit{act}}
-	room := w - 1 - Width(act.text)
-	if q.Stage == core.Running && q.Checks > 0 {
-		full, moving := s.v.Filled[q.Ref]
-		if !moving {
-			full = float64(q.Done) / float64(q.Checks)
-		}
-		far := fmt.Sprintf("%d of %d", q.Done, q.Checks)
-		if !q.Since.IsZero() {
-			far = fits(room, far+" · "+lasting(s.v.Picture.Now, q.Since), far) // the bar takes what is left, if anything is
-		}
-		last.right, last.bar, last.full = []bit{{far + " ", soft}, act}, true, full
-		if s.v.Moves {
-			last.beat = s.v.Beat
-		}
-	} else {
-		last.left = append(last.left, s.known(q, room)...)
+	add := func(row ...bit) { lines = append(lines, left(append([]bit{{indent, soft}}, row...)...)) }
+	why := s.why(q, w)
+	if len(why) > 0 {
+		add(why...)
 	}
-	return panel{edge: rules, side: look.FG, foot: 2, lines: append(lines, last), do: Action{Kind: OpenRef, Ref: q.Ref}}
+	for _, r := range s.checked(q, w, len(why) > 0) {
+		add(r...)
+	}
+	lines = append(lines, ends{right: []bit{act}})
+	return panel{edge: rules, side: look.FG, foot: 1, lines: lines, do: Action{Kind: OpenRef, Ref: q.Ref}}
+}
+
+// besideBar is how many columns the words beside a bar have: as many on every card, so that all bars are equally long and
+// all counts begin at one place. In a narrow card they are fewer, and the words shorter. With still less room the bar has a
+// row of its own, and so have the words.
+func besideBar(w int) int {
+	const long, short, least = 22, 17, 8 // "✓ all 70 checks passed", "70 of 70 · 59 min", and of a bar
+	switch {
+	case w-2-long >= 2*long:
+		return long
+	case w-2-short >= least:
+		return short
+	}
+	return 0
+}
+
+// checked is the bar of the checks with the count and the minutes. The bar is as long at the end as before, whatever the
+// words say.
+func (s *sheet) checked(q core.RepoPull, w int, explained bool) [][]bit {
+	n, words, bar := q.Checks, besideBar(w), w
+	if words > 0 {
+		bar = w - 2 - words
+	}
+	placed := func(b []bit, said ...bit) [][]bit {
+		switch {
+		case len(said) == 0:
+			return [][]bit{b}
+		case words == 0:
+			return [][]bit{b, said}
+		}
+		return [][]bit{slices.Concat(b, []bit{{"  ", soft}}, said)}
+	}
+	if words == 0 {
+		words = w
+	}
+	switch {
+	case n > 0:
+	case q.Stage == core.Unsettled:
+		return placed(s.v.comet(bar)) // that it is not settled stands above it
+	case q.Stage == core.Running:
+		return placed(s.v.comet(bar), bit{clip("no count yet", words), soft})
+	case explained:
+		return nil
+	default:
+		return [][]bit{{{"no checks", soft}}}
+	}
+
+	list, known := q.Runs, len(q.Runs) == n
+	if !known {
+		list = nameless(q.Pull)
+	}
+	g := s.v.gauge(Bar{Ref: q.Ref}, list, true)
+	passed := 0
+	for _, c := range list {
+		passed += btoi(c.How == core.Passed)
+	}
+	said := []string{fmt.Sprintf("%d of %d", q.Done, n)}
+	switch {
+	case q.Done < n && !q.Since.IsZero():
+		long := lasting(s.v.Picture.Now, q.Since)
+		said = []string{said[0] + " · " + long, said[0] + " · " + strings.TrimSuffix(long, " min"), said[0]}
+		if !strings.Contains(long, " h ") { // minutes alone need their word
+			said = slices.Delete(said, 1, 2)
+		}
+	case q.Done == n && q.Failing+q.Cancelled > 0:
+		said[0] = fmt.Sprintf("%d of %d passed", passed, n)
+	}
+	row := g.smooth
+	if known {
+		row = g.bar
+	}
+	if g.crossed >= 0.5 && q.Done == n && q.Failing+q.Cancelled == 0 {
+		last := []string{allOf(list, " checks"), allOf(list, "")}
+		if n == 1 && passed == 1 {
+			last = []string{"its check passed", "it passed"}
+		}
+		if passed < n { // one that was skipped did not fail, and "8 of 9 passed" would sound like it
+			last = append(last, fmt.Sprintf("%d ok, %d skipped", passed, n-passed))
+		}
+		return placed(row(bar), g.said(bit{}, bit{"✓ " + fits(words-2, last...), Style{FG: good}}))
+	}
+	return placed(row(bar), bit{fits(words, said...), soft})
+}
+
+// nameless makes a list of checks of which only the numbers are known.
+func nameless(q core.Pull) (out []core.Run) {
+	for i := range q.Checks {
+		how := core.Runs
+		switch {
+		case i < q.Failing:
+			how = core.Broken
+		case i < q.Failing+q.Cancelled:
+			how = core.GivenUp
+		case i < q.Done:
+			how = core.Passed
+		}
+		out = append(out, core.Run{How: how})
+	}
+	return out
 }
 
 // stands says how one stands, in a word or two.
@@ -186,8 +276,8 @@ func stands(q core.Pull) string {
 	return "not settled"
 }
 
-// known is what else there is to say, on one line: why it stands where it does, and then its checks.
-func (s *sheet) known(q core.RepoPull, w int) []bit {
+// why is what else there is to say about where it stands, on one line, or nothing.
+func (s *sheet) why(q core.RepoPull, w int) []bit {
 	why := ""
 	switch {
 	case q.Stage == core.Ready:
@@ -198,12 +288,12 @@ func (s *sheet) known(q core.RepoPull, w int) []bit {
 		why = fits(w, "behind its base branch", "its base moved on")
 	case q.Stage == core.Blocked:
 		why = fits(w, "by the repository rules", "repository rules")
-	case q.Stage == core.Unsettled:
+	case q.Stage == core.Unsettled && q.Checks > 0:
 		why = fits(w, "GitHub is still checking it", "GitHub checks it")
 	case q.Stage == core.Draft && q.Conflicts:
 		why = "has conflicts"
 	}
-	switch running := q.Checks - q.Done; {
+	switch {
 	case why != "":
 		return []bit{{why, soft}}
 	case q.Failing+q.Cancelled > 0:
@@ -215,7 +305,7 @@ func (s *sheet) known(q core.RepoPull, w int) []bit {
 		for _, more := range []struct {
 			n    int
 			text string
-		}{{running, " · %d running"}, {cancelled, " · %d cancelled"}} {
+		}{{q.Checks - q.Done, " · %d running"}, {cancelled, " · %d cancelled"}} {
 			const least = 8 // of the name, or it says nothing
 			if text := rest + fmt.Sprintf(more.text, more.n); more.n > 0 && w-Width(text) >= least {
 				rest = text
@@ -224,16 +314,8 @@ func (s *sheet) known(q core.RepoPull, w int) []bit {
 		return []bit{{clip(q.Failed, w-Width(rest)), Style{FG: bad}}, {rest, soft}}
 	case q.Stage == core.Failing:
 		return []bit{{fits(w, "a check did not pass", "a check failed"), soft}}
-	case running > 0:
-		sign := s.v.sign(howFull(q.Done, q.Checks, true))
-		return []bit{sign, {fits(w-Width(sign.text), fmt.Sprintf("%d of %d checks done", q.Done, q.Checks), fmt.Sprintf("%d of %d done", q.Done, q.Checks)), soft}}
-	case q.Checks == 0:
-		return []bit{{"no checks", soft}}
-	case q.Checks == 1:
-		return []bit{{"its check passed", soft}}
 	}
-	sign := s.v.sign(howFull(q.Checks, q.Checks, false))
-	return []bit{sign, {fits(w-Width(sign.text), fmt.Sprintf("all %d checks passed", q.Checks), fmt.Sprintf("all %d passed", q.Checks)), soft}}
+	return nil
 }
 
 // fits gives the first text that has room, or else the last one.

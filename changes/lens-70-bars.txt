@@ -1,0 +1,1 @@
+Better: A pull request shows a piece for each check, and you see each of them end.

@@ -312,7 +312,9 @@ func TestWhichPagesMove(t *testing.T) {
 			"session":      {SignsMove(p, "s", nil), c.session},
 			"board":        {SignsMove(p, "", &core.Document{Ref: b.Ref(), Board: &b, Column: 1}), c.board},
 			"task":         {SignsMove(p, "", &core.Document{Ref: b.TaskRef(k), Board: &b, Task: &k}), c.task},
-			"pull request": {SignsMove(p, "", &core.Document{Ref: ref, Paper: &core.Paper{}}), c.pr},
+			"pull request": {SignsMove(p, "", &core.Document{Ref: ref, Pull: &q, Paper: &core.Paper{}}), c.pr},
+			"check":        {SignsMove(p, "", &core.Document{Ref: ref, Paper: &core.Paper{Checks: checked("pw")}}), true},
+			"old list":     {SignsMove(p, "", &core.Document{Ref: ref, Paper: &core.Paper{Checks: checked("pp")}}), c.session && x.State != core.AtRest},
 			"nothing yet":  {SignsMove(p, "", nil), false},
 		} {
 			if is.got != is.want {

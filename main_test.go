@@ -445,7 +445,7 @@ func TestAFileOpensInThePane(t *testing.T) {
 		}
 	}
 	l := start(t, w, "yes")
-	l.rowOf("#42", "#87", "WEB-15 asks")                                   // they come later and move the session
+	l.rowOf("#42", "#81", "WEB-15 asks")                                   // they come later and move the session
 	l.pageDown(1)                                                          // its card is not there whole yet
 	l.opens("~/dev/docs-site", func() int { return l.rowOf("only-here") }) // Home has the text too, but not the folder
 	l.opens("found it", func() int { return l.rowOf("only-here") })
@@ -930,7 +930,7 @@ func TestNoPictureIsLeft(t *testing.T) {
 			}
 			before := files(t, w.Home, temp)
 			l := start(t, w, "yes", "LENS_PICTURES="+album, "TMPDIR="+temp)
-			l.rowOf("#42", "#87", "WEB-15 asks")
+			l.rowOf("#42", "#81", "WEB-15 asks")
 			l.downTo("3 files  +3 −0", "2 more, nothing changed", "9 pictures")
 			l.opens("Snow", func() int { return l.rowOf("3 files  +3 −0", "2 more, nothing changed", "9 pictures") }) // the button is the last thing
 			l.waitFor("a=T")
@@ -1164,9 +1164,9 @@ func TestTheTasksOfAProject(t *testing.T) {
 	t.Parallel()
 	w := made(t)
 	l := start(t, w, "yes")
-	l.rowOf("#42", "#87", "WEB-15 asks")
+	l.rowOf("#42", "#81", "WEB-15 asks")
 	l.downTo("3 files  +3 −0", "2 more, nothing changed") // all of it is there, so nothing moves any more
-	l.send("\x1b[5~\x1b[5~\x1b[B")
+	l.send("\x1b[5~\x1b[5~" + strings.Repeat("\x1b[B", 5))
 	l.rowOf("storefront  ", "2 to do · 2 in progress · 2 done", "WAITS ON YOU  1", "● WEB-15", "May the page leave out", "IN PROGRESS  1", "◐ WEB-12", "2 of 3 checked", "● storefront", "next: Nothing is lost")
 	if strings.Contains(strings.Join(l.screen.Screen().Lines(), "\n"), "docs-site  board") {
 		t.Error("a project without tasks has a board")
@@ -1219,9 +1219,9 @@ func TestATaskIsChangedFromLens(t *testing.T) {
 	t.Parallel()
 	w := made(t)
 	l := start(t, w, "debug")
-	l.rowOf("#42", "#87", "WEB-15 asks")
+	l.rowOf("#42", "#81", "WEB-15 asks")
 	l.downTo("3 files  +3 −0", "2 more, nothing changed") // all of it is there, so nothing moves any more
-	l.send("\x1b[5~\x1b[5~\x1b[B")
+	l.send("\x1b[5~\x1b[5~" + strings.Repeat("\x1b[B", 5))
 	l.rowOf("May the page leave out", "next: Nothing is lost") // both are there only after the last key, and each key can take long
 	l.touch("May the page leave out", "Answer the question")
 	l.touch("Answer the question", "write your answer")

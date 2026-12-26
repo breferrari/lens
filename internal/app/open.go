@@ -203,6 +203,7 @@ func (l *loop) read(r core.Ref) {
 		p := l.newPage()
 		p.title = d.Title
 		p.holds(d)
+		l.noticePage(p)
 		switch d.Ref.Kind { // on Home it stands beside sessions with such names
 		case core.RefBoard:
 			p.title += " board"
@@ -259,6 +260,7 @@ func (l *loop) refresh() {
 			d.Title = p.name
 		}
 		p.holds(d)
+		l.noticePage(p)
 		p.failed = ""
 		l.recheck()
 	})

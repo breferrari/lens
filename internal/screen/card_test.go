@@ -199,3 +199,18 @@ func TestTheTextOfALowCardIsBelowItsTitle(t *testing.T) {
 		t.Errorf("got\n%s", strings.Join(rows, "\n"))
 	}
 }
+
+// How full the context is stands on the second row, whether something stands before it or not and however wide the card is.
+func TestTheContextIsOnTheSecondRow(t *testing.T) {
+	t.Parallel()
+	for _, w := range []int{46, 47, 137, 288} {
+		for name, since := range map[string]time.Time{"with its last prompt": now.Add(-3 * time.Hour), "without": now.Add(-12 * time.Minute)} {
+			x := core.Session{ID: "a", Name: "shop", State: core.Working, Since: since, Began: now.Add(-12 * time.Minute), Full: 78}
+			rows := strings.Split(Draw(View{Picture: picture(x)}, w, 60).String(), "\n")
+			y := slices.IndexFunc(rows, func(l string) bool { return strings.Contains(l, "◐ shop") })
+			if y < 0 || strings.Contains(rows[y], "context") || !strings.Contains(rows[y+1], "context 78%") {
+				t.Errorf("%s at %d columns:\n%s", name, w, strings.Join(rows, "\n"))
+			}
+		}
+	}
+}

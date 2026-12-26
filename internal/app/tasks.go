@@ -64,6 +64,9 @@ func (l *loop) tasks() {
 					for i := range l.view.Picture.Grounds {
 						if at := &l.view.Picture.Grounds[i]; at.Dir == g.Dir {
 							at.Boards.Set(list, err, l.Now())
+							if err == nil {
+								l.noticeTasks(list)
+							}
 						}
 					}
 				})

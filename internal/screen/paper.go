@@ -147,7 +147,7 @@ func (s *sheet) sessionTile(x core.Session, w int) panel {
 	}
 	sign := s.v.sign(ofSession(x, s.v.Picture.Now))
 	t.lines = []ends{leads("SESSION", to)}
-	for i, r := range pack(append([]bit{{oneLine(x.Name), strong}}, standing(s.v.Picture.Now, x)...), " · ", w-2, 0) {
+	for i, r := range pack(slices.Concat([]bit{{oneLine(x.Name), strong}}, standing(s.v.Picture.Now, x), fullness(x)), " · ", w-2, 0) {
 		if i > 0 {
 			sign.text = "  "
 		}
@@ -273,6 +273,9 @@ func (s *sheet) checks(p *core.Paper, x, w int) {
 		s.y++
 	}
 	var facts []bit
+	g := s.v.gauge(Bar{s.v.Doc.Ref, true}, p.Checks, true)
+	open := n[core.Runs] + n[core.Waits]
+	counts := bit{fmt.Sprintf("%d of %d", len(list)-open, len(list)), soft}
 	add := func(k core.Going, word string, c Color) {
 		if n[k] > 0 {
 			facts = append(facts, bit{fmt.Sprintf("%d %s", n[k], word), Style{FG: c}})
@@ -281,20 +284,20 @@ func (s *sheet) checks(p *core.Paper, x, w int) {
 	add(core.Broken, "failing", bad)
 	add(core.GivenUp, "cancelled", quiet)
 	add(core.Runs, "running", calm)
+	add(core.Waits, "waiting", quiet)
 	switch {
 	case len(list) == 0:
 		facts = []bit{{"none", soft}}
 	case len(facts) == 0:
-		facts = []bit{{fmt.Sprintf("✓ all %d passed", len(list)), Style{FG: good}}}
-		if len(list) == 1 {
-			facts[0].text = "it passed"
-		}
-	case n[core.Runs] > 0:
-		facts = append(facts, bit{fmt.Sprintf("%d of %d", len(list)-n[core.Runs], len(list)), soft})
+		facts = []bit{g.said(counts, bit{"✓ " + allOf(list, ""), Style{FG: good}})}
+	case open > 0:
+		add(core.Skipped, "skipped", quiet)
+		facts = append(facts, counts)
 	default:
 		add(core.Passed, "passed", quiet)
+		add(core.Skipped, "skipped", quiet)
 	}
-	if n[core.Runs] > 0 {
+	if open > 0 {
 		ended = now
 	}
 	if !began.IsZero() && ended.After(began) {
@@ -313,10 +316,10 @@ func (s *sheet) checks(p *core.Paper, x, w int) {
 	if len(list) == 0 {
 		return
 	}
-	row(ends{left: s.pieces(p.Checks, w)})
+	row(ends{left: g.bar(w)})
 	s.gap()
-	passed := 0
-	for i, c := range list {
+	named := map[core.Going]int{}
+	for _, c := range list {
 		sign, time := s.v.sign(ofCheck(c.How)), took(c.Took(now))
 		switch c.How {
 		case core.Broken:
@@ -325,13 +328,19 @@ func (s *sheet) checks(p *core.Paper, x, w int) {
 			}
 		case core.GivenUp:
 			time = "cancelled"
-		case core.Passed:
-			if left := len(list) - i; passed == slowest && left > 1 {
-				rest := fmt.Sprintf("  and %d more, all passed", left)
-				row(ends{left: []bit{{rest, soft}}})
-				return
+		case core.Waits:
+			time = "waits"
+		case core.Skipped:
+			time = "skipped"
+		}
+		if word := map[core.Going]string{core.Passed: "passed", core.Skipped: "skipped"}[c.How]; word != "" && n[c.How] > slowest+1 {
+			named[c.How]++
+			if named[c.How] == slowest+1 {
+				row(ends{left: []bit{{fmt.Sprintf("  and %d more, all %s", n[c.How]-slowest, word), soft}}})
 			}
-			passed++
+			if named[c.How] > slowest {
+				continue
+			}
 		}
 		right := []bit{{time, soft}}
 		if c.How == core.Broken {
@@ -347,6 +356,21 @@ func (s *sheet) checks(p *core.Paper, x, w int) {
 	}
 }
 
+// allOf says of checks that are all well how they ended. One that was skipped did not pass.
+func allOf(list []core.Run, what string) string {
+	n := 0
+	for _, c := range list {
+		n += btoi(c.How == core.Skipped)
+	}
+	switch {
+	case n > 0:
+		return fmt.Sprintf("%d passed, %d skipped", len(list)-n, n)
+	case len(list) == 1:
+		return "it passed"
+	}
+	return fmt.Sprintf("all %d%s passed", len(list), what)
+}
+
 // took is how long something was, or "" if that is not known.
 func took(d time.Duration) string {
 	switch {
@@ -358,56 +382,6 @@ func took(d time.Duration) string {
 		return fmt.Sprintf("%d min", int(d.Minutes()))
 	}
 	return fmt.Sprintf("%d h %d min", int(d.Hours()), int(d.Minutes())%60)
-}
-
-// pieces is a bar with a piece for each check. While some run, the colours of the name go through what is done, and a
-// light walks through each piece that runs.
-func (s *sheet) pieces(list []core.Run, w int) (out []bit) {
-	list = slices.SortedStableFunc(slices.Values(list), func(a, b core.Run) int { // what runs stands at the end
-		return cmp.Compare(btoi(a.How == core.Runs), btoi(b.How == core.Runs))
-	})
-	n := len(list)
-	if !slices.ContainsFunc(list, func(c core.Run) bool { return c.How != core.Passed }) {
-		return []bit{{strings.Repeat("▄", w), Style{FG: good}}}
-	}
-	gap := 1
-	if 2*n-1 > w {
-		gap = 0
-	}
-	runs, beat := slices.ContainsFunc(list, func(c core.Run) bool { return c.How == core.Runs }), 0
-	if s.v.Moves {
-		beat = s.v.Beat
-	}
-	at := 0
-	for i, c := range list {
-		to := (i + 1) * (w + gap) / n
-		long := to - gap - at
-		for k := range max(0, long) {
-			var col Color
-			switch c.How {
-			case core.Broken:
-				col = bad
-			case core.GivenUp:
-				col = quiet
-			case core.Runs:
-				col = mix(track, calm, 0.28)
-				if beat > 0 {
-					far := (0.5-0.5*math.Cos(float64(beat)/Beats*1.6+float64(i)*1.1))*float64(long-1) - float64(k)
-					col = mix(col, calm, 0.85*math.Exp(-far*far/1.7))
-				}
-			default:
-				if col = darker(good, barDim); runs {
-					col = darker(shade(at+k, 16, beat), barDim)
-				}
-			}
-			out = append(out, bit{"▄", Style{FG: col}})
-		}
-		if gap > 0 && i < n-1 {
-			out = append(out, bit{" ", soft})
-		}
-		at = to
-	}
-	return out
 }
 
 func btoi(b bool) int {

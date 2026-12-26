@@ -84,45 +84,49 @@ func TestWordsDoNotMakeATaskWait(t *testing.T) {
 	}
 }
 
+// The bar of a task has 17 columns, whatever it has to show, so the counts of all tasks begin at one place.
 func TestTheBarOfTheCriteria(t *testing.T) {
 	t.Parallel()
+	const long = 17
 	for _, w := range []int{46, 137, 288} {
 		for of := 1; of <= 60; of++ {
 			for _, met := range []int{0, of / 2, of} {
 				f, rows, x, y := onHome(t, picture(), board("shop", "x", job("A-1", "In Progress", "One", met, of)), w)
-				looks := map[Color]int{}
-				pieces, gaps := 0, 0
-				for i := range rows[3:] { // below the numbers
-					was := ""
-					for _, c := range f.Rows[y+3+i][x+4 : w-3] {
-						if is := c.Text == "▄" || c.Text == "▖"; is {
-							looks[c.FG]++
-							if was == " " || was == "" || c.Text == "▖" {
-								pieces++
-							}
-							was = c.Text
-						} else if was == "▄" || was == "▖" {
-							gaps++
-							was = c.Text
-						}
-						if c.Text == "c" || c.Text == "n" {
-							break
-						}
+				at := slices.IndexFunc(rows, func(l string) bool { return strings.Contains(l, " checked") })
+				if at < 0 {
+					t.Fatalf("%d of %d at %d: no count\n%s", met, of, w, strings.Join(rows, "\n"))
+				}
+				words, row := fmt.Sprintf("%d of %d checked", met, of), f.Rows[y+at][x+4:]
+				if met == of && of > 1 {
+					words = fmt.Sprintf("all %d checked", of)
+				}
+				if got := textOf(row[long:]); !strings.HasPrefix(got, "  "+words) {
+					t.Fatalf("%d of %d at %d: after the bar comes %q", met, of, w, got)
+				}
+				looks, pieces, was := map[Color]int{}, 0, " "
+				for _, c := range row[:long] {
+					if c.Text != " " {
+						looks[c.FG]++
+						pieces += btoi(was != "▄" && c.Text != "▖" || was != "▗" && c.Text == "▖")
 					}
+					was = c.Text
 				}
 				text := strings.Join(rows, "\n")
-				if met == of {
-					words := fmt.Sprintf("all %d checked", of)
-					if of == 1 {
-						words = "1 of 1 checked"
-					}
-					if len(looks) != 1 || looks[good] == 0 || !strings.Contains(text, words) || strings.Contains(text, "next:") {
+				switch {
+				case met == of:
+					if len(looks) != 1 || looks[good] != long || strings.Contains(text, "next:") {
 						t.Fatalf("%d of %d at %d: %v\n%s", met, of, w, looks, text)
 					}
 					continue
-				}
-				if pieces != of || looks[calm]*of != met*(looks[calm]+looks[track]) || !strings.Contains(text, fmt.Sprintf("next: Criterion %d ", met+1)) {
+				case of > long: // one smooth bar
+					if pieces != 1 || (looks[calm] == 0) != (met == 0) || looks[track] == 0 {
+						t.Fatalf("%d of %d at %d: %d pieces, %v\n%s", met, of, w, pieces, looks, text)
+					}
+				case of <= 9 && pieces != of, looks[calm]*of != met*(looks[calm]+looks[track]) && of <= 9:
 					t.Fatalf("%d of %d at %d: %d pieces, %v\n%s", met, of, w, pieces, looks, text)
+				}
+				if !strings.Contains(text, fmt.Sprintf("next: Criterion %d ", met+1)) {
+					t.Fatalf("%d of %d at %d: the next one is missing\n%s", met, of, w, text)
 				}
 			}
 		}

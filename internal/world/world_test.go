@@ -321,6 +321,55 @@ func TestNothingRealLeaksIn(t *testing.T) {
 	}
 }
 
+// After Bars the checks go on with time: they pass one after the other, one fails, and in the end none is open.
+func TestTheChecksGoOn(t *testing.T) {
+	t.Parallel()
+	w := made(t)
+	if err := w.Bars(); err != nil {
+		t.Fatal(err)
+	}
+	for minute, want := range []string{"passed 3 skipped 1 running 3 waiting 2", "passed 5 skipped 1 running 3", "passed 7 skipped 1 running 1", "passed 8 skipped 1", "passed 8 skipped 1", "passed 3 skipped 1 running 3 waiting 2"} {
+		began := time.Now().Add(-time.Duration(minute)*time.Minute - time.Second)
+		if err := os.Chtimes(filepath.Join(filepath.Dir(w.Bin), bars), began, began); err != nil {
+			t.Fatal(err)
+		}
+		of := func(project, n string) (string, []check) {
+			var q struct{ StatusCheckRollup []check }
+			if err := json.Unmarshal([]byte(must(t, w, filepath.Join(w.Home, "dev", project), "gh", "pr", "view", n)), &q); err != nil {
+				t.Fatal(err)
+			}
+			count, said := map[string]int{}, []string{}
+			for _, c := range q.StatusCheckRollup {
+				count[c.Status+c.Conclusion]++
+			}
+			for _, k := range [][2]string{{"passed", "COMPLETEDSUCCESS"}, {"skipped", "COMPLETEDSKIPPED"}, {"failed", "COMPLETEDFAILURE"}, {"running", "IN_PROGRESS"}, {"waiting", "QUEUED"}} {
+				if n := count[k[1]]; n > 0 {
+					said = append(said, fmt.Sprintf("%s %d", k[0], n))
+				}
+			}
+			return strings.Join(said, " "), q.StatusCheckRollup
+		}
+		if got, _ := of("storefront", "87"); got != want {
+			t.Errorf("after %d minutes: %s, want %s", minute, got, want)
+		}
+		if got, _ := of("storefront", "81"); strings.Contains(got, "failed 1") != (minute%5 > 0) {
+			t.Errorf("after %d minutes: %s", minute, got)
+		}
+		if _, list := of("shop-api", "42"); len(list) != 70 {
+			t.Errorf("there are %d checks", len(list))
+		}
+	}
+	for met := range 4 {
+		if err := w.Tick(met); err != nil {
+			t.Fatal(err)
+		}
+		text, err := os.ReadFile(TaskFile(filepath.Join(w.Home, "dev/storefront"), Planned("WEB-12")))
+		if err != nil || strings.Count(string(text), "- [x]") != met || strings.Count(string(text), "- [ ]") != 3-met {
+			t.Errorf("%d are met: %v\n%s", met, err, text)
+		}
+	}
+}
+
 // After Signs there is one session of each kind whose sign moves, and one pull request whose checks run after a failure.
 func TestEverySignThatMovesIsThere(t *testing.T) {
 	t.Parallel()

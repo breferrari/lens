@@ -8,12 +8,11 @@ import (
 	"strconv"
 	"strings"
 
-	"charm.land/bubbles/v2/progress"
 	"charm.land/lipgloss/v2"
 )
 
-// The look of Lens is that of the prototype on the branch prototype/look. The library makes the outlines, the colours in
-// between and the bars. What comes from outside is written with put, so its width is counted as everywhere, and nothing
+// The look of Lens is that of the prototype on the branch prototype/look. The library makes the outlines and the colours
+// in between. What comes from outside is written with put, so its width is counted as everywhere, and nothing
 // in it can act.
 var (
 	ink    = rgb(30, 30, 46) // on a bright fill
@@ -142,9 +141,6 @@ var track = rgb(69, 72, 100) // of a bar, where it is not full
 // ends is a line with something at each end. The left end gives way.
 type ends struct {
 	left, right []bit
-	full        float64 // with a bar in the room between them, how full it is
-	bar         bool
-	beat        int // of its motion, or 0 if it stands still
 }
 
 func left(p ...bit) ends { return ends{left: p} }
@@ -167,34 +163,6 @@ func (f *Frame) ends(x, y, w int, l ends) {
 	}
 	for _, b := range l.left {
 		x = f.put(x, y, clip(b.text, end-x), b.Style)
-	}
-	if n := end - x; l.bar && n >= 3 {
-		p := progress.New(progress.WithColors(lip(darker(calm, barDim)), lip(darker(lilac, barDim))),
-			progress.WithFillCharacters('▄', '▄'), progress.WithoutPercentage(), progress.WithWidth(n))
-		p.EmptyColor = lip(track)
-		f.stamp(x, y, p.ViewAs(l.full))
-		if l.beat > 0 {
-			f.flowing(x, y, n, int(math.Round(l.full*float64(n))), l.beat)
-		}
-	}
-}
-
-// flowing lets the colours of the name travel through what is full of a bar, as dim as it is at rest. While nothing is, a
-// short piece goes along it at the same pace, to say that something runs.
-func (f *Frame) flowing(x, y, n, full, beat int) {
-	color := func(i int) {
-		if x+i < f.W { // while its card comes in, the rest of it is beyond the edge
-			f.Rows[y][x+i].FG = darker(shade(i, 16, beat), barDim)
-		}
-	}
-	if full > 0 {
-		for i := range min(full, n) {
-			color(i)
-		}
-		return
-	}
-	for i := range max(3, n/5) {
-		color((beat*4/15 + i) % n) // shade moves 0.4 colours in a beat, and 24 of them are 16 columns
 	}
 }
 

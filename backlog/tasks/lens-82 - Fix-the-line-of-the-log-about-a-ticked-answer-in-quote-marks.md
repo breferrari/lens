@@ -1,9 +1,13 @@
 ---
 id: LENS-82
 title: Fix the line of the log about a ticked answer in quote marks
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-26T15:41:54Z'
+updated_date: '2026-12-26T16:18:22Z'
+field_updated_at:
+  status: '2026-12-26T16:18:22.256Z'
+  content: '2026-12-26T16:18:22.256Z'
 labels: []
 dependencies: []
 references:
@@ -12,6 +16,10 @@ ordinal: 74000
 workflow_history:
   - at: '2026-12-26T15:41:58Z'
     status: To Do
+  - at: '2026-12-26T16:18:22Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -22,6 +30,12 @@ On the last page of a dialog, the real program puts a ticked label that has a co
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A capture of a last page with a ticked label in quote marks is test data, after the maintainer's yes to the session
-- [ ] #2 For that page the log says that the answer is the same, and for a different label that it is not
+- [x] #1 A capture of a last page with a ticked label in quote marks is test data, after the maintainer's yes to the session
+- [x] #2 For that page the log says that the answer is the same, and for a different label that it is not
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+It was more than the line of the log: on the last page Lens also told the user 'you chose ... here' for such an answer, as if the dialog showed another one. Both come from one comparison, which now knows the form in quote marks, for a label with a comma or a quote mark only. The capture is the page with the long answer from the run of 2026-12-26, which has such a label; no further session was needed.
+<!-- SECTION:NOTES:END -->

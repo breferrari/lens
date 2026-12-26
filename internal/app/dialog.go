@@ -105,20 +105,29 @@ func (l *loop) elsewhere(s core.Session, p core.Prompt) (out []string) {
 }
 
 // sameAnswer compares what was chosen with what the dialog shows. Several answers have a line each, and the dialog has
-// them in the order in which they were ticked.
+// them in the order in which they were ticked. It puts one with a comma or a quote mark into quote marks, with a backslash
+// before a quote mark inside, where the answers are ticked.
 func sameAnswer(mine, said string) bool {
 	squash := func(s string) string { return strings.Join(strings.Fields(s), "") }
+	shown := func(a string) []string { // the forms in which the dialog can show it, the longer one first
+		if !strings.ContainsAny(a, `,"`) {
+			return []string{squash(a)}
+		}
+		return []string{squash(`"` + strings.ReplaceAll(a, `"`, `\"`) + `"`), squash(a)}
+	}
 	all := strings.Split(mine, "\n")
 	if len(all) == 1 {
-		return squash(mine) == squash(said)
+		return slices.Contains(shown(mine), squash(said))
 	}
 	left := squash(said)
 	slices.SortFunc(all, func(a, b string) int { return len(b) - len(a) })
 	for _, a := range all {
-		if !strings.Contains(left, squash(a)) {
+		forms := shown(a)
+		i := slices.IndexFunc(forms, func(f string) bool { return strings.Contains(left, f) })
+		if i < 0 {
 			return false
 		}
-		left = strings.Replace(left, squash(a), "", 1)
+		left = strings.Replace(left, forms[i], "", 1)
 	}
 	return strings.Trim(left, ",") == ""
 }

@@ -1,1 +1,1 @@
-Better: A card that does not fit at the end of Home is shown as far as it fits.
+Better: A card or entry that does not fit at the end of a page is shown as far as it fits.

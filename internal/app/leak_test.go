@@ -160,7 +160,7 @@ func TestNothingIsLeftRunning(t *testing.T) { // not parallel: it looks at all t
 	vault := notesIn(t, w.Home, files)
 	term := newOutside(t, rex.Terminal{Command: filepath.Join(w.Bin, rextest.Name), Env: w.Env()})
 	synctest.Test(t, func(t *testing.T) {
-		p := &pane{t: t, w: 50, h: 20}
+		p := &pane{t: t, w: 50, h: 40}
 		requests := make(chan core.Request)
 		ctx, stop := context.WithCancel(t.Context())
 		defer stop()

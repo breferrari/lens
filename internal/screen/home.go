@@ -179,7 +179,7 @@ func (s *sheet) short(waiting, others []core.Session) {
 	for _, c := range smallMentions(s.v) {
 		button(line{c.text, Style{Bold: true, FG: c.FG}}, c.do)
 	}
-	for _, r := range byMove(p) {
+	for _, r := range byMove(p, s.signOf) {
 		button(line{r.Name + ": " + s.v.counts(r), strong}, openTrees(r))
 	}
 	for _, r := range s.allAgain() {

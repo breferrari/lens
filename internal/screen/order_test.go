@@ -46,13 +46,14 @@ func TestTheProjectsOfTheWorktreesAreInTheOrderOfWhoseMoveItIs(t *testing.T) {
 	at := func(name, folder string, state core.State) core.Session {
 		return core.Session{ID: name, Name: name, Folder: folder, State: state, Since: now, Last: "Half the time."}
 	}
-	p := picture(at("one", "/bb-moving.x", core.Working), at("two", "/cb-held.x", core.Working))
+	p := picture(at("one", "/bb-moving.x", core.Working), at("two", "/cb-held.x", core.Working), at("three", "/cc-rested.x", core.AtRest))
 	p.Repos = []core.Repo{
 		with("aa-quiet", core.Tree{Folder: "/aa-quiet.x", Branch: "x"}),
 		with("ab-quiet"),
 		with("bb-moving", core.Tree{Folder: "/bb-moving.x", Branch: "x", Changed: 2}),
 		with("ca-changed", core.Tree{Folder: "/ca-changed.x", Branch: "x", Changed: 38}),
 		with("cb-held", core.Tree{Folder: "/cb-held.x", Branch: "x", Changed: 2}, core.Tree{Folder: "/cb-held.y", Branch: "y", Changed: 1}),
+		with("cc-rested", core.Tree{Folder: "/cc-rested.x", Branch: "x", Changed: 2}),
 	}
 	f := Draw(View{Picture: p}, 46, 200)
 	from := rowWith(f, "WORKTREES")
@@ -65,8 +66,9 @@ func TestTheProjectsOfTheWorktreesAreInTheOrderOfWhoseMoveItIs(t *testing.T) {
 			rows.Rows[y][x].Text = " "
 		}
 	}
-	// Changes that nobody works on are the user's move, also beside a worktree in which somebody works.
-	oneBelowTheOther(t, rows, "ca-changed ", "cb-held ", "bb-moving ", "aa-quiet ", "ab-quiet ")
+	// Changes that nobody has are the user's move, also beside a worktree in which somebody works. The order follows the
+	// sign of the card: a worktree with a session at rest in it has a grey one, so its project is among the quiet ones.
+	oneBelowTheOther(t, rows, "ca-changed ", "cb-held ", "bb-moving ", "aa-quiet ", "ab-quiet ", "cc-rested ")
 }
 
 // Among those at rest the one that finished last is first: that is the one to look at.

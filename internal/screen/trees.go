@@ -9,19 +9,22 @@ import (
 	"github.com/breferrari/lens/internal/core"
 )
 
-// byMove is the repositories in the order of Home. First those with the user's move: a worktree has changes that nobody
-// works on, does not merge or cannot be read, or a session in it waits. Then those in which a session works, then the
-// quiet ones. Among those that are alike it is the name and the folder, never what moved last: a card changes its place
-// only when its state changes.
-func byMove(p core.Picture) []core.Repo {
+// byMove is the repositories in the order of Home, by the signs of their worktrees, so that the order and the card cannot
+// say two things. First those with the user's move: a worktree does not merge or cannot be read, nobody has what is in
+// it, or its session waits. Then those in which a session works, then the quiet ones. Among those that are alike it is
+// the name and the folder, never what moved last: a card changes its place only when its state changes.
+func byMove(p core.Picture, sign func(core.Repo, core.Tree) state) []core.Repo {
 	move := func(r core.Repo) int {
-		out := 2
-		for _, t := range r.Trees.Value {
-			in := p.Within(t)
-			switch {
-			case slices.ContainsFunc(in, core.Session.Waiting), t.Err != nil, len(r.Standing(t).Conflicts) > 0, t.Changed > 0 && len(in) == 0:
+		work, out := p.Work(r), 2
+		list := work.Rows
+		if work.Main != nil {
+			list = append([]core.Tree{*work.Main}, list...)
+		}
+		for _, t := range list {
+			switch x := sign(r, t); {
+			case x.FG == bad, x.FG == warn, x.FG == warm: // it does not merge, nobody has what is in it, or its session waits
 				return 0
-			case slices.ContainsFunc(in, isWorking):
+			case x.turn != nil:
 				out = 1
 			}
 		}
@@ -38,7 +41,7 @@ func openTrees(r core.Repo) Action {
 
 // trees has a card for each project. In a pane for one column each worktree still has its rows.
 func (s *sheet) trees() {
-	list := byMove(s.v.Picture)
+	list := byMove(s.v.Picture, s.signOf)
 	if len(list) == 0 {
 		return
 	}
@@ -161,6 +164,13 @@ func roomText(n int64) string {
 	return fmt.Sprintf("about %.1f GB", float64(n)/1e9)
 }
 
+// signOf is the sign of a worktree that has a row on the card of its project. The main folder is open only if something
+// in it is not committed, not pushed or behind; the others have a row because something is open.
+func (s *sheet) signOf(r core.Repo, t core.Tree) state {
+	st := r.Standing(t)
+	return s.whose(s.v.Picture.Within(t), len(st.Conflicts) > 0 || t.Err != nil, !t.Main || t.Changed+st.Unpushed+st.Late > 0)
+}
+
 // whose says whose move a worktree is: red if it does not merge or cannot be read, the state of its session if that works or
 // waits, yellow if nobody has what is in it, and else grey.
 func (s *sheet) whose(at []core.Session, stuck, open bool) state {
@@ -277,7 +287,7 @@ func (s *sheet) trunk(r core.Repo, t core.Tree, w int) (out []ends) {
 			}
 		}
 	}
-	sign := s.whose(at, len(st.Conflicts) > 0 || t.Err != nil, t.Changed+st.Unpushed+st.Late > 0)
+	sign := s.signOf(r, t)
 	when := ""
 	if t.Changed > 0 {
 		when = s.touched(st)
@@ -311,7 +321,7 @@ func unreadTree(t core.Tree, w int) []ends {
 // tree is a worktree with something to say.
 func (s *sheet) tree(r core.Repo, t core.Tree, w int) (out []ends) {
 	st, at := r.Standing(t), s.v.Picture.Within(t)
-	sign := s.whose(at, len(st.Conflicts) > 0 || t.Err != nil, true)
+	sign := s.signOf(r, t)
 	if t.Gone {
 		sign = state{still: "○", Style: soft}
 	}

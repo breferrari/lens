@@ -416,6 +416,19 @@ func (b Board) Phase(status string) Phase {
 	return Doing
 }
 
+// AfterTry is the status that a task to verify goes back to when it does not work, and the one that it gets when it does.
+// Back is In Progress, or the one before "to verify" if the project has none with that name.
+func (b Board) AfterTry() (back, done string) {
+	n := b.place(string(ToVerify))
+	if n < 1 || n == len(b.Statuses)-1 {
+		return "", ""
+	}
+	if i := b.place(string(Doing)); i >= 0 {
+		n = i + 1
+	}
+	return b.Statuses[n-1], b.Statuses[len(b.Statuses)-1]
+}
+
 // In is the tasks in a phase, in the order of the board.
 func (b Board) In(p Phase) (out []Task) {
 	for _, t := range b.Tasks {

@@ -151,17 +151,229 @@ func TestTheBoardHasTheColumnToVerify(t *testing.T) {
 	}
 }
 
-func TestThePageOfATaskToVerify(t *testing.T) {
-	t.Parallel()
-	b := parcels()
-	k := b.Tasks[2]
-	k.Moved = now.Add(-3 * time.Hour)
-	var brief core.Brief
+// trying is the page of SHOP-3, which waits for somebody's try, with a Backlog.md that can change it.
+func trying(change func(*core.Task)) View {
+	k := toTry("SHOP-3", "Print a label", "A label comes out of the printer in the shop")
+	k.Path, k.Moved = "/shop/backlog/tasks/shop-3 - x.md", now.Add(-3*time.Hour)
+	for i := range k.Criteria {
+		k.Criteria[i].Place = i + 1
+	}
+	if change != nil {
+		change(&k)
+	}
+	b := tried("shop", k)
+	k = b.Tasks[0]
+	brief := core.Brief{Text: []core.Paragraph{say1("Description"), say1("People write labels by hand.")}}
 	for _, c := range k.Criteria {
 		brief.Criteria = append(brief.Criteria, say1(c.Text))
 	}
-	v := View{Picture: withBoards(picture(), b), Doc: &core.Document{Title: k.Title, Board: &b, Task: &k, Brief: &brief}, Back: true}
-	has(t, Draw(v, 95, 40), "┃ ○ SHOP-3 Print a label", " to verify 3 h ")
+	return View{Picture: withBoards(picture(), b), Doc: &core.Document{Title: k.Title, Board: &b, Task: &k, Brief: &brief}, Back: true, Edits: true}
+}
+
+var (
+	itWorks = core.Edit{Kind: core.TickCriterion, Task: "SHOP-3", Path: "/shop/backlog/tasks/shop-3 - x.md", At: 3, Text: "A label comes out of the printer in the shop",
+		To: "Done", From: "To verify", Since: now.Add(-3 * time.Hour).UTC()}
+	itFails = core.Edit{Kind: core.FailedTry, Task: itWorks.Task, Path: itWorks.Path, At: 3, Text: itWorks.Text, To: "In Progress", From: "To verify", Since: itWorks.Since}
+)
+
+var tryWidths = []int{46, 50, 104, 137, 288}
+
+// flat is the text of a frame without its edges and line ends.
+func flat(f *Frame) string {
+	return strings.Join(strings.Fields(strings.NewReplacer("│", " ", "┃", " ").Replace(f.String())), " ")
+}
+
+func TestThePageOfATaskToVerifySaysThatItWaitsForYou(t *testing.T) {
+	t.Parallel()
+	for _, w := range tryWidths {
+		f := Draw(trying(nil), w, 60)
+		inOrder(t, f, "┃ ○ SHOP-3 Print a", " waits for your try ", "to verify 3 h", "YOUR TRY", "A label comes out")
+		for _, want := range []string{
+			"YOUR TRY A label comes out of the printer in the shop If it works, it is ticked and SHOP-3 is Done. If it does not, you write what you saw, and SHOP-3 goes back to In Progress.",
+			"try this",
+		} {
+			if !strings.Contains(flat(f), want) {
+				t.Errorf("at %d columns there is no %q:\n%s", w, want, f)
+			}
+		}
+		if strings.Contains(f.String(), "next") {
+			t.Errorf("at %d columns what is to be tried is called next:\n%s", w, f)
+		}
+		y := slices.IndexFunc(strings.Split(f.String(), "\n"), func(l string) bool { return strings.Contains(l, "YOUR TRY") })
+		if got := f.At(4, y); got != nil {
+			t.Errorf("the box does %+v", got.Do)
+		}
+	}
+	f := Draw(trying(func(k *core.Task) { k.Criteria[1].Checked = false }), 50, 60)
+	if text := flat(f); !strings.Contains(text, "YOUR TRY Criterion 2 If it works, it is ticked, and 1 more is left to try. If it does not") {
+		t.Errorf("it does not say what is left:\n%s", f)
+	}
+}
+
+func TestTheAnswersToATry(t *testing.T) {
+	t.Parallel()
+	for _, w := range tryWidths {
+		for _, h := range []int{24, 40, 60} {
+			v := trying(nil)
+			f := Draw(v, w, h)
+			if got := does1(t, f, "It works"); got != (Action{Kind: Choose, Edit: itWorks}) {
+				t.Errorf("at %d columns it works does %+v", w, got)
+			}
+			if got := does1(t, f, "It does not"); got != (Action{Kind: Write, Edit: itFails}) {
+				t.Errorf("at %d columns it does not does %+v", w, got)
+			}
+			var buttons []Tap
+			for _, x := range f.Taps {
+				if x.Bar && x.Do.Edit != (core.Edit{}) {
+					buttons = append(buttons, x)
+				}
+			}
+			if len(buttons) != 2 || buttons[0].Y != buttons[1].Y || w < 90 && min(buttons[0].W, buttons[1].W) < w/2-2 || h >= 30 && buttons[0].H != 3 {
+				t.Fatalf("at %d columns and %d rows they are not two whole buttons beside each other: %+v", w, h, buttons)
+			}
+
+			// The first tap says what the second one does, and nothing moves.
+			v.Marked = itWorks
+			g := Draw(v, w, h)
+			has(t, g, "Tap again: Done")
+			if got := does1(t, g, "Tap again: Done"); got != (Action{Kind: Confirm, Edit: itWorks}) {
+				t.Errorf("a second tap does %+v", got)
+			}
+			same := len(f.Taps) == len(g.Taps)
+			for i := 0; same && i < len(f.Taps); i++ {
+				a, b := f.Taps[i], g.Taps[i]
+				same = a.X == b.X && a.Y == b.Y && a.W == b.W && a.H == b.H
+			}
+			if !same {
+				t.Errorf("at %d columns and %d rows something moved:\n%s\n%s", w, h, f, g)
+			}
+
+			// While it is made, no tap does it again.
+			for _, e := range []core.Edit{itWorks, itFails} {
+				v.Marked, v.Editing = core.Edit{}, e
+				g = Draw(v, w, h)
+				has(t, g, map[core.EditKind]string{core.TickCriterion: "ticking…", core.FailedTry: "noting…"}[e.Kind])
+				if slices.ContainsFunc(g.Taps, func(x Tap) bool { return x.Do.Edit != core.Edit{} }) {
+					t.Errorf("something can be changed meanwhile: %+v", g.Taps)
+				}
+			}
+		}
+	}
+}
+
+// The card of what is to be tried does what the button does, so the task is Done after either.
+func TestTheCardOfATryIsItsButton(t *testing.T) {
+	t.Parallel()
+	for _, w := range tryWidths {
+		v := trying(nil)
+		if got := does1(t, Draw(v, w, 60), "○ A label comes"); got != (Action{Kind: Choose, Edit: itWorks}) {
+			t.Errorf("at %d columns the card does %+v", w, got)
+		}
+		v.Marked = itWorks
+		has(t, Draw(v, w, 60), "tap again to tick it, then Done")
+	}
+}
+
+func TestWhatFailedIsWrittenInTheField(t *testing.T) {
+	t.Parallel()
+	for _, w := range tryWidths {
+		v := trying(nil)
+		v.Writing, v.Replies = &Field{}, &itFails
+		f := Draw(v, w, 40)
+		inOrder(t, f, "YOUR TRY", "A label comes out", "what did you see?")
+		if slices.ContainsFunc(f.Taps, func(x Tap) bool { return x.Do.Kind == Confirm }) {
+			t.Error("nothing can be sent")
+		}
+		v.Writing = &Field{Before: "The label is ", After: "blank"}
+		f = Draw(v, w, 40)
+		inOrder(t, f, "YOUR TRY", "The label is blank", "Note it on SHOP-3", "Enter sends it")
+		noted := itFails
+		noted.Words = "The label is blank"
+		if got := does1(t, f, "Note it on SHOP-3"); got != (Action{Kind: Confirm, Edit: noted}) {
+			t.Errorf("the button that sends does %+v", got)
+		}
+		if !strings.Contains(flat(f), "Note it on SHOP-3, back to In Progress") {
+			t.Errorf("it does not say where the task goes:\n%s", f)
+		}
+	}
+}
+
+// Somebody ticked all of it elsewhere, or it never had criteria. There is still somebody to say that it works.
+func TestATryWithoutACriterion(t *testing.T) {
+	t.Parallel()
+	finish, failed := itWorks, itFails
+	finish.Kind, finish.At, finish.Text, failed.At, failed.Text = core.FinishTask, 0, "", 0, ""
+	for says, change := range map[string]func(*core.Task){
+		"YOUR TRY All criteria are met. If it works, SHOP-3 is Done.": func(k *core.Task) { k.Criteria[2].Checked = true },
+		"YOUR TRY It has no criteria. If it works, SHOP-3 is Done.":   func(k *core.Task) { k.Criteria = nil },
+	} {
+		f := Draw(trying(change), 50, 60)
+		if !strings.Contains(flat(f), says) {
+			t.Errorf("there is no %q:\n%s", says, f)
+		}
+		if got := does1(t, f, "It works"); got != (Action{Kind: Choose, Edit: finish}) {
+			t.Errorf("it works does %+v", got)
+		}
+		if got := does1(t, f, "It does not"); got != (Action{Kind: Write, Edit: failed}) {
+			t.Errorf("it does not does %+v", got)
+		}
+	}
+}
+
+func TestWhyATryCannotBeAnswered(t *testing.T) {
+	t.Parallel()
+	for says, change := range map[string]func(*View){
+		"Backlog.md is not installed, so Lens cannot take your answer":    func(v *View) { v.Edits = false },
+		"Two tasks have this id, so Lens cannot take your answer":         func(v *View) { v.Doc.Task.Key = "SHOP-3 shop-3 - x.md" },
+		"Backlog.md does not count this one, so Lens cannot take your an": func(v *View) { v.Doc.Task.Criteria[2].Place = 0 },
+	} {
+		for _, w := range tryWidths {
+			v := trying(nil)
+			change(&v)
+			f := Draw(v, w, 60)
+			if text := flat(f); !strings.Contains(text, "YOUR TRY A label comes out of the printer in the shop "+says) {
+				t.Errorf("at %d columns it does not say %q:\n%s", w, says, f)
+			}
+			if text := f.String(); strings.Contains(text, "It works") || strings.Contains(text, "It does not") {
+				t.Errorf("it has a button:\n%s", f)
+			}
+		}
+	}
+}
+
+// A question goes first: only its button is green.
+func TestATaskToVerifyWithAQuestion(t *testing.T) {
+	t.Parallel()
+	f := Draw(trying(func(k *core.Task) { k.Asks = []core.Question{{Number: 1, Text: "Which printer?"}} }), 50, 60)
+	inOrder(t, f, " waits on you ", "IT ASKS YOU", "Which printer?", "YOUR TRY", "Answer the question", "It works", "It does not", "Open its file")
+	green := func(text string) bool {
+		for _, r := range f.Rows {
+			var l strings.Builder
+			for _, c := range r {
+				l.WriteString(c.Text)
+			}
+			if at := strings.Index(l.String(), text); at >= 0 {
+				return r[len([]rune(l.String()[:at]))].BG == darker(good, 0.55)
+			}
+		}
+		return false
+	}
+	if !green("Answer the question") || green("It works") {
+		t.Errorf("the wrong button is the thing to do:\n%s", f)
+	}
+}
+
+// Every other task looks as before.
+func TestOnlyATaskToVerifyIsTried(t *testing.T) {
+	t.Parallel()
+	for _, status := range []string{"To Do", "In Progress", "Done", "Review"} {
+		f := Draw(trying(func(k *core.Task) { k.Status = status }), 50, 60)
+		for _, not := range []string{"your try", "YOUR TRY", "try this", "It works", "It does not"} {
+			if strings.Contains(f.String(), not) {
+				t.Errorf("a task that is %s says %q:\n%s", status, not, f)
+			}
+		}
+	}
 }
 
 // A project that has the status and no task in it, or that calls it something else, looks as one without it.

@@ -80,19 +80,27 @@ func (c Command) Edit(ctx context.Context, e core.Edit) error {
 	return core.Unmade{How: core.Uncertain, Why: "Backlog.md says that it is done, but the file does not have it"}
 }
 
-// args are all that Lens ever asks Backlog.md for. Nothing of an answer can be taken for an option.
+// args are all that Lens ever asks Backlog.md for. Nothing of what the user wrote, and no name of a status, can be taken
+// for an option.
 func args(e core.Edit) []string {
 	box := "--check-"
 	if e.Clear {
 		box = "--uncheck-"
 	}
-	switch at := strconv.Itoa(e.At); {
+	at, edit, status := strconv.Itoa(e.At), []string{"task", "edit", e.Task}, "--status="+e.To
+	switch {
+	case e.Kind == core.TickCriterion && e.To != "":
+		return append(edit, box+"ac", at, status)
 	case e.Kind == core.TickCriterion:
-		return []string{"task", "edit", e.Task, box + "ac", at}
+		return append(edit, box+"ac", at)
 	case e.Kind == core.TickFinishing:
-		return []string{"task", "edit", e.Task, box + "dod", at}
+		return append(edit, box+"dod", at)
 	case e.Kind == core.AnswerQuestion && e.Words != "":
 		return []string{"task", "answer", "--", e.Task, at, e.Words}
+	case e.Kind == core.FinishTask && e.To != "":
+		return append(edit, status)
+	case e.Kind == core.FailedTry && e.Words != "" && e.To != "":
+		return append(edit, "--append-notes="+e.Words, status)
 	}
 	return nil
 }

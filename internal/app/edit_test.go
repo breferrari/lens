@@ -48,14 +48,25 @@ func (e *editor) edit(ctx context.Context, x core.Edit) error {
 	e.disk.change(func() {
 		k := e.disk.all["/shop/.git"][0].Tasks[0]
 		k.Criteria, k.Asks = slices.Clone(k.Criteria), slices.Clone(k.Asks)
-		if x.Kind == core.AnswerQuestion {
+		switch x.Kind {
+		case core.AnswerQuestion:
 			k.Asks = slices.DeleteFunc(k.Asks, func(q core.Question) bool { return q.Number == x.At })
-		} else {
+		case core.FailedTry:
+			k.Parts = append(slices.Clone(k.Parts), core.Passage{Name: "Implementation Notes", Text: x.Words})
+		case core.TickCriterion:
 			k.Criteria[x.At-1].Checked = !x.Clear
 		}
-		e.disk.all["/shop/.git"] = []core.Board{planned("/shop", k)}
+		if x.To != "" {
+			k.Status, k.Moved = x.To, time.Now()
+		}
+		e.disk.all["/shop/.git"] = []core.Board{withTask(e.disk.all["/shop/.git"][0], k)}
 	})
 	return nil
+}
+
+// withTask is a board whose only task is another one now.
+func withTask(b core.Board, k core.Task) core.Board {
+	return core.Join(b.Dir, b.Name, []core.Copy{{Tree: core.Tree{Folder: b.Dir, Branch: "main"}, Works: []string{b.Dir}, Statuses: b.Statuses, Tasks: []core.Task{k}}})
 }
 
 func (e *editor) requests(ctx context.Context, take func(core.Request) error) error {
@@ -305,4 +316,143 @@ func TestAChangeIsNotCutOffForAnotherStart(t *testing.T) {
 			}
 		})
 	}
+}
+
+// onATry opens the page of a task that is built and waits for the user's own try.
+func onATry(t *testing.T, test func(p *pane, e *editor, works, failed core.Edit)) {
+	t.Helper()
+	onATask(t, func(p *pane, _ *agent, e *editor) {
+		var works core.Edit
+		e.disk.change(func() {
+			b := e.disk.all["/shop/.git"][0]
+			b.Statuses = []string{"To Do", "In Progress", "To verify", "Done"}
+			k := b.Tasks[0]
+			k.Status, k.Asks, k.Moved = "To verify", nil, time.Now().Add(-time.Hour).UTC()
+			e.disk.all["/shop/.git"] = []core.Board{withTask(b, k)}
+			works = pounds
+			works.To, works.From, works.Since = "Done", "To verify", k.Moved
+		})
+		p.wait(3 * time.Second)
+		failed := works
+		failed.Kind, failed.To = core.FailedTry, "In Progress"
+		test(p, e, works, failed)
+	})
+}
+
+// press taps the button below the page and not the card that does the same.
+func (p *pane) press(a screen.Action) {
+	p.t.Helper()
+	for _, b := range p.now().Taps {
+		if b.Do == a && b.Bar {
+			x, y := b.X+b.W/2, b.Y+b.H/2
+			p.send(at(tty.Press, x, y), at(tty.Release, x, y))
+			return
+		}
+	}
+	p.t.Fatalf("there is no button for %+v:\n%s", a, p.now())
+}
+
+func TestTwoTapsSayThatItWorks(t *testing.T) {
+	t.Parallel()
+	onATry(t, func(p *pane, e *editor, works, _ core.Edit) {
+		p.shows("waits for your try", "YOUR TRY", "try this")
+		p.press(chooses(works))
+		p.wait(100 * time.Millisecond)
+		p.shows("Tap again: Done")
+		p.press(confirms(works)) // invariant 12: a finger that came down twice
+		p.wait(time.Second)
+		e.times(t)
+		p.shows("Tap again: Done")
+
+		p.press(confirms(works))
+		p.shows("ticking…")
+		p.key("enter")
+		p.wait(3 * time.Second)
+		p.shows("all 2 checked", " done ", "SHOP-1 is Done")
+		p.hides("your try")
+		e.times(t, works)
+	})
+}
+
+func TestWhatDoesNotWorkIsNotedOnTheTask(t *testing.T) {
+	t.Parallel()
+	onATry(t, func(p *pane, e *editor, _, failed core.Edit) {
+		write := screen.Action{Kind: screen.Write, Edit: failed}
+		p.tap(write)
+		p.wait(time.Second)
+		p.shows("YOUR TRY", "It says pounds", "what did you see?")
+		p.key("enter")  // no words
+		p.types("2 -h") // these are keys of their own elsewhere
+		p.wait(time.Second)
+		p.shows("2 -h", "Note it on SHOP-1, back to In Progress")
+		e.times(t)
+		p.tap(p.button(screen.GoBack, "")) // what was written is kept
+		p.wait(time.Second)
+		p.hides("2 -h")
+
+		e.change(func() { e.err = errors.New("no") })
+		p.tap(write)
+		p.wait(time.Second)
+		p.shows("2 -h")
+		p.key("enter")
+		p.shows("noting…")
+		p.key("enter")
+		p.wait(2 * time.Second)
+		p.shows("no", "It does not")
+		e.change(func() { e.err = nil })
+		p.tap(write)
+		p.wait(time.Second)
+		said := failed
+		said.Words = "2 -h"
+		p.tap(confirms(said))
+		p.wait(3 * time.Second)
+		p.shows("in progress", "SHOP-1 is back to In Progress", "2 -h")
+		p.hides("YOUR TRY")
+		p.hides("Note it on")
+		e.times(t, said, said)
+	})
+}
+
+// Somebody else moves the task while the user has tapped once, or writes.
+func TestATryIsNotAnsweredOnceTheTaskMoved(t *testing.T) {
+	t.Parallel()
+	for name, writes := range map[string]bool{"it works": false, "it does not": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			onATry(t, func(p *pane, e *editor, works, failed core.Edit) {
+				if writes {
+					p.tap(screen.Action{Kind: screen.Write, Edit: failed})
+					p.wait(time.Second)
+					p.types("mine")
+				} else {
+					p.tap(chooses(works))
+				}
+				p.wait(time.Second)
+				e.disk.change(func() {
+					b := e.disk.all["/shop/.git"][0]
+					k := b.Tasks[0]
+					k.Status, k.Moved = "In Progress", time.Now()
+					e.disk.all["/shop/.git"] = []core.Board{withTask(b, k)}
+				})
+				p.wait(3 * time.Second)
+				p.shows("this task changed, look again")
+				p.key("enter")
+				p.wait(2 * time.Second)
+				e.times(t)
+				if writes {
+					p.shows("mine")
+				}
+			})
+		})
+	}
+}
+
+// A pane of a few rows has the task as a text, and says whose move it is too.
+func TestAFewRowsSayWhoseTryItIs(t *testing.T) {
+	t.Parallel()
+	onATry(t, func(p *pane, e *editor, _, _ core.Edit) {
+		p.resize(50, 16, 0, 0)
+		p.wait(time.Second)
+		p.shows("waits for your try: It says pounds")
+	})
 }

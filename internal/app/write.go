@@ -19,7 +19,7 @@ type writing struct {
 	text    screen.Field
 	read    core.Session // as the user saw it: what they answer to
 	prompt  *core.Prompt // the question that it answers, or nil for a message
-	replies *core.Edit   // or the question of a task. Then there is no session
+	replies *core.Edit   // or the question of a task, or what came of a try. Then there is no session
 }
 
 // to says what the words are for, to keep them.
@@ -59,6 +59,9 @@ func (l *loop) unwritten(w *writing) string {
 			w.replies.Path = t.Path
 		}
 		if !l.still(*w.replies) {
+			if w.replies.Kind == core.FailedTry {
+				return "this task changed, look again"
+			}
 			return "that question is not open any more"
 		}
 		return ""

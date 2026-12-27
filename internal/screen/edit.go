@@ -2,6 +2,7 @@ package screen
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/breferrari/lens/internal/core"
@@ -30,6 +31,70 @@ func answersTo(t core.Task, q core.Question) core.Edit {
 	return core.Edit{Kind: core.AnswerQuestion, Task: t.ID, Path: t.Path, At: q.Number, Text: q.Text}
 }
 
+// trial is what a task to verify waits for, and what the user can say of it.
+type trial struct {
+	at            int       // the first criterion that is not met, or -1
+	works, failed core.Edit // the two answers
+	why           string    // why Lens cannot take one, or ""
+}
+
+// tryOf gives that, or false if nobody has to try the task.
+func (v View) tryOf(b core.Board, t core.Task) (out trial, waits bool) {
+	if b.Phase(t.Status) != core.ToVerify {
+		return out, false
+	}
+	back, done := b.AfterTry()
+	e := core.Edit{Task: t.ID, Path: t.Path, From: t.Status, Since: t.Moved.UTC()}
+	out = trial{works: e, failed: e, why: v.uneditable(t)}
+	out.works.Kind, out.works.To = core.FinishTask, done
+	out.failed.Kind, out.failed.To = core.FailedTry, back
+	if out.at = slices.IndexFunc(t.Criteria, func(c core.Check) bool { return !c.Checked }); out.at < 0 {
+		return out, true
+	}
+	c := t.Criteria[out.at]
+	out.failed.At, out.failed.Text = c.Place, c.Text
+	if out.works = ticks(core.TickCriterion, t, c); t.Met() == len(t.Criteria)-1 {
+		out.works.To, out.works.From, out.works.Since = done, e.From, e.Since
+	}
+	if c.Place == 0 && out.why == "" {
+		out.why = "Backlog.md does not count this one, so Lens cannot "
+	}
+	return out, true
+}
+
+// tryActs are the two answers to a try. The first tap on "It works" says what the second one does. "It does not" opens
+// the field for what the user saw.
+func (v View) tryActs() []act {
+	x, waits := v.tryOf(*v.Doc.Board, *v.Doc.Task)
+	if !waits || x.why != "" {
+		return nil
+	}
+	busy := v.Editing.Kind != core.NoEdit
+	yes := act{name: "It works", do: Action{Kind: Choose, Edit: x.works}, main: !busy && !hasQuestion(*v.Doc.Task), off: busy}
+	no := act{name: "It does not", do: Action{Kind: Write, Edit: x.failed}, off: busy}
+	switch {
+	case v.Marked == x.works:
+		yes.name, yes.do.Kind, yes.picked = "Tap again: tick", Confirm, true
+		if x.works.To != "" {
+			yes.name = "Tap again: " + oneLine(x.works.To)
+		}
+		if Width(yes.name) > againRoom { // it stays where it is, and the page says what the button does
+			yes.name = "Tap again"
+		}
+	case v.Editing == x.works && x.works.Kind == core.TickCriterion:
+		yes.name = v.busy("ticking…")
+	case v.Editing == x.works:
+		yes.name = v.busy("finishing…")
+	case v.Editing.Kind == core.FailedTry:
+		no.name = v.busy("noting…")
+	}
+	return []act{yes, no}
+}
+
+// againRoom is how wide the name of a button may be that stands beside another one in the narrowest pane that has room
+// for two: the longest name that Lens gives one of them.
+const againRoom = len("Tap again: tick")
+
 // box is a line of a list as a card. The first tap marks it, and its lower edge says what a second one does, so that
 // nothing moves between them. While something is being changed, no card takes a tap.
 func (s *sheet) box(p core.Paragraph, e core.Edit, word string, room, x, w int) {
@@ -49,6 +114,9 @@ func (s *sheet) box(p core.Paragraph, e core.Edit, word string, room, x, w int) 
 	switch e {
 	case s.v.Marked:
 		do.Kind, edge, says = Confirm, calm, "tap again to "+name+" it"
+		if e.To != "" {
+			says += ", then " + oneLine(e.To)
+		}
 	case s.v.Editing:
 		edge, says = calm, s.v.busy(name+"ing…")
 	}
@@ -85,6 +153,7 @@ func (v View) answerActs() (out []act) {
 		}
 		e := answersTo(t, q)
 		a := act{name: "Answer the question", do: Action{Kind: Write, Edit: e}, main: i == 0, off: v.Editing.Kind != core.NoEdit}
+		_, a.alone = v.tryOf(*v.Doc.Board, t) // the two answers to a try stay beside each other
 		if len(t.Asks) > 1 {
 			a.name = fmt.Sprintf("Answer Q%d", q.Number)
 		}
@@ -99,9 +168,14 @@ func (v View) answerActs() (out []act) {
 	return out
 }
 
-// briefRow is how many buttons may stand beside each other below a task. Those for several questions are short.
+// briefRow is how many buttons may stand beside each other below a task. Those for several questions and for a try are
+// short. Those for a try stay below each other where the longest name of one has no room.
 func (f *Frame) briefRow(v View) int {
-	if len(v.Doc.Task.Asks) > 1 {
+	_, waits := v.tryOf(*v.Doc.Board, *v.Doc.Task)
+	if waits && (f.W-3)/2-4 < againRoom {
+		return 1
+	}
+	if waits || len(v.Doc.Task.Asks) > 1 {
 		return max(2, f.paperRow())
 	}
 	return f.paperRow()
@@ -123,14 +197,20 @@ func (v View) sends(do Action) Action {
 
 // hint stands in the field while it is empty.
 func (v View) hint() string {
+	if v.Replies != nil && v.Replies.Kind == core.FailedTry {
+		return "what did you see?"
+	}
 	if v.Answers != nil || v.Replies != nil {
 		return "write your answer"
 	}
 	return "write to it"
 }
 
-// sender is the name of the button that sends an answer: the exact question that it is for.
+// sender is the name of the button that sends an answer: the exact question that it is for, or the task that gets a note.
 func (v View) sender() string {
+	if e := v.Replies; e.Kind == core.FailedTry {
+		return "Note it on " + e.Task + ", back to " + e.To
+	}
 	if v.Doc != nil && v.Doc.Task != nil && len(v.Doc.Task.Asks) > 1 {
 		return "Answer Q" + strconv.Itoa(v.Replies.At) + " of " + v.Replies.Task
 	}

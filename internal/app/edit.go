@@ -36,7 +36,8 @@ func (l *loop) mark(e core.Edit) {
 	l.picked = &e
 }
 
-// answers opens the field for the answer to a question of a task, where that question stands.
+// answers opens the field for the answer to a question of a task, or for what the user saw when they tried it. The page
+// goes to its top, where that question or the try stands.
 func (l *loop) answers(e core.Edit) {
 	if l.sending || l.editing != nil {
 		return
@@ -53,7 +54,7 @@ func (l *loop) edits(e core.Edit) {
 	switch {
 	case l.editing != nil || l.sending:
 		return
-	case e.Kind != core.AnswerQuestion:
+	case !e.Written():
 		if l.picked == nil || *l.picked != e {
 			return
 		}
@@ -91,16 +92,22 @@ func (l *loop) told(e core.Edit, err error) {
 		l.view.Note = err.Error()
 	case err != nil:
 		l.view.Note = e.Task + ": " + err.Error()
-	case e.Kind == core.AnswerQuestion:
+	case e.Written():
 		w := writing{replies: &e}
 		delete(l.drafts, w.to())
+		if e.Kind == core.FailedTry {
+			l.toast(e.Task + " is back to " + e.To)
+			return
+		}
 		l.toast("answered " + e.Task)
+	case e.To != "":
+		l.toast(e.Task + " is " + e.To)
 	}
 }
 
 var (
 	outcomes = map[core.Became]record.Word{core.NotTried: "not tried", core.Refused: "refused", core.Uncertain: "not certain"}
-	changes  = map[core.EditKind]record.Word{core.TickCriterion: "criterion", core.TickFinishing: "definition of done", core.AnswerQuestion: "answer"}
+	changes  = map[core.EditKind]record.Word{core.TickCriterion: "criterion", core.TickFinishing: "definition of done", core.AnswerQuestion: "answer", core.FinishTask: "finish", core.FailedTry: "failed try"}
 )
 
 // edited writes down how a change ended, without a word of the task.
@@ -116,7 +123,7 @@ func (l *loop) edited(e core.Edit, err error) {
 // about is a change in the words of Lens, with signs for what it is about.
 func about(e core.Edit) []record.Fact {
 	out := []record.Fact{record.Is("edit", changes[e.Kind]), record.ID("ref", e.Task), record.Count("line", e.At)}
-	if e.Kind != core.AnswerQuestion {
+	if !e.Written() {
 		return append(out, record.Yes("clear", e.Clear))
 	}
 	if e.Words != "" {

@@ -383,6 +383,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 - **FR-019**: Lens MUST open issues, pull requests, files, folders, pictures, commits, and notes by name, from a button and from a reference inside a text. The command line MUST open files, folders and pictures.
 - **FR-020**: Back MUST return to the previous screen at the same place.
 - **FR-021**: Text from outside MUST be shown without its control codes, and never run.
+- **FR-061**: A table in a text that is drawn from markdown MUST be drawn as a table: its columns in line, an edge between them, its head in bold above a rule, and no head if nothing stands in it. A cell that is too long for the pane is broken inside its column, and rules then keep the rows apart. What is no table by GitHub's rule stays as it was written. If a pane has no room for two letters in each column, each row is a line of text.
 - **FR-022**: Files over 2 MB and binary files MUST be named and not drawn. Pictures have a limit of their own: 100 MB.
 - **FR-039**: Home MUST have a button for the folder of pictures when it holds any. A folder that is mostly pictures MUST open as a gallery.
 

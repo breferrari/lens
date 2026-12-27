@@ -1,9 +1,12 @@
 ---
 id: LENS-102
 title: Let the page of a task to verify say whose move it is and take the answer
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-27T11:16:33Z'
+updated_date: '2026-12-27T11:37:07Z'
+field_updated_at:
+  status: '2026-12-27T11:37:07.639Z'
 labels: []
 dependencies: []
 references:
@@ -12,6 +15,9 @@ ordinal: 92000
 workflow_history:
   - at: '2026-12-27T11:16:35Z'
     status: To Do
+  - at: '2026-12-27T11:37:07Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

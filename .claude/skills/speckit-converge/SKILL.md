@@ -77,8 +77,7 @@ of the code relative to the feature's artifacts — no git, no branch comparison
 ## Operating Constraints
 
 **APPEND-ONLY, NEVER REWRITE**: The command's **only** writes are new backlog tasks, after the
-maintainer's yes, in a new phase that carries the label `convergence`, the feature's milestone if it is
-missing, and a decision when the maintainer rules on a contradiction. It MUST NOT:
+maintainer's yes, in a new phase that carries the label `convergence`, and a decision when the maintainer rules on a contradiction. It MUST NOT:
 
 - modify `spec.md` or `plan.md` in any way;
 - rewrite, renumber, reorder, change the state of, or delete any existing task (including tasks from a prior
@@ -129,10 +128,11 @@ tools/backlog milestone list --show-completed --plain
 tools/backlog task list -m "Name" --exclude-status Done --plain
 ```
 
-The first shows that the milestone exists: the second says "No tasks found" for a name that does not.
+The first shows that a task has this milestone: the second says "No tasks found" for a wrong name too.
 If the second lists a task, name it and stop, unless the person you work for asks to go on. A task in
-To verify is not Done either.
-Tasks you create later go on a branch from there, never on `main` itself.
+To verify is not Done either. One with the label `waits` does not count: `tools/backlog task list -m "Name" -l waits --plain`
+lists those, and what they would build is not a gap, but known work. A feature from before this flow may have no milestone:
+then the list by reference above decides. "Older features" in [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says what else stands in.
 
 ### 2. Load Artifacts (Progressive Disclosure)
 
@@ -288,11 +288,11 @@ Then create the tasks, per the append contract:
    tools/backlog task create "<imperative description> per <source-ref> (<gap-type>)" \
      -l phase-N,convergence -d "FR-NNN: what is missing, and the file where it belongs" \
      --ac "something a test or a person can check" --dep lens-N \
-     --ref specs/NNN-name/spec.md -m "Name"
+     --ref specs/NNN-name/spec.md --doc doc-N -m "Name"
    ```
 
    `-m` is the feature's milestone, the same as that of its other tasks. [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository)
-   says how it is named, and how to create it if it is missing. If it is completed, the
+   says how it is named. If it is completed, the
    new tasks reopen it, and that is right: a gap means that the feature is not complete.
 
    A task that touches an invariant names it by number in its criteria. A finding on one user
@@ -308,6 +308,11 @@ Then create the tasks, per the append contract:
 4. Never reuse or renumber existing IDs. If a prior Convergence phase exists, add a new,
    separately-numbered one after it — do not touch the old one.
 5. Check that each new task is in the list of step 1 once.
+6. The build document stays as it is. Each new task says in its description what it is for and how to
+   tell that it is finished, and `--doc` links the document. Leave `--doc` out if there is none.
+7. The tasks [travel with the work at hand](../next-task/SKILL.md#a-task-for-later): if one of them is built next, commit
+   them all on its branch, `lens-N`, from `origin/main`. Otherwise they go in a pull request of their own, on a
+   branch that is not named after a task. Never commit them on `main` itself.
 
 **If open tasks cover every finding that is left**: create nothing, and
 name those tasks. This is not `converged`: the work is known, not built.

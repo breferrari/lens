@@ -271,22 +271,24 @@ You **MUST** consider the user input before proceeding (if not empty).
    - Actor/timing
    - Any explicit user-specified must-have items incorporated
 
-9. **Offer tasks for what is missing**: An unticked item is work only if the requirements have to change for it: a gap, a conflict or an ambiguity you can show in the spec or plan, or an item the reviewer left open for that reason. One that only waits for the reviewer is not. If there are any, ask the maintainer which are to become tasks. For those, show the list (title, criteria, what waits on what) and wait for the yes. No answer is not a yes. Look first at the feature's tasks and in `tools/backlog draft list --plain`: name a task that already covers an item, and create no second copy. The feature's tasks are the ones that refer to its spec:
+9. **Offer tasks for what is missing**: An unticked item is work only if the requirements have to change for it: a gap, a conflict or an ambiguity you can show in the spec or plan, or an item the reviewer left open for that reason. One that only waits for the reviewer is not. If there are any, ask the maintainer which are to become tasks. For those, show the list (title, criteria, what waits on what) and wait for the yes. No answer is not a yes. Look first at the feature's tasks and in `tools/backlog draft list --plain`: name a task that already covers an item, and create no second copy. The feature's tasks are the ones in its milestone:
 
    ```sh
-   tools/backlog task list --json | node -e 'for (const t of JSON.parse(require("fs").readFileSync(0)).tasks) if (t.references.some(r => r.includes("specs/NNN-name/"))) console.log(t.id, t.status, t.labels.join(","), t.title)'
+   tools/backlog task list -m "Name" --plain --max-count 500
    ```
+
+   A task that only refers to the spec belongs to another feature or to none, but it can cover an item all the same. The command in step 1 of [speckit-tasks](../speckit-tasks/SKILL.md) lists those, and it is the one to use for a feature that has no milestone.
 
    Create one task for each accepted item:
 
    ```sh
-   tools/backlog task create "Title" \
+   tools/backlog task create "Title" -l finding \
      -d "<checklist file> <CHK id>, <severity>: what is missing in the requirements, with its evidence and where it is" \
      --ac "something a test or a person can check" --dep lens-N \
-     --ref specs/NNN-name/spec.md -m "Name"
+     --ref specs/NNN-name/spec.md --doc doc-N -m "Name"
    ```
 
-   The severity is CRITICAL, HIGH, MEDIUM or LOW, as in [speckit-analyze](../speckit-analyze/SKILL.md#5-severity-assignment). `-m` is the feature's milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named, and how to create it if it is missing. If it is completed, this is new work on an old spec: leave out `-m`, and the task keeps only its reference. Leave `--dep` out if the task waits for nothing. Items nobody accepted create nothing, and no marker in a checklist changes.
+   The severity is CRITICAL, HIGH, MEDIUM or LOW, as in [speckit-analyze](../speckit-analyze/SKILL.md#5-severity-assignment). `-m` is the feature's milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named. If it is completed, this is new work on an old spec: leave out `-m`, and the task keeps only its reference. Leave `--dep` out if the task waits for nothing. The label puts the task first when the next one is taken. Its description also says what it is for and how to tell that it is finished, because the build document stays as it is: `--doc` links it, and is left out if there is none. The tasks [travel with the work at hand](../next-task/SKILL.md#a-task-for-later), here the pull request of the "Shape ..." task if it is not merged yet. Items nobody accepted create nothing, and no marker in a checklist changes.
 
 **Important**: Each `/speckit-checklist` command invocation uses a short, descriptive checklist filename and either creates a new file or appends to an existing one. This allows:
 

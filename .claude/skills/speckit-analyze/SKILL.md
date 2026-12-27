@@ -62,7 +62,7 @@ Identify inconsistencies, duplications, ambiguities, and underspecified items ac
 
 ## Operating Constraints
 
-**STRICTLY READ-ONLY**: Do **not** modify any files or tasks, also when the fix is obvious. The only thing this creates is new tasks, and their milestone if it is missing, in step 8, for findings the maintainer accepts. Output a structured analysis report. Offer an optional remediation plan (user must explicitly approve before any follow-up editing commands would be invoked manually).
+**STRICTLY READ-ONLY**: Do **not** modify any files or tasks, also when the fix is obvious. The only thing this creates is new tasks, in step 8, for findings the maintainer accepts. Output a structured analysis report. Offer an optional remediation plan (user must explicitly approve before any follow-up editing commands would be invoked manually).
 
 **Constitution Authority**: The project constitution (`.specify/memory/constitution.md`) is **non-negotiable** within this analysis scope. Constitution conflicts are automatically CRITICAL and require adjustment of the spec, plan, or tasks—not dilution, reinterpretation, or silent ignoring of the principle. If a principle itself needs to change, that must occur in a separate, explicit constitution update outside `/speckit-analyze`.
 
@@ -78,11 +78,15 @@ Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec` once fr
 - CONTRACTS = FEATURE_DIR/contracts/ (optional)
 - DATA_MODEL = FEATURE_DIR/data-model.md (optional)
 
-The feature's tasks are the ones that refer to its spec. `--search` does not look at references, so list them with this, once as it is and once with `--completed`. Then read each in full with `tools/backlog task view lens-N --plain`:
+The feature's tasks are the ones in its milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named. Read each in full with `tools/backlog task view lens-N --plain`:
 
 ```sh
-tools/backlog task list --json | node -e 'for (const t of JSON.parse(require("fs").readFileSync(0)).tasks) if (t.references.some(r => r.includes("specs/NNN-name/"))) console.log(t.id, t.status, t.labels.join(","), t.title)'
+tools/backlog task list -m "Name" --plain --max-count 500
 ```
+
+A task that only refers to the spec, and is not in the milestone, belongs to another feature or to none. It is not checked and not counted. The command in step 1 of speckit-tasks lists those: if one covers what no task of the feature does, name it in the finding instead of reporting the part as nobody's work.
+
+For a feature from before this flow, such as 001 to 004, "Older features" in speckit-tasks says what stands in: without a milestone the tasks that refer to the spec, without a build document the plan, the stories and the criteria, without a "Shape ..." task nothing at all. That one of them is missing is no finding.
 
 Note the commit you read. Abort with an error message if any required file is missing or the feature has no tasks but its "Shape ..." task (instruct the user to run missing prerequisite command).
 For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
@@ -267,13 +271,13 @@ Ask the user: "Would you like me to suggest concrete remediation edits for the t
 Then ask the maintainer which findings are to become tasks. For those, show the list (title, criteria, what waits on what) and wait for the yes. No answer is not a yes. Look first in the list of step 1 and in `tools/backlog draft list --plain`: name a task that already covers a finding, and create no second copy. Create one task for each accepted finding:
 
 ```sh
-tools/backlog task create "Title" \
+tools/backlog task create "Title" -l finding \
   -d "<finding id>, <severity>: what does not fit, with its evidence and where it is" \
   --ac "something a test or a person can check" --dep lens-N \
-  --ref specs/NNN-name/spec.md -m "Name"
+  --ref specs/NNN-name/spec.md --doc doc-N -m "Name"
 ```
 
-`-m` is the feature's milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named, and how to create it if it is missing. If it is completed, this is new work on an old spec: leave out `-m`, and the task keeps only its reference. Leave `--dep` out if the task waits for nothing. Findings nobody accepted create nothing.
+`-m` is the feature's milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named. If it is completed, this is new work on an old spec: leave out `-m`, and the task keeps only its reference. Leave `--dep` out if the task waits for nothing. The label puts the task first when the next one is taken. Its description also says what it is for and how to tell that it is finished, because the build document stays as it is: `--doc` links it, and is left out if there is none. The tasks [travel with the work at hand](../next-task/SKILL.md#a-task-for-later), here the pull request of the "Shape ..." task if it is not merged yet. Findings nobody accepted create nothing.
 
 ### 9. Check for extension hooks
 

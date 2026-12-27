@@ -5,12 +5,12 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-25T13:21:10Z'
-updated_date: '2026-12-27T12:48:56Z'
+updated_date: '2026-12-27T14:45:15Z'
 field_updated_at:
   status: '2026-12-25T13:53:38.962Z'
-  content: '2026-12-27T12:48:56.411Z'
+  content: '2026-12-27T14:45:15.162Z'
 labels: []
-milestone: Backlog view
+milestone: 004-backlog-view
 dependencies: []
 references:
   - specs/004-backlog-view/spec.md

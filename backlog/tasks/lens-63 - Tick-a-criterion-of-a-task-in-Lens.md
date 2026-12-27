@@ -4,12 +4,12 @@ title: Tick a criterion of a task in Lens
 status: Done
 assignee: []
 created_date: '2026-12-25T15:57:12Z'
-updated_date: '2026-12-27T11:47:33Z'
+updated_date: '2026-12-27T12:48:58Z'
 field_updated_at:
   status: '2026-12-25T17:52:52.299Z'
-  content: '2026-12-27T11:47:33.308Z'
+  content: '2026-12-27T12:48:58.000Z'
 labels: []
-milestone: m-3
+milestone: Backlog view
 dependencies: []
 references:
   - specs/004-backlog-view/spec.md

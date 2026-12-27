@@ -4,12 +4,12 @@ title: Shape a log of what Lens decides
 status: Done
 assignee: []
 created_date: '2026-12-24T21:09:12Z'
-updated_date: '2026-12-27T11:47:28Z'
+updated_date: '2026-12-27T12:48:53Z'
 field_updated_at:
   status: '2026-12-24T23:39:47.730Z'
-  content: '2026-12-27T11:47:28.325Z'
+  content: '2026-12-27T12:48:53.286Z'
 labels: []
-milestone: m-1
+milestone: Log
 dependencies: []
 references:
   - specs/002-log/spec.md

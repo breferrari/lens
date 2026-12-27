@@ -32,7 +32,8 @@ const merged = branch => { const d = task(branch); pull(branch); return d }
 
 mkdirSync(repo); mkdirSync(bin); gh(working)
 git(repo, 'init', '-q', '-b', 'main')
-writeFileSync(join(repo, '.gitignore'), '/lens\n/dist/\n.private-words\n'); writeFileSync(join(repo, 'a.txt'), 'one')
+writeFileSync(join(repo, '.gitignore'), '/lens\n/dist/\n.private-words\nfeature.json\n'); writeFileSync(join(repo, 'a.txt'), 'one')
+mkdirSync(join(repo, '.specify')); writeFileSync(join(repo, '.specify', 'a.txt'), 'one')
 git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one')
 git(repo, 'branch', 'lets-go')
 
@@ -59,8 +60,8 @@ git(merged('hidden'), 'update-index', '--skip-worktree', 'a.txt'); writeFileSync
 rmSync(merged('gone'), { recursive: true }); refused.gone = /folder is missing/
 git(repo, 'worktree', 'add', '-q', '--detach', at('detached'), 'main')
 git(repo, 'config', 'status.showUntrackedFiles', 'no') // a person's own setting must not hide a file
-// Finished: a built binary is no reason to stay, and a branch may have lost its worktree already.
-writeFileSync(join(merged('done'), 'lens'), 'binary')
+// Finished: a built binary or Spec Kit's note of the feature is no reason to stay, and a branch may have lost its worktree already.
+writeFileSync(join(merged('done'), 'lens'), 'binary'); writeFileSync(join(at('done'), '.specify', 'feature.json'), '{}')
 merged('done-no-tree'); git(repo, 'worktree', 'remove', at('done-no-tree'))
 
 const state = () => git(repo, 'for-each-ref') + git(repo, 'worktree', 'list', '--porcelain')

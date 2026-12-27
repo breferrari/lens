@@ -29,10 +29,11 @@ const trees = git('worktree', 'list', '--porcelain', '-z').split('\0\0').filter(
 const branches = git('for-each-ref', '--format=%(refname:lstrip=2) %(objectname)', 'refs/heads').split('\n').filter(Boolean).map(l => l.split(' '))
 
 // What would be lost with this folder. `git worktree remove` deletes ignored files without asking, so they count too.
-// The one exception is the file `lens` at the top: `go build` makes it again.
+// Two exceptions: `lens` at the top, which `go build` makes again, and Spec Kit's note of the feature it works on.
+const spare = ['!! lens', '!! .specify/feature.json']
 const files = path => [
   ...git('-C', path, 'status', '--porcelain', '-z', '--untracked-files=all', '--ignored=matching', '--ignore-submodules=none', '--no-renames')
-    .split('\0').filter(l => l && l !== '!! lens').map(l => l.slice(3) + (l.startsWith('!!') ? ' (ignored)' : '')),
+    .split('\0').filter(l => l && !spare.includes(l)).map(l => l.slice(3) + (l.startsWith('!!') ? ' (ignored)' : '')),
   // Git was told not to look at these, so status says nothing about them.
   ...git('-C', path, 'ls-files', '-v', '-z').split('\0').filter(l => /^[a-zS]/.test(l)).map(l => `${l.slice(2)} (hidden from git status)`),
 ]

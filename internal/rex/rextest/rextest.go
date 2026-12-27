@@ -522,7 +522,7 @@ func (s Store) answer(args []string) error {
 		return s.with(false, func(st *state) error {
 			panes := []map[string]any{}
 			for _, p := range st.Panes {
-				q := map[string]any{"session": session, "label": "invented", "window": "window:0", "zoomed": st.Zoomed == p.ID, "id": p.ID, "process": p.process()}
+				q := map[string]any{"session": session, "label": "invented", "window": "window:0", "zoomed": st.Zoomed == p.ID, "alone": len(st.Panes) == 1, "id": p.ID, "process": p.process()}
 				if r := p.records(); len(r) > 0 {
 					q["records"] = r
 				}

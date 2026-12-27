@@ -63,7 +63,7 @@ func (Terminal) Abilities() core.Abilities {
 type pane struct {
 	Session, Label, Window string
 	ID, Failed             string
-	Zoomed                 bool
+	Zoomed, Alone          bool
 	Process                struct {
 		Child, Foreground process
 		Ancestors         []process
@@ -107,7 +107,7 @@ func (t Terminal) Panes(ctx context.Context) ([]core.Pane, error) {
 	}
 	var out []core.Pane
 	for _, p := range got.Panes {
-		q := core.Pane{ID: paneID(p.Session, p.ID), Inside: p.ID, Folder: p.Process.Foreground.CWD, Group: p.Session, Label: p.Label, Window: p.Window, Zoomed: p.Zoomed}
+		q := core.Pane{ID: paneID(p.Session, p.ID), Inside: p.ID, Folder: p.Process.Foreground.CWD, Group: p.Session, Label: p.Label, Window: p.Window, Zoomed: p.Zoomed, Alone: p.Alone}
 		for _, x := range append([]process{p.Process.Child, p.Process.Foreground}, p.Process.Ancestors...) {
 			if x.PID > 0 {
 				q.PIDs = append(q.PIDs, x.PID)

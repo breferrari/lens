@@ -236,6 +236,18 @@ func TestOnePaneThatFailsDoesNotTakeTheOthersAlong(t *testing.T) {
 	}
 }
 
+// What Rex does not say is not known, and then no pane is called alone.
+func TestAPaneIsAloneOnlyIfRexSaysSo(t *testing.T) {
+	t.Parallel()
+	panes, err := command(t, `echo '{"panes":[{"id":"p","window":"w","alone":true},{"id":"q","window":"x","alone":false},{"id":"r","window":"y"}]}'`).Panes(t.Context())
+	if err != nil || len(panes) != 3 {
+		t.Fatalf("got %v, %v", panes, err)
+	}
+	if !panes[0].Alone || panes[1].Alone || panes[2].Alone {
+		t.Errorf("got %+v, want only the first one alone", panes)
+	}
+}
+
 func TestStatesInTheWordsOfLens(t *testing.T) {
 	t.Parallel()
 	for word, want := range map[string]core.State{"blocked": core.Asking, "working": core.Working, "idle": core.AtRest, "done": core.AtRest, "error": core.Unknown, "asking": core.Unknown, "": core.Unknown} {

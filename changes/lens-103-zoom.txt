@@ -1,0 +1,1 @@
+Better: The bar has no Zoom button while Lens is alone in its tab.

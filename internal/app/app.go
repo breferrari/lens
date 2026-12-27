@@ -117,6 +117,8 @@ func Update(p *core.Picture, f Found, can core.Abilities, pid int, now time.Time
 	if f.NoPanes == nil { // otherwise it stays what it was
 		p.Zoomed = slices.ContainsFunc(f.Panes, func(q core.Pane) bool { return q.ID == p.Own && q.Zoomed })
 	}
+	// Without an answer it is not known, because a pane can have come beside it. Then the bar keeps the button.
+	p.Alone = f.NoPanes == nil && slices.ContainsFunc(f.Panes, func(q core.Pane) bool { return q.ID == p.Own && q.Alone })
 	p.Prompts = f.Prompts
 	placed := core.Place(f.Sessions, f.Panes, can)
 	p.Sessions.Set(placed, f.NoSessions, now)

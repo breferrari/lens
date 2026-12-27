@@ -198,6 +198,37 @@ func TestRealRexFindsTheVisibleRowsBelowALongScrollback(t *testing.T) {
 	}
 }
 
+// A tab with one pane has nothing to zoom, whatever the other tabs of the session hold.
+func TestRealRexSaysWhichPaneIsAlone(t *testing.T) {
+	t.Parallel()
+	c := realCase(t)
+	at, block, _ := strings.Cut(string(paneOf(t, c)), "/")
+	run := func(args ...string) string {
+		t.Helper()
+		b, err := exec.Command("rex", args...).Output()
+		if err != nil {
+			t.Fatalf("rex %s: %v", args[0], err)
+		}
+		return strings.TrimSpace(string(b))
+	}
+	alone := func(want bool, when string) {
+		t.Helper()
+		panes, err := c.Terminal.Panes(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(panes, func(p core.Pane) bool { return slices.Contains(p.PIDs, c.PID) })
+		if i < 0 || panes[i].Alone != want {
+			t.Errorf("%s: got %d of %d panes, want it alone: %v", when, i, len(panes), want)
+		}
+	}
+	alone(true, "at first")
+	run("window", "new", "-s", at, "--focus=false", "--", "sleep", "60")
+	alone(true, "with another tab")
+	run("split", "-s", at, "-b", block, "--focus=false", "--", "sleep", "60")
+	alone(false, "after a split")
+}
+
 // Nobody shows these tabs, so no app of the user is asked. A script that owns the pane of Lens stands for the app. It
 // cannot answer, and that is how it shows that it was the one to be asked.
 func TestRealRexGoesToAPaneInAnotherTab(t *testing.T) {

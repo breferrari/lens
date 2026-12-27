@@ -5,11 +5,12 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-25T00:01:20Z'
-updated_date: '2026-12-25T00:45:34Z'
+updated_date: '2026-12-27T11:47:30Z'
 field_updated_at:
-  content: '2026-12-25T00:04:13.184Z'
   status: '2026-12-25T00:45:34.246Z'
+  content: '2026-12-27T11:47:30.862Z'
 labels: []
+milestone: m-2
 dependencies:
   - LENS-51
 references:

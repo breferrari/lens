@@ -4,10 +4,10 @@ title: Bring back the four Spec Kit steps, adapted to the backlog
 status: In Progress
 assignee: []
 created_date: '2026-12-27T11:31:36Z'
-updated_date: '2026-12-27T11:43:48Z'
+updated_date: '2026-12-27T11:47:24Z'
 field_updated_at:
   status: '2026-12-27T11:33:50.167Z'
-  content: '2026-12-27T11:43:48.489Z'
+  content: '2026-12-27T11:47:24.730Z'
 labels: []
 dependencies: []
 ordinal: 94000
@@ -35,6 +35,11 @@ The Spec Kit skills for tasks, implement, analyze and converge were removed, and
 - [ ] #4 The pull request lists each rule of both sides and where it ends up, and none is lost
 - [x] #5 next-task stays and fits the adapted steps
 - [ ] #6 How work moves in AGENTS.md names the Spec Kit commands again, on the word of the maintainer
+- [ ] #7 A question that holds up work is on the task it blocks, and its answer is on the task and in the spec
+- [ ] #8 A finding that the maintainer accepts becomes a task with its id, evidence and severity, and one that nobody accepted creates nothing
+- [ ] #9 A decision made while shaping or building is recorded in backlog/decisions/ and names the spec or task it came from
+- [ ] #10 A feature is a milestone, and every task that the Spec Kit steps create for it is in that milestone
+- [ ] #11 A new decision replaces the one that said to use Spec Kit only up to the plan, and the old one is kept and marked as replaced
 <!-- AC:END -->
 
 ## Implementation Notes

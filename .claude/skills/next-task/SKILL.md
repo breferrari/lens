@@ -1,11 +1,13 @@
 ---
 name: next-task
-description: Take the next ready Lens task from Backlog.md (tools/backlog) and carry it to one pull request. Use in this repository when the user says "take next", "next task" or "keep going", or when no specific task is named. Not take-next, which reads a ROADMAP.md that this repository does not have.
+description: Take the next ready Lens task from Backlog.md (tools/backlog) and carry it to one pull request. Use in this repository when the user says "take next", "next task" or "keep going", or when no specific task is named. To build a whole feature phase by phase, use speckit-implement. Not take-next, which reads a ROADMAP.md that this repository does not have.
 ---
 
 # next-task
 
 One task, one worktree, one pull request.
+
+**This or `/speckit-implement`?** Use this for the one next ready task, of any feature or of none, such as a fix. It plans the task and waits for a yes. Use `/speckit-implement` to go through all the tasks of one feature, phase by phase, with its checklist gate. Both keep the tasks true in the same way, so one can go on where the other stopped.
 
 1. **Clean up** what an earlier session left: `tools/clean-up`. It removes the worktree and local branch of each merged pull request. Pass on every line that says `you decide`, and go on.
 2. **Find it.** `git fetch`, then `tools/backlog task list --ready --json`. Take the first. If none is ready, say what blocks the rest and stop.

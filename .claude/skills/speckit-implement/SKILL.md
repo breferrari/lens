@@ -1,6 +1,6 @@
 ---
 name: "speckit-implement"
-description: "Execute the implementation plan of one feature by processing and executing all its backlog tasks, phase by phase. Use when a whole feature or story is to be built."
+description: "Execute the implementation plan of one feature by processing and executing all its backlog tasks, phase by phase. Use when a whole feature or story is to be built. To take the one next ready task of the backlog to a pull request, use next-task."
 argument-hint: "Optional implementation guidance or task filter"
 compatibility: "Requires spec-kit project structure with .specify/ directory"
 metadata:
@@ -108,6 +108,8 @@ You **MUST** consider the user input before proceeding (if not empty).
    - **IF EXISTS**: Read research.md for technical decisions and constraints
    - **IF EXISTS**: Read .specify/memory/constitution.md for governance constraints
    - **IF EXISTS**: Read quickstart.md for integration scenarios
+   - **REQUIRED**: Follow these parts of [next-task](../next-task/SKILL.md), which hold here too: "A question comes up" and "Stop and ask when"
+   - Use next-task instead when only the one next ready task is to be built, or a task that belongs to no feature. It takes that task to one pull request
 
 4. **Project Setup Verification**:
    - **REQUIRED**: Create/verify ignore files based on actual project setup:

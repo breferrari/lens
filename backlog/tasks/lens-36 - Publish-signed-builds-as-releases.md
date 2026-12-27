@@ -1,13 +1,13 @@
 ---
 id: LENS-36
 title: Publish signed builds as releases
-status: In Progress
+status: To verify
 assignee: []
 created_date: '2026-12-24T15:31:49Z'
-updated_date: '2026-12-27T11:16:00Z'
+updated_date: '2026-12-27T11:47:39Z'
 field_updated_at:
-  status: '2026-12-27T11:16:00.004Z'
-  content: '2026-12-27T11:16:00.004Z'
+  status: '2026-12-27T11:47:39.225Z'
+  content: '2026-12-27T11:47:39.225Z'
 labels: []
 dependencies: []
 references:
@@ -31,6 +31,9 @@ workflow_history:
   - at: '2026-12-27T11:16:00Z'
     from: To verify
     status: In Progress
+  - at: '2026-12-27T11:47:39Z'
+    from: In Progress
+    status: To verify
 ---
 
 ## Description
@@ -55,4 +58,6 @@ Tried in a scratch clone with a throwaway key: both builds, the checksums, the s
 Criterion 1: release v0.1.0 of 2026-12-25 came from a tag on main and has a build for each kind of Mac, SHA256SUMS and SHA256SUMS.sig. The coordinator checked that day that the signature verifies with the built-in key.
 
 Moved back from To verify: the README has no steps to install a released build yet, so the open criterion cannot be tried. To build: the steps for a released build in the README (download, check against SHA256SUMS, make it runnable, where to put it, first start), each tried against a release with Go out of the path. Then To verify.
+
+The README has the steps for a released build. Tried on 2026-12-27 against v0.2.1 on a Mac with an Apple chip, with Go out of the path: the download, the check against SHA256SUMS (it said OK), making it a program, and lens version (it said lens v0.2.1). Not tried: the start in a Rex pane, because another Lens was running and only one runs at a time, and a Mac with an Intel chip. To try, on a Mac without Go: follow the steps under Run it in the README from the first line to the start in a pane.
 <!-- SECTION:NOTES:END -->

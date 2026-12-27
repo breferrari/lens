@@ -270,6 +270,23 @@ You **MUST** consider the user input before proceeding (if not empty).
    - Actor/timing
    - Any explicit user-specified must-have items incorporated
 
+9. **Offer tasks for what is missing**: An unticked item is work only if the requirements have to change for it: a gap, a conflict or an ambiguity you can show in the spec or plan, or an item the reviewer left open for that reason. One that only waits for the reviewer is not. If there are any, ask the maintainer which are to become tasks. For those, show the list (title, criteria, what waits on what) and wait for the yes. No answer is not a yes. Look first at the feature's tasks and in `tools/backlog draft list --plain`: name a task that already covers an item, and create no second copy. The feature's tasks are the ones that refer to its spec:
+
+   ```sh
+   tools/backlog task list --json | node -e 'for (const t of JSON.parse(require("fs").readFileSync(0)).tasks) if (t.references.some(r => r.includes("specs/NNN-name/"))) console.log(t.id, t.status, t.labels.join(","), t.title)'
+   ```
+
+   Create one task for each accepted item:
+
+   ```sh
+   tools/backlog task create "Title" \
+     -d "<checklist file> <CHK id>, <severity>: what is missing in the requirements, with its evidence and where it is" \
+     --ac "something a test or a person can check" --dep lens-N \
+     --ref specs/NNN-name/spec.md -m "Name"
+   ```
+
+   The severity is CRITICAL, HIGH, MEDIUM or LOW, as in [speckit-analyze](../speckit-analyze/SKILL.md#5-severity-assignment). `-m` is the feature's milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named, and how to create it if it is missing. Leave `--dep` out if the task waits for nothing. Items nobody accepted create nothing, and no marker in a checklist changes.
+
 **Important**: Each `/speckit-checklist` command invocation uses a short, descriptive checklist filename and either creates a new file or appends to an existing one. This allows:
 
 - Multiple checklists of different types (e.g., `ux.md`, `test.md`, `security.md`)

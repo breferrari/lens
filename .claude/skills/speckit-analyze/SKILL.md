@@ -62,7 +62,7 @@ Identify inconsistencies, duplications, ambiguities, and underspecified items ac
 
 ## Operating Constraints
 
-**STRICTLY READ-ONLY**: Do **not** modify any files or tasks, also when the fix is obvious. Output a structured analysis report. Offer an optional remediation plan (user must explicitly approve before any follow-up editing commands would be invoked manually).
+**STRICTLY READ-ONLY**: Do **not** modify any files or tasks, also when the fix is obvious. The only thing this creates is new tasks, and their milestone if it is missing, in step 8, for findings the maintainer accepts. Output a structured analysis report. Offer an optional remediation plan (user must explicitly approve before any follow-up editing commands would be invoked manually).
 
 **Constitution Authority**: The project constitution (`.specify/memory/constitution.md`) is **non-negotiable** within this analysis scope. Constitution conflicts are automatically CRITICAL and require adjustment of the spec, plan, or tasks—not dilution, reinterpretation, or silent ignoring of the principle. If a principle itself needs to change, that must occur in a separate, explicit constitution update outside `/speckit-analyze`.
 
@@ -264,6 +264,17 @@ At end of report, output a concise Next Actions block:
 
 Ask the user: "Would you like me to suggest concrete remediation edits for the top N issues?" (Do NOT apply them automatically.)
 
+Then ask the maintainer which findings are to become tasks. For those, show the list (title, criteria, what waits on what) and wait for the yes. No answer is not a yes. Look first in the list of step 1 and in `tools/backlog draft list --plain`: name a task that already covers a finding, and create no second copy. Create one task for each accepted finding:
+
+```sh
+tools/backlog task create "Title" \
+  -d "<finding id>, <severity>: what does not fit, with its evidence and where it is" \
+  --ac "something a test or a person can check" --dep lens-N \
+  --ref specs/NNN-name/spec.md -m "Name"
+```
+
+`-m` is the feature's milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named, and how to create it if it is missing. Leave `--dep` out if the task waits for nothing. Findings nobody accepted create nothing.
+
 ### 9. Check for extension hooks
 
 After reporting, check if `.specify/extensions.yml` exists in the project root.
@@ -308,7 +319,7 @@ After reporting, check if `.specify/extensions.yml` exists in the project root.
 
 ### Analysis Guidelines
 
-- **NEVER modify files** (this is read-only analysis)
+- **NEVER modify files** (this is read-only analysis; step 8 creates tasks, and only after the yes)
 - **NEVER hallucinate missing sections** (if absent, report them accurately)
 - **Prioritize constitution violations** (these are always CRITICAL)
 - **Use examples over exhaustive rules** (cite specific instances, not generic patterns)

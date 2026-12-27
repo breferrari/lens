@@ -18,7 +18,25 @@ Lens is a pane for [Rex](https://www.superlogical.com/rex), a terminal multiplex
 
 ## Run it
 
-You need [Rex](https://www.superlogical.com/rex), [Go](https://go.dev/dl/) 1.27 or later, `git`, and `gh` signed in. In a Rex pane:
+You need a Mac with [Rex](https://www.superlogical.com/rex), `git`, and `gh` signed in. In a Rex pane:
+
+```sh
+curl -fLO "https://github.com/breferrari/lens/releases/latest/download/lens-darwin-$(uname -m)"
+curl -fLO https://github.com/breferrari/lens/releases/latest/download/SHA256SUMS
+shasum -a 256 -c --ignore-missing SHA256SUMS
+```
+
+The last line has to say `OK` for the file. Then make it a program, put it where you keep your own, and start it beside what you have open:
+
+```sh
+chmod +x "lens-darwin-$(uname -m)"
+mkdir -p ~/.local/bin && mv "lens-darwin-$(uname -m)" ~/.local/bin/lens
+rex split -- ~/.local/bin/lens
+```
+
+Any folder that you may write to will do: Lens [updates itself](docs/using-lens.md#update-it) in that place, and checks the signature of each release before it does.
+
+To build it yourself you need [Go](https://go.dev/dl/) 1.27 or later:
 
 ```sh
 git clone https://github.com/breferrari/lens && cd lens

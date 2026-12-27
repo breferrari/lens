@@ -21,7 +21,15 @@ One task, one worktree, one pull request.
 
 ## A question comes up
 
-Put it in the task with `tools/backlog task ask` and take another ready task. Answer it yourself only when the spec, the constitution or a decision already does. A step that only the maintainer can do, such as a test on their phone, stays an open criterion. When it is all that is left, the task goes to To verify. `task ask` is for a question that holds up the work.
+Put it in the task with `tools/backlog task ask lens-N "the question, with its options"` and take another ready task. When it is answered, record that with `tools/backlog task answer lens-N <number> "the answer"`, and update the spec if it says what the spec left open. Answer it yourself only when the spec, the constitution or a decision already does. A step that only the maintainer can do, such as a test on their phone, stays an open criterion. When it is all that is left, the task goes to To verify. `task ask` is for a question that holds up the work. `tools/backlog task list --needs-feedback --plain` shows what is open.
+
+A question about a spec goes on the task that it blocks. If the feature has no other task yet, that is its "Shape ..." task. If it has none, create it, in the feature's [milestone](../speckit-tasks/SKILL.md#rules-of-this-repository):
+
+```sh
+tools/backlog task create "Shape ..." -s "In Progress" -d "Why the feature is wanted" \
+  --ac "The maintainer approved the spec, then the plan" \
+  --ref specs/NNN-name/spec.md -m "Name"
+```
 
 ## Stop and ask when
 

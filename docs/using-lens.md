@@ -91,7 +91,7 @@ Every action has a button. These are quicker with a keyboard: `1` to `9` choose 
 | `rex` | to list the panes, read them, type into them and show one |
 | `git` | to read worktrees, changes, commits and files, and to try whether a branch would merge. It changes nothing |
 | `gh` | to read pull requests, also old ones, and issues. It changes nothing. While Home is open, it also asks GitHub about the numbers and the commits that your other panes name, and sends only the repository, the numbers and the ids of the commits. It asks for the newest release of Lens too, with only the name of its repository, reads what that says is new, and downloads it if you tap **Install** |
-| `backlog` | to tick a criterion or answer the question of a task, if it is installed and you confirm it |
+| `backlog` | to tick a criterion, answer the question of a task or say what came of your try, if it is installed and you confirm it |
 | `bat` | colours in code, if it is installed |
 | `magick`, `rsvg-convert` | pictures, if they are installed |
 | `qmd` | full text search in your notes, if you set an index |

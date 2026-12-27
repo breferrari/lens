@@ -4,10 +4,10 @@ title: Leave Zoom out of the bar when the pane of Lens is alone in its tab
 status: To verify
 assignee: []
 created_date: '2026-12-27T11:26:17Z'
-updated_date: '2026-12-27T11:40:58Z'
+updated_date: '2026-12-27T12:28:49Z'
 field_updated_at:
   status: '2026-12-27T11:40:58.550Z'
-  content: '2026-12-27T11:40:58.550Z'
+  content: '2026-12-27T12:28:49.625Z'
 labels: []
 dependencies: []
 references:
@@ -43,5 +43,5 @@ When the pane of Lens is the only pane of its tab, Zoom can change nothing: a ta
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-To try: start Lens in a tab of its own and look at the bar: Back, Next, Home and Follow, and no Zoom. Split the tab and look again: Zoom is back. Close the other pane: it is gone again. The count of the panes is in panes.lua, which only the real Rex runs, so run tools/test-rex too: that was not done yet. TestRealRexSaysWhichPaneIsAlone is the new test in it.
+To try: start Lens in a tab of its own and look at the bar: Back, Next, Home and Follow, and no Zoom. Split the tab and look again: Zoom is back. Close the other pane: it is gone again. The count of the panes is in panes.lua, which only the real Rex runs, and tools/test-rex passed on the real Rex on 2026-12-27, with the new test TestRealRexSaysWhichPaneIsAlone.
 <!-- SECTION:NOTES:END -->

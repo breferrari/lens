@@ -26,6 +26,10 @@ func (f *Frame) brief(v View) {
 		s.panels([]panel{s.askedOn(t)}, 1)
 		s.gap()
 	}
+	if x, waits := v.tryOf(b, t); waits {
+		s.panels([]panel{s.triedOn(t, x)}, 1)
+		s.gap()
+	}
 	if tiles := s.beginnings(b, t); len(tiles) > 0 {
 		s.panels(tiles, s.placed(len(tiles)))
 		s.gap()
@@ -59,7 +63,7 @@ func (v View) briefActs() []act {
 	if v.Doc.Task.Path == "" || v.Writing != nil {
 		return nil
 	}
-	return append(v.answerActs(), act{name: "Open its file", do: Action{Kind: OpenRef, Ref: core.Ref{Kind: core.RefFile, Name: v.Doc.Task.Path}}})
+	return append(append(v.answerActs(), v.tryActs()...), act{name: "Open its file", do: Action{Kind: OpenRef, Ref: core.Ref{Kind: core.RefFile, Name: v.Doc.Task.Path}}})
 }
 
 // asksNow says whether a task waits on the user. A question on one that is done holds up nothing, and stands in its text.
@@ -108,7 +112,8 @@ func (s *sheet) headOf(b core.Board, t core.Task) panel {
 	case p == core.Doing:
 		out.side, word = calm, tinted(stands, calm)
 	case p == core.ToVerify:
-		out.side, word = blue, tinted(stands, blue)
+		out.side, word = blue, tinted("waits for your try", blue)
+		add("", stands, "")
 	}
 	add("", t.Priority, " priority")
 	add("milestone ", t.Milestone, "")
@@ -184,6 +189,38 @@ func (s *sheet) askedOn(t core.Task) panel {
 			out.lines = append(out.lines, left(bit{l, soft}))
 		}
 	}
+	return out
+}
+
+// triedOn says what the user is to try, and what each of the two answers does.
+func (s *sheet) triedOn(t core.Task, x trial) panel {
+	out := panel{edge: blue, side: blue, foot: none, lines: []ends{left(bit{"YOUR TRY", Style{FG: quiet, Bold: true}})}}
+	add := func(text string, look Style) {
+		for _, l := range wrap(oneLine(text), s.inside(1)) {
+			out.lines = append(out.lines, left(bit{l, look}))
+		}
+	}
+	rest := len(t.Criteria) - t.Met() - 1
+	well := "it is ticked and " + t.ID + " is " + x.works.To + "."
+	switch {
+	case len(t.Criteria) == 0:
+		add("It has no criteria.", strong)
+	case x.at < 0:
+		add("All criteria are met.", strong)
+	default:
+		add(t.Criteria[x.at].Text, strong)
+	}
+	switch {
+	case x.why != "":
+		add(x.why+"take your answer", soft)
+		return out
+	case x.at < 0:
+		well = t.ID + " is " + x.works.To + "."
+	case rest > 0:
+		well = fmt.Sprintf("it is ticked, and %d more %s left to try.", rest, map[bool]string{true: "is", false: "are"}[rest == 1])
+	}
+	add("If it works, "+well, soft)
+	add("If it does not, you write what you saw, and "+t.ID+" goes back to "+x.failed.To+".", soft)
 	return out
 }
 
@@ -277,14 +314,14 @@ func (s *sheet) lists(b core.Board, t core.Task, say core.Brief, x, w int) {
 			s.y++
 		}
 		s.gap()
-		s.boxes(t, core.TickCriterion, t.Criteria, say.Criteria, x, w)
+		s.boxes(b, t, core.TickCriterion, t.Criteria, say.Criteria, x, w)
 	}
 	if len(t.Finishing) > 0 {
 		if len(t.Criteria) > 0 {
 			s.gap()
 		}
 		head("DONE MEANS", t.Finishing, "")
-		s.boxes(t, core.TickFinishing, t.Finishing, say.Finishing, x, w)
+		s.boxes(b, t, core.TickFinishing, t.Finishing, say.Finishing, x, w)
 	}
 	if why := s.v.uneditable(t); why != "" {
 		s.gap()
@@ -293,11 +330,14 @@ func (s *sheet) lists(b core.Board, t core.Task, say core.Brief, x, w int) {
 }
 
 // boxes draws the lines of a list. What is met is ticked and quiet. If they are done one after the other, the first one
-// that is not met is the next, and the others wait. All of them leave room for that word, or a text would get another
-// number of rows when it is met. Each one that Backlog.md can change is a card.
-func (s *sheet) boxes(t core.Task, kind core.EditKind, list []core.Check, says []core.Paragraph, x, w int) {
-	const word = "next"
-	next, room := -1, 0
+// that is not met is the next, and the others wait. In a task to verify it is the one to try. All of them leave room for
+// that word, or a text would get another number of rows when it is met. Each one that Backlog.md can change is a card.
+func (s *sheet) boxes(b core.Board, t core.Task, kind core.EditKind, list []core.Check, says []core.Paragraph, x, w int) {
+	word, next, room := "next", -1, 0
+	try, waits := s.v.tryOf(b, t)
+	if waits {
+		word = "try this"
+	}
 	if kind == core.TickCriterion {
 		room = Width(word) + 2
 		next = slices.IndexFunc(list, func(c core.Check) bool { return !c.Checked })
@@ -330,11 +370,14 @@ func (s *sheet) boxes(t core.Task, kind core.EditKind, list []core.Check, says [
 			rows = nil
 		}
 		if card {
-			says := ""
+			says, e := "", ticks(kind, t, c)
 			if i == next {
 				says = word
 			}
-			s.box(p, ticks(kind, t, c), says, room, x, w)
+			if waits && i == next {
+				e = try.works // the same as its button
+			}
+			s.box(p, e, says, room, x, w)
 			continue
 		}
 		at := s.y

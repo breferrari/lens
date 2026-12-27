@@ -81,6 +81,117 @@ func TestBacklogMakesTheChange(t *testing.T) {
 	}
 }
 
+// tries is the same with a task to verify that has one criterion left, and the three ways to say what came of it.
+func tries(t *testing.T) (w *world.World, c backlog.Command, file string, read func() core.Task, works, failed core.Edit) {
+	t.Helper()
+	w, c, file, read = edits(t)
+	settings := filepath.Join(w.Home, "dev/storefront.icons/backlog/config.yml")
+	if err := os.WriteFile(settings, []byte("project_name: \"storefront\"\nstatuses: [\"To Do\", \"In Progress\", \"To verify\", \"Done\"]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stands(t, file, "To verify")
+	k := read()
+	works = core.Edit{Kind: core.TickCriterion, Task: "WEB-12", Path: file, At: 3, Text: "Nothing is lost when the connection breaks", To: "Done", From: "To verify", Since: k.Moved}
+	failed = works
+	failed.Kind, failed.To, failed.Words = core.FailedTry, "In Progress", `--force; $(echo one) "lost"`
+	return w, c, file, read, works, failed
+}
+
+// stands gives the task another status, as somebody with an editor does.
+func stands(t *testing.T, file, status string) {
+	t.Helper()
+	text, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	head, rest, _ := strings.Cut(string(text), "\nstatus: ")
+	_, rest, _ = strings.Cut(rest, "\n")
+	if err := os.WriteFile(file, []byte(head+"\nstatus: "+status+"\n"+rest), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestATryThatWentWellEndsTheTask(t *testing.T) {
+	t.Parallel()
+	w, c, _, read, works, _ := tries(t)
+	if err := c.Edit(t.Context(), works); err != nil {
+		t.Fatal(err)
+	}
+	if k := read(); k.Status != "Done" || k.Met() != 3 {
+		t.Errorf("it is %q with %d met", k.Status, k.Met())
+	}
+	if got, want := w.Changed(), []string{`storefront.icons ["task" "edit" "WEB-12" "--check-ac" "3" "--status=Done"]`}; !slices.Equal(got, want) {
+		t.Errorf("it ran %q, want %q", got, want)
+	}
+}
+
+func TestATaskWithNothingLeftToTickIsFinished(t *testing.T) {
+	t.Parallel()
+	w, c, _, read, works, _ := tries(t)
+	tick := works
+	tick.To, tick.From, tick.Since = "", "", time.Time{}
+	finish := works
+	finish.Kind, finish.At, finish.Text = core.FinishTask, 0, ""
+	if u, _ := errors.AsType[core.Unmade](c.Edit(t.Context(), finish)); u.How != core.NotTried { // one is open
+		t.Errorf("it is %+v", u)
+	}
+	for _, e := range []core.Edit{tick, finish} {
+		if err := c.Edit(t.Context(), e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if k := read(); k.Status != "Done" {
+		t.Errorf("it is %q", k.Status)
+	}
+	if got, want := w.Changed(), []string{`storefront.icons ["task" "edit" "WEB-12" "--check-ac" "3"]`, `storefront.icons ["task" "edit" "WEB-12" "--status=Done"]`}; !slices.Equal(got, want) {
+		t.Errorf("it ran %q, want %q", got, want)
+	}
+}
+
+// Invariant 5: the words are one argument, and nothing of them is an option.
+func TestInvariant5WhatFailedIsOnlyANote(t *testing.T) {
+	t.Parallel()
+	w, c, file, read, _, failed := tries(t)
+	if err := c.Edit(t.Context(), failed); err != nil {
+		t.Fatal(err)
+	}
+	k := read()
+	text, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k.Status != "In Progress" || k.Met() != 2 || !strings.Contains(string(text), "\n"+failed.Words+"\n") || !strings.Contains(string(text), "The phone sends its basket late") {
+		t.Errorf("it is %q with %d met, and the file is\n%s", k.Status, k.Met(), text)
+	}
+	if got, want := w.Changed(), []string{`storefront.icons ["task" "edit" "WEB-12" "--append-notes=--force; $(echo one) \"lost\"" "--status=In Progress"]`}; !slices.Equal(got, want) {
+		t.Errorf("it ran\n%q, want\n%q", got, want)
+	}
+}
+
+// Between the first tap and the second one somebody else moved the task, or it has no words to say what failed.
+func TestATryIsNotAnsweredTwice(t *testing.T) {
+	t.Parallel()
+	w, c, file, _, works, failed := tries(t)
+	silent := failed
+	silent.Words = ""
+	nowhere := failed
+	nowhere.To = ""
+	stand := func(e core.Edit, why string) {
+		t.Helper()
+		if u, _ := errors.AsType[core.Unmade](c.Edit(t.Context(), e)); u.How != core.NotTried || u.Why != "this task changed, look again" {
+			t.Errorf("%s: it is %+v", why, u)
+		}
+	}
+	stand(silent, "no words")
+	stand(nowhere, "no status")
+	stands(t, file, "In Progress")
+	stand(works, "moved, it works")
+	stand(failed, "moved, it does not")
+	if got := w.Changed(); len(got) > 0 {
+		t.Errorf("it ran %q", got)
+	}
+}
+
 func TestNothingIsRunIfTheTaskChanged(t *testing.T) {
 	t.Parallel()
 	w, c, file, _ := edits(t)

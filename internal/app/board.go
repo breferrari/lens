@@ -87,8 +87,15 @@ var (
 	met     = core.Style{FG: core.Color{Kind: core.Palette, R: 2}}
 )
 
-// details is all that a task says, and before it what it waits for and whose it is.
+// details is all that a task says, and before it whose try or which task it waits for, and whose it is.
 func (l *loop) details(b core.Board, t core.Task) (out []core.Paragraph) {
+	if b.Phase(t.Status) == core.ToVerify {
+		say := "waits for your try"
+		if i := slices.IndexFunc(t.Criteria, func(c core.Check) bool { return !c.Checked }); i >= 0 {
+			say += ": " + t.Criteria[i].Text
+		}
+		out = append(out, core.Paragraph{Spans: []core.Span{{Text: say, Style: waiting}}, Indent: 2})
+	}
 	for _, x := range b.Waits(t) {
 		p := core.Paragraph{Spans: []core.Span{{Text: "waits for " + x.ID + " " + x.Title, Style: waiting}}, Indent: 2, Open: b.TaskRef(x.Task)}
 		if x.Missing {

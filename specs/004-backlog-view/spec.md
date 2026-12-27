@@ -66,9 +66,10 @@ I tap a task and read why it exists, which criteria are met, its plan and its no
 **Acceptance Scenarios**:
 
 1. **Given** a task with three criteria of which two are met, **When** I open it, **Then** two have a checkmark and one does not, the one that is next says so, and the heading says "2 of 3 checked".
-2. **Given** a text names a file, an issue or a commit, **When** I tap the name, **Then** it opens, as everywhere in Lens.
-3. **Given** a task waits for another one, **When** I tap that one, **Then** it opens.
-4. **Given** a task has a question without an answer, **When** I open it, **Then** the question stands in a box with a yellow edge, with when it was asked, and with who asked if the file says it.
+2. **Given** a task to verify, **When** I open it, **Then** it says that it waits for my try and what to try, and I can answer "It works" or "It does not".
+3. **Given** a text names a file, an issue or a commit, **When** I tap the name, **Then** it opens, as everywhere in Lens.
+4. **Given** a task waits for another one, **When** I tap that one, **Then** it opens.
+5. **Given** a task has a question without an answer, **When** I open it, **Then** the question stands in a box with a yellow edge, with when it was asked, and with who asked if the file says it.
 
 ### User Story 4 - Go between a session and its task (Priority: P2)
 
@@ -124,6 +125,7 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 - **FR-002**: Everything but a change MUST work without the `backlog` command. Lens MUST NOT write a file of a task. Only for a change that the user confirmed it runs an installed `backlog`, and only these commands:
   - `backlog task edit ID --check-ac N`, and `--uncheck-ac`, `--check-dod` or `--uncheck-dod` in its place (FR-020)
   - `backlog task answer -- ID N "TEXT"` (FR-021)
+  - `backlog task edit ID --check-ac N "--status=NAME"`, the same without `--check-ac N`, and `backlog task edit ID "--append-notes=TEXT" "--status=NAME"` (FR-022)
 - **FR-003**: It MUST read the files in every worktree of a project. If a task is in several, the status that changed last counts, the people that it was given to last, and the text that changed last. A tie goes to the main folder. A task that is completed or archived in the main folder is not on the board.
 - **FR-004**: The board MUST say in how many worktrees Lens looked. It MUST NOT look like it knows about branches without one.
 - **FR-005**: If a project is a workspace, the projects that it names MUST have cards of their own, as if a session was there. A named folder outside the workspace is left out, and Lens says so.
@@ -136,7 +138,7 @@ A board is open while an agent works. When it meets a criterion or finishes the 
   - The numbers are one bar with a part for each, with the words beside it, or below it where there is no room.
   - The tasks stand in groups by whose move it is: waits on you, to verify, in progress, to do, done today. Each group says how many it has, and one with nothing in it is not there. The heading of the section says how many wait on the user, how many are to verify and how many are in progress, and leaves out the last ones where a row has no room for all. The projects with a task that waits on the user come first.
   - A task that waits on the user is only in that group, whether it is in progress, to verify or to do. It has its question, and "answer" where it is opened. It has a line under "Waiting on you" at the top of Home too ([FR-002](../001-first-version/spec.md)).
-  - A task to verify (FR-009) has one row: its id, its title, and the first criterion that is not met, which says what to try. Both texts are cut where there is no room, and each has at least half of the room if it needs that. All of these tasks are there. They have no line under "Waiting on you" and are not in its number, unless they have a question.
+  - A task to verify (FR-009) has one row: its id, its title, and the first criterion that is not met, which says what to try. Both texts are cut where there is no room, and each has at least half of the room if it needs that. All of these tasks are there. They have no line under "Waiting on you" and are not in its number, unless they have a question. The answers to a try (FR-022) are not here but on the page of the task, which a tap on the row opens: a row is one line high with another task right below it, so two buttons in it could not be hit with a thumb, and it may cut the words of what is to be tried.
   - In progress, those that a session works on come first, then those whose session waits on the user, then the rest. The open pull request of a task stands at the end of its title as a sign and a number, and the sessions in its worktree beside its criteria, each with its sign.
   - The criteria of a task are a bar with one piece for each, beside a sign that fills and the words. The bar stands still until a criterion is met. Then that piece fills, and when all are met the bar ends as FR-056 of the first version says: the gaps close, it turns green, and the words say so. Below it stands the first criterion that is not met, after "next:", on two rows at most.
   - The first three tasks to do and the last three that were done today, by the clock of the user, have one row each, with how many criteria are met or when it was done. If there are more, the group says so: "3 of 84". Their titles are cut where there is no room. Those of the tasks in progress and of those that wait on the user never are.
@@ -151,12 +153,13 @@ A board is open while an agent works. When it meets a criterion or finishes the 
   - A pane of a few rows has it as one text in that order. FR-019 says how it looks in all others.
 - **FR-013**: The page of a task MUST have a way to its board, and every page a way back.
 - **FR-019**: From 18 rows on, the page of a task MUST be made of cards and buttons. What can be tapped is a whole card with "›" or a button of full height, and nothing is offered twice: a card leads elsewhere, and a button does something. Names in a text can be tapped as everywhere.
-  - Its head is its line on Home: sign, id, whole title, and "waits on you", its status or "done", with the time since then. Below stand only the facts that the task has. The head leads to the board.
+  - Its head is its line on Home: sign, id, whole title, and "waits on you", "waits for your try", its status or "done", with the time since then. Where it waits on the user or for their try, its status and that time stand among the facts. Below stand only the facts that the task has. The head leads to the board.
   - A question without an answer stands in a box with a yellow edge. The box does nothing. The button that answers it is below the page (FR-021).
+  - What a task to verify waits for stands in a box with a blue edge, below that of a question (FR-022).
   - Each session in its worktree, its open pull request, and each task that it needs first is a tile. A task that it needs says whether it still holds this one. One that is off the board or was not read leads nowhere and says so.
-  - The criteria stand beside the text from 110 columns on, and before it in a narrower pane: a bar as on Home, how many are met, and each one. Those that are met are ticked and quiet, the first other one is bold and says "next", and the rest is dim. The definition of done is below them. Each one that can be ticked is a card (FR-020).
+  - The criteria stand beside the text from 110 columns on, and before it in a narrower pane: a bar as on Home, how many are met, and each one. Those that are met are ticked and quiet, the first other one is bold and says "next", or "try this" if the task is to verify, and the rest is dim. The definition of done is below them. Each one that can be ticked is a card (FR-020).
   - After the text it says when the task was made, when it moved and when its text changed, as far as the file says it.
-  - The buttons at the bottom answer its question, if it has one, and open the file with the text that is shown.
+  - The buttons at the bottom answer its question, if it has one, say what came of a try, if it is to verify, and open the file with the text that is shown.
   - Why the page is old stays in sight while the rest scrolls.
 - **FR-014**: While a board or a task is open, a change MUST be there within a few seconds without moving the page. On Home it may take up to about ten seconds.
 
@@ -178,6 +181,13 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 - **FR-021**: The question of a task that waits on the user MUST have a green button that opens the field for own words, with all its rules: every key belongs to it, and the words are kept until the file has them. The button that sends names the task, and all words are on the screen before it can be tapped. With several questions, each has its number and a button of its own, and only the first is green.
   - FR-020 holds here too: the question is compared just before, by its number and its words. The words of the user MUST go to Backlog.md as one argument that cannot be an option, and never through a shell.
   - The log MUST NOT hold a word of a task or of an answer.
+- **FR-022**: The page of a task to verify (FR-009) MUST say that it waits for the user's try, and take what came of it.
+  - The box "YOUR TRY" has the first criterion that is not met, which is what to try, or says that all are met or that the task has none. Below that it says what each of the two answers will do, with the id of the task and the names of the statuses. It does nothing itself. A pane of a few rows says "waits for your try" with that criterion, and changes nothing.
+  - The buttons "It works" and "It does not" stand beside each other below the page, where a thumb reaches them, and stay in place. Where the pane has no room for both names they stand below each other. "It works" is green unless the task has a question.
+  - "It works" takes two taps, as FR-020 says, and nothing moves between them. It ticks that criterion. If it was the last one, the task gets the last status of the project in the same run, so it is never one without the other. If none is left to tick, it only gets that status. The card of the criterion does the same as the button. A line of the definition of done is left as it is.
+  - "It does not" opens the field for own words, with the rules of FR-021. The button that sends names the task and the status that it goes back to: In Progress, or the one before "to verify" if the project has none with that name. The words go to the notes of the task as they are, in the same run as the status. The criterion stays open.
+  - Just before, FR-020 holds for the criterion. Where the status is to change, the task must still have the one that the user read. If the file with the text has an older status than another worktree, that counts as the same.
+  - It is not offered where Lens cannot change a task. The box says why.
 
 ### Key Entities
 
@@ -196,7 +206,7 @@ A board is open while an agent works. When it meets a criterion or finishes the 
 ## Assumptions
 
 - Projects are of Backlog.md 2. The files of version 1 are nearly the same and are read as far as they go.
-- A tick and an answer go through the command, because that keeps the files right. Everything else about a task is changed elsewhere.
+- A tick, an answer and what came of a try go through the command, because that keeps the files right. Everything else about a task is changed elsewhere.
 - Between the last look at the file and the write of Backlog.md is a moment in which somebody else can move a line. Backlog.md has no option that would close it. Lens looks again after that, and shows what is there.
 - The id of a task in the text of a session is not a button in the first cut. Names like "UTF-8" look the same.
 - The number of done tasks can fall when somebody moves them off the board. That is how Backlog.md counts too.

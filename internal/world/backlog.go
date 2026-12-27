@@ -20,8 +20,8 @@ var (
 	}
 )
 
-// backlog does "task edit ID --check-ac N", its three sisters, and "task answer -- ID N TEXT" for the project in its folder,
-// as version 2.0.6 does, and refuses the rest. It writes down what it was asked for.
+// backlog does "task edit ID" with --check-ac N and its three sisters, --append-notes=TEXT and --status=NAME, and "task
+// answer -- ID N TEXT" for the project in its folder, as version 2.0.6 does, and refuses the rest. It writes down what it was asked for.
 func backlog(dir string, args []string) int {
 	fail := func(text string) int { fmt.Fprintln(os.Stderr, text); return 1 }
 	at, err := os.Getwd()
@@ -57,37 +57,16 @@ func backlog(dir string, args []string) int {
 		return 0
 	}
 	switch {
-	case len(args) == 5 && args[0] == "task" && args[1] == "edit":
-		what, box := strings.CutPrefix(args[3], "--check-")
-		if !box {
-			what = strings.TrimPrefix(args[3], "--uncheck-")
-		}
-		list, known := marks[what]
-		if !known {
-			break
-		}
+	case len(args) > 3 && args[0] == "task" && args[1] == "edit":
 		name, rows, err := file(args[2])
 		if err != nil {
 			return fail(err.Error())
 		}
-		n, err := strconv.Atoi(args[4])
-		if err != nil {
-			return fail("error: " + err.Error())
+		if rows, err = edited(rows, args[3:]); err != nil {
+			return fail(err.Error())
 		}
-		from, to := slices.Index(rows, list.begin), slices.Index(rows, list.end)
-		for i := from + 1; i < to; i++ {
-			if !line.MatchString(rows[i]) {
-				continue
-			}
-			if n--; n == 0 {
-				if rows[i] = "- [ ]" + rows[i][5:]; box {
-					rows[i] = "- [x]" + rows[i][5:]
-				}
-				fmt.Println("Updated task " + args[2])
-				return write(name, rows)
-			}
-		}
-		return fail(list.name + " #" + args[4] + " not found.\nNo changes were applied.")
+		fmt.Println("Updated task " + args[2])
+		return write(name, rows)
 	case len(args) == 6 && args[0] == "task" && args[1] == "answer" && args[2] == "--":
 		name, rows, err := file(args[3])
 		if err != nil {
@@ -110,6 +89,96 @@ func backlog(dir string, args []string) int {
 		return fail("error: unknown option '" + args[2] + "'")
 	}
 	return fail("this is not the real backlog: it does not know " + strings.Join(args, " "))
+}
+
+// edited does what the options of "task edit" say, all of it or nothing: a mark in a list, a note, and then a status.
+func edited(rows, options []string) ([]string, error) {
+	for len(options) > 0 {
+		name, value, joined := strings.Cut(options[0], "=")
+		if options = options[1:]; !joined && len(options) > 0 {
+			value, options = options[0], options[1:]
+		}
+		what, box := strings.CutPrefix(name, "--check-")
+		if !box {
+			what = strings.TrimPrefix(name, "--uncheck-")
+		}
+		list, known := marks[what]
+		var err error
+		switch {
+		case known:
+			err = tick(rows, list.begin, list.end, list.name, value, box)
+		case name == "--append-notes":
+			const begin, end = "<!-- SECTION:NOTES:BEGIN -->", "<!-- SECTION:NOTES:END -->"
+			if at := slices.Index(rows, end); at >= 0 {
+				rows = slices.Insert(rows, at, "", value)
+				break
+			}
+			if slices.Contains(rows, "## Implementation Notes") { // without its marks, the words go to the end of the file
+				rows = append(rows, value, "")
+				break
+			}
+			rows = append(rows, "## Implementation Notes", "", begin, value, end, "")
+		case name == "--status":
+			rows, err = moved(rows, value)
+		default:
+			err = errors.New("error: unknown option '" + name + "'")
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	return rows, nil
+}
+
+func tick(rows []string, begin, end, name, number string, box bool) error {
+	n, err := strconv.Atoi(number)
+	if err != nil {
+		return fmt.Errorf("error: %w", err)
+	}
+	for i := slices.Index(rows, begin) + 1; i < slices.Index(rows, end); i++ {
+		if !line.MatchString(rows[i]) {
+			continue
+		}
+		if n--; n == 0 {
+			if rows[i] = "- [ ]" + rows[i][5:]; box {
+				rows[i] = "- [x]" + rows[i][5:]
+			}
+			return nil
+		}
+	}
+	return errors.New(name + " #" + number + " not found.\nNo changes were applied.")
+}
+
+// moved gives a task another status of the project. The last one needs all criteria.
+func moved(rows []string, status string) ([]string, error) {
+	text, err := os.ReadFile("backlog/config.yml")
+	if err != nil {
+		return nil, err
+	}
+	_, names, _ := strings.Cut(string(text), "statuses: [")
+	names, _, _ = strings.Cut(names, "]")
+	all := strings.Split(names, ", ")
+	at := slices.IndexFunc(all, func(s string) bool { return strings.EqualFold(strings.Trim(s, `"`), status) })
+	if at < 0 {
+		return nil, errors.New("Invalid status: " + status)
+	}
+	if at == len(all)-1 {
+		for i := slices.Index(rows, marks["ac"].begin) + 1; i < slices.Index(rows, marks["ac"].end); i++ {
+			if strings.HasPrefix(rows[i], "- [ ] ") {
+				return nil, errors.New("not all acceptance criteria are checked")
+			}
+		}
+	}
+	for i, r := range rows {
+		switch {
+		case strings.HasPrefix(r, "status: "):
+			rows[i] = "status: " + strings.Trim(all[at], `"`)
+		case strings.HasPrefix(r, "  status: "): // since when it has that
+			rows[i] = "  status: '" + Now.UTC().Format(time.RFC3339) + "'"
+			return rows, nil
+		}
+	}
+	return rows, nil
 }
 
 // Refuses makes Backlog.md refuse everything with these words, or do its work again without any.

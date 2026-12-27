@@ -58,9 +58,10 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Outline
 
-1. **Setup**: Run `.specify/scripts/bash/setup-plan.sh --json` from repo root and parse JSON for FEATURE_SPEC, IMPL_PLAN, FEATURE_DIR, BRANCH. For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
+1. **Setup**: Run `SPECIFY_FEATURE_DIRECTORY=specs/NNN-name .specify/scripts/bash/setup-plan.sh --json` from repo root and parse JSON for FEATURE_SPEC, IMPL_PLAN, FEATURE_DIR, BRANCH. BRANCH is the feature's name here, not the git branch. For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
 
-   - **Approval**: The maintainer has approved the spec. If not, stop and ask. Then tick "The maintainer approved the spec" on the feature's "Shape ..." task, with `tools/backlog task edit lens-N --check-ac <index>`. [next-task](../next-task/SKILL.md#the-shape-task) says what that task is. A feature from before this flow may have none, and then there is nothing to tick: a spec on `main` was approved when it was merged.
+   - Name the feature in the call: `SPECIFY_FEATURE_DIRECTORY` is the feature's directory, such as `specs/002-log`. Take it from what the user named, or else from the `--ref` of the task to its spec, as [Name the feature](../speckit-tasks/SKILL.md#name-the-feature) says. The script stops without it in a new worktree.
+   - **Approval**: The maintainer has approved the spec. If not, stop and ask. Then tick "The maintainer approved the spec" on the feature's "Shape ..." task, and each criterion there that the approved spec meets, with `tools/backlog task edit lens-N --check-ac <index>`. [next-task](../next-task/SKILL.md#the-shape-task) says what that task is. A feature from before this flow may have none, and then there is nothing to tick: a spec on `main` was approved when it was merged.
 
 2. **Load context**: Read FEATURE_SPEC and `.specify/memory/constitution.md`. Load IMPL_PLAN template (already copied).
 
@@ -109,7 +110,7 @@ Check if `.specify/extensions.yml` exists in the project root.
 
 ## Completion Report
 
-Command ends after Phase 1 design. Report branch, IMPL_PLAN path, and generated artifacts.
+Command ends after Phase 1 design. Report the git branch (`git branch --show-current`), IMPL_PLAN path, generated artifacts, and the ids of the proposed decisions. Then wait: `/speckit-tasks` comes after the maintainer has approved the plan.
 
 ## Phases
 
@@ -137,7 +138,7 @@ Command ends after Phase 1 design. Report branch, IMPL_PLAN path, and generated 
    Record each decision in the backlog too, as proposed, because the maintainer has not approved the plan yet. Look first in `tools/backlog decision list --plain`, so that none is there twice. The title says what to do:
 
    ```sh
-   tools/backlog decision create "Title" --context "What made it necessary. From specs/NNN-name/research.md" \
+   tools/backlog decision create "Title" -s proposed --context "What made it necessary. From specs/NNN-name/research.md" \
      --decision "..." --consequences "What follows, also what it costs" --alternatives "..."
    ```
 
@@ -165,7 +166,7 @@ Command ends after Phase 1 design. Report branch, IMPL_PLAN path, and generated 
    - Include prerequisites, setup commands, test/run commands, and expected outcomes
    - Use links or references to contracts and data model details instead of duplicating them
    - Do not include full implementation code, model/service/controller bodies, migrations, or complete test suites
-   - Keep this artifact as a validation/run guide; implementation details belong in `tasks.md` and the implementation phase
+   - Keep this artifact as a validation/run guide; implementation details belong in the feature's backlog tasks and the implementation phase
 
 **Output**: data-model.md, /contracts/*, quickstart.md
 

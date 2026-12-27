@@ -97,7 +97,9 @@ skip constitution checks gracefully rather than failing.
 
 ### 1. Initialize Convergence Context
 
-Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec` once from repo root and parse JSON for FEATURE_DIR and AVAILABLE_DOCS. If it finds no feature directory, as in a new worktree, put `SPECIFY_FEATURE_DIRECTORY=specs/NNN-name` before the command. Derive absolute paths:
+Name the feature in the call: `SPECIFY_FEATURE_DIRECTORY` is the feature's directory, such as `specs/002-log`. Take it from what the user named, or else from the `--ref` of the task to its spec, as [Name the feature](../speckit-tasks/SKILL.md#name-the-feature) says. The script stops without it in a new worktree.
+
+Run `SPECIFY_FEATURE_DIRECTORY=specs/NNN-name .specify/scripts/bash/check-prerequisites.sh --json --require-spec` once from repo root and parse JSON for FEATURE_DIR and AVAILABLE_DOCS. Derive absolute paths:
 
 - SPEC = FEATURE_DIR/spec.md
 - PLAN = FEATURE_DIR/plan.md
@@ -105,13 +107,10 @@ Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec` once fr
 - CONTRACTS = FEATURE_DIR/contracts/ (if present)
 - CONSTITUTION = `.specify/memory/constitution.md` (if present)
 
-The feature's tasks are the ones that refer to its spec. `--search` does not look at references, so
-list them with this, once as it is and once with `--completed`. Then read each in full with
-`tools/backlog task view lens-N --plain`:
-
-```sh
-tools/backlog task list --json | node -e 'for (const t of JSON.parse(require("fs").readFileSync(0)).tasks) if (t.references.some(r => r.includes("specs/NNN-name/"))) console.log(t.id, t.status, t.labels.join(","), t.title)'
-```
+To know all that was meant, read every task that refers to the spec, also those outside its
+milestone: the command by reference in [The tasks of one feature](../speckit-tasks/SKILL.md#the-tasks-of-one-feature)
+lists them, once as it is and once with `--completed`. Read each in full with
+`tools/backlog task view lens-N --plain`. The script checks `spec.md` and `plan.md`, so check the tasks yourself.
 
 If `spec.md` or `plan.md` is missing, or the feature has no tasks but its "Shape ..." task, STOP with a clear, actionable message naming the
 prerequisite command to run (`/speckit-specify` for a missing spec, `/speckit-plan` for a missing plan,
@@ -125,14 +124,14 @@ this spec too:
 
 ```sh
 tools/backlog milestone list --show-completed --plain
-tools/backlog task list -m "Name" --exclude-status Done --plain
+tools/backlog task list -m "NNN-name" --exclude-status Done --plain
 ```
 
 The first shows that a task has this milestone: the second says "No tasks found" for a wrong name too.
 If the second lists a task, name it and stop, unless the person you work for asks to go on. A task in
-To verify is not Done either. One with the label `waits` does not count: `tools/backlog task list -m "Name" -l waits --plain`
-lists those, and what they would build is not a gap, but known work. A feature from before this flow may have no milestone:
-then the list by reference above decides. "Older features" in [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says what else stands in.
+To verify, or with the label `waits`, does not stop it: name it in the report, and go on. What it is
+to build or to show is known work and not a gap. A feature from before this flow may have no milestone:
+then the list by reference decides. [Older features](../speckit-tasks/SKILL.md#older-features) says what else stands in.
 
 ### 2. Load Artifacts (Progressive Disclosure)
 
@@ -141,11 +140,11 @@ Load only the minimal necessary context from each artifact:
 **From spec.md:**
 
 - Functional Requirements (FR-###)
-- Success Criteria (SC-###) — include only items requiring buildable work; exclude
-  post-launch outcome metrics and business KPIs
+- Success Criteria (SC-###): every one. One that needs building is covered by a build task, and one
+  that somebody only has to try or accept by a criterion of a task to verify. One that no task covers
+  is a gap
 - User Stories and their Acceptance Scenarios
 - Edge Cases (if present)
-- Success criteria that a person has to measure or try before the release
 - Non-functional requirements and table rows, here and in contracts/
 
 **From plan.md:**
@@ -160,11 +159,10 @@ Load only the minimal necessary context from each artifact:
 - Task IDs, and the phases in their `phase-N` labels (to compute the next phase number)
 - Descriptions, acceptance criteria, phase grouping, and referenced file paths
 
-**From the build document (if present):**
+**From the plan of tasks (if present):**
 
-- Goals, independent tests and checkpoints of the phases. They say how to check a story, and promise
-  nothing beyond the spec. `tools/backlog doc list --search "How to build Name" --plain` finds it, and
-  `tools/backlog doc view doc-N --plain` shows it
+- Each phase's goal, independent test and checkpoint: what the built feature has to pass.
+  [The plan of tasks](../speckit-tasks/SKILL.md#the-plan-of-tasks) says how to find it
 
 **From constitution (if not an unfilled template):**
 
@@ -269,10 +267,11 @@ Start with how many parts were checked, and how many are built or have each gap 
 
 A finding that an open task already covers is not actionable: it is only named.
 
-Show the maintainer the tasks you would create (title, criteria, what waits on what) and wait for
+Show the maintainer the tasks you would create (title, criteria, what waits on what), name the
+tasks in the backlog that look the same, because somebody else may have made them, and wait for
 their yes. No answer is not a yes. Where code and spec contradict each other, ask which one is
-right, and mark the task that depends on the answer. The answer is a decision: [next-task](../next-task/SKILL.md#a-decision-is-made)
-says how to record it. Create only what they approved. If they
+right. If they do not answer now, put the question on the new task that depends on it, with
+`tools/backlog task ask`. Record the ruling as [a decision](../next-task/SKILL.md#a-decision-is-made). Create only what they approved. If they
 approve nothing, create nothing, and say that the findings stand.
 
 Then create the tasks, per the append contract:
@@ -286,14 +285,15 @@ Then create the tasks, per the append contract:
 
    ```sh
    tools/backlog task create "<imperative description> per <source-ref> (<gap-type>)" \
-     -l phase-N,convergence -d "FR-NNN: what is missing, and the file where it belongs" \
+     -l phase-N,convergence -d "What is missing, and the file where it belongs. Purpose: ... Checked against: ..." \
      --ac "something a test or a person can check" --dep lens-N \
-     --ref specs/NNN-name/spec.md --doc doc-N -m "Name"
+     --ref specs/NNN-name/spec.md --doc doc-N -m "NNN-name"
    ```
 
-   `-m` is the feature's milestone, the same as that of its other tasks. [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository)
-   says how it is named. If it is completed, the
-   new tasks reopen it, and that is right: a gap means that the feature is not complete.
+   `-m` is the feature's own [milestone](../speckit-tasks/SKILL.md#milestones), also when that opens a completed one again:
+   a gap means that the feature is not complete. `--doc` is its [plan of tasks](../speckit-tasks/SKILL.md#the-plan-of-tasks), and
+   is left out if there is none. Do not edit that document: each task says the purpose of the new
+   phase, and the checkpoint or test it is checked against.
 
    A task that touches an invariant names it by number in its criteria. A finding on one user
    story also has its label, such as `US1`.
@@ -308,11 +308,10 @@ Then create the tasks, per the append contract:
 4. Never reuse or renumber existing IDs. If a prior Convergence phase exists, add a new,
    separately-numbered one after it — do not touch the old one.
 5. Check that each new task is in the list of step 1 once.
-6. The build document stays as it is. Each new task says in its description what it is for and how to
-   tell that it is finished, and `--doc` links the document. Leave `--doc` out if there is none.
-7. The tasks [travel with the work at hand](../next-task/SKILL.md#a-task-for-later): if one of them is built next, commit
-   them all on its branch, `lens-N`, from `origin/main`. Otherwise they go in a pull request of their own, on a
-   branch that is not named after a task. Never commit them on `main` itself.
+6. If building goes on now, claim the first new task on its branch `lens-N` and build it there: its pull
+   request brings the others to `main`. If not, make a branch from `origin/main` named `tasks-NNN-name` and a
+   few words, such as `tasks-002-log-gaps`, commit the tasks, push, open the pull request, and stop
+   there: they can be taken once it is merged. Never commit them on `main` itself.
 
 **If open tasks cover every finding that is left**: create nothing, and
 name those tasks. This is not `converged`: the work is known, not built.

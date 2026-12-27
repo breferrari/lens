@@ -70,25 +70,33 @@ Identify inconsistencies, duplications, ambiguities, and underspecified items ac
 
 ### 1. Initialize Analysis Context
 
-Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec` once from repo root and parse JSON for FEATURE_DIR and AVAILABLE_DOCS. If it finds no feature directory, as in a new worktree, put `SPECIFY_FEATURE_DIRECTORY=specs/NNN-name` before the command. Derive absolute paths:
+Name the feature in the call: `SPECIFY_FEATURE_DIRECTORY` is the feature's directory, such as `specs/002-log`. Take it from what the user named, or else from the `--ref` of the task to its spec, as [Name the feature](../speckit-tasks/SKILL.md#name-the-feature) says. The script stops without it in a new worktree.
+
+Run `SPECIFY_FEATURE_DIRECTORY=specs/NNN-name .specify/scripts/bash/check-prerequisites.sh --json --require-spec` once from repo root and parse JSON for FEATURE_DIR and AVAILABLE_DOCS. Derive absolute paths:
 
 - SPEC = FEATURE_DIR/spec.md
 - PLAN = FEATURE_DIR/plan.md
 - TASKS = the feature's tasks in the backlog (the command is below)
 - CONTRACTS = FEATURE_DIR/contracts/ (optional)
 - DATA_MODEL = FEATURE_DIR/data-model.md (optional)
+- RESEARCH = FEATURE_DIR/research.md (optional)
+- QUICKSTART = FEATURE_DIR/quickstart.md (optional)
+- CHECKLISTS = FEATURE_DIR/checklists/ (optional)
+- PLAN_OF_TASKS = the feature's [plan of tasks](../speckit-tasks/SKILL.md#the-plan-of-tasks) in the backlog (optional)
 
-The feature's tasks are the ones in its milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named. Read each in full with `tools/backlog task view lens-N --plain`:
+Optional means that the feature may not have it. **Where it exists, reading it is required.** The script does not list checklists/, so look in FEATURE_DIR yourself.
+
+The feature's tasks are the ones in its [milestone](../speckit-tasks/SKILL.md#milestones). Read each in full with `tools/backlog task view lens-N --plain`:
 
 ```sh
-tools/backlog task list -m "Name" --plain --max-count 500
+tools/backlog task list -m "NNN-name" --plain --max-count 500
 ```
 
-A task that only refers to the spec, and is not in the milestone, belongs to another feature or to none. It is not checked and not counted. The command in step 1 of speckit-tasks lists those: if one covers what no task of the feature does, name it in the finding instead of reporting the part as nobody's work.
+A task that only refers to the spec, and is not in the milestone, belongs to another feature or to none. It is not checked and not counted. The command by reference in [The tasks of one feature](../speckit-tasks/SKILL.md#the-tasks-of-one-feature) lists those: if one covers what no task of the feature does, name it in the finding instead of reporting the part as nobody's work.
 
-For a feature from before this flow, such as 001 to 004, "Older features" in speckit-tasks says what stands in: without a milestone the tasks that refer to the spec, without a build document the plan, the stories and the criteria, without a "Shape ..." task nothing at all. That one of them is missing is no finding.
+For a feature from before this flow, such as 001 to 004, [Older features](../speckit-tasks/SKILL.md#older-features) says what stands in: without a milestone the tasks that refer to the spec, without a plan of tasks the plan, the stories and the criteria, without a "Shape ..." task nothing at all. That one of them is missing is no finding.
 
-Note the commit you read. Abort with an error message if any required file is missing or the feature has no tasks but its "Shape ..." task (instruct the user to run missing prerequisite command).
+Note the commit you read. The script checks spec.md and plan.md, so check the tasks yourself. Abort with an error message if any required file is missing or the feature has no tasks but its "Shape ..." task (instruct the user to run missing prerequisite command).
 For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
 
 ### 2. Load Artifacts (Progressive Disclosure)
@@ -122,9 +130,16 @@ Load only the minimal necessary context from each artifact:
 - Dependencies (none between two tasks: they are parallel)
 - Referenced file paths
 
-**From every other file in FEATURE_DIR (research.md, quickstart.md, checklists/ and any other, if present):**
+**From research.md, quickstart.md, checklists/ and any other file in FEATURE_DIR (each one that exists):**
 
-- What they decide, measure or settle, and which checklist items are open
+- research.md: the decisions, their rationale, and the alternatives that were turned down
+- quickstart.md: the scenarios, what they need, and the results they expect
+- checklists/: the items still unticked, and what each one asks about
+- Any other file: what it decides, measures or settles
+
+**From the plan of tasks (if present):**
+
+- The goal, independent test and checkpoint of each phase, the dependencies, and the implementation strategy
 
 **From data-model.md (if present):**
 
@@ -139,7 +154,7 @@ Load only the minimal necessary context from each artifact:
 
 Create internal representations (do not include raw artifacts in output):
 
-- **Requirements inventory**: For each Functional Requirement (FR-###) and Success Criterion (SC-###), record a stable key. Use the explicit FR-/SC- identifier as the primary key when present, and optionally also derive an imperative-phrase slug for readability (e.g., "User can upload file" → `user-can-upload-file`). Include only Success Criteria items that require buildable work (e.g., load-testing infrastructure, security audit tooling), and exclude post-launch outcome metrics and business KPIs (e.g., "Reduce support tickets by 50%").
+- **Requirements inventory**: For each Functional Requirement (FR-###) and Success Criterion (SC-###), record a stable key. Use the explicit FR-/SC- identifier as the primary key when present, and optionally also derive an imperative-phrase slug for readability (e.g., "User can upload file" → `user-can-upload-file`). Include every Success Criterion: one that needs building, and one that somebody only has to try or accept.
 - **User story/action inventory**: Discrete user actions with acceptance criteria
 - **Task coverage mapping**: Map each task to one or more requirements or stories (inference by keyword / explicit reference patterns like IDs or key phrases)
 - **Constrained-field inventory** (when applicable): Record each canonical `Entity.field`, its constraints, and its location in data-model.md; keep identically named fields on different entities distinct
@@ -175,12 +190,12 @@ Focus on high-signal findings. Limit to 50 findings total; aggregate remainder i
 
 - Requirements with zero associated tasks
 - Tasks with no mapped requirement/story
-- Success Criteria requiring buildable work (performance, security, availability) not reflected in tasks
+- Success Criteria that no task covers: no build task for one that needs building, or no criterion of a task to verify for one that somebody has to try or accept
 - Each constrained field without an explicit `data-model.md` + `Entity.field` citation in at least one implementing task. Generic document/entity references, bare field names, and test-only references do not count; a shared implementing task may cite multiple fields, including fields implemented before later stories
 - Require an explicit association between each cited field and its canonical definition. Mere co-occurrence of a document reference and a field mention is not a citation; for example, task prose setting `Request.SuspendReason` to 500 is not a citation just because the task cites data-model.md for `Request.Remark`
 - Report unresolved field citations with their task IDs and locations; they must not be guessed as aliases or counted as coverage for another field. Also report any canonical field left uncovered
 
-- In this repository, also count as a requirement every non-functional requirement, success criterion that a person has to measure, acceptance scenario, edge case and table row, in spec.md and in contracts/. Split one that asks for several things into its parts
+- In this repository, also count as a requirement every non-functional requirement, acceptance scenario, edge case and table row, in spec.md and in contracts/. Split one that asks for several things into its parts
   - A part is covered when a task's criterion asks for it, or when a task names its number or its story and the part belongs to what that task's title says
   - An edge case or table row is also covered by a covered requirement that says the same
   - A task that only checks the finished program does not cover what has to be built
@@ -196,12 +211,12 @@ Focus on high-signal findings. Limit to 50 findings total; aggregate remainder i
 - Task-stated field constraints that contradict data-model.md, even when a valid citation is present. Compare any clearly identified field's task prose even when its citation is missing; check length, nullable/required status, enum values, and validation rules
 - For each field mismatch, identify the exact `Entity.field`, task ID, canonical and task-stated restrictions, and both source locations. Do not flag citation-only tasks or semantically matching paraphrases for omitting/rewording constraint values. Do not invent canonical values when the source restriction is unclear; use the existing ambiguity/underspecification passes for unclear definitions
 
-- Two places that cannot both be true, in the spec, its contracts, the plan, the constitution or the tasks
+- Two places that cannot both be true, in the spec, its contracts, the plan, any other file of the feature, the constitution, the tasks or their plan
 - A task that promises something which needs work from a task it does not wait for
 
 #### G. Refute Each Finding
 
-- Read both places again and search for the answer elsewhere, the decisions in `backlog/decisions/` included
+- Read both places again and search for the answer elsewhere, `tools/backlog decision list --plain` included
 - Look in `gh pr list --base main` for an open pull request that settles it, and name it
 - Drop what does not hold. A finding has evidence: the words that clash or are missing. A matter of taste or a better idea is not a finding
 
@@ -268,16 +283,16 @@ At end of report, output a concise Next Actions block:
 
 Ask the user: "Would you like me to suggest concrete remediation edits for the top N issues?" (Do NOT apply them automatically.)
 
-Then ask the maintainer which findings are to become tasks. For those, show the list (title, criteria, what waits on what) and wait for the yes. No answer is not a yes. Look first in the list of step 1 and in `tools/backlog draft list --plain`: name a task that already covers a finding, and create no second copy. Create one task for each accepted finding:
+Then ask the maintainer which findings are to become tasks. For those, show the list (title, criteria, what waits on what) and wait for the yes. No answer is not a yes. Look first in the list of step 1 and in `tools/backlog draft list --plain`: name a task that already covers a finding, or that looks the same, and create no second copy. Create one task for each accepted finding:
 
 ```sh
 tools/backlog task create "Title" -l finding \
-  -d "<finding id>, <severity>: what does not fit, with its evidence and where it is" \
+  -d "Finding A1 (HIGH), read at <commit>. Evidence: ... What happens if it stays: ... Purpose: ... Checked against: ..." \
   --ac "something a test or a person can check" --dep lens-N \
-  --ref specs/NNN-name/spec.md --doc doc-N -m "Name"
+  --ref specs/NNN-name/spec.md --doc doc-N -m "NNN-name"
 ```
 
-`-m` is the feature's milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named. If it is completed, this is new work on an old spec: leave out `-m`, and the task keeps only its reference. Leave `--dep` out if the task waits for nothing. The label puts the task first when the next one is taken. Its description also says what it is for and how to tell that it is finished, because the build document stays as it is: `--doc` links it, and is left out if there is none. The tasks [travel with the work at hand](../next-task/SKILL.md#a-task-for-later), here the pull request of the "Shape ..." task if it is not merged yet. Findings nobody accepted create nothing.
+`-m` is the feature's [milestone](../speckit-tasks/SKILL.md#milestones). If it is completed, this is new work on an old spec: leave out `-m`, and the task keeps only its reference. Leave `--dep` out if the task waits for nothing. A CRITICAL or HIGH finding also gets `--priority high`. A finding gets no phase label: the label `finding` puts it before the phases. `--doc` is the [plan of tasks](../speckit-tasks/SKILL.md#the-plan-of-tasks), and is left out if there is none. Do not edit that document: the task itself says its purpose, and the checkpoint or test it is checked against. Findings nobody accepted create nothing. The new tasks go on the branch of the "Shape ..." task and reach `main` in its pull request. If that is merged already, they go [with the work at hand](../next-task/SKILL.md#a-task-for-later), or without any on a branch from `origin/main` named `tasks-NNN-name` and a few words, such as `tasks-002-log-gaps`. Commit the tasks there, push, open the pull request, and stop: they can be taken once it is merged.
 
 ### 9. Check for extension hooks
 

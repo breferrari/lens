@@ -86,17 +86,17 @@ Given that feature description, do this:
 
    **Resolution order for `SPECIFY_FEATURE_DIRECTORY`**:
    1. If the user explicitly provided `SPECIFY_FEATURE_DIRECTORY` (e.g., via environment variable, argument, or configuration), use it as-is
+      - **Never a directory that holds a `spec.md`**: the blank template would overwrite that spec. Go on with 2 instead, and say so. The spec that a "Shape ..." task refers to already is context to read, not a directory the user provided. To change a spec that is there, edit it or run `/speckit-clarify`
    2. Otherwise, auto-generate it under `specs/`:
       - Check `.specify/init-options.json` for `feature_numbering` (preferred) or `branch_numbering` (deprecated, migration only — will be removed in a future release)
       - If `"timestamp"`: prefix is `YYYYMMDD-HHMMSS` (current timestamp)
-      - If `"sequential"` or absent: prefix is `NNN` (next available 3-digit number after scanning existing directories in `specs/`)
+      - If `"sequential"` or absent: prefix is `NNN` (next available 3-digit number after scanning existing directories in `specs/`). The scan sees this checkout only, so two agents can take the same number. That is harmless, because the full name is used everywhere. If both also chose the same name, git reports a conflict on spec.md
       - Construct the directory name: `<prefix>-<short-name>` (e.g., `003-user-auth` or `20260319-143022-user-auth`)
       - Set `SPECIFY_FEATURE_DIRECTORY` to `specs/<directory-name>`
       - If `branch_numbering` was used (and `feature_numbering` was absent), emit a one-line warning: "⚠️ `branch_numbering` in init-options.json is deprecated. Rename to `feature_numbering`."
 
    **Create the directory and spec file**:
    - Run `.specify/scripts/bash/resolve-template.sh spec-template --json` from the repository root and parse `TEMPLATE_CONTENT` as the active `spec-template`. The shared resolver composes project overrides, preset layers, and extension layers over the core template, including `append`, `prepend`, and `wrap` strategies. If it fails, stop and report the resolution error; do not continue with only one contributing template layer.
-   - If `SPECIFY_FEATURE_DIRECTORY/spec.md` exists already, stop and write nothing. A new feature gets a directory of its own, with the next number. To change the spec that is there, edit it or run `/speckit-clarify`. The spec that a "Shape ..." task refers to may be an earlier one it only builds on: that is never the directory to write to.
    - `mkdir -p SPECIFY_FEATURE_DIRECTORY`
    - Write `TEMPLATE_CONTENT` to `SPECIFY_FEATURE_DIRECTORY/spec.md` as the starting point. Do not copy a template file from disk instead: when a preset composes `spec-template`, no single file holds the full template.
    - Set `SPEC_FILE` to `SPECIFY_FEATURE_DIRECTORY/spec.md`
@@ -109,12 +109,7 @@ Given that feature description, do this:
      Write the actual resolved directory path value (for example, `specs/003-user-auth`), not the literal string `SPECIFY_FEATURE_DIRECTORY`.
      This allows downstream commands (`/speckit-plan`, `/speckit-tasks`, etc.) to locate the feature directory without relying on git branch name conventions.
 
-   **Find or create the feature's "Shape ..." task**: [next-task](../next-task/SKILL.md#the-shape-task) says how, and which criteria it needs. If there is one already, make it refer to the new spec and put it in the feature's milestone, with `tools/backlog task edit lens-N --add-ref specs/NNN-name/spec.md -m "Name"`. [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how the milestone is named.
-
-   **IMPORTANT**:
-   - You must only create one feature per `/speckit-specify` invocation
-   - The spec directory name and the git branch name are independent — they may be the same but that is the user's choice
-   - The spec directory and file are always created by this command, never by the hook
+   **Give the feature's "Shape ..." task the new spec and its milestone**, which is the name of the new directory: `tools/backlog task edit lens-N --add-ref specs/NNN-name/spec.md -m "NNN-name"`. If no such task led to this spec, create one. [The Shape task](../next-task/SKILL.md#the-shape-task) says how, and which criteria it needs, and [Milestones](../speckit-tasks/SKILL.md#milestones) has the rule for the name.
 
 4. Use `TEMPLATE_CONTENT` to understand required sections.
 
@@ -232,12 +227,14 @@ Given that feature description, do this:
            - Header separator must have at least 3 dashes: `|--------|`
            - Test that the table renders correctly in markdown preview
         5. Number questions sequentially (Q1, Q2, Q3 - max 3 total)
-        6. Present all questions together before waiting for responses. First put each one, with its options, on the task that it blocks, or on the feature's "Shape ..." task, with `tools/backlog task ask lens-N "..."`: [next-task](../next-task/SKILL.md#a-question-comes-up) says how. The marker stays in the spec, and the backlog holds what is open
+        6. Present all questions together before waiting for responses. First put each one, with its options, on the task that it blocks, or on the feature's "Shape ..." task, with `tools/backlog task ask lens-N "..."`: [next-task](../next-task/SKILL.md#a-question-comes-up) says how. The marker stays in the spec, and the backlog holds what is open. Never ask one twice
         7. Wait for user to respond with their choices for all questions (e.g., "Q1: A, Q2: Custom - [details], Q3: B")
-        8. Update the spec by replacing each [NEEDS CLARIFICATION] marker with the user's selected or provided answer, and record the answer on the task with `tools/backlog task answer lens-N <number> "..."`. A ruling of the maintainer is also a decision: [next-task](../next-task/SKILL.md#a-decision-is-made) says how to record it
+        8. Update the spec by replacing each [NEEDS CLARIFICATION] marker with the user's selected or provided answer, and record the answer on the task with `tools/backlog task answer lens-N <number> "..."`. A question without an answer keeps its marker, and stays open on the task. A ruling of the maintainer is also a decision: [next-task](../next-task/SKILL.md#a-decision-is-made) says how to record it
         9. Re-run validation after all clarifications are resolved
 
    d. **Update Checklist**: After each validation iteration, update the checklist file with current pass/fail status
+
+   e. **Facts only a try can show**: One stays in the spec's list of open questions. Do not ask it with `task ask`, because nobody can answer it yet: `/speckit-tasks` makes it a criterion of a task to verify
 
 ## Mandatory Post-Execution Hooks
 
@@ -280,7 +277,7 @@ Report completion to the user with:
 - `SPECIFY_FEATURE_DIRECTORY` — the feature directory path
 - `SPEC_FILE` — the spec file path
 - Checklist results summary
-- The questions still open, each with the task it is on
+- The "Shape ..." task, and the questions still open, each with the task it is on
 - Readiness for the next phase (`/speckit-clarify` or `/speckit-plan`)
 
 **NOTE:** Branch creation is handled by the `before_specify` hook (git extension). Spec directory and file creation are always handled by this core command.

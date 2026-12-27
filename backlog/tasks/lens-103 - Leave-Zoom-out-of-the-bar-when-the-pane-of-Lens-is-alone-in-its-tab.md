@@ -1,12 +1,13 @@
 ---
 id: LENS-103
 title: Leave Zoom out of the bar when the pane of Lens is alone in its tab
-status: In Progress
+status: To verify
 assignee: []
 created_date: '2026-12-27T11:26:17Z'
-updated_date: '2026-12-27T11:37:30Z'
+updated_date: '2026-12-27T11:40:58Z'
 field_updated_at:
-  status: '2026-12-27T11:37:30.002Z'
+  status: '2026-12-27T11:40:58.550Z'
+  content: '2026-12-27T11:40:58.550Z'
 labels: []
 dependencies: []
 references:
@@ -18,6 +19,10 @@ workflow_history:
   - at: '2026-12-27T11:37:30Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T11:40:58Z'
+    from: In Progress
+    status: To verify
+    checked: {ac: [1, 2, 3, 4]}
 ---
 
 ## Description
@@ -28,9 +33,15 @@ When the pane of Lens is the only pane of its tab, Zoom can change nothing: a ta
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 When the pane of Lens is the only pane of its tab, the bar has no Zoom button, and the other buttons keep the bar and spread over it
-- [ ] #2 When a second pane appears in the tab, the button comes back, without a restart
-- [ ] #3 When Lens is alone again, the button goes again, without a restart
-- [ ] #4 Where Lens cannot learn whether its pane is alone, the button stays
+- [x] #1 When the pane of Lens is the only pane of its tab, the bar has no Zoom button, and the other buttons keep the bar and spread over it
+- [x] #2 When a second pane appears in the tab, the button comes back, without a restart
+- [x] #3 When Lens is alone again, the button goes again, without a restart
+- [x] #4 Where Lens cannot learn whether its pane is alone, the button stays
 - [ ] #5 The maintainer has seen it
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+To try: start Lens in a tab of its own and look at the bar: Back, Next, Home and Follow, and no Zoom. Split the tab and look again: Zoom is back. Close the other pane: it is gone again. The count of the panes is in panes.lua, which only the real Rex runs, so run tools/test-rex too: that was not done yet. TestRealRexSaysWhichPaneIsAlone is the new test in it.
+<!-- SECTION:NOTES:END -->

@@ -195,7 +195,7 @@ tools/backlog task create "Title" -l phase-N,USn \
 6. **Description**: Clear action with exact file path
 7. **Acceptance criteria**: At least one. Each can be checked by a test or by a person
 8. **Reference**: `--ref` to the feature's spec.md. Every later step finds the tasks through it
-9. **Milestone**: `-m` with the feature's milestone, for every task
+9. **Milestone**: `-m` with the feature's milestone, for every task, unless that milestone is completed
 
 **Examples**:
 
@@ -211,7 +211,9 @@ tools/backlog task create "Title" -l phase-N,USn \
 ### Rules of This Repository
 
 - **One pull request.** Each task is one pull request that leaves Lens working. A test task that fails until another task is built goes into one pull request with that task: say so in both descriptions.
-- **Milestone.** A feature is a milestone, named after its folder in plain words: `specs/001-first-version` is "First version". Look in `tools/backlog milestone list --show-completed --plain`, and if it is missing, create it with `tools/backlog milestone add "Name"` before the first task: `-m` takes a name that does not exist without a word. Every task made for the feature is in it, also one made later by another step. A task without a spec has none.
+- **Milestone.** A feature is a milestone, named after its folder in plain words: `specs/001-first-version` is "First version". Look in `tools/backlog milestone list --show-completed --plain`, and if it is missing, create it with `tools/backlog milestone add "Name"` before the first task: `-m` takes a name that does not exist without a word. While it is open, every task made for the feature is in it, also one made by another step. A task without a spec has none.
+  - **Completed.** A completed milestone is not reopened: a task created after its feature's milestone was completed keeps its reference to the spec and gets no milestone. Leave out `-m` then. The command above lists it under "Completed milestones", which means that all its tasks are Done. Look once, before the first task you create.
+  - A milestone whose only task is the feature's "Shape ..." task is not completed, also when it is in that list: nothing has been built yet. `tools/backlog task list -m "Name" --plain` shows what is in it.
 - **Tests.** Every task is built test first, so it brings its own tests, also when the feature has no test tasks.
 - **Invariants.** A task that touches an invariant of the constitution names it by number in its criteria. The code it covers does not merge without its test, `TestInvariant<N>...`.
 - **The maintainer.** What only the maintainer can do, such as a test on their phone, is a criterion of its own, or a task of its own, so that it holds up nothing else.
@@ -256,7 +258,7 @@ tools/backlog task create "Title" -l phase-N,USn \
 
 ## Done When
 
-- [ ] The maintainer approved the list, and each approved task is in the backlog once, with its phase, dependencies, file paths, criteria, and milestone
+- [ ] The maintainer approved the list, and each approved task is in the backlog once, with its phase, dependencies, file paths, criteria, and milestone (none if that is completed)
 - [ ] No tasks.md written
 - [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
 - [ ] Completion reported to user with task count, story breakdown, and MVP scope

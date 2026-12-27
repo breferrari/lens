@@ -118,9 +118,9 @@ Load only the minimal necessary context from each artifact:
 - Dependencies (none between two tasks: they are parallel)
 - Referenced file paths
 
-**From the other files of the feature (research.md, quickstart.md, if present):**
+**From every other file in FEATURE_DIR (research.md, quickstart.md, checklists/ and any other, if present):**
 
-- What they decide, measure or settle
+- What they decide, measure or settle, and which checklist items are open
 
 **From data-model.md (if present):**
 
@@ -273,7 +273,7 @@ tools/backlog task create "Title" \
   --ref specs/NNN-name/spec.md -m "Name"
 ```
 
-`-m` is the feature's milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named, and how to create it if it is missing. Leave `--dep` out if the task waits for nothing. Findings nobody accepted create nothing.
+`-m` is the feature's milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named, and how to create it if it is missing. If it is completed, leave out `-m`: the task keeps its reference to the spec and gets no milestone. Leave `--dep` out if the task waits for nothing. Findings nobody accepted create nothing.
 
 ### 9. Check for extension hooks
 

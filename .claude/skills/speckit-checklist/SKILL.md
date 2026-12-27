@@ -285,7 +285,7 @@ You **MUST** consider the user input before proceeding (if not empty).
      --ref specs/NNN-name/spec.md -m "Name"
    ```
 
-   The severity is CRITICAL, HIGH, MEDIUM or LOW, as in [speckit-analyze](../speckit-analyze/SKILL.md#5-severity-assignment). `-m` is the feature's milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named, and how to create it if it is missing. Leave `--dep` out if the task waits for nothing. Items nobody accepted create nothing, and no marker in a checklist changes.
+   The severity is CRITICAL, HIGH, MEDIUM or LOW, as in [speckit-analyze](../speckit-analyze/SKILL.md#5-severity-assignment). `-m` is the feature's milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named, and how to create it if it is missing. If it is completed, leave out `-m`: the task keeps its reference to the spec and gets no milestone. Leave `--dep` out if the task waits for nothing. Items nobody accepted create nothing, and no marker in a checklist changes.
 
 **Important**: Each `/speckit-checklist` command invocation uses a short, descriptive checklist filename and either creates a new file or appends to an existing one. This allows:
 

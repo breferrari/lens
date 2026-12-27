@@ -277,7 +277,8 @@ Then create the tasks, per the append contract:
    ```
 
    `-m` is the feature's milestone, the same as that of its other tasks. [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository)
-   says how it is named, and how to create it if it is missing.
+   says how it is named, and how to create it if it is missing. If it is completed, leave out `-m`: the
+   task keeps its reference to the spec and gets no milestone. After a feature is built that is the usual case.
 
    A task that touches an invariant names it by number in its criteria. A finding on one user
    story also has its label, such as `US1`.

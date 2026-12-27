@@ -1,15 +1,21 @@
 ---
 id: LENS-104
 title: Bring back the four Spec Kit steps, adapted to the backlog
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-27T11:31:36Z'
+updated_date: '2026-12-27T11:33:50Z'
+field_updated_at:
+  status: '2026-12-27T11:33:50.167Z'
 labels: []
 dependencies: []
 ordinal: 94000
 workflow_history:
   - at: '2026-12-27T11:31:38Z'
     status: To Do
+  - at: '2026-12-27T11:33:50Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

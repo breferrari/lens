@@ -44,6 +44,8 @@ Tasks live only in `backlog/`: no `tasks.md`, no roadmap file, no task status in
 - [A feature is a milestone](.claude/skills/speckit-tasks/SKILL.md#milestones), named like its directory in `specs/`. The name on its tasks is the whole milestone: do not run `tools/backlog milestone add`.
 - What a feature's tasks have in common is [one document](.claude/skills/speckit-tasks/SKILL.md#the-plan-of-tasks), "Plan of tasks: NNN-name". It is written once and holds no state.
 
+**Research** for a feature's plan is that feature's `research.md`. Research that belongs to no feature yet is a note in `docs/research/`, named by its date and its subject. It gives a source for each claim, and says what it could not verify. It has a task, like other work. A note states facts and decides nothing: what is decided from it is a decision. The two reports from before this rule, [`docs/reading-a-question.md`](docs/reading-a-question.md) and [`docs/typing-at-rest.md`](docs/typing-at-rest.md), stay where they are.
+
 ## How work moves
 
 1. **Shape:** `/speckit-specify`, then `/speckit-clarify` if something is open, then `/speckit-plan`. The maintainer approves the spec, then the plan. After the plan, wait for that approval. What is open goes on the feature's "Shape ..." task, and what the plan decides goes to `backlog/decisions/`.

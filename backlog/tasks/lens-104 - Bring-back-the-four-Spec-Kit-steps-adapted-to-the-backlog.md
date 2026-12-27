@@ -4,10 +4,10 @@ title: Bring back the four Spec Kit steps, adapted to the backlog
 status: In Progress
 assignee: []
 created_date: '2026-12-27T11:31:36Z'
-updated_date: '2026-12-27T11:47:24Z'
+updated_date: '2026-12-27T11:49:07Z'
 field_updated_at:
   status: '2026-12-27T11:33:50.167Z'
-  content: '2026-12-27T11:47:24.730Z'
+  content: '2026-12-27T11:49:07.826Z'
 labels: []
 dependencies: []
 ordinal: 94000
@@ -19,6 +19,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-27T11:43:48Z'
     checked: {ac: [1, 2, 3, 5]}
+  - at: '2026-12-27T11:49:07Z'
+    checked: {ac: [7, 8, 9, 10, 11]}
 ---
 
 ## Description
@@ -35,15 +37,15 @@ The Spec Kit skills for tasks, implement, analyze and converge were removed, and
 - [ ] #4 The pull request lists each rule of both sides and where it ends up, and none is lost
 - [x] #5 next-task stays and fits the adapted steps
 - [ ] #6 How work moves in AGENTS.md names the Spec Kit commands again, on the word of the maintainer
-- [ ] #7 A question that holds up work is on the task it blocks, and its answer is on the task and in the spec
-- [ ] #8 A finding that the maintainer accepts becomes a task with its id, evidence and severity, and one that nobody accepted creates nothing
-- [ ] #9 A decision made while shaping or building is recorded in backlog/decisions/ and names the spec or task it came from
-- [ ] #10 A feature is a milestone, and every task that the Spec Kit steps create for it is in that milestone
-- [ ] #11 A new decision replaces the one that said to use Spec Kit only up to the plan, and the old one is kept and marked as replaced
+- [x] #7 A question that holds up work is on the task it blocks, and its answer is on the task and in the spec
+- [x] #8 A finding that the maintainer accepts becomes a task with its id, evidence and severity, and one that nobody accepted creates nothing
+- [x] #9 A decision made while shaping or building is recorded in backlog/decisions/ and names the spec or task it came from
+- [x] #10 A feature is a milestone, and every task that the Spec Kit steps create for it is in that milestone
+- [x] #11 A new decision replaces the one that said to use Spec Kit only up to the plan, and the old one is kept and marked as replaced
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-The four skills are Spec Kit 1.5.1, compared with the stock files by diff: every heading is kept, except that "Checklist Format" is now "Backlog Format". No step writes a tasks.md. The commit that removes split-plan, check-spec and find-gaps lists each of their rules and where it is now. Decision 2 says what is in use now. Open: the list in the pull request (#4), and AGENTS.md (#6), which still names the three removed skills.
+Spec Kit 1.5.1. The four skills that were brought back, and speckit-specify, speckit-clarify, speckit-plan and speckit-checklist, were compared with the stock files by diff: every heading is kept, except that "Checklist Format" is now "Backlog Format". No step writes a tasks.md. The commit that removes split-plan, check-spec and find-gaps lists each of their rules and where it is now. Decision 5 says what is in use now and replaces decision 2. The features 002 to 004 have a milestone, as 001 had, and their seven tasks are in it. 21 later tasks that refer to the spec of 001 are in none, as before. Every backlog command the skills name was run on a copy. Open: the list in the pull request (#4), and AGENTS.md (#6), which still names the three removed skills.
 <!-- SECTION:NOTES:END -->

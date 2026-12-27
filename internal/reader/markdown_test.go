@@ -35,6 +35,56 @@ func TestMarkdown(t *testing.T) {
 	}
 }
 
+func TestMarkdownTable(t *testing.T) {
+	t.Parallel()
+	bold := core.Style{Bold: true}
+	cell := func(text string, st core.Style) []core.Span {
+		if text == "" {
+			return nil
+		}
+		return []core.Span{{Text: text, Style: st}}
+	}
+	row := func(st core.Style, cells ...string) (out [][]core.Span) {
+		for _, c := range cells {
+			out = append(out, cell(c, st))
+		}
+		return out
+	}
+	table := func(head [][]core.Span, columns []core.Align, rows ...[][]core.Span) core.Paragraph {
+		return core.Paragraph{Table: &core.Table{Head: head, Rows: rows, Columns: columns}}
+	}
+	text := func(l string) core.Paragraph { return core.Paragraph{Spans: cell(l, core.Style{})} }
+	plain, two := core.Style{}, make([]core.Align, 2)
+	small := table(row(bold, "a", "b"), two, row(plain, "c", "d"))
+	for name, c := range map[string]struct {
+		in   string
+		want []core.Paragraph
+	}{
+		"between texts":             {"x\n| a | b |\n|---|---|\n| c | d |\n\ny", []core.Paragraph{text("x"), small, text(""), text("y")}},
+		"no pipes at the ends":      {"a | b\n- | :-\nc | d", []core.Paragraph{text("a | b"), {Spans: cell("- | :-", plain), Indent: 2}, text("c | d")}},
+		"none, with longer rules":   {"a | b\n--- | ---\nc | d", []core.Paragraph{small}},
+		"alignment":                 {"|a|b|c|\n|:-|:-:|-:|", []core.Paragraph{table(row(bold, "a", "b", "c"), []core.Align{core.AlignLeft, core.AlignMiddle, core.AlignRight})}},
+		"nothing in the head":       {"| | |\n|---|---|\n| c | d |", []core.Paragraph{table(nil, two, row(plain, "c", "d"))}},
+		"too few and too many":      {"|a|b|\n|---|---|\n|c|\n|c|d|e|", []core.Paragraph{table(row(bold, "a", "b"), two, row(plain, "c", ""), row(plain, "c", "d"))}},
+		"a pipe in a cell":          {"|a|b|\n|---|---|\n|c \\| `x\\|y`|d\\||", []core.Paragraph{table(row(bold, "a", "b"), two, [][]core.Span{{{Text: "c | "}, {Text: "x|y", Style: code}}, cell("d|", plain)})}},
+		"one column":                {"|a|\n|---|\n|c|", []core.Paragraph{table(row(bold, "a"), make([]core.Align, 1), row(plain, "c"))}},
+		"moved in":                  {"  |a|b|\n  |---|---|\n  |c|d|", []core.Paragraph{{Table: small.Table, Indent: 2}}},
+		"a list ends it":            {"|a|b|\n|---|---|\n|c|d|\n- e | f", []core.Paragraph{small, {Spans: cell("- e | f", plain), Indent: 2}}},
+		"a heading ends it":         {"|a|b|\n|---|---|\n|c|d|\n# e", []core.Paragraph{small, {}, {Spans: cell("e", heading)}}},
+		"a line ends it":            {"|a|b|\n|---|---|\n|c|d|\n---", []core.Paragraph{small, text("---")}},
+		"a tag ends it":             {"|a|b|\n|---|---|\n|c|d|\n</details>", []core.Paragraph{small, text("</details>")}},
+		"other counts are no table": {"|a|b|\n|---|\n|c|d|", []core.Paragraph{text("|a|b|"), text("|---|"), text("|c|d|")}},
+		"no rule is no table":       {"|a|b|\n|c|d|", []core.Paragraph{text("|a|b|"), text("|c|d|")}},
+		"a rule alone is no table":  {"|---|---|\n\na\n---", []core.Paragraph{text("|---|---|"), text(""), text("a"), text("---")}},
+		"code is no table":          {"```\n|a|b|\n|---|---|\n```", []core.Paragraph{{Spans: cell("  |a|b|", block), Cut: true}, {Spans: cell("  |---|---|", block), Cut: true}}},
+		"nor is it four columns in": {"    |a|\n    |---|", []core.Paragraph{{Spans: cell("    |a|", plain), Indent: 4}, {Spans: cell("    |---|", plain), Indent: 4}}},
+	} {
+		if got := Markdown(c.in); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s:\n got %+v\nwant %+v", name, got, c.want)
+		}
+	}
+}
+
 func TestReadStyles(t *testing.T) {
 	t.Parallel()
 	red := core.Color{Kind: core.Palette, R: 1}

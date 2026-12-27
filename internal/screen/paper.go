@@ -208,7 +208,7 @@ func (s *sheet) words(list []core.Paragraph, w int) { s.wordsAt(0, list, w) }
 
 // wordsAt is that from a column on.
 func (s *sheet) wordsAt(x int, list []core.Paragraph, w int) {
-	for len(list) > 0 && strings.TrimSpace(joined(list[0])) == "" {
+	for len(list) > 0 && list[0].Table == nil && strings.TrimSpace(joined(list[0])) == "" {
 		list = list[1:]
 	}
 	f := blank(w, 40) // high enough for the margins of a usual pane

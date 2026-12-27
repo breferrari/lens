@@ -1,0 +1,1 @@
+Better: A table in a text is drawn as a table, also on a phone, and not as its source.

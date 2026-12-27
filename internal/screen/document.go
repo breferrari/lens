@@ -248,7 +248,10 @@ func (f *Frame) card(items []core.Item, scroll int) {
 }
 
 // piece is one row of a paragraph: which bytes of it stand there.
-type piece struct{ in, from, to int }
+type piece struct {
+	in, from, to int
+	row          []slot // instead of those bytes, if it is a table
+}
 
 // text draws the paragraphs from a row on, or from the start of one of them if that is not negative.
 func (f *Frame) text(list []core.Paragraph, mark, start, scroll int) {
@@ -274,7 +277,7 @@ func (f *Frame) words(list []core.Paragraph, rows []piece, scroll, room int) int
 func hollow(list []core.Paragraph, rows []piece) func(int) bool {
 	return func(y int) bool {
 		p := list[rows[y].in]
-		return !p.Cut && strings.TrimSpace(joined(p)[rows[y].from:rows[y].to]) == ""
+		return !p.Cut && p.Table == nil && strings.TrimSpace(joined(p)[rows[y].from:rows[y].to]) == ""
 	}
 }
 
@@ -290,8 +293,14 @@ func (f *Frame) lay(list []core.Paragraph) (rows []piece) {
 			rows = append(rows, piece{in: i})
 			continue
 		}
+		if p.Table != nil {
+			for _, r := range f.grid(*p.Table, wrapped-indent(p, wrapped)) {
+				rows = append(rows, piece{in: i, row: r})
+			}
+			continue
+		}
 		for _, b := range breaks(joined(p), wrapped-indent(p, wrapped)) {
-			rows = append(rows, piece{i, b[0], b[1]})
+			rows = append(rows, piece{in: i, from: b[0], to: b[1]})
 		}
 	}
 	return rows
@@ -304,6 +313,14 @@ func (f *Frame) paint(list []core.Paragraph, rows []piece, mark, from, room int)
 	last := min(from+room, len(rows))
 	for first := from; first < last; {
 		p := list[rows[first].in]
+		if p.Table != nil {
+			for _, s := range rows[first].row {
+				text := joined(s.p)
+				f.part(2+indent(p, wrapped)+s.x, f.top+first-from, s.p, text, core.FindRefs(text), s.from, s.to)
+			}
+			first++
+			continue
+		}
 		text, end := joined(p), first+1
 		for end < last && rows[end].in == rows[first].in {
 			end++
@@ -324,20 +341,25 @@ func (f *Frame) paint(list []core.Paragraph, rows []piece, mark, from, room int)
 			if r.from == 0 && mark == r.in+1 {
 				f.put(1, y, "▌", Style{FG: Color{Kind: Palette, R: 3}})
 			}
-			f.spans(x, y, p.Spans, r.from, r.to)
-			for _, n := range found {
-				a, b := max(n.From, r.from), min(n.To, r.to)
-				if a >= b {
-					continue
-				}
-				t := Tap{X: x + Width(text[r.from:a]), Y: y, W: Width(text[a:b]), H: 1, Text: true}
-				if n.Kind != core.NoRef {
-					t.Do = tapped(n.Ref)
-				}
-				f.Taps = append(f.Taps, t)
-			}
+			f.part(x, y, p, text, found, r.from, r.to)
 		}
 		first = end
+	}
+}
+
+// part draws the bytes of a paragraph between two places, and makes the names there something to tap.
+func (f *Frame) part(x, y int, p core.Paragraph, text string, found []core.Found, from, to int) {
+	f.spans(x, y, p.Spans, from, to)
+	for _, n := range found {
+		a, b := max(n.From, from), min(n.To, to)
+		if a >= b {
+			continue
+		}
+		t := Tap{X: x + Width(text[from:a]), Y: y, W: Width(text[a:b]), H: 1, Text: true}
+		if n.Kind != core.NoRef {
+			t.Do = tapped(n.Ref)
+		}
+		f.Taps = append(f.Taps, t)
 	}
 }
 

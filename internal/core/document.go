@@ -37,10 +37,27 @@ type Brief struct {
 // Paragraph is one line of a text, however many rows it takes on the screen.
 type Paragraph struct {
 	Spans  []Span
-	Indent int  // columns that every row but the first is moved in
-	Open   Ref  // what all of it stands for, if that is not a name in it
-	Cut    bool // stays on one row, and what does not fit is not shown: for code
+	Indent int    // columns that every row but the first is moved in
+	Open   Ref    // what all of it stands for, if that is not a name in it
+	Cut    bool   // stays on one row, and what does not fit is not shown: for code
+	Table  *Table // in place of Spans. Then Indent is for every row
 }
+
+// Table is a table in a text. Each row has a cell for every column.
+type Table struct {
+	Head    [][]Span // nil if nothing stands in it
+	Rows    [][][]Span
+	Columns []Align
+}
+
+// Align is where the text of a column stands in it.
+type Align int
+
+const (
+	AlignLeft Align = iota
+	AlignMiddle
+	AlignRight
+)
 
 // Span is a piece of a line that looks the same all along. Its text is safe to show.
 type Span struct {

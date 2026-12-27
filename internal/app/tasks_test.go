@@ -414,6 +414,26 @@ func TestInvariant12ATapOnABoardThatChanged(t *testing.T) {
 	})
 }
 
+// Its text can begin with a table, on its page and in a pane of a few rows.
+func TestATaskThatBeginsWithATable(t *testing.T) {
+	t.Parallel()
+	k := job("SHOP-1", "To Do", "Weigh a parcel")
+	k.Parts = []core.Passage{{Name: "Description", Text: "| Parcel | Grams |\n|---|--:|\n| small | 5 |"}}
+	s, h := &disk{all: map[string][]core.Board{"/shop/.git": {planned("/shop", k)}}}, &hub{}
+	runApp(t, app.App{Repositories: h.repositories, Boards: s.boards, Markdown: reader.Markdown}, func(p *pane, a *agent, _ *counting) {
+		a.say(in("/shop", session("a", core.Working)))
+		p.wait(35 * time.Second)
+		p.resize(50, 90, 0, 0)
+		p.wait(time.Second)
+		p.tap(openTask("/shop", "SHOP-1"))
+		for _, rows := range []int{90, 17} {
+			p.resize(50, rows, 0, 0)
+			p.wait(time.Second)
+			p.shows("Parcel │ Grams", "small  │     5")
+		}
+	})
+}
+
 func TestWhatATaskSays(t *testing.T) {
 	t.Parallel()
 	k := core.Task{

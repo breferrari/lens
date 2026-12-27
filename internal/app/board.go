@@ -119,7 +119,7 @@ func (l *loop) details(b core.Board, t core.Task) (out []core.Paragraph) {
 	return append(out, text...)
 }
 
-func empty(p core.Paragraph) bool { return len(p.Spans) == 0 }
+func empty(p core.Paragraph) bool { return len(p.Spans) == 0 && p.Table == nil }
 
 // written is the text of a task: why it exists, how far it is, how it is done, and what else is there.
 func (l *loop) written(t core.Task) reading {

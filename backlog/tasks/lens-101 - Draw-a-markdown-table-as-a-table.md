@@ -1,12 +1,13 @@
 ---
 id: LENS-101
 title: Draw a markdown table as a table
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-27T11:07:29Z'
-updated_date: '2026-12-27T11:07:54Z'
+updated_date: '2026-12-27T11:38:16Z'
 field_updated_at:
   content: '2026-12-27T11:07:54.456Z'
+  status: '2026-12-27T11:38:16.324Z'
 labels: []
 dependencies: []
 references:
@@ -15,6 +16,9 @@ ordinal: 91000
 workflow_history:
   - at: '2026-12-27T11:07:31Z'
     status: To Do
+  - at: '2026-12-27T11:38:16Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

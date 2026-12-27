@@ -15,7 +15,8 @@ description: "Task list template for feature implementation"
 
 ## Format: `N. Title`
 
-- This is the draft the maintainer approves, never a file: the tasks are created in `backlog/` after their yes, and there is no tasks.md
+- This is the draft the maintainer approves. After their yes the tasks are created in `backlog/`, and the rest becomes the feature's build document there, "How to build [FEATURE NAME]". There is no tasks.md
+- In the build document, each phase has the ids of its tasks in place of the numbered lines. Leave out this section, the path conventions and the comments. It holds no state: no checkbox and no status
 - `N` is the task's number in this draft, in the order they are to be built. The tool gives the real id when the task is created. A task that exists already keeps its id here
 - Phase and story are labels on the task (e.g., `phase-3`, `US1`), and a dependency is its `--dep`
 - Tasks can run in parallel when neither depends on the other
@@ -168,8 +169,8 @@ Examples of foundational tasks (adjust based on your project):
 
 <!--
   ============================================================================
-  Everything from here on is for the maintainer's approval and for the completion
-  report. DO NOT write it to a file: the backlog holds the dependencies.
+  From here on, fill in what holds for this feature, with the ids of its tasks once
+  they exist. The backlog holds the dependencies themselves: this is the overview.
   ============================================================================
 -->
 

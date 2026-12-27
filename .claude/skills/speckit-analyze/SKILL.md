@@ -84,7 +84,7 @@ The feature's tasks are the ones that refer to its spec. `--search` does not loo
 tools/backlog task list --json | node -e 'for (const t of JSON.parse(require("fs").readFileSync(0)).tasks) if (t.references.some(r => r.includes("specs/NNN-name/"))) console.log(t.id, t.status, t.labels.join(","), t.title)'
 ```
 
-Note the commit you read. Abort with an error message if any required file is missing or the feature has no tasks (instruct the user to run missing prerequisite command).
+Note the commit you read. Abort with an error message if any required file is missing or the feature has no tasks but its "Shape ..." task (instruct the user to run missing prerequisite command).
 For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
 
 ### 2. Load Artifacts (Progressive Disclosure)
@@ -273,7 +273,7 @@ tools/backlog task create "Title" \
   --ref specs/NNN-name/spec.md -m "Name"
 ```
 
-`-m` is the feature's milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named, and how to create it if it is missing. If it is completed, leave out `-m`: the task keeps its reference to the spec and gets no milestone. Leave `--dep` out if the task waits for nothing. Findings nobody accepted create nothing.
+`-m` is the feature's milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named, and how to create it if it is missing. If it is completed, this is new work on an old spec: leave out `-m`, and the task keeps only its reference. Leave `--dep` out if the task waits for nothing. Findings nobody accepted create nothing.
 
 ### 9. Check for extension hooks
 

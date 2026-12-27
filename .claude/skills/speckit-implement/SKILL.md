@@ -95,13 +95,14 @@ You **MUST** consider the user input before proceeding (if not empty).
      - Automatically proceed to step 3
 
 3. Load and analyze the implementation context:
-   - **REQUIRED**: List the feature's tasks, the ones that refer to its spec, once as it is and once with `--completed`:
+   - **REQUIRED**: List the feature's tasks, the ones in its milestone:
 
      ```sh
-     tools/backlog task list --json | node -e 'for (const t of JSON.parse(require("fs").readFileSync(0)).tasks) if (t.references.some(r => r.includes("specs/NNN-name/"))) console.log(t.id, t.status, t.labels.join(","), t.title)'
+     tools/backlog task list -m "Name" --plain --max-count 500
      ```
 
-     Read each task in full with `tools/backlog task view lens-N --plain`. The backlog holds the phases, the order, the state, the dependencies and the details. If there are no tasks, stop and suggest `/speckit-tasks`
+     [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how the milestone is named. A task that only refers to the spec belongs to another feature or to none, and is not built here. Read each task in full with `tools/backlog task view lens-N --plain`. `git fetch`, and check that they are on `origin/main`, as [next-task](../next-task/SKILL.md#from-another-branch) says. If they are not, stop: the pull request of the "Shape ..." task has to be merged first. The backlog holds the phases, the order, the state, the dependencies and the details. If there are no tasks but the "Shape ..." task, stop and suggest `/speckit-tasks`
+   - **IF EXISTS**: Read the feature's build document for the goal, independent test and checkpoint of each phase, the parallel examples and the implementation strategy. `tools/backlog doc list --search "How to build Name" --plain` finds it, and `tools/backlog doc view doc-N --plain` shows it. Features older than this document have none
    - **REQUIRED**: Read plan.md for tech stack, architecture, and file structure
    - **IF EXISTS**: Read data-model.md for entities and relationships
    - **IF EXISTS**: Read contracts/ for API specifications and test requirements
@@ -157,7 +158,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 5. Parse the feature's tasks and extract:
    - **Task phases**: Setup, Tests, Core, Integration, Polish (the `phase-N` label: 1 is Setup, 2 is Foundational, then the stories, then Polish, then any Convergence. A task without one goes where its dependencies put it)
-   - **Task dependencies**: Sequential vs parallel execution rules (a task waits for its dependencies; tasks without one between them are parallel)
+   - **Task dependencies**: Sequential vs parallel execution rules (a task waits for its dependencies, and one in To verify on `origin/main` counts as met, although `--ready` leaves out the task that waits for it; tasks without one between them are parallel)
    - **Task details**: ID, status, description, file paths, acceptance criteria, story label
    - **Execution flow**: Order and dependency requirements
 
@@ -166,7 +167,7 @@ You **MUST** consider the user input before proceeding (if not empty).
    - **Respect dependencies**: Run sequential tasks in dependency order, parallel tasks can run together
    - **Follow TDD approach**: Execute test tasks before their corresponding implementation tasks
    - **File-based coordination**: Tasks affecting the same files must run sequentially
-   - **Validation checkpoints**: Verify each phase completion before proceeding. A task in To verify, whose open criteria only the maintainer can try, does not hold up the next phase
+   - **Validation checkpoints**: Verify each phase completion before proceeding, by its checkpoint and its independent test in the build document. A task in To verify, whose open criteria only the maintainer can try, does not hold up the next phase
    - **Claim a task**: Work on a branch from `origin/main`, in a worktree of its own. Set the task to In Progress and assign it, with `tools/backlog task edit lens-N -s "In Progress" -a @<login>`, in the commit that starts it. Push that commit, so others see it is taken. From a fork, open a draft pull request too. Pass over a task somebody else has
    - **Pull requests**: Each task is one pull request that leaves Lens working, against `main`. A test task that fails until another task is built goes into one pull request with that task. The maintainer merges
 
@@ -189,7 +190,7 @@ You **MUST** consider the user input before proceeding (if not empty).
    - A choice between alternatives that the plan leaves open needs a yes. Record it then with `tools/backlog decision create`, as [next-task](../next-task/SKILL.md#a-decision-is-made) says.
 
 9. Completion validation:
-   - Verify all required tasks are completed: each is Done, or in To verify
+   - Verify all required tasks are completed: `tools/backlog task list -m "Name" --exclude-status Done --plain` lists none, or only tasks in To verify
    - Check that implemented features match the original specification
    - Validate that tests pass and coverage meets requirements: run `tools/check`, and read the change against [`docs/go.md`](../../../docs/go.md). For anything on screen, look at it at 50 columns and at 104, in the invented world
    - Confirm the implementation follows the technical plan

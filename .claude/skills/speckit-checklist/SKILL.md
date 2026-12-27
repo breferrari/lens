@@ -90,6 +90,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 1. **Setup**: Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --template checklist-template` from repo root and parse JSON for FEATURE_DIR, AVAILABLE_DOCS list, and TEMPLATE_CONTENT.
    - All file paths must be absolute.
+   - The script stops if there is no plan.md, so run this after `/speckit-plan`.
    - For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
 
 2. **IF EXISTS**: Load `.specify/memory/constitution.md` for project principles and governance constraints.
@@ -285,7 +286,7 @@ You **MUST** consider the user input before proceeding (if not empty).
      --ref specs/NNN-name/spec.md -m "Name"
    ```
 
-   The severity is CRITICAL, HIGH, MEDIUM or LOW, as in [speckit-analyze](../speckit-analyze/SKILL.md#5-severity-assignment). `-m` is the feature's milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named, and how to create it if it is missing. If it is completed, leave out `-m`: the task keeps its reference to the spec and gets no milestone. Leave `--dep` out if the task waits for nothing. Items nobody accepted create nothing, and no marker in a checklist changes.
+   The severity is CRITICAL, HIGH, MEDIUM or LOW, as in [speckit-analyze](../speckit-analyze/SKILL.md#5-severity-assignment). `-m` is the feature's milestone: [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how it is named, and how to create it if it is missing. If it is completed, this is new work on an old spec: leave out `-m`, and the task keeps only its reference. Leave `--dep` out if the task waits for nothing. Items nobody accepted create nothing, and no marker in a checklist changes.
 
 **Important**: Each `/speckit-checklist` command invocation uses a short, descriptive checklist filename and either creates a new file or appends to an existing one. This allows:
 

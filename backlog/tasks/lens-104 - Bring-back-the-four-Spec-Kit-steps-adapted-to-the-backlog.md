@@ -4,10 +4,10 @@ title: Bring back the four Spec Kit steps, adapted to the backlog
 status: In Progress
 assignee: []
 created_date: '2026-12-27T11:31:36Z'
-updated_date: '2026-12-27T11:54:02Z'
+updated_date: '2026-12-27T11:58:47Z'
 field_updated_at:
   status: '2026-12-27T11:33:50.167Z'
-  content: '2026-12-27T11:54:02.389Z'
+  content: '2026-12-27T11:58:47.919Z'
 labels: []
 dependencies: []
 ordinal: 94000
@@ -22,6 +22,8 @@ workflow_history:
   - at: '2026-12-27T11:49:07Z'
     checked: {ac: [7, 8, 9, 10, 11]}
   - at: '2026-12-27T11:54:02Z'
+    checked: {ac: [11]}
+  - at: '2026-12-27T11:58:47Z'
     checked: {ac: [11]}
 ---
 
@@ -43,7 +45,7 @@ The Spec Kit skills for tasks, implement, analyze and converge were removed, and
 - [x] #8 A finding that the maintainer accepts becomes a task with its id, evidence and severity, and one that nobody accepted creates nothing
 - [x] #9 A decision made while shaping or building is recorded in backlog/decisions/ and names the spec or task it came from
 - [x] #10 A new decision replaces the one that said to use Spec Kit only up to the plan, and the old one is kept and marked as replaced
-- [x] #11 A feature is a milestone, and every task that the Spec Kit steps create for it is in that milestone, unless the milestone is already completed
+- [x] #11 A feature is a milestone, and its tasks are in it, also those for gaps that converge finds after it was completed. New work that only refers to the spec of a completed feature stays out
 <!-- AC:END -->
 
 ## Implementation Notes

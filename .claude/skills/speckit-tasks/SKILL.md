@@ -60,7 +60,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 1. **Setup**: Run `.specify/scripts/bash/setup-tasks.sh --json` from repo root and parse FEATURE_DIR, TASKS_TEMPLATE_CONTENT, TASKS_TEMPLATE, and AVAILABLE_DOCS list. `FEATURE_DIR` and `TASKS_TEMPLATE` must be absolute paths when provided. `AVAILABLE_DOCS` is a list of document names/relative paths available under `FEATURE_DIR` (for example `research.md` or `contracts/`). For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
    - If it finds no feature directory, as in a new worktree, put `SPECIFY_FEATURE_DIRECTORY=specs/NNN-name` before the command.
-   - **Approval**: The maintainer has approved plan.md, and its constitution check passes. If not, stop and ask. The decisions that research.md links are then accepted too: `tools/backlog decision accept decision-N` for each that is still proposed.
+   - **Approval**: The maintainer has approved plan.md, and its constitution check passes. If not, stop and ask. Then tick "The maintainer approved the plan" on the feature's "Shape ..." task, with `tools/backlog task edit lens-N --check-ac <index>`: [next-task](../next-task/SKILL.md#the-shape-task) says what that task is. The decisions that research.md links are then accepted too: `tools/backlog decision accept decision-N` for each that is still proposed.
    - **Tasks that exist**: The feature's tasks are the ones that refer to its spec. `--search` does not look at references, so list them with this, once as it is and once with `--completed`:
 
      ```sh
@@ -87,7 +87,7 @@ You **MUST** consider the user input before proceeding (if not empty).
    - Validate task completeness (each user story has all needed tasks, independently testable)
    - If data-model.md has constrained fields: Verify every constrained field has an explicit, resolving citation to `data-model.md` and its `Entity.field` in at least one implementing task; correct missing or unresolved citations before showing the tasks
 
-4. **Draft the tasks**: The draft is what you show in step 5, never a file: Lens has no tasks.md. Use TASKS_TEMPLATE_CONTENT (from the JSON output above) as the structure. For compatibility with older setup scripts that omit TASKS_TEMPLATE_CONTENT, read TASKS_TEMPLATE instead. Fill with:
+4. **Draft the tasks**: The draft is what you show in step 5. There is no tasks.md: what is approved becomes tasks in step 6 and the build document in step 7. Use TASKS_TEMPLATE_CONTENT (from the JSON output above) as the structure. For compatibility with older setup scripts that omit TASKS_TEMPLATE_CONTENT, read TASKS_TEMPLATE instead. Fill with:
    - Correct feature name from plan.md
    - Phase 1: Setup tasks (project initialization)
    - Phase 2: Foundational tasks (blocking prerequisites for all user stories)
@@ -104,10 +104,22 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 6. **Create the tasks**: Make sure that the feature's milestone exists (see Rules of This Repository below). Create what they approved with `tools/backlog task create`, in execution order, so that each `--dep` can name an id the tool has already given.
 
-7. **Check the result**:
+7. **Write the build document**: What the tasks do not hold goes into one backlog document for the feature, "How to build Name", with the name of its milestone. Its structure is that of the template: each phase with its purpose or goal, its independent test, its checkpoint and the ids of its tasks, then the dependencies, the parallel examples and the implementation strategy, as approved. The first line links the spec, as `../../specs/NNN-name/spec.md`. It holds no state: no checkbox and no status, and no title or detail that is on a task. Write the text to a file outside the repository, then:
+
+   ```sh
+   tools/backlog doc list --search "How to build Name" --plain
+   tools/backlog doc create "How to build Name" --content "$(cat <file>)"
+   tools/backlog task edit lens-N --add-doc doc-N
+   ```
+
+   The last one links it from the "Shape ..." task. If the document exists already, do not create a second one: `tools/backlog doc edit doc-N --content "$(cat <file>)"` replaces the whole text, so start from what `tools/backlog doc view doc-N --plain` shows and keep it.
+
+8. **Check the result**:
    - `tools/backlog task list --ready --plain` shows, of this feature, only tasks that can start now
    - Every approved task is in the list of step 1 once
    - Every requirement in spec.md is covered by a task. Name any that is not
+
+9. **Close the Shape task**: Tick "The plan is split into tasks", and set it to Done with `tools/backlog task edit lens-N --check-ac <index> -s Done`. The tool refuses while a criterion is open: name that one, and leave the task as it is. The spec, the plan, the decisions, the tasks and the build document reach `main` in the pull request of this task. No task that builds is taken before it is merged, because a worktree from `origin/main` cannot change a task that is only on another branch.
 
 ## Mandatory Post-Execution Hooks
 
@@ -146,13 +158,14 @@ Check if `.specify/extensions.yml` exists in the project root.
 
 ## Completion Report
 
-Output the ids of the created tasks, and summary:
+Output the ids of the created tasks, the id of the build document, and summary:
 - Total task count
 - Task count per user story
 - Parallel opportunities identified
 - Independent test criteria for each story
 - Suggested MVP scope (typically just User Story 1)
 - Dependency graph, parallel examples, and implementation strategy, as approved
+- What comes next: `/speckit-analyze`, then the pull request of the Shape task, and no task that builds before it is merged
 - Format validation: Confirm ALL tasks follow the backlog format (ID, labels, dependencies, file paths, criteria, reference, milestone)
 
 Context for task generation: $ARGUMENTS
@@ -195,7 +208,7 @@ tools/backlog task create "Title" -l phase-N,USn \
 6. **Description**: Clear action with exact file path
 7. **Acceptance criteria**: At least one. Each can be checked by a test or by a person
 8. **Reference**: `--ref` to the feature's spec.md. Every later step finds the tasks through it
-9. **Milestone**: `-m` with the feature's milestone, for every task, unless that milestone is completed
+9. **Milestone**: `-m` with the feature's milestone, for every task of the feature
 
 **Examples**:
 
@@ -211,9 +224,8 @@ tools/backlog task create "Title" -l phase-N,USn \
 ### Rules of This Repository
 
 - **One pull request.** Each task is one pull request that leaves Lens working. A test task that fails until another task is built goes into one pull request with that task: say so in both descriptions.
-- **Milestone.** A feature is a milestone, named after its folder in plain words: `specs/001-first-version` is "First version". Look in `tools/backlog milestone list --show-completed --plain`, and if it is missing, create it with `tools/backlog milestone add "Name"` before the first task: `-m` takes a name that does not exist without a word. While it is open, every task made for the feature is in it, also one made by another step. A task without a spec has none.
-  - **Completed.** A completed milestone is not reopened: a task created after its feature's milestone was completed keeps its reference to the spec and gets no milestone. Leave out `-m` then. The command above lists it under "Completed milestones", which means that all its tasks are Done. Look once, before the first task you create.
-  - A milestone whose only task is the feature's "Shape ..." task is not completed, also when it is in that list: nothing has been built yet. `tools/backlog task list -m "Name" --plain` shows what is in it.
+- **Milestone.** A feature is a milestone, named after its folder in plain words: `specs/001-first-version` is "First version". Look in `tools/backlog milestone list --show-completed --plain`, and if it is missing, create it with `tools/backlog milestone add "Name"` before the first task: `-m` takes a name that does not exist without a word. A task belongs to the feature whose milestone it is in. A further reference to another spec is context. A task without a spec has no milestone.
+  - **Completed.** The command above lists it under "Completed milestones", which means that all its tasks are Done. What `/speckit-converge` found missing from what the spec promised goes into the milestone, also when that reopens it: a gap means that the feature is not complete. Anything else stays out: new work that only refers to the spec of a completed feature keeps the reference and gets no `-m`.
 - **Tests.** Every task is built test first, so it brings its own tests, also when the feature has no test tasks.
 - **Invariants.** A task that touches an invariant of the constitution names it by number in its criteria. The code it covers does not merge without its test, `TestInvariant<N>...`.
 - **The maintainer.** What only the maintainer can do, such as a test on their phone, is a criterion of its own, or a task of its own, so that it holds up nothing else.
@@ -258,7 +270,9 @@ tools/backlog task create "Title" -l phase-N,USn \
 
 ## Done When
 
-- [ ] The maintainer approved the list, and each approved task is in the backlog once, with its phase, dependencies, file paths, criteria, and milestone (none if that is completed)
+- [ ] The maintainer approved the list, and each approved task is in the backlog once, with its phase, dependencies, file paths, criteria, and milestone
 - [ ] No tasks.md written
+- [ ] The build document has the goals, independent tests, checkpoints, dependencies, parallel examples and strategy, and no state
+- [ ] The Shape task is Done, and its pull request holds the spec, the plan, the decisions, the tasks and the build document
 - [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
 - [ ] Completion reported to user with task count, story breakdown, and MVP scope

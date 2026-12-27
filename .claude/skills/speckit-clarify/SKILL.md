@@ -71,7 +71,7 @@ Execution steps:
    - If JSON parsing fails, abort and instruct user to re-run `/speckit-specify` or verify feature branch environment.
    - For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
 
-   - Find the task that the questions block, or the feature's "Shape ..." task: [next-task](../next-task/SKILL.md#a-question-comes-up) says how to create it if there is none. The feature's tasks are the ones that refer to its spec:
+   - Find the task that the questions block, or the feature's "Shape ..." task: [next-task](../next-task/SKILL.md#the-shape-task) says how to create it if there is none. The feature's tasks are the ones that refer to its spec:
 
      ```sh
      tools/backlog task list --json | node -e 'for (const t of JSON.parse(require("fs").readFileSync(0)).tasks) if (t.references.some(r => r.includes("specs/NNN-name/"))) console.log(t.id, t.status, t.labels.join(","), t.title)'

@@ -96,6 +96,7 @@ Given that feature description, do this:
 
    **Create the directory and spec file**:
    - Run `.specify/scripts/bash/resolve-template.sh spec-template --json` from the repository root and parse `TEMPLATE_CONTENT` as the active `spec-template`. The shared resolver composes project overrides, preset layers, and extension layers over the core template, including `append`, `prepend`, and `wrap` strategies. If it fails, stop and report the resolution error; do not continue with only one contributing template layer.
+   - If `SPECIFY_FEATURE_DIRECTORY/spec.md` exists already, stop and write nothing. A new feature gets a directory of its own, with the next number. To change the spec that is there, edit it or run `/speckit-clarify`. The spec that a "Shape ..." task refers to may be an earlier one it only builds on: that is never the directory to write to.
    - `mkdir -p SPECIFY_FEATURE_DIRECTORY`
    - Write `TEMPLATE_CONTENT` to `SPECIFY_FEATURE_DIRECTORY/spec.md` as the starting point. Do not copy a template file from disk instead: when a preset composes `spec-template`, no single file holds the full template.
    - Set `SPEC_FILE` to `SPECIFY_FEATURE_DIRECTORY/spec.md`
@@ -107,6 +108,8 @@ Given that feature description, do this:
      ```
      Write the actual resolved directory path value (for example, `specs/003-user-auth`), not the literal string `SPECIFY_FEATURE_DIRECTORY`.
      This allows downstream commands (`/speckit-plan`, `/speckit-tasks`, etc.) to locate the feature directory without relying on git branch name conventions.
+
+   **Find or create the feature's "Shape ..." task**: [next-task](../next-task/SKILL.md#the-shape-task) says how, and which criteria it needs. If there is one already, make it refer to the new spec and put it in the feature's milestone, with `tools/backlog task edit lens-N --add-ref specs/NNN-name/spec.md -m "Name"`. [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository) says how the milestone is named and created.
 
    **IMPORTANT**:
    - You must only create one feature per `/speckit-specify` invocation
@@ -229,7 +232,7 @@ Given that feature description, do this:
            - Header separator must have at least 3 dashes: `|--------|`
            - Test that the table renders correctly in markdown preview
         5. Number questions sequentially (Q1, Q2, Q3 - max 3 total)
-        6. Present all questions together before waiting for responses. First put each one, with its options, on the task that it blocks, or on the feature's "Shape ..." task, with `tools/backlog task ask lens-N "..."`: [next-task](../next-task/SKILL.md#a-question-comes-up) says how, and how to create that task. The marker stays in the spec, and the backlog holds what is open
+        6. Present all questions together before waiting for responses. First put each one, with its options, on the task that it blocks, or on the feature's "Shape ..." task, with `tools/backlog task ask lens-N "..."`: [next-task](../next-task/SKILL.md#a-question-comes-up) says how. The marker stays in the spec, and the backlog holds what is open
         7. Wait for user to respond with their choices for all questions (e.g., "Q1: A, Q2: Custom - [details], Q3: B")
         8. Update the spec by replacing each [NEEDS CLARIFICATION] marker with the user's selected or provided answer, and record the answer on the task with `tools/backlog task answer lens-N <number> "..."`. A ruling of the maintainer is also a decision: [next-task](../next-task/SKILL.md#a-decision-is-made) says how to record it
         9. Re-run validation after all clarifications are resolved

@@ -114,15 +114,24 @@ list them with this, once as it is and once with `--completed`. Then read each i
 tools/backlog task list --json | node -e 'for (const t of JSON.parse(require("fs").readFileSync(0)).tasks) if (t.references.some(r => r.includes("specs/NNN-name/"))) console.log(t.id, t.status, t.labels.join(","), t.title)'
 ```
 
-If `spec.md` or `plan.md` is missing, or the feature has no tasks, STOP with a clear, actionable message naming the
+If `spec.md` or `plan.md` is missing, or the feature has no tasks but its "Shape ..." task, STOP with a clear, actionable message naming the
 prerequisite command to run (`/speckit-specify` for a missing spec, `/speckit-plan` for a missing plan,
 `/speckit-tasks` for missing tasks). Do not produce partial output.
 For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
 
 **Check that the feature is built.** `git fetch`, and work in a checkout of `origin/main`. The list
 also reads other branches, so the task's file in this checkout decides its status, and one without
-a file here is not done. If a task is not Done, name it and stop, unless the person you work for
-asks to go on. A task in To verify is not Done either.
+a file here is not done. This check goes by milestone, because a task of another feature may refer to
+this spec too:
+
+```sh
+tools/backlog milestone list --show-completed --plain
+tools/backlog task list -m "Name" --exclude-status Done --plain
+```
+
+The first shows that the milestone exists: the second says "No tasks found" for a name that does not.
+If the second lists a task, name it and stop, unless the person you work for asks to go on. A task in
+To verify is not Done either.
 Tasks you create later go on a branch from there, never on `main` itself.
 
 ### 2. Load Artifacts (Progressive Disclosure)
@@ -150,6 +159,12 @@ Load only the minimal necessary context from each artifact:
 
 - Task IDs, and the phases in their `phase-N` labels (to compute the next phase number)
 - Descriptions, acceptance criteria, phase grouping, and referenced file paths
+
+**From the build document (if present):**
+
+- Goals, independent tests and checkpoints of the phases. They say how to check a story, and promise
+  nothing beyond the spec. `tools/backlog doc list --search "How to build Name" --plain` finds it, and
+  `tools/backlog doc view doc-N --plain` shows it
 
 **From constitution (if not an unfilled template):**
 
@@ -277,8 +292,8 @@ Then create the tasks, per the append contract:
    ```
 
    `-m` is the feature's milestone, the same as that of its other tasks. [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository)
-   says how it is named, and how to create it if it is missing. If it is completed, leave out `-m`: the
-   task keeps its reference to the spec and gets no milestone. After a feature is built that is the usual case.
+   says how it is named, and how to create it if it is missing. If it is completed, the
+   new tasks reopen it, and that is right: a gap means that the feature is not complete.
 
    A task that touches an invariant names it by number in its criteria. A finding on one user
    story also has its label, such as `US1`.

@@ -60,6 +60,8 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 1. **Setup**: Run `.specify/scripts/bash/setup-plan.sh --json` from repo root and parse JSON for FEATURE_SPEC, IMPL_PLAN, FEATURE_DIR, BRANCH. For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
 
+   - **Approval**: The maintainer has approved the spec. If not, stop and ask. Then tick "The maintainer approved the spec" on the feature's "Shape ..." task, with `tools/backlog task edit lens-N --check-ac <index>`. [next-task](../next-task/SKILL.md#the-shape-task) says what that task is.
+
 2. **Load context**: Read FEATURE_SPEC and `.specify/memory/constitution.md`. Load IMPL_PLAN template (already copied).
 
 3. **Execute plan workflow**: Follow the structure in IMPL_PLAN template to:
@@ -175,6 +177,7 @@ Command ends after Phase 1 design. Report branch, IMPL_PLAN path, and generated 
 ## Done When
 
 - [ ] Plan workflow executed and design artifacts generated
+- [ ] "The maintainer approved the spec" is ticked on the Shape task
 - [ ] Each decision in research.md is in the backlog, and linked from there
 - [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
 - [ ] Completion reported to user with branch, plan path, and generated artifacts

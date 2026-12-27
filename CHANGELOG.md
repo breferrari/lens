@@ -8,6 +8,7 @@ Clearer Home and session page
 
 ### New
 
+- Lens says what a release brings, before you install it and once after.
 - Tasks that are built and only need your try have their own place on Home.
 
 ### Better

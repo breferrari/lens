@@ -67,7 +67,7 @@ You **MUST** consider the user input before proceeding (if not empty).
      tools/backlog task list --json | node -e 'for (const t of JSON.parse(require("fs").readFileSync(0)).tasks) if (t.references.some(r => r.includes("specs/NNN-name/"))) console.log(t.id, t.status, t.labels.join(","), t.title)'
      ```
 
-     Add what is missing, never a second copy. Then read `tools/backlog draft list --plain`: drafts are work waiting for its moment. If this plan brings that moment, promote the draft in step 6 with `tools/backlog draft promote`. Make it wait on the right task and refer to the spec, with `tools/backlog task edit lens-N --add-dep lens-M --add-ref specs/NNN-name/spec.md`.
+     Add what is missing, never a second copy. Then read `tools/backlog draft list --plain`: drafts are work waiting for its moment. If this plan brings that moment, promote the draft in step 6 with `tools/backlog draft promote`. Make it wait on the right task and refer to the spec, with `tools/backlog task edit lens-N --add-dep lens-M --add-ref specs/NNN-name/spec.md -m "Name"`.
 
 2. **Load design documents**: Read from FEATURE_DIR:
    - **Required**: plan.md (tech stack, libraries, structure), spec.md (user stories with priorities)
@@ -102,7 +102,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 5. **Show the draft and wait**: Show the maintainer every task (title, phase, story, file paths, criteria, what waits on what), the dependencies section, the parallel examples, and the implementation strategy. Wait for their yes. No answer is not a yes. Until then, write nothing.
 
-6. **Create the tasks**: Create what they approved with `tools/backlog task create`, in execution order, so that each `--dep` can name an id the tool has already given.
+6. **Create the tasks**: Make sure that the feature's milestone exists (see Rules of This Repository below). Create what they approved with `tools/backlog task create`, in execution order, so that each `--dep` can name an id the tool has already given.
 
 7. **Check the result**:
    - `tools/backlog task list --ready --plain` shows, of this feature, only tasks that can start now
@@ -153,7 +153,7 @@ Output the ids of the created tasks, and summary:
 - Independent test criteria for each story
 - Suggested MVP scope (typically just User Story 1)
 - Dependency graph, parallel examples, and implementation strategy, as approved
-- Format validation: Confirm ALL tasks follow the backlog format (ID, labels, dependencies, file paths, criteria, reference)
+- Format validation: Confirm ALL tasks follow the backlog format (ID, labels, dependencies, file paths, criteria, reference, milestone)
 
 Context for task generation: $ARGUMENTS
 
@@ -173,7 +173,7 @@ Every task MUST be created in this form:
 tools/backlog task create "Title" -l phase-N,USn \
   -d "What to do, with the exact file path. Why, and what is not obvious" \
   --ac "something a test or a person can check" \
-  --dep lens-N --ref specs/NNN-name/spec.md
+  --dep lens-N --ref specs/NNN-name/spec.md -m "Name"
 ```
 
 **Format Components**:
@@ -195,6 +195,7 @@ tools/backlog task create "Title" -l phase-N,USn \
 6. **Description**: Clear action with exact file path
 7. **Acceptance criteria**: At least one. Each can be checked by a test or by a person
 8. **Reference**: `--ref` to the feature's spec.md. Every later step finds the tasks through it
+9. **Milestone**: `-m` with the feature's milestone, for every task
 
 **Examples**:
 
@@ -210,6 +211,7 @@ tools/backlog task create "Title" -l phase-N,USn \
 ### Rules of This Repository
 
 - **One pull request.** Each task is one pull request that leaves Lens working. A test task that fails until another task is built goes into one pull request with that task: say so in both descriptions.
+- **Milestone.** A feature is a milestone, named after its folder in plain words: `specs/001-first-version` is "First version". Look in `tools/backlog milestone list --show-completed --plain`, and if it is missing, create it with `tools/backlog milestone add "Name"` before the first task: `-m` takes a name that does not exist without a word. Every task made for the feature is in it, also one made later by another step. A task without a spec has none.
 - **Tests.** Every task is built test first, so it brings its own tests, also when the feature has no test tasks.
 - **Invariants.** A task that touches an invariant of the constitution names it by number in its criteria. The code it covers does not merge without its test, `TestInvariant<N>...`.
 - **The maintainer.** What only the maintainer can do, such as a test on their phone, is a criterion of its own, or a task of its own, so that it holds up nothing else.
@@ -254,7 +256,7 @@ tools/backlog task create "Title" -l phase-N,USn \
 
 ## Done When
 
-- [ ] The maintainer approved the list, and each approved task is in the backlog once, with its phase, dependencies, file paths, and criteria
+- [ ] The maintainer approved the list, and each approved task is in the backlog once, with its phase, dependencies, file paths, criteria, and milestone
 - [ ] No tasks.md written
 - [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
 - [ ] Completion reported to user with task count, story breakdown, and MVP scope

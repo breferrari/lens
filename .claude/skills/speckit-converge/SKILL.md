@@ -77,7 +77,8 @@ of the code relative to the feature's artifacts — no git, no branch comparison
 ## Operating Constraints
 
 **APPEND-ONLY, NEVER REWRITE**: The command's **only** writes are new backlog tasks, after the
-maintainer's yes, in a new phase that carries the label `convergence`. It MUST NOT:
+maintainer's yes, in a new phase that carries the label `convergence`, and the feature's milestone if it is
+missing. It MUST NOT:
 
 - modify `spec.md` or `plan.md` in any way;
 - rewrite, renumber, reorder, change the state of, or delete any existing task (including tasks from a prior
@@ -271,8 +272,11 @@ Then create the tasks, per the append contract:
    tools/backlog task create "<imperative description> per <source-ref> (<gap-type>)" \
      -l phase-N,convergence -d "FR-NNN: what is missing, and the file where it belongs" \
      --ac "something a test or a person can check" --dep lens-N \
-     --ref specs/NNN-name/spec.md
+     --ref specs/NNN-name/spec.md -m "Name"
    ```
+
+   `-m` is the feature's milestone, the same as that of its other tasks. [speckit-tasks](../speckit-tasks/SKILL.md#rules-of-this-repository)
+   says how it is named, and how to create it if it is missing.
 
    A task that touches an invariant names it by number in its criteria. A finding on one user
    story also has its label, such as `US1`.

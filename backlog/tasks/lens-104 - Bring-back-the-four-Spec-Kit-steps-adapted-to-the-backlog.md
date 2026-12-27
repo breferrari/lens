@@ -1,13 +1,13 @@
 ---
 id: LENS-104
 title: Bring back the four Spec Kit steps, adapted to the backlog
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-27T11:31:36Z'
-updated_date: '2026-12-27T14:45:22Z'
+updated_date: '2026-12-27T19:09:27Z'
 field_updated_at:
-  status: '2026-12-27T11:33:50.167Z'
-  content: '2026-12-27T14:45:22.290Z'
+  status: '2026-12-27T19:09:27.046Z'
+  content: '2026-12-27T19:09:27.046Z'
 labels: []
 dependencies: []
 ordinal: 94000
@@ -29,6 +29,12 @@ workflow_history:
     checked: {ac: [11]}
   - at: '2026-12-27T14:45:21Z'
     checked: {ac: [11]}
+  - at: '2026-12-27T19:08:54Z'
+    checked: {ac: [6]}
+  - at: '2026-12-27T19:09:27Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -42,9 +48,9 @@ The Spec Kit skills for tasks, implement, analyze and converge were removed, and
 - [x] #1 The Spec Kit skills for tasks, implement, analyze and converge are back with all the stock ones do
 - [x] #2 They differ from the stock ones only where they read or write tasks: those are in backlog/, through tools/backlog, and no tasks.md is written
 - [x] #3 What split-plan, check-spec and find-gaps say that the stock ones lack is in the adapted ones
-- [ ] #4 The pull request lists each rule of both sides and where it ends up, and none is lost
+- [x] #4 The pull request lists each rule of both sides and where it ends up, and none is lost
 - [x] #5 next-task stays and fits the adapted steps
-- [ ] #6 How work moves in AGENTS.md names the Spec Kit commands again, on the word of the maintainer
+- [x] #6 How work moves in AGENTS.md names the Spec Kit commands again, on the word of the maintainer
 - [x] #7 A question that holds up work is on the task it blocks, and its answer is on the task and in the spec
 - [x] #8 A finding that the maintainer accepts becomes a task with its id, evidence and severity, and one that nobody accepted creates nothing
 - [x] #9 A decision made while shaping or building is recorded in backlog/decisions/ and names the spec or task it came from

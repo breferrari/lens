@@ -4,8 +4,10 @@ title: Send a task whose try failed back to To Do, without its assignee
 status: To Do
 assignee: []
 created_date: '2026-12-27T14:51:14Z'
+updated_date: '2026-12-27T14:51:28Z'
+field_updated_at:
+  content: '2026-12-27T14:51:28.512Z'
 labels: []
-milestone: 004-backlog-view
 dependencies: []
 references:
   - specs/004-backlog-view/spec.md

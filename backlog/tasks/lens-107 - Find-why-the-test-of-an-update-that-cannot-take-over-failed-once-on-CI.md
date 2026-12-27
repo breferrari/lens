@@ -1,15 +1,21 @@
 ---
 id: LENS-107
 title: Find why the test of an update that cannot take over failed once on CI
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-27T21:51:55Z'
+updated_date: '2026-12-27T21:52:02Z'
+field_updated_at:
+  status: '2026-12-27T21:52:02.829Z'
 labels: []
 dependencies: []
 ordinal: 96000
 workflow_history:
   - at: '2026-12-27T21:51:56Z'
     status: To Do
+  - at: '2026-12-27T21:52:02Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

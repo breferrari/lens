@@ -4,9 +4,10 @@ title: Bring back the four Spec Kit steps, adapted to the backlog
 status: In Progress
 assignee: []
 created_date: '2026-12-27T11:31:36Z'
-updated_date: '2026-12-27T11:33:50Z'
+updated_date: '2026-12-27T11:43:48Z'
 field_updated_at:
   status: '2026-12-27T11:33:50.167Z'
+  content: '2026-12-27T11:43:48.489Z'
 labels: []
 dependencies: []
 ordinal: 94000
@@ -16,6 +17,8 @@ workflow_history:
   - at: '2026-12-27T11:33:50Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T11:43:48Z'
+    checked: {ac: [1, 2, 3, 5]}
 ---
 
 ## Description
@@ -26,10 +29,16 @@ The Spec Kit skills for tasks, implement, analyze and converge were removed, and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The Spec Kit skills for tasks, implement, analyze and converge are back with all the stock ones do
-- [ ] #2 They differ from the stock ones only where they read or write tasks: those are in backlog/, through tools/backlog, and no tasks.md is written
-- [ ] #3 What split-plan, check-spec and find-gaps say that the stock ones lack is in the adapted ones
+- [x] #1 The Spec Kit skills for tasks, implement, analyze and converge are back with all the stock ones do
+- [x] #2 They differ from the stock ones only where they read or write tasks: those are in backlog/, through tools/backlog, and no tasks.md is written
+- [x] #3 What split-plan, check-spec and find-gaps say that the stock ones lack is in the adapted ones
 - [ ] #4 The pull request lists each rule of both sides and where it ends up, and none is lost
-- [ ] #5 next-task stays and fits the adapted steps
+- [x] #5 next-task stays and fits the adapted steps
 - [ ] #6 How work moves in AGENTS.md names the Spec Kit commands again, on the word of the maintainer
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The four skills are Spec Kit 1.5.1, compared with the stock files by diff: every heading is kept, except that "Checklist Format" is now "Backlog Format". No step writes a tasks.md. The commit that removes split-plan, check-spec and find-gaps lists each of their rules and where it is now. Decision 2 says what is in use now. Open: the list in the pull request (#4), and AGENTS.md (#6), which still names the three removed skills.
+<!-- SECTION:NOTES:END -->

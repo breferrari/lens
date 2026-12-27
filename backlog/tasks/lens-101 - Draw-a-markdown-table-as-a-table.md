@@ -1,13 +1,13 @@
 ---
 id: LENS-101
 title: Draw a markdown table as a table
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-27T11:07:29Z'
-updated_date: '2026-12-27T11:46:30Z'
+updated_date: '2026-12-27T11:59:59Z'
 field_updated_at:
-  status: '2026-12-27T11:38:16.324Z'
-  content: '2026-12-27T11:46:30.584Z'
+  status: '2026-12-27T11:59:59.054Z'
+  content: '2026-12-27T11:59:59.054Z'
 labels: []
 dependencies: []
 references:
@@ -19,6 +19,10 @@ workflow_history:
   - at: '2026-12-27T11:38:16Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T11:59:59Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6]}
 ---
 
 ## Description
@@ -29,12 +33,12 @@ Where Lens draws markdown, a table comes out as its source: a row of pipes, the 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A table has its columns aligned, with a rule or border in the look Lens already has, and no pipes or row of dashes from the source
-- [ ] #2 The header row is told apart from the others when it has text, and is not drawn when all its cells are empty
-- [ ] #3 A cell too long for the width is wrapped inside its column, and the grid holds
-- [ ] #4 It holds in the text of a pull request, the text of a task and the last text of a session
-- [ ] #5 It holds on the width of a phone
-- [ ] #6 The tests and pictures use invented content
+- [x] #1 A table has its columns aligned, with a rule or border in the look Lens already has, and no pipes or row of dashes from the source
+- [x] #2 The header row is told apart from the others when it has text, and is not drawn when all its cells are empty
+- [x] #3 A cell too long for the width is wrapped inside its column, and the grid holds
+- [x] #4 It holds in the text of a pull request, the text of a task and the last text of a session
+- [x] #5 It holds on the width of a phone
+- [x] #6 The tests and pictures use invented content
 <!-- AC:END -->
 
 ## Implementation Notes

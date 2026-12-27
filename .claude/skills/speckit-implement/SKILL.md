@@ -168,7 +168,7 @@ You **MUST** consider the user input before proceeding (if not empty).
    - **File-based coordination**: Tasks affecting the same files must run sequentially
    - **Validation checkpoints**: Verify each phase completion before proceeding. A task in To verify, whose open criteria only the maintainer can try, does not hold up the next phase
    - **Claim a task**: Work on a branch from `origin/main`, in a worktree of its own. Set the task to In Progress and assign it, with `tools/backlog task edit lens-N -s "In Progress" -a @<login>`, in the commit that starts it. Push that commit, so others see it is taken. From a fork, open a draft pull request too. Pass over a task somebody else has
-   - **Pull requests**: Each one leaves Lens working, is against `main`, and holds one task. A test task goes into the pull request of the task that makes it pass. The maintainer merges
+   - **Pull requests**: Each task is one pull request that leaves Lens working, against `main`. A test task that fails until another task is built goes into one pull request with that task. The maintainer merges
 
 7. Implementation execution rules:
    - **Setup first**: Initialize project structure, dependencies, configuration

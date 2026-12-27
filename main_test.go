@@ -318,11 +318,12 @@ func (l *started) opens(then string, row func() int) {
 }
 
 // whole waits until Home has what comes after the sessions and moves the rows under a finger: the pull requests, which
-// the header counts, and the tasks, of which one is named on a session. A tap before that goes to the row where
-// something was: to nothing, and then no page opens, or to another card.
+// the header counts, and the tasks of both projects. One is named on a session, and the question of another takes two
+// rows above what comes after the sessions. The projects are read apart, so one can be there before the other. A tap
+// before that goes to the row where something was: to nothing, and then no page opens, or to another card.
 func (l *started) whole() {
 	l.t.Helper()
-	l.rowOf("✗ 1", "SHOP-7")
+	l.rowOf("✗ 1", "SHOP-7", "WEB-15 asks")
 }
 
 // rowOf waits until some texts are on the screen, and gives the row of the last one. The screen has whole frames only.

@@ -25,13 +25,20 @@ var (
 func Markdown(text string) (out []core.Paragraph) {
 	text = comment.ReplaceAllString(front.ReplaceAllString(core.Readable(text), ""), "")
 	inside := false
-	for l := range strings.SplitSeq(text, "\n") {
+	lines := strings.Split(text, "\n")
+	for i := 0; i < len(lines); i++ {
+		l := lines[i]
 		if fence.MatchString(l) {
 			inside = !inside
 			continue
 		}
 		if inside {
 			out = append(out, core.Paragraph{Spans: []core.Span{{Text: "  " + l, Style: block}}, Cut: true})
+			continue
+		}
+		if p, n := table(lines[i:]); n > 0 {
+			out = append(out, p)
+			i += n - 1
 			continue
 		}
 		if h := head.FindStringSubmatch(l); h != nil {

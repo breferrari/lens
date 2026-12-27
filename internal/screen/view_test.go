@@ -147,6 +147,38 @@ func TestTheButtonSaysWhetherLensIsZoomed(t *testing.T) {
 	}
 }
 
+// Alone in its window Lens is as large as it can be. The other buttons keep the bar, from edge to edge.
+func TestTheBarHasNoZoomWhenLensIsAlone(t *testing.T) {
+	t.Parallel()
+	for w := 20; w <= 110; w++ {
+		for _, h := range []int{16, 40} {
+			for _, zoomed := range []bool{false, true} { // the layout can still say so when the other pane has gone
+				v := View{Picture: picture(asks, works), Can: core.Abilities{core.Zoom: "", core.Follow: ""}, Session: "b", Back: true, Next: true, Follow: true}
+				v.Picture.Alone, v.Picture.Zoomed = true, zoomed
+				f := Draw(v, w, h)
+				var got []ActionKind
+				begin, end, least, most := w, 0, w, 0
+				for _, b := range f.Taps {
+					if b.Bar {
+						got = append(got, b.Do.Kind)
+						begin, end, least, most = min(begin, b.X), max(end, b.X+b.W), min(least, b.W), max(most, b.W)
+					}
+				}
+				want := []ActionKind{GoBack, GoNext, GoHome, ToggleFollow}
+				if len(got) == 3 && w < 26 { // no room for Follow
+					want = want[:3]
+				}
+				if !reflect.DeepEqual(got, want) {
+					t.Fatalf("at %d×%d the bar has %v, want %v:\n%s", w, h, got, want, f)
+				}
+				if begin != 1 || end < w-2 || least < 5 || most-least > 3 {
+					t.Errorf("at %d×%d it goes from column %d to %d, with buttons of %d to %d columns:\n%s", w, h, begin, end, least, most, f)
+				}
+			}
+		}
+	}
+}
+
 func TestSessionPage(t *testing.T) {
 	t.Parallel()
 	long := works

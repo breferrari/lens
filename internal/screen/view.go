@@ -358,6 +358,11 @@ func (f *Frame) bar(v View, look Style) {
 	if v.Follow {
 		list[4].icon, list[4].sign = "●", signFollow
 	}
+	most := []ActionKind{GoBack, GoHome, zoom.do.Kind, GoNext, ToggleFollow} // what is needed least comes last
+	if v.Picture.Alone {                                                     // it is as large as it can be
+		list = slices.Delete(list, 3, 4)
+		most = slices.Delete(most, 2, 3)
+	}
 	if v.Writing != nil && h == 1 {
 		list = []button{list[0], send}
 	} else if h == 1 && v.Chosen != "" && (who != "" || v.Ask != nil) { // only what matters now, as large as it can be
@@ -386,7 +391,6 @@ func (f *Frame) bar(v View, look Style) {
 			list = []button{list[0], send}
 		}
 	} else if f.W < 32 { // the least a finger can hit is 5 columns, so what is needed least goes: Follow, Next, Zoom
-		most := []ActionKind{GoBack, GoHome, zoom.do.Kind, GoNext, ToggleFollow}
 		each := f.W - 1 // with the gap after it
 		if h == 4 {
 			each = f.W - 2 // no gaps

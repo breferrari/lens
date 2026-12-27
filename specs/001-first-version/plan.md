@@ -254,8 +254,9 @@ What Lens shows on Home and the newer prototype does not:
   - Rex tells `session_view_changed` when that view changes. Lens then looks at once, or half a second after its last look. If it cannot listen, it looks every 20 seconds, and after its own tap.
   - The event tells of every change of the layout or the focus in the session, so those cost a look too, at most two in a second.
   - Lens says `--on` or `--off`, because without them Rex switches to the other state, whatever the button said.
+  - A pane that is alone in its tab has no such button, also if Rex still calls it zoomed (LENS-103). `panes.lua` counts the panes of the tab in the same view, of every kind, because the list of Lens leaves out those without a program. A pane that comes or goes changes the view too, so it is told in the same way. If Rex does not answer, the button is there.
   - Restore is longer than Zoom, so the other buttons are up to two columns narrower while Lens is zoomed.
-- **Zoom and Restore** say "this pane is as large as before" if nothing changed a second after the tap: the pane has its window to itself, or there is no window, as in the invented world.
+- **Zoom and Restore** say "this pane is as large as before" if nothing changed a second after the tap: the pane just became the only one, or there is no window, as in the invented world.
 - **That there is more** was only to be seen by a lit Down. Now "more ↓" stands at the right end of the free row above the bar, and "↑" at the right edge of the first row that scrolls. Beside a long note only the arrow is left. They are soft and have no fill, because they are no buttons. They are not on the rule of the bar, where the thick line of Follow would run through them.
 - **Below 18 rows** there are no cards. Each session and pull request has one row, and the bar has one too.
 - **Below 26 columns** the button that quits is at the end of Home, not beside the name.
@@ -311,7 +312,7 @@ For the other pages, LENS-5 saves the first prototype's screens. Every other dif
 - **`lens show` of a file that is not there** fails for the agent. The prototype opens nothing and says nothing.
 - The exact words before the confirming tap, and the choice between two sessions of one repository.
 - The reasons for not answering, and "late" or "failed" for each source.
-- **Below 32 columns the bar loses buttons,** in this order: Follow, Next. Back, Home, and Zoom or Restore are there down to 20 columns. In a bar of one row, a button without room for both shows its name and not its sign, and Home shows its number. One without room for its name shows its sign: Restore does that at 32 and 33 columns.
+- **Below 32 columns the bar loses buttons,** in this order: Follow, Next. Back, Home, and Zoom or Restore are there down to 20 columns, or Back, Home and Next if Lens is alone in its tab. In a bar of one row, a button without room for both shows its name and not its sign, and Home shows its number. One without room for its name shows its sign: Restore does that at 32 and 33 columns.
 - **When not all who wait fit into a short pane, or a tile does not fit at all,** Home has one row for each session. Headings, the last message, the time and the reason for not answering are left out first. All of them are one tap away. A source that failed keeps a row.
 - **Answers in a short pane** stay below each other and scroll with the question. The prototype puts them side by side and cuts their names. If one is taller than the pane, there are none, with the reason.
 - **An answer is never cut.** A long one takes more rows, and a lasting permission says all that it grants, with the name of the tool in place of "this tool".

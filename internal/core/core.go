@@ -77,6 +77,7 @@ type Pane struct {
 	Group, Label string // the session of the terminal it is in, and the name of that
 	Window       string
 	Zoomed       bool // it fills its window. Only for a terminal with Zoom
+	Alone        bool // its window certainly has no other pane, also none that is not in the list
 }
 
 // Terminal is where panes live. It grows with each task that needs more of the contract.
@@ -268,6 +269,7 @@ type Picture struct {
 	Panes    error             // why the terminal did not answer
 	Own      PaneID            // the pane Lens is in, or empty if that is not certain
 	Zoomed   bool              // that pane fills its window
+	Alone    bool              // that pane is certainly the only one of its window, so it cannot be zoomed
 }
 
 // Session finds one by its id.

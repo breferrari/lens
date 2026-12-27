@@ -4,7 +4,7 @@ What `core` asks of a terminal. Rex is the first.
 
 | Call | Gives | Ability |
 |---|---|---|
-| `Panes` | every pane with its id, folder, processes and records, the terminal's session (with its name) and window it is in, and what a program inside is told that it is called. With `Zoom`, also whether it fills its window. Without the name inside, `lens ask` cannot be answered | required |
+| `Panes` | every pane with its id, folder, processes and records, the terminal's session (with its name) and window it is in, and what a program inside is told that it is called. With `Zoom`, also whether it fills its window, and whether it is certainly the only pane there, counting those that are not in the list. Without the name inside, `lens ask` cannot be answered | required |
 | `Look(pane)` | a `Seen`: record, screen with colours and cursor, record | required. The records are empty without `Status` |
 | `Read(panes)` | the last 120 lines of each pane, with what has scrolled out of sight, as plain text; or for one pane why not | required |
 | `SendIf(pane, seen, part, input)` | sent; changed: nothing was typed; failed: nothing was typed, with the reason; or unclear: it is not known whether it arrived, with the reason. `part` is the lines that must be the same | `Send` |

@@ -419,7 +419,7 @@ I have updated Lens. I run `lens reload` in any pane, and the new version starts
 **From other panes and from agents**
 
 - **FR-026**: Follow MUST be a button that shows whether it is on. It starts on.
-- **FR-044**: The button that zooms Lens MUST show whether Lens is zoomed: it reads Zoom, or Restore and is lit. That comes from the terminal, so it is right after a zoom from anywhere else too. A tap does what the button says.
+- **FR-044**: The button that zooms Lens MUST show whether Lens is zoomed: it reads Zoom, or Restore and is lit. That comes from the terminal, so it is right after a zoom from anywhere else too. A tap does what the button says. While the pane of Lens is the only one of its tab, the button MUST NOT be there, because it could change nothing, and the others spread over the bar. It comes and goes with the other panes, without a restart. If Lens cannot tell whether its pane is alone, the button stays.
 - **FR-027**: Copied text that leads to nothing MUST NOT be shown or logged. Lens says only what kind it was and how long it is. Text that is not something to open MUST NOT leave this machine.
 - **FR-028**: Neither Follow nor an agent's `show` or `ask` may replace a question I am answering.
 - **FR-036**: Text that is not something to open, copied or tapped, MUST be searched for in the user's notes when an index is set.

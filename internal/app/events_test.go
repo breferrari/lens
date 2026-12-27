@@ -177,6 +177,64 @@ func TestAZoomFromElsewhereIsShownAtOnce(t *testing.T) {
 	})
 }
 
+// Zoom can change nothing while Lens has its window to itself, so the button comes and goes with the other panes.
+func TestZoomIsThereOnlyBesideAnotherPane(t *testing.T) {
+	t.Parallel()
+	runTelling(t, func(p *pane, _ *agent, s *telling) {
+		p.shows("Zoom") // the terminal has not said that Lens is alone
+		set := func(alone bool, err error) {
+			s.mu.Lock()
+			s.List, s.Err = []core.Pane{{ID: "mine", PIDs: []int{99}, Group: "s1", Alone: alone}, {ID: "elsewhere", Group: "s1", Alone: !alone}}, err
+			s.mu.Unlock()
+			s.news <- core.Event{Kind: core.LayoutChanged, Group: "s1"}
+			p.wait(time.Second)
+		}
+		for range 2 {
+			set(true, nil)
+			p.hides("Zoom")
+			p.shows("Back", "Next", "Home", "Follow")
+			set(false, nil)
+			p.shows("Zoom")
+		}
+		set(true, nil)
+		p.hides("Zoom")
+		set(true, errors.New("no server"))
+		p.shows("Zoom") // nobody knows whether it still is
+		set(true, nil)
+		p.hides("Zoom")
+	})
+}
+
+// Without events Lens still learns it, a little later.
+func TestZoomGoesAndComesWithoutEvents(t *testing.T) {
+	t.Parallel()
+	run(t, func(p *pane, _ *agent, c *counting) {
+		for _, alone := range []bool{true, false, true} {
+			c.mu.Lock()
+			c.List = []core.Pane{{ID: "mine", PIDs: []int{99}, Alone: alone}}
+			c.mu.Unlock()
+			p.wait(30 * time.Second)
+			if alone {
+				p.hides("Zoom")
+			} else {
+				p.shows("Zoom")
+			}
+		}
+	})
+}
+
+// If Lens is not certain which pane is its own, it knows nothing about that one either.
+func TestZoomStaysWhenLensCannotFindItsPane(t *testing.T) {
+	t.Parallel()
+	run(t, func(p *pane, _ *agent, c *counting) {
+		c.mu.Lock()
+		c.List = []core.Pane{{ID: "mine", PIDs: []int{99}, Alone: true}, {ID: "too", PIDs: []int{99}, Alone: true}}
+		c.mu.Unlock()
+		p.wait(30 * time.Second)
+		p.shows("Zoom")
+	})
+}
+
 // The tap goes where the button says, also when somebody else was faster.
 func TestATapRestoresOnlyWhenTheButtonSaysSo(t *testing.T) {
 	t.Parallel()

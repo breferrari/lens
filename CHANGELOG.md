@@ -2,6 +2,26 @@
 
 Built from the files in `changes/`: change those, not this. A release that is not here has its notes [on GitHub](https://github.com/breferrari/lens/releases).
 
+## v0.2.1
+
+Clearer Home and session page
+
+### New
+
+- Tasks that are built and only need your try have their own place on Home.
+
+### Better
+
+- Lens looks for a newer release every 10 minutes instead of every hour.
+- A session that waits has its buttons under what it said, with Answer it.
+- The page of a session calls your last words You said, not You asked.
+- On a wide page of a session its task and worktree stand beside its last text.
+- Every section of Home is in one order: your move, what moves, what is quiet.
+
+### Fixed
+
+- The card of a session no longer has empty rows when its reply goes on as a list.
+
 ## v0.2.0
 
 Auto-update

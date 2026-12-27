@@ -1,12 +1,12 @@
 ---
 id: LENS-65
 title: Build the changelog from a note in each pull request
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-25T15:57:17Z'
-updated_date: '2026-12-26T22:59:42Z'
+updated_date: '2026-12-27T11:12:04Z'
 field_updated_at:
-  status: '2026-12-25T16:04:40.032Z'
+  status: '2026-12-27T11:12:04.628Z'
   content: '2026-12-26T22:59:42.839Z'
 labels: []
 dependencies: []
@@ -24,6 +24,9 @@ workflow_history:
     checked: {ac: [7]}
   - at: '2026-12-26T22:59:42Z'
     checked: {ac: [8]}
+  - at: '2026-12-27T11:12:04Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description

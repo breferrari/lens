@@ -39,6 +39,7 @@ func (l *loop) record() {
 	}
 	l.device()
 	l.saw()
+	l.noteNews()
 }
 
 // depths is what Bubble Tea calls the colours of a terminal.

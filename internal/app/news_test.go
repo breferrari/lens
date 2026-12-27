@@ -329,3 +329,35 @@ func TestTheLogHasNoTextOfTheNotes(t *testing.T) {
 		}
 	}
 }
+
+// What was read before the log began is in it too. The notes can be there before the terminal says how large the pane is,
+// and the log begins with that.
+func TestTheLogHasNotesThatWereReadBeforeItBegan(t *testing.T) {
+	t.Parallel()
+	for want, n := range map[string]*teller{
+		"news version=v0.2.0 outcome=read releases=2 notes=3\n": {says: []core.News{said2, said1}},
+		"news version=v0.2.0 outcome=\"not read\"\n":            {err: errors.New("made up")},
+	} {
+		dir := t.TempDir()
+		s := installer{has: isOut}
+		with := app.App{Newer: s.newer, Install: s.install, Try: s.try, News: n.news, Log: &record.Log{Dir: dir}, Record: true}
+		runIn(t, &pane{w: 50, h: 40, sizeless: true}, &counting{}, with, func(p *pane, _ *agent, _ *counting) {
+			p.wait(5 * time.Second)
+			p.mu.Lock()
+			p.sizeless = false
+			p.mu.Unlock()
+			p.resize(50, 40, 0, 0)
+		}, func(t *testing.T, err error) {
+			if err != nil {
+				t.Error(err)
+			}
+		})
+		b, err := os.ReadFile(filepath.Join(dir, "lens.log"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if text := string(b); strings.Count(text, want) != 1 {
+			t.Errorf("%q is not once in the log:\n%s", want, text)
+		}
+	}
+}

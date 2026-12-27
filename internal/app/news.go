@@ -24,6 +24,7 @@ type told struct {
 	known   bool // it was read, also if there is nothing in it
 	asking  bool
 	next    time.Time // when to ask again if it is not known
+	note    func()    // writes down how the last read ended
 }
 
 // learn reads what is new, for each of the two that Home tells about. It downloads no program.
@@ -48,8 +49,9 @@ func (l *loop) askNews(t *told, from, to string) {
 		defer end()
 		list, err := l.News(ctx, from, to)
 		return func() {
-			l.learned(to, list, err)
 			t.asking, t.next = false, time.Now().Add(renewer)
+			t.note = func() { l.learned(to, list, err) }
+			t.note()
 			l.calmly(func() {
 				if t.version == to { // and not another one that is asked for by now
 					t.list, t.known = list, err == nil
@@ -57,6 +59,16 @@ func (l *loop) askNews(t *told, from, to string) {
 			})
 		}
 	})
+}
+
+// noteNews writes down what was read before the log began. The notes can be there before the terminal says how large the
+// pane is, and the log begins with that.
+func (l *loop) noteNews() {
+	for _, t := range []*told{&l.brought.out, &l.brought.here} {
+		if t.note != nil {
+			t.note()
+		}
+	}
 }
 
 // upTo is what is known up to a version.

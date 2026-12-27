@@ -111,7 +111,8 @@ type pane struct {
 	cellW, cellH int
 	mu           sync.Mutex
 	lens         interface{ Frame() *screen.Frame }
-	turns        int // how often Lens had something to do
+	turns        int  // how often Lens had something to do
+	sizeless     bool // the terminal has not said how large the pane is
 }
 
 // options let Bubble Tea run without a terminal.
@@ -124,6 +125,9 @@ func (p *pane) options() []tea.ProgramOption {
 			defer p.mu.Unlock()
 			p.turns++
 			p.lens = m.(interface{ Frame() *screen.Frame })
+			if _, size := msg.(tea.WindowSizeMsg); size && p.sizeless {
+				return nil
+			}
 			if s, ok := msg.(tea.ImageSupportMsg); ok && p.cellW > 0 {
 				s.Protocol, s.CellWidth, s.CellHeight = tea.ImageProtocolKitty, p.cellW, p.cellH
 				return s
@@ -241,8 +245,14 @@ func runOn(t *testing.T, c *counting, with app.App, test func(p *pane, a *agent,
 // runToEnd is for a Lens that ends by itself. ended gets what it ended with.
 func runToEnd(t *testing.T, c *counting, with app.App, test func(p *pane, a *agent, c *counting), ended func(t *testing.T, err error)) {
 	t.Helper()
+	runIn(t, &pane{w: 50, h: 40}, c, with, test, ended)
+}
+
+// runIn is for a pane that is not like the others at the start.
+func runIn(t *testing.T, p *pane, c *counting, with app.App, test func(p *pane, a *agent, c *counting), ended func(t *testing.T, err error)) {
+	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
-		p := &pane{t: t, w: 50, h: 40}
+		p.t = t
 		a := &agent{}
 		a.say(session("a", core.Working), session("bb", core.Working))
 		c.List = []core.Pane{{ID: "mine", PIDs: []int{99}}}

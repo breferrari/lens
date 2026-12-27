@@ -1,12 +1,13 @@
 ---
 id: LENS-97
 title: 'Show what a release brings: on the tile, before Install and after the update'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-26T22:12:00Z'
-updated_date: '2026-12-26T22:59:41Z'
+updated_date: '2026-12-27T11:12:03Z'
 field_updated_at:
   content: '2026-12-26T22:59:41.370Z'
+  status: '2026-12-27T11:12:03.886Z'
 labels: []
 dependencies: []
 ordinal: 87000
@@ -15,6 +16,9 @@ workflow_history:
     status: To Do
   - at: '2026-12-26T22:59:41Z'
     checked: {ac: [1, 2, 3, 4, 5, 6, 7]}
+  - at: '2026-12-27T11:12:03Z'
+    from: To Do
+    status: Done
 ---
 
 ## Description

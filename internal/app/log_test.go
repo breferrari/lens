@@ -11,6 +11,7 @@ import (
 
 	"github.com/breferrari/lens/internal/core"
 	"github.com/breferrari/lens/internal/record"
+	"github.com/breferrari/lens/internal/screen"
 )
 
 // What Lens says is in the log only if it is in the list. So everything that begins a note, and every reason to offer no
@@ -105,6 +106,10 @@ func TestTheLogNamesTheKindOfAPage(t *testing.T) {
 		if got := record.Same([]record.Fact{l.where()}); got != "page="+want+"\n" {
 			t.Errorf("%s is %q", want, got)
 		}
+	}
+	l := new(loop)
+	if l.view.News = new(screen.News); record.Same([]record.Fact{l.where()}) != "page=what is new\n" {
+		t.Errorf("what is new is %q", record.Same([]record.Fact{l.where()}))
 	}
 }
 

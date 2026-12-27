@@ -38,6 +38,8 @@ type page struct {
 	above   int  // what the screen said with it
 	column  int  // of a board, or -1 until it is shown
 	files   bool // it shows all files of a pull request
+
+	news *screen.News // instead of all that, what releases bring
 }
 
 // facts is what Home says about a page that was open.
@@ -94,7 +96,7 @@ type opening struct {
 // leave gives up what is being opened, and what was chosen: the user goes somewhere else.
 func (l *loop) leave() {
 	l.arrive()
-	l.update.chosen = "" // no answer on its way needs it
+	l.update.chosen, l.brought.page = "", nil // no answer on its way needs them
 	if !l.sending {
 		l.chosen, l.which, l.picked = nil, nil, nil
 		l.putAway()
@@ -456,7 +458,7 @@ func (l *loop) show() {
 	v := &l.view
 	v.Session, v.Doc, v.Ask, v.Failed, v.Fresh, v.Earlier, v.Looking = "", nil, nil, "", false, nil, l.opening.loud
 	if l.home {
-		v.Scroll = l.homeTop
+		v.Scroll = *l.scroll()
 		for _, p := range l.earlier {
 			e := screen.Earlier{
 				Page: p.number, Title: p.title, Session: p.session, Ref: p.ref, New: p.fresh, Opened: p.opened,
@@ -508,7 +510,7 @@ func (l *loop) markup(id string) []core.Paragraph {
 // shown keeps where the page really is, once it was drawn.
 func (l *loop) shown(scroll, above int) {
 	if l.home {
-		l.homeTop = scroll
+		*l.scroll() = scroll
 	} else if p := l.pages[l.at]; p.session != "" || p.doc != nil || p.ask != nil {
 		p.scroll, p.above, p.fresh = scroll, above, false
 	}

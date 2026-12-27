@@ -68,7 +68,8 @@ func run(args []string, from origin) (err error) {
 	}
 	a.Record = debug
 	kept, note := os.Getenv(lockVar), ""
-	if err := os.Unsetenv(lockVar); err != nil { // it is for this start only
+	a.Came = came(from, os.Getenv(updatedVar))
+	if err := errors.Join(os.Unsetenv(lockVar), os.Unsetenv(updatedVar)); err != nil { // they are for this start only
 		return err
 	}
 	for {
@@ -90,8 +91,13 @@ func run(args []string, from origin) (err error) {
 		if kept, err = socket.Keep(); err != nil {
 			return err
 		}
-		note = "could not restart: " + replace(self, kept).Error()
-		if u, ok := errors.AsType[app.Updated](ended); ok { // its tile keeps that, and a note is gone after a tap
+		u, updated := errors.AsType[app.Updated](ended)
+		var before string
+		if updated {
+			before = from.build.Main.Version
+		}
+		note, a.Came = "could not restart: "+replace(self, kept, before).Error(), core.Came{}
+		if updated { // its tile keeps that, and a note is gone after a tap
 			a.Failed, note = u.Version+" is installed, but it "+note+". This is still the old one. "+u.Back, ""
 		}
 	}
@@ -158,6 +164,7 @@ func lens(self string, from origin) (a app.App, err error) {
 		Numbers:      hub.Numbers,
 		Newer:        newer(from, hub),
 		Install:      install(from, hub, self),
+		News:         news(from, hub),
 		Trees:        repos.Trees,
 		Stands:       (&git.Stander{Repos: repos}).Stands,
 		Past:         hub.Past,

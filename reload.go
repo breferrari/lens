@@ -63,8 +63,12 @@ func try(ctx context.Context, self string) error {
 	return err
 }
 
-// replace turns this process into the program that is installed now, in the same pane and with the same settings. It
-// returns only if that fails.
-func replace(self, kept string) error {
-	return syscall.Exec(self, os.Args, append(os.Environ(), lockVar+"="+kept))
+// replace turns this process into the program that is installed now, in the same pane and with the same settings. After an
+// update it says which version was here before. It returns only if that fails.
+func replace(self, kept, before string) error {
+	env := append(os.Environ(), lockVar+"="+kept)
+	if before != "" {
+		env = append(env, updatedVar+"="+before)
+	}
+	return syscall.Exec(self, os.Args, env)
 }

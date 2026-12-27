@@ -111,7 +111,7 @@ func scrolling() map[string]View {
 	}
 	ask.Ask = &Ask{Request: r, Pictures: make([]Shown, len(r.Options))}
 	b := board("long", "x", many().Picture.Boards()[0].Tasks[:6]...)
-	return map[string]View{"a board": onBoard(b, 1), "a task": onTask(web, web.Tasks[2]), "Home": many(), "a question": longQuestion(), "a list": list, "a long list": told, "pictures": pictures, "lens ask": ask}
+	return map[string]View{"a board": onBoard(b, 1), "a task": onTask(web, web.Tasks[2]), "Home": many(), "a question": longQuestion(), "a list": list, "a long list": told, "pictures": pictures, "lens ask": ask, "news": manyNews()}
 }
 
 // pages is one page at one size. It draws each place of it once, however many rules look at it.
@@ -151,7 +151,7 @@ func TestPagesThatScroll(t *testing.T) {
 				for _, h := range []int{18, 19, 21, 24, 28, 32, 40} {
 					p := pages{v, w, h, map[int]*Frame{}}
 					endsOutsideACard(t, p)
-					if name == "Home" || name == "a board" || name == "a list" || name == "a long list" { // the others keep what is chosen whole
+					if name == "Home" || name == "a board" || name == "a list" || name == "a long list" || name == "news" { // the others keep what is chosen whole
 						leavesNoEmptyBand(t, p)
 					}
 					tapsOnlyWhatIsDrawn(t, p)

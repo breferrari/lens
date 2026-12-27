@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"runtime/debug"
 	"strings"
@@ -65,14 +66,26 @@ func TestWhatThisLensIsToldAboutReleases(t *testing.T) {
 // offers makes v0.2.0 a release whose program is this script, signed with this key.
 func offers(t *testing.T, w *world.World, private, script string) {
 	t.Helper()
+	offersWith(t, w, private, script, "")
+}
+
+// offersWith does it with a file of notes, if there is one.
+func offersWith(t *testing.T, w *world.World, private, script, notes string) {
+	t.Helper()
 	name := "lens-" + runtime.GOOS + "-" + strings.Replace(runtime.GOARCH, "amd64", "x86_64", 1)
 	content := []byte("#!/bin/sh\n" + script)
 	sums := []byte(release.Sum(name, content))
+	if notes != "" {
+		sums = append(sums, release.Sum(release.Notes, []byte(notes))...)
+	}
 	signature, err := release.Sign(private, "v0.2.0", sums)
 	if err != nil {
 		t.Fatal(err)
 	}
 	files := map[string][]byte{name: content, release.Sums: sums, release.Signature: signature}
+	if notes != "" {
+		files[release.Notes] = []byte(notes)
+	}
 	if err := w.Release("v0.2.0", time.Date(2026, 1, 3, 12, 0, 0, 0, time.UTC), files); err != nil {
 		t.Fatal(err)
 	}
@@ -202,6 +215,126 @@ func TestLensUpdatesItself(t *testing.T) {
 	holds(self+".old", old)
 	l.seen.Reset()
 	l.waitFor("storefront")
+	l.send("qq")
+	if err := l.Wait(); err != nil {
+		t.Error(err, l.said)
+	}
+}
+
+const inventedNotes = `{"versions":[
+	{"version":"v0.2.0","headline":"Made up","notes":[{"kind":"new","text":"A new thing."},{"kind":"fixed","you":true,"text":"Set\u001b[2J it again."}]},
+	{"version":"v0.1.5","notes":[{"kind":"better","text":"A better thing."}]},
+	{"version":"v0.1.0","headline":"What runs already"}]}`
+
+// What Lens is told about a release comes only from a signed file, and no program is downloaded for it.
+func TestWhatThisLensIsToldIsNew(t *testing.T) {
+	t.Parallel()
+	private, public, err := release.NewKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	stranger, _, err := release.NewKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	second := core.News{Version: "v0.2.0", Headline: "Made up", Notes: []core.Note{{Kind: "new", Text: "A new thing."}, {Kind: "fixed", You: true, Text: "Set it again."}}}
+	between := core.News{Version: "v0.1.5", Notes: []core.Note{{Kind: "better", Text: "A better thing."}}}
+	const source = "v0.1.1-0.20260102120000-0123456789ab"
+	for name, c := range map[string]struct {
+		private, notes, this, from string
+		want                       []core.News
+	}{
+		"from a release":              {private, inventedNotes, "v0.1.0", "", []core.News{second, between}},
+		"from the source":             {private, inventedNotes, source, "", []core.News{second}},
+		"after an update":             {private, inventedNotes, "v0.2.0", "v0.1.0", []core.News{second, between}},
+		"after one from the source":   {private, inventedNotes, "v0.2.0", source, []core.News{second}},
+		"signed by a stranger":        {stranger, inventedNotes, "v0.1.0", "", nil},
+		"a release without":           {private, "", "v0.1.0", "", nil},
+		"after one that is not known": {private, inventedNotes, "v0.2.0", "(devel)", nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			w := made(t)
+			hub := github.Client{Command: filepath.Join(w.Bin, "gh"), Env: w.Env()}
+			offersWith(t, w, c.private, "exit 1\n", c.notes)
+			got, err := news(origin{build: about(c.this), keys: []release.Key{{Name: "test", Public: public}}}, hub)(t.Context(), c.from, "v0.2.0")
+			if !reflect.DeepEqual(got, c.want) || (err == nil) != (c.want != nil) {
+				t.Errorf("got %+v, %v, want %+v", got, err, c.want)
+			}
+		})
+	}
+	if news(origin{build: about("(devel)")}, github.Client{}) != nil {
+		t.Error("a Lens that does not know its version asks")
+	}
+}
+
+// Only a version that the Lens before wrote there counts. A Lens that does not know what it is says nothing.
+func TestWhoStartedThisLens(t *testing.T) {
+	t.Parallel()
+	const source = "v0.1.1-0.20260102120000-0123456789ab"
+	for _, c := range []struct {
+		this, from string
+		want       core.Came
+	}{
+		{"v0.2.0", "v0.1.0", core.Came{Version: "v0.2.0", From: "v0.1.0", Was: "v0.1.0"}},
+		{"v0.2.0", source, core.Came{Version: "v0.2.0", From: source, Was: "built from the source"}},
+		{"v0.2.0", "", core.Came{}},
+		{"v0.2.0", "something", core.Came{}},
+		{source, "v0.1.0", core.Came{}},
+		{"(devel)", "v0.1.0", core.Came{}},
+	} {
+		if got := came(origin{build: about(c.this)}, c.from); got != c.want {
+			t.Errorf("%s after %q: got %+v, want %+v", c.this, c.from, got, c.want)
+		}
+	}
+}
+
+// From the tile to the Lens that comes after it: what is new is there before and once after, and the next start says nothing.
+func TestAnUpdateSaysWhatItBrings(t *testing.T) {
+	t.Parallel()
+	w, dir := made(t), short(t)
+	real, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	old, err := os.ReadFile(real)
+	if err != nil {
+		t.Fatal(err)
+	}
+	self := filepath.Join(dir, "lens")
+	if err := os.WriteFile(self, old, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	private, public, err := release.NewKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	offersWith(t, w, private, fmt.Sprintf("LENS_TEST_RUN=updated exec %q \"$@\"\n", real), inventedNotes)
+	socket := filepath.Join(dir, "s")
+	l := startAt(t, w, self, "update", "LENS_SOCK="+socket, "LENS_TEST_KEYS="+release.WriteKeys([]release.Key{{Name: "test", Public: public}}))
+	l.whole()
+	l.opens("A better thing.", func() int { return l.rowOf("Lens v0.2.0 is out · Made up") })
+	l.rowOf("Set it again.", "A new thing.")
+	time.Sleep(400 * time.Millisecond)
+	l.send("\r") // the button that installs it
+	l.rowOf("Updated to v0.2.0")
+	l.whole()
+	l.opens("It was v0.1.0 before.", func() int { return l.rowOf("Made up", "Updated to v0.2.0") })
+	l.rowOf("Set it again.", "A better thing.")
+	l.send("\x1b[D") // back
+	l.whole()
+	if text := strings.Join(l.screen.Screen().Lines(), "\n"); strings.Contains(text, "Updated to") {
+		t.Errorf("it is still there:\n%s", text)
+	}
+	l.seen.Reset()
+	if said, code := command(t, w, "LENS_SOCK="+socket, "reload"); code != 0 {
+		t.Fatalf("lens reload ended with %d and said %q", code, said)
+	}
+	l.waitFor("\x1b[?1049h") // the next one
+	l.whole()
+	if text := strings.Join(l.screen.Screen().Lines(), "\n"); strings.Contains(text, "Updated to") {
+		t.Errorf("the next start says it again:\n%s", text)
+	}
 	l.send("qq")
 	if err := l.Wait(); err != nil {
 		t.Error(err, l.said)

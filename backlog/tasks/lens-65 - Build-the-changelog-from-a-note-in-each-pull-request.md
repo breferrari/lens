@@ -1,13 +1,13 @@
 ---
 id: LENS-65
 title: Build the changelog from a note in each pull request
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-25T15:57:17Z'
-updated_date: '2026-12-26T22:06:54Z'
+updated_date: '2026-12-27T11:12:04Z'
 field_updated_at:
-  status: '2026-12-25T16:04:40.032Z'
-  content: '2026-12-26T22:06:54.866Z'
+  status: '2026-12-27T11:12:04.628Z'
+  content: '2026-12-26T22:59:42.839Z'
 labels: []
 dependencies: []
 priority: high
@@ -22,6 +22,11 @@ workflow_history:
     checked: {ac: [1, 2, 3, 4, 5, 6]}
   - at: '2026-12-26T22:06:54Z'
     checked: {ac: [7]}
+  - at: '2026-12-26T22:59:42Z'
+    checked: {ac: [8]}
+  - at: '2026-12-27T11:12:04Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -39,7 +44,7 @@ A release lists the titles of its pull requests today. Once Lens says that a new
 - [x] #5 A release has a headline of one line that says what it is about
 - [x] #6 A note can say that the user has to do something themselves. Those come first
 - [x] #7 A release makes three things from the same files: CHANGELOG.md, the text of the GitHub release, and a file of notes among the files of the release
-- [ ] #8 The file of notes is in SHA256SUMS, so the signature covers it. Lens shows it only if that is right, and makes its text safe to draw like any text from outside
+- [x] #8 The file of notes is in SHA256SUMS, so the signature covers it. Lens shows it only if that is right, and makes its text safe to draw like any text from outside
 <!-- AC:END -->
 
 ## Implementation Notes

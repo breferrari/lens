@@ -1,5 +1,5 @@
-// Package update puts a release in the place of the Lens that is installed, once it is known to be real. It does nothing
-// until Install is called, and never runs the program that it installs.
+// Package update puts a release in the place of the Lens that is installed, once it is known to be real, and reads what a
+// release says is new. It replaces nothing until Install is called, and never runs the program that it installs.
 package update
 
 import (
@@ -124,7 +124,47 @@ func Install(ctx context.Context, version string, o Options) (Result, error) {
 
 // fetch downloads the build for this computer and gives what is in it, if it is the one that was signed for this version.
 func fetch(ctx context.Context, version, dir string, o Options) ([]byte, error) {
-	names := []string{build, release.Sums, release.Signature}
+	files, err := download(ctx, version, dir, build, o)
+	if err != nil {
+		return nil, err
+	}
+	if err := release.Verify(o.Keys, version, files[release.Sums], files[release.Signature]); err != nil {
+		return nil, fmt.Errorf("%s cannot be trusted: %w", version, err)
+	}
+	if !slices.Contains(slices.Collect(strings.Lines(string(files[release.Sums]))), release.Sum(build, files[build])) {
+		return nil, fmt.Errorf("%s cannot be trusted: %s is not the file that was signed", version, build)
+	}
+	return files[build], nil
+}
+
+// News gives what a release says about itself and those before it, if it is what was signed for this version. It downloads
+// no program and changes nothing. It needs only Download and Keys.
+func News(ctx context.Context, version string, o Options) ([]release.Version, error) {
+	if o.Keys == nil {
+		var err error
+		if o.Keys, err = release.Keys(); err != nil {
+			return nil, err
+		}
+	}
+	dir, err := os.MkdirTemp("", "lens-notes-")
+	if err != nil {
+		return nil, fmt.Errorf("make a folder for the notes: %w", err)
+	}
+	defer func() { _ = os.RemoveAll(dir) }() // what is left of it is in nobody's way
+	files, err := download(ctx, version, dir, release.Notes, o)
+	if err != nil {
+		return nil, err
+	}
+	all, err := release.ReadNotes(o.Keys, version, files[release.Notes], files[release.Sums], files[release.Signature])
+	if err != nil {
+		return nil, fmt.Errorf("the notes of %s: %w", version, err)
+	}
+	return all, nil
+}
+
+// download brings one file of a release with the list of checksums and its signature. Nothing is checked yet.
+func download(ctx context.Context, version, dir, file string, o Options) (map[string][]byte, error) {
+	names := []string{file, release.Sums, release.Signature}
 	if err := o.Download(ctx, version, dir, names); err != nil {
 		return nil, fmt.Errorf("download %s: %w", version, err)
 	}
@@ -139,13 +179,7 @@ func fetch(ctx context.Context, version, dir string, o Options) ([]byte, error) 
 		}
 		files[n] = b
 	}
-	if err := release.Verify(o.Keys, version, files[release.Sums], files[release.Signature]); err != nil {
-		return nil, fmt.Errorf("%s cannot be trusted: %w", version, err)
-	}
-	if !slices.Contains(slices.Collect(strings.Lines(string(files[release.Sums]))), release.Sum(build, files[build])) {
-		return nil, fmt.Errorf("%s cannot be trusted: %s is not the file that was signed", version, build)
-	}
-	return files[build], nil
+	return files, nil
 }
 
 // write makes a program out of the bytes that were checked, so that no file can change in between. Who may run it is as

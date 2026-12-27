@@ -1,13 +1,13 @@
 ---
 id: LENS-36
 title: Publish signed builds as releases
-status: To verify
+status: In Progress
 assignee: []
 created_date: '2026-12-24T15:31:49Z'
-updated_date: '2026-12-26T22:47:50Z'
+updated_date: '2026-12-27T11:16:00Z'
 field_updated_at:
-  status: '2026-12-26T22:47:50.612Z'
-  content: '2026-12-26T03:14:24.283Z'
+  status: '2026-12-27T11:16:00.004Z'
+  content: '2026-12-27T11:16:00.004Z'
 labels: []
 dependencies: []
 references:
@@ -28,6 +28,9 @@ workflow_history:
   - at: '2026-12-26T22:47:50Z'
     from: In Progress
     status: To verify
+  - at: '2026-12-27T11:16:00Z'
+    from: To verify
+    status: In Progress
 ---
 
 ## Description
@@ -50,4 +53,6 @@ So that nobody needs Go to run Lens. Lens reads the keyboard and taps through ma
 Tried in a scratch clone with a throwaway key: both builds, the checksums, the signature, and the refusals. Two builds of one commit are the same. The settings on GitHub are made and keys.txt has the two public keys. Open: the first release. It shows that the private keys on GitHub belong to them (1), and then the README gets the steps to install (3).
 
 Criterion 1: release v0.1.0 of 2026-12-25 came from a tag on main and has a build for each kind of Mac, SHA256SUMS and SHA256SUMS.sig. The coordinator checked that day that the signature verifies with the built-in key.
+
+Moved back from To verify: the README has no steps to install a released build yet, so the open criterion cannot be tried. To build: the steps for a released build in the README (download, check against SHA256SUMS, make it runnable, where to put it, first start), each tried against a release with Go out of the path. Then To verify.
 <!-- SECTION:NOTES:END -->

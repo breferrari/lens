@@ -37,6 +37,7 @@ func (l *loop) updates() bool {
 func (l *loop) chooseUpdate(version string) {
 	if !l.updates() && version == l.view.Picture.Update.Value.Version {
 		l.update.chosen = version
+		l.chooses(l.view.Picture.Update.Value)
 	}
 }
 
@@ -97,7 +98,11 @@ func (l *loop) forgetsUpdate() {
 
 // showUpdate tells the screen how far it is.
 func (l *loop) showUpdate() screen.Updating {
-	return screen.Updating{Can: l.Install != nil && l.Try != nil, Chosen: l.update.chosen, Doing: l.update.doing, Why: l.update.why}
+	version := l.view.Picture.Update.Value.Version
+	return screen.Updating{
+		Can: l.Install != nil && l.Try != nil, Chosen: l.update.chosen, Doing: l.update.doing, Why: l.update.why,
+		Headline: headline(l.brought.out.upTo(version), version),
+	}
 }
 
 var simple = regexp.MustCompile(`^[\w./@%+-]+$`)

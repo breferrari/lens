@@ -324,3 +324,60 @@ func TestTheVersionInAFile(t *testing.T) {
 		t.Errorf("no file has the version %q", got)
 	}
 }
+
+// tells puts a file of notes into the release, and signs the list with it.
+func (p *place) tells(version, file string) {
+	p.Helper()
+	sums := append(slices.Clone(p.files[release.Sums]), release.Sum(release.Notes, []byte(file))...)
+	signature, err := release.Sign(p.private, version, sums)
+	if err != nil {
+		p.Fatal(err)
+	}
+	p.files[release.Notes], p.files[release.Sums], p.files[release.Signature] = []byte(file), sums, signature
+}
+
+const notes = `{"versions":[{"version":"v1.3.0","headline":"Made up","notes":[{"kind":"new","text":"Something."}]},{"version":"v1.2.0"}]}`
+
+// Notes are for looking only: no program is downloaded for them, and nothing changes beside Lens.
+func TestTheNotesOfARelease(t *testing.T) {
+	t.Parallel()
+	p := made(t)
+	p.tells("v1.3.0", notes)
+	got, err := News(t.Context(), "v1.3.0", p.Options)
+	if err != nil || len(got) != 2 || got[0].Headline != "Made up" || got[0].Notes[0].Text != "Something." {
+		t.Errorf("got %+v, %v", got, err)
+	}
+	if len(p.asked) != 1 || !slices.Equal(p.asked[0], []string{release.Notes, release.Sums, release.Signature}) {
+		t.Errorf("it downloaded %q", p.asked)
+	}
+	p.wants(map[string]string{"lens": "v1.2.0"})
+}
+
+func TestNotesThatAreNotSignedAreNotRead(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		does func(p *place)
+		want string
+	}{
+		"a release without":   {func(p *place) { p.offers("v1.3.0") }, "did not bring " + release.Notes},
+		"another file":        {func(p *place) { p.files[release.Notes] = []byte(notes + " ") }, "not the ones that were signed"},
+		"not listed":          {func(p *place) { p.offers("v1.3.0"); p.files[release.Notes] = []byte(notes) }, "not the ones that were signed"},
+		"no checksums":        {func(p *place) { delete(p.files, release.Sums) }, "did not bring " + release.Sums},
+		"no signature":        {func(p *place) { delete(p.files, release.Signature) }, "did not bring " + release.Signature},
+		"a key of a stranger": {func(p *place) { p.private = made(p.T).private; p.tells("v1.3.0", notes) }, "no key that Lens trusts"},
+		"only built-in keys":  {func(p *place) { p.Keys = nil }, "no key that Lens trusts"},
+		"of another version":  {func(p *place) { p.tells("v1.1.0", notes) }, "no key that Lens trusts"},
+		"not JSON":            {func(p *place) { p.offers("v1.3.0"); p.tells("v1.3.0", "New: x") }, "read the notes"},
+		"a broken download":   {func(p *place) { p.fails(errors.New("GitHub did not answer")) }, "GitHub did not answer"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			p := made(t)
+			p.tells("v1.3.0", notes)
+			c.does(p)
+			if got, err := News(t.Context(), "v1.3.0", p.Options); err == nil || !strings.Contains(err.Error(), c.want) || got != nil {
+				t.Errorf("got %+v, %v, want %q", got, err, c.want)
+			}
+		})
+	}
+}

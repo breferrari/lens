@@ -70,7 +70,11 @@ type App struct {
 	Newer func(context.Context) (core.Update, error)
 	// Install puts a release in the place of this Lens, and says where the old one is. If it fails, nothing changed, and its
 	// error says why in words for the user. It is called only after two taps, and never twice at once. nil if nobody can.
-	Install  func(context.Context, core.Update) (core.Installed, error)
+	Install func(context.Context, core.Update) (core.Installed, error)
+	// News reads what the releases after a version say, up to another one, the newest first. from is a version as Go wrote it
+	// into a Lens, or "" for this one. An error means that there is nothing that can be trusted. nil if nobody can.
+	News     func(ctx context.Context, from, to string) ([]core.News, error)
+	Came     core.Came                                               // the update that started this Lens, if one did
 	Known    Known                                                   // what tells whether something is there that another pane names
 	Watch    string                                                  // the session of the terminal whose panes are read; "" means the one Lens is in
 	Folders  []string                                                // where a name is looked for after the folders of the panes
@@ -151,6 +155,7 @@ type loop struct {
 	writing  *writing
 	drafts   map[string]screen.Field // what was written and not sent, by what it is for
 	update   updating
+	brought  brought
 	trying   bool        // the installed version is being tried
 	reload   bool        // it can start, and does when nothing is being sent
 	placed   core.PaneID // the pane that Lens was in when the terminal had it in its list last
@@ -195,6 +200,7 @@ func (a App) Run(ctx context.Context) error {
 
 	l.view.Note, l.view.Beat, l.view.Moves = a.Note, 1, !a.Still
 	l.update.why = a.Failed
+	l.brought.came = a.Came.Version != ""
 	if l.Now == nil {
 		l.Now = time.Now
 	}
@@ -224,6 +230,7 @@ func (l *loop) Init() tea.Cmd {
 	l.look()
 	l.count()
 	l.releases()
+	l.learn()
 	l.tick()
 	l.keepMoving()
 	return tea.RequestImageSupport
@@ -242,6 +249,7 @@ func (l *loop) regular() {
 	l.device()
 	l.count()
 	l.releases()
+	l.learn()
 	l.repos()
 	l.tasks()
 	l.reread()
@@ -483,6 +491,7 @@ func (l *loop) releases() {
 				if l.update.doing == "" { // the tile is about the one that is on its way
 					l.view.Picture.Update.Set(u, err, l.Now())
 				}
+				l.learn()
 			})
 		}
 	})
@@ -509,7 +518,8 @@ func (l *loop) draw() {
 	v := &l.view
 	l.forgetsUpdate()
 	v.Update = l.showUpdate()
-	v.Can, v.Back, v.Next = l.can, !l.home || v.Update.Chosen != "", len(l.pages) > 0
+	l.showNews()
+	v.Can, v.Back, v.Next = l.can, !l.home || v.Update.Chosen != "" || v.News != nil, len(l.pages) > 0
 	if !l.home {
 		v.Next = l.at < len(l.pages)-1
 	}
@@ -553,6 +563,9 @@ func (l *loop) draw() {
 }
 
 func (l *loop) scroll() *int {
+	if l.home && l.brought.page != nil {
+		return &l.brought.page.scroll
+	}
 	if l.home {
 		return &l.homeTop
 	}
@@ -569,7 +582,7 @@ func (l *loop) tooSoon(x, y int) bool {
 		}
 		was := o.frame.At(x, y)
 		if at != nil && at.Bar && o.frame.H == l.frame.H && o.frame.W == l.frame.W {
-			if was != nil && was.Do != at.Do {
+			if was != nil && was.Do != at.Do || was == nil && at.Do.Kind == screen.InstallUpdate { // its page has just come
 				return true
 			}
 		} else if !slices.Equal(content(o.frame), content(l.frame)) || o.frame.H != l.frame.H || o.frame.W != l.frame.W {
@@ -724,6 +737,10 @@ func (l *loop) do(a screen.Action) {
 		l.chooseUpdate(a.Version)
 	case screen.InstallUpdate:
 		l.installUpdate(a.Version)
+	case screen.ReadNews:
+		l.readNews()
+	case screen.HideNews:
+		l.brought.came = false
 	case screen.Which:
 		if !l.sending {
 			l.which = &a.Answer
@@ -763,8 +780,8 @@ func (l *loop) do(a screen.Action) {
 			l.which, l.chosen = nil, nil
 			return
 		}
-		if l.update.chosen != "" {
-			l.update.chosen = ""
+		if l.update.chosen != "" || l.home && l.brought.page != nil {
+			l.update.chosen, l.brought.page = "", nil
 			return
 		}
 		l.leave()

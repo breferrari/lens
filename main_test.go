@@ -47,6 +47,12 @@ func TestMain(m *testing.M) {
 			panic("the test gave no key")
 		}
 		runOrExit(os.Args[1:], origin{build: about("v0.1.0"), keys: keys})
+	case "updated": // the release that took over from it
+		keys, err := release.ReadKeys(os.Getenv("LENS_TEST_KEYS"))
+		if err != nil || len(keys) == 0 {
+			panic("the test gave no key")
+		}
+		runOrExit(os.Args[1:], origin{build: about("v0.2.0"), keys: keys})
 	case "crash":
 		if err := show(app.App{Terminal: rex.Terminal{}, Agent: &crashes{}}); err != nil {
 			panic(err)

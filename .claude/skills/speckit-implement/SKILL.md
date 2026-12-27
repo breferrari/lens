@@ -1,6 +1,6 @@
 ---
 name: "speckit-implement"
-description: "Execute the implementation plan by processing and executing all tasks defined in tasks.md"
+description: "Execute the implementation plan of one feature by processing and executing all its backlog tasks, phase by phase. Use when a whole feature or story is to be built."
 argument-hint: "Optional implementation guidance or task filter"
 compatibility: "Requires spec-kit project structure with .specify/ directory"
 metadata:
@@ -58,7 +58,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Outline
 
-1. Run `.specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks` from repo root and parse FEATURE_DIR and AVAILABLE_DOCS list. All paths must be absolute. For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
+1. Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec` from repo root and parse FEATURE_DIR and AVAILABLE_DOCS list. All paths must be absolute. For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot"). If it finds no feature directory, as in a new worktree, put `SPECIFY_FEATURE_DIRECTORY=specs/NNN-name` before the command.
 
 2. **Check checklists status** (if FEATURE_DIR/checklists/ exists):
    - Treat checklist markers as a read-only gate: scan checkbox state, report status, and ask before proceeding when needed; do NOT modify checklist files or markers
@@ -95,7 +95,13 @@ You **MUST** consider the user input before proceeding (if not empty).
      - Automatically proceed to step 3
 
 3. Load and analyze the implementation context:
-   - **REQUIRED**: Read tasks.md for the complete task list and execution plan
+   - **REQUIRED**: List the feature's tasks, the ones that refer to its spec, once as it is and once with `--completed`:
+
+     ```sh
+     tools/backlog task list --json | node -e 'for (const t of JSON.parse(require("fs").readFileSync(0)).tasks) if (t.references.some(r => r.includes("specs/NNN-name/"))) console.log(t.id, t.status, t.labels.join(","), t.title)'
+     ```
+
+     Read each task in full with `tools/backlog task view lens-N --plain`. The backlog holds the phases, the order, the state, the dependencies and the details. If there are no tasks, stop and suggest `/speckit-tasks`
    - **REQUIRED**: Read plan.md for tech stack, architecture, and file structure
    - **IF EXISTS**: Read data-model.md for entities and relationships
    - **IF EXISTS**: Read contracts/ for API specifications and test requirements
@@ -147,22 +153,24 @@ You **MUST** consider the user input before proceeding (if not empty).
    - **Terraform**: `.terraform/`, `*.tfstate*`, `*.tfvars`, `.terraform.lock.hcl`
    - **Kubernetes/k8s**: `*.secret.yaml`, `secrets/`, `.kube/`, `kubeconfig*`, `*.key`, `*.crt`
 
-5. Parse tasks.md structure and extract:
-   - **Task phases**: Setup, Tests, Core, Integration, Polish
-   - **Task dependencies**: Sequential vs parallel execution rules
-   - **Task details**: ID, description, file paths, parallel markers [P]
+5. Parse the feature's tasks and extract:
+   - **Task phases**: Setup, Tests, Core, Integration, Polish (the `phase-N` label: 1 is Setup, 2 is Foundational, then the stories, then Polish, then any Convergence. A task without one goes where its dependencies put it)
+   - **Task dependencies**: Sequential vs parallel execution rules (a task waits for its dependencies; tasks without one between them are parallel)
+   - **Task details**: ID, status, description, file paths, acceptance criteria, story label
    - **Execution flow**: Order and dependency requirements
 
 6. Execute implementation following the task plan:
    - **Phase-by-phase execution**: Complete each phase before moving to the next
-   - **Respect dependencies**: Run sequential tasks in order, parallel tasks [P] can run together
+   - **Respect dependencies**: Run sequential tasks in dependency order, parallel tasks can run together
    - **Follow TDD approach**: Execute test tasks before their corresponding implementation tasks
    - **File-based coordination**: Tasks affecting the same files must run sequentially
-   - **Validation checkpoints**: Verify each phase completion before proceeding
+   - **Validation checkpoints**: Verify each phase completion before proceeding. A task in To verify, whose open criteria only the maintainer can try, does not hold up the next phase
+   - **Claim a task**: Work on a branch from `origin/main`, in a worktree of its own. Set the task to In Progress and assign it, with `tools/backlog task edit lens-N -s "In Progress" -a @<login>`, in the commit that starts it. Push that commit, so others see it is taken. From a fork, open a draft pull request too. Pass over a task somebody else has
+   - **Pull requests**: Each one leaves Lens working, is against `main`, and holds one task. A test task goes into the pull request of the task that makes it pass. The maintainer merges
 
 7. Implementation execution rules:
    - **Setup first**: Initialize project structure, dependencies, configuration
-   - **Tests before code**: If you need to write tests for contracts, entities, and integration scenarios
+   - **Tests before code**: If you need to write tests for contracts, entities, and integration scenarios. In this repository always: one failing test per criterion, failing for the right reason, and for each invariant touched its `TestInvariant<N>` test
    - **Core development**: Implement models, services, CLI commands, endpoints
    - **Integration work**: Database connections, middleware, logging, external services
    - **Polish and validation**: Unit tests, performance optimization, documentation
@@ -170,18 +178,20 @@ You **MUST** consider the user input before proceeding (if not empty).
 8. Progress tracking and error handling:
    - Report progress after each completed task
    - Halt execution if any non-parallel task fails
-   - For parallel tasks [P], continue with successful tasks, report failed ones
+   - For parallel tasks, continue with successful tasks, report failed ones
    - Provide clear error messages with context for debugging
    - Suggest next steps if implementation cannot proceed
-   - **IMPORTANT** For completed tasks, make sure to mark the task off as [X] in the tasks file.
+   - **IMPORTANT** Tick each criterion in the commit that meets it, with `tools/backlog task edit lens-N --check-ac <index>`, and note its evidence on the task with `--append-notes`. Never tick one that was not met.
+   - **IMPORTANT** For completed tasks, make sure to set the end state in the pull request that finishes them: Done when every criterion is met, or To verify when every open criterion needs the maintainer. Update the spec there too if behaviour changed.
+   - A question that holds up a task goes on it with `tools/backlog task ask`. Go on with a task that does not wait for it.
 
 9. Completion validation:
-   - Verify all required tasks are completed
+   - Verify all required tasks are completed: each is Done, or in To verify
    - Check that implemented features match the original specification
-   - Validate that tests pass and coverage meets requirements
+   - Validate that tests pass and coverage meets requirements: run `tools/check`, and read the change against [`docs/go.md`](../../../docs/go.md). For anything on screen, look at it at 50 columns and at 104, in the invented world
    - Confirm the implementation follows the technical plan
 
-Note: This command assumes a complete task breakdown exists in tasks.md. If tasks are incomplete or missing, suggest running `/speckit-tasks` first to regenerate the task list.
+Note: This command assumes a complete task breakdown exists in the backlog. If tasks are incomplete or missing, suggest running `/speckit-tasks` first to regenerate the task list.
 
 ## Mandatory Post-Execution Hooks
 
@@ -224,7 +234,7 @@ Report final status with summary of completed work.
 
 ## Done When
 
-- [ ] All tasks in tasks.md completed and marked `[X]`
+- [ ] All tasks of the feature completed, and Done or To verify in the backlog with their met criteria ticked
 - [ ] Implementation validated against specification, plan, and test coverage
 - [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
 - [ ] Completion reported to user with summary of completed work

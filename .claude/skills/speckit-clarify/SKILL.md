@@ -196,7 +196,7 @@ Execution steps:
        - Ensure a `## Clarifications` section exists (create it just after the highest-level contextual/overview section per the spec template if missing).
        - Under it, create (if not present) a `### Session YYYY-MM-DD` subheading for today.
     - Append a bullet line immediately after acceptance: `- Q: <question> → A: <final answer>`.
-    - Record the same answer on the task: `tools/backlog task answer lens-N <number> "<final answer>"`.
+    - Record the same answer on the task: `tools/backlog task answer lens-N <number> "<final answer>"`. A ruling of the maintainer is also a decision: [next-task](../next-task/SKILL.md#a-decision-is-made) says how to record it.
     - Then immediately apply the clarification to the most appropriate section(s):
        - Functional ambiguity → Update or add a bullet in Functional Requirements.
        - User interaction / actor distinction → Update User Stories or Actors subsection (if present) with clarified role, constraint, or scenario.

@@ -60,7 +60,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 1. **Setup**: Run `.specify/scripts/bash/setup-tasks.sh --json` from repo root and parse FEATURE_DIR, TASKS_TEMPLATE_CONTENT, TASKS_TEMPLATE, and AVAILABLE_DOCS list. `FEATURE_DIR` and `TASKS_TEMPLATE` must be absolute paths when provided. `AVAILABLE_DOCS` is a list of document names/relative paths available under `FEATURE_DIR` (for example `research.md` or `contracts/`). For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
    - If it finds no feature directory, as in a new worktree, put `SPECIFY_FEATURE_DIRECTORY=specs/NNN-name` before the command.
-   - **Approval**: The maintainer has approved plan.md, and its constitution check passes. If not, stop and ask.
+   - **Approval**: The maintainer has approved plan.md, and its constitution check passes. If not, stop and ask. The decisions that research.md links are then accepted too: `tools/backlog decision accept decision-N` for each that is still proposed.
    - **Tasks that exist**: The feature's tasks are the ones that refer to its spec. `--search` does not look at references, so list them with this, once as it is and once with `--completed`:
 
      ```sh

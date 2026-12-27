@@ -132,6 +132,15 @@ Command ends after Phase 1 design. Report branch, IMPL_PLAN path, and generated 
    - Rationale: [why chosen]
    - Alternatives considered: [what else evaluated]
 
+   Record each decision in the backlog too, as proposed, because the maintainer has not approved the plan yet. Look first in `tools/backlog decision list --plain`, so that none is there twice. The title says what to do:
+
+   ```sh
+   tools/backlog decision create "Title" --context "What made it necessary. From specs/NNN-name/research.md" \
+     --decision "..." --consequences "What follows, also what it costs" --alternatives "..."
+   ```
+
+   `research.md` keeps its text and links the decision, for example `[decision-N](../../backlog/decisions/Title.md)`. When the maintainer approves the plan, `tools/backlog decision accept decision-N` makes each accepted. [next-task](../next-task/SKILL.md#a-decision-is-made) says the rest, also how one decision replaces another.
+
 **Output**: research.md with all NEEDS CLARIFICATION resolved
 
 ### Phase 1: Design & Contracts
@@ -166,5 +175,6 @@ Command ends after Phase 1 design. Report branch, IMPL_PLAN path, and generated 
 ## Done When
 
 - [ ] Plan workflow executed and design artifacts generated
+- [ ] Each decision in research.md is in the backlog, and linked from there
 - [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
 - [ ] Completion reported to user with branch, plan path, and generated artifacts

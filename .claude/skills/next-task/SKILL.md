@@ -12,7 +12,7 @@ One task, one worktree, one pull request.
 1. **Clean up** what an earlier session left: `tools/clean-up`. It removes the worktree and local branch of each merged pull request. Pass on every line that says `you decide`, and go on.
 2. **Find it.** `git fetch`, then `tools/backlog task list --ready --json`. Take the first. If none is ready, say what blocks the rest and stop.
 3. **Claim it.** Make a worktree beside this one from `origin/main`. In it, set the task to In Progress and assign it. Commit that and push the branch right away, so others see it is taken. From a fork, open a draft pull request too.
-4. **Plan.** Read the task, its spec and the constitution. Write a short plan in the task, show it, and **wait for a yes from the person you work for**. No answer is not a yes.
+4. **Plan.** Read the task, its spec and the constitution. Write a short plan in the task, show it, and **wait for a yes from the person you work for**. No answer is not a yes. If the plan chooses between alternatives, the yes makes it a decision: see below.
 5. **Build, test first.** One failing test per criterion, failing for the right reason. Each invariant touched has its `TestInvariant<N>` test.
 6. **Check.** Run `tools/check`, and read the change against `docs/go.md`. For anything on screen, look at it at 50 columns and at 104, in the invented world.
 7. **Close.** Check each criterion with its evidence, set the task to Done, or to To verify if every open criterion needs the maintainer, and update the spec if behaviour changed. All of it goes in the same pull request.
@@ -30,6 +30,19 @@ tools/backlog task create "Shape ..." -s "In Progress" -d "Why the feature is wa
   --ac "The maintainer approved the spec, then the plan" \
   --ref specs/NNN-name/spec.md -m "Name"
 ```
+
+## A decision is made
+
+A ruling the maintainer gives in answer to a question, and a choice between alternatives that got a yes, are recorded in `backlog/decisions/`. Look first in `tools/backlog decision list --plain`, so that none is there twice. The title says what to do, as in "Sign releases on GitHub with one of two keys", and the context names the spec or task it came from:
+
+```sh
+tools/backlog decision create "Title" -s accepted \
+  --context "What made it necessary. From LENS-N" --decision "What holds from now on" \
+  --consequences "What follows, also what it costs" --alternatives "What else there was, and why not"
+tools/backlog task edit lens-N --add-decision decision-N
+```
+
+Without the yes it is not accepted: leave out `-s accepted`, and it is proposed. `tools/backlog decision accept decision-N` or `reject` settles it later. A decision that replaces another is made with `tools/backlog decision supersede decision-N "Title"` and the same options. The text of the old one stays.
 
 ## Stop and ask when
 

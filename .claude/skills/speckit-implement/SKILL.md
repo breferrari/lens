@@ -108,7 +108,7 @@ You **MUST** consider the user input before proceeding (if not empty).
    - **IF EXISTS**: Read research.md for technical decisions and constraints
    - **IF EXISTS**: Read .specify/memory/constitution.md for governance constraints
    - **IF EXISTS**: Read quickstart.md for integration scenarios
-   - **REQUIRED**: Follow these parts of [next-task](../next-task/SKILL.md), which hold here too: "A question comes up" and "Stop and ask when"
+   - **REQUIRED**: Follow these parts of [next-task](../next-task/SKILL.md), which hold here too: "A question comes up", "A decision is made" and "Stop and ask when"
    - Use next-task instead when only the one next ready task is to be built, or a task that belongs to no feature. It takes that task to one pull request
 
 4. **Project Setup Verification**:
@@ -186,6 +186,7 @@ You **MUST** consider the user input before proceeding (if not empty).
    - **IMPORTANT** Tick each criterion in the commit that meets it, with `tools/backlog task edit lens-N --check-ac <index>`, and note its evidence on the task with `--append-notes`. Never tick one that was not met.
    - **IMPORTANT** For completed tasks, make sure to set the end state in the pull request that finishes them: Done when every criterion is met, or To verify when every open criterion needs the maintainer. Update the spec there too if behaviour changed.
    - A question that holds up a task goes on it with `tools/backlog task ask`. Go on with a task that does not wait for it.
+   - A choice between alternatives that the plan leaves open needs a yes. Record it then with `tools/backlog decision create`, as [next-task](../next-task/SKILL.md#a-decision-is-made) says.
 
 9. Completion validation:
    - Verify all required tasks are completed: each is Done, or in To verify

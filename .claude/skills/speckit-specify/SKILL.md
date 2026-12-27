@@ -231,7 +231,7 @@ Given that feature description, do this:
         5. Number questions sequentially (Q1, Q2, Q3 - max 3 total)
         6. Present all questions together before waiting for responses. First put each one, with its options, on the task that it blocks, or on the feature's "Shape ..." task, with `tools/backlog task ask lens-N "..."`: [next-task](../next-task/SKILL.md#a-question-comes-up) says how, and how to create that task. The marker stays in the spec, and the backlog holds what is open
         7. Wait for user to respond with their choices for all questions (e.g., "Q1: A, Q2: Custom - [details], Q3: B")
-        8. Update the spec by replacing each [NEEDS CLARIFICATION] marker with the user's selected or provided answer, and record the answer on the task with `tools/backlog task answer lens-N <number> "..."`
+        8. Update the spec by replacing each [NEEDS CLARIFICATION] marker with the user's selected or provided answer, and record the answer on the task with `tools/backlog task answer lens-N <number> "..."`. A ruling of the maintainer is also a decision: [next-task](../next-task/SKILL.md#a-decision-is-made) says how to record it
         9. Re-run validation after all clarifications are resolved
 
    d. **Update Checklist**: After each validation iteration, update the checklist file with current pass/fail status

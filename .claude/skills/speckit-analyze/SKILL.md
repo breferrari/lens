@@ -1,6 +1,6 @@
 ---
 name: "speckit-analyze"
-description: "Perform a non-destructive cross-artifact consistency and quality analysis across spec.md, plan.md, and tasks.md after task generation."
+description: "Perform a non-destructive cross-artifact consistency and quality analysis across spec.md, plan.md, and the feature's backlog tasks after task generation and before the first task is taken. Not for comparing the code with the spec, which is speckit-converge."
 argument-hint: "Optional focus areas for analysis"
 compatibility: "Requires spec-kit project structure with .specify/ directory"
 metadata:
@@ -58,11 +58,11 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Goal
 
-Identify inconsistencies, duplications, ambiguities, and underspecified items across the three core artifacts (`spec.md`, `plan.md`, `tasks.md`) before implementation. When `data-model.md` exists, also check constrained-field task citations and constraint consistency against it. This command MUST run only after `/speckit-tasks` has successfully produced a complete `tasks.md`.
+Identify inconsistencies, duplications, ambiguities, and underspecified items across the three core artifacts (`spec.md`, `plan.md`, and the feature's tasks in the backlog) before implementation. When `data-model.md` exists, also check constrained-field task citations and constraint consistency against it. This command MUST run only after `/speckit-tasks` has successfully produced the tasks.
 
 ## Operating Constraints
 
-**STRICTLY READ-ONLY**: Do **not** modify any files. Output a structured analysis report. Offer an optional remediation plan (user must explicitly approve before any follow-up editing commands would be invoked manually).
+**STRICTLY READ-ONLY**: Do **not** modify any files or tasks, also when the fix is obvious. Output a structured analysis report. Offer an optional remediation plan (user must explicitly approve before any follow-up editing commands would be invoked manually).
 
 **Constitution Authority**: The project constitution (`.specify/memory/constitution.md`) is **non-negotiable** within this analysis scope. Constitution conflicts are automatically CRITICAL and require adjustment of the spec, plan, or tasks—not dilution, reinterpretation, or silent ignoring of the principle. If a principle itself needs to change, that must occur in a separate, explicit constitution update outside `/speckit-analyze`.
 
@@ -70,14 +70,21 @@ Identify inconsistencies, duplications, ambiguities, and underspecified items ac
 
 ### 1. Initialize Analysis Context
 
-Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks` once from repo root and parse JSON for FEATURE_DIR and AVAILABLE_DOCS. Derive absolute paths:
+Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec` once from repo root and parse JSON for FEATURE_DIR and AVAILABLE_DOCS. If it finds no feature directory, as in a new worktree, put `SPECIFY_FEATURE_DIRECTORY=specs/NNN-name` before the command. Derive absolute paths:
 
 - SPEC = FEATURE_DIR/spec.md
 - PLAN = FEATURE_DIR/plan.md
-- TASKS = FEATURE_DIR/tasks.md
+- TASKS = the feature's tasks in the backlog (the command is below)
+- CONTRACTS = FEATURE_DIR/contracts/ (optional)
 - DATA_MODEL = FEATURE_DIR/data-model.md (optional)
 
-Abort with an error message if any required file is missing (instruct the user to run missing prerequisite command).
+The feature's tasks are the ones that refer to its spec. `--search` does not look at references, so list them with this, once as it is and once with `--completed`. Then read each in full with `tools/backlog task view lens-N --plain`:
+
+```sh
+tools/backlog task list --json | node -e 'for (const t of JSON.parse(require("fs").readFileSync(0)).tasks) if (t.references.some(r => r.includes("specs/NNN-name/"))) console.log(t.id, t.status, t.labels.join(","), t.title)'
+```
+
+Note the commit you read. Abort with an error message if any required file is missing or the feature has no tasks (instruct the user to run missing prerequisite command).
 For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
 
 ### 2. Load Artifacts (Progressive Disclosure)
@@ -99,13 +106,21 @@ Load only the minimal necessary context from each artifact:
 - Phases
 - Technical constraints
 
-**From tasks.md:**
+**From contracts/ (if present):**
 
-- Task IDs
-- Descriptions
-- Phase grouping
-- Parallel markers [P]
+- Numbered rules and table rows
+
+**From the backlog tasks:**
+
+- Task IDs and statuses
+- Descriptions and acceptance criteria
+- Phase grouping and story (labels)
+- Dependencies (none between two tasks: they are parallel)
 - Referenced file paths
+
+**From the other files of the feature (research.md, quickstart.md, if present):**
+
+- What they decide, measure or settle
 
 **From data-model.md (if present):**
 
@@ -114,7 +129,7 @@ Load only the minimal necessary context from each artifact:
 
 **From constitution:**
 
-- Load `.specify/memory/constitution.md` for principle validation
+- Load `.specify/memory/constitution.md` for principle validation. It does not use the word MUST: each of its principles and each of its invariants is one
 
 ### 3. Build Semantic Models
 
@@ -161,6 +176,13 @@ Focus on high-signal findings. Limit to 50 findings total; aggregate remainder i
 - Require an explicit association between each cited field and its canonical definition. Mere co-occurrence of a document reference and a field mention is not a citation; for example, task prose setting `Request.SuspendReason` to 500 is not a citation just because the task cites data-model.md for `Request.Remark`
 - Report unresolved field citations with their task IDs and locations; they must not be guessed as aliases or counted as coverage for another field. Also report any canonical field left uncovered
 
+- In this repository, also count as a requirement every non-functional requirement, success criterion that a person has to measure, acceptance scenario, edge case and table row, in spec.md and in contracts/. Split one that asks for several things into its parts
+  - A part is covered when a task's criterion asks for it, or when a task names its number or its story and the part belongs to what that task's title says
+  - An edge case or table row is also covered by a covered requirement that says the same
+  - A task that only checks the finished program does not cover what has to be built
+- Steps of the plan without a task, and tasks that serve no requirement, no invariant and no step of the plan
+- Invariants no task names: for each invariant of the constitution, find the tasks whose work could break it. Each names it by number in its criteria, because the test of an earlier task covers only what existed then, and one in a later task comes too late. The exception is a test that by its own words covers all code to come, such as one that reads every import
+
 #### F. Inconsistency
 
 - Terminology drift (same concept named differently across files)
@@ -169,6 +191,15 @@ Focus on high-signal findings. Limit to 50 findings total; aggregate remainder i
 - Conflicting requirements (e.g., one requires Next.js while other specifies Vue)
 - Task-stated field constraints that contradict data-model.md, even when a valid citation is present. Compare any clearly identified field's task prose even when its citation is missing; check length, nullable/required status, enum values, and validation rules
 - For each field mismatch, identify the exact `Entity.field`, task ID, canonical and task-stated restrictions, and both source locations. Do not flag citation-only tasks or semantically matching paraphrases for omitting/rewording constraint values. Do not invent canonical values when the source restriction is unclear; use the existing ambiguity/underspecification passes for unclear definitions
+
+- Two places that cannot both be true, in the spec, its contracts, the plan, the constitution or the tasks
+- A task that promises something which needs work from a task it does not wait for
+
+#### G. Refute Each Finding
+
+- Read both places again and search for the answer elsewhere, the decisions in `backlog/decisions/` included
+- Look in `gh pr list --base main` for an open pull request that settles it, and name it
+- Drop what does not hold. A finding has evidence: the words that clash or are missing. A matter of taste or a better idea is not a finding
 
 ### 5. Severity Assignment
 
@@ -179,17 +210,21 @@ Use this heuristic to prioritize findings:
 - **MEDIUM**: Terminology drift, missing non-functional task coverage, underspecified edge case
 - **LOW**: Style/wording improvements, minor redundancy not affecting execution order
 
+For the checks this repository adds: a requirement part or a step of the plan without a task, an invariant no task names, and a promise without its dependency are **HIGH**, unless CRITICAL applies. A task that serves nothing is **MEDIUM**. An ambiguity is **HIGH** when two people could follow every word and build things so different that the maintainer would send one back, and nothing in the spec, the plan, the tasks or what they point to settles it.
+
 ### 6. Produce Compact Analysis Report
 
 Output a Markdown report (no file writes) with the following structure:
 
 ## Specification Analysis Report
 
+Start with the commit that was read, and how many requirements (before splitting), tasks and invariants were checked. Within a severity, contradictions with an invariant come first, then other contradictions, requirements or steps of the plan without a task, invariants not named, tasks without a requirement, and wording.
+
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
 | A1 | Duplication | HIGH | spec.md:L120-134 | Two similar requirements ... | Merge phrasing; keep clearer version |
 
-(Add one row per finding; generate stable IDs prefixed by category initial.)
+(Add one row per finding; generate stable IDs prefixed by category initial. One cause is one finding, with every task it touches; for invariants not named, that is one finding for each invariant. The location names the requirement, task and criterion, or invariant by number. The summary also says what happens if it stays.)
 
 **Coverage Summary Table:**
 
@@ -209,8 +244,9 @@ Use the existing finding table for field findings, including source locations an
 
 **Metrics:**
 
-- Total Requirements
+- Total Requirements (before splitting)
 - Total Tasks
+- Invariants checked
 - Coverage % (requirements with >=1 task)
 - Ambiguity Count
 - Duplication Count
@@ -222,7 +258,7 @@ At end of report, output a concise Next Actions block:
 
 - If CRITICAL issues exist: Recommend resolving before `/speckit-implement`
 - If only LOW/MEDIUM: User may proceed, but provide improvement suggestions
-- Provide explicit command suggestions: e.g., "Run /speckit-specify with refinement", "Run /speckit-plan to adjust architecture", "Manually edit tasks.md to add coverage for 'performance-metrics'"
+- Provide explicit command suggestions: e.g., "Run /speckit-specify with refinement", "Run /speckit-plan to adjust architecture", "Run /speckit-tasks to add a task that covers 'performance-metrics'"
 
 ### 8. Offer Remediation
 
@@ -276,7 +312,7 @@ After reporting, check if `.specify/extensions.yml` exists in the project root.
 - **NEVER hallucinate missing sections** (if absent, report them accurately)
 - **Prioritize constitution violations** (these are always CRITICAL)
 - **Use examples over exhaustive rules** (cite specific instances, not generic patterns)
-- **Report zero issues gracefully** (emit success report with coverage statistics)
+- **Report zero issues gracefully** (emit success report with coverage statistics, and say "Nothing found")
 
 ## Context
 

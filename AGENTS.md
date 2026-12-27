@@ -22,7 +22,7 @@ Pull requests target `main`.
 
 Tasks live only in `backlog/`: no `tasks.md`, no roadmap file, no task status in the README. A change in behaviour edits the spec of that feature in the same pull request. GitHub issues are for people [without write access](#how-work-moves); each becomes a task that links back.
 
-**No work without a task.** What somebody asks for becomes a task in `backlog/` before it is started, with acceptance criteria, and nobody has to ask for the task. There are two exceptions: a small fix of a bug that was just reported, and a small fix from a fork. There the pull request is the record. The board is where people see what is going on, so work without a task cannot be seen.
+**No work without a task.** What somebody asks for becomes a task in `backlog/` before it is started, with acceptance criteria, and nobody has to ask for the task. There are three exceptions: a small fix of a bug that was just reported, a small fix of wording, and a small fix from a fork. There the pull request is the record. The board is where people see what is going on, so work without a task cannot be seen.
 
 **A small fix** is a fix of a bug or of wording that changes nothing a spec describes. It needs no spec and no `plan.md`. When it has a task, the short plan in the task and the yes to it stay. For a bug that was just reported, make a branch from `origin/main`, fix it, and open the pull request, without `/next-task`. From a fork, whoever merges the pull request creates no task for it.
 

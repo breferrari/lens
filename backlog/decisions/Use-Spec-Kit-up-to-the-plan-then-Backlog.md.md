@@ -1,9 +1,10 @@
 ---
-updated_date: '2026-12-23T17:11:58Z'
+superseded_by: decision-5
+updated_date: '2026-12-27T11:47:13Z'
 id: decision-2
 title: Use Spec Kit up to the plan, then Backlog.md
 date: '2026-12-23T14:49:38Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

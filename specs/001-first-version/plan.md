@@ -332,7 +332,7 @@ For the other pages, LENS-5 saves the first prototype's screens. Every other dif
 
 ## Order of work
 
-Each step leaves Lens working. `/split-plan` cuts them into tasks.
+Each step leaves Lens working. `/speckit-tasks` cuts them into tasks (decision-5).
 
 1. **The reference:** save the prototype's screens (LENS-5).
 2. **A thin slice through every part:** one real session shown on Home, with the import test, the terminal tests and the invented second terminal. The borders are tested before there is much behind them.

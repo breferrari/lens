@@ -12,6 +12,8 @@ disable-model-invocation: false
 ---
 
 
+**When**: This command runs after `/speckit-plan`, because its script stops without a plan.md, and before `/speckit-tasks`.
+
 ## Checklist Purpose: "Unit Tests for English"
 
 **CRITICAL CONCEPT**: Checklists are **UNIT TESTS FOR REQUIREMENTS WRITING** - they validate the quality, clarity, and completeness of requirements in a given domain.
@@ -88,8 +90,9 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Execution Steps
 
-1. **Setup**: Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --template checklist-template` from repo root and parse JSON for FEATURE_DIR, AVAILABLE_DOCS list, and TEMPLATE_CONTENT.
+1. **Setup**: Run `SPECIFY_FEATURE_DIRECTORY=specs/NNN-name .specify/scripts/bash/check-prerequisites.sh --json --require-spec --template checklist-template` from repo root and parse JSON for FEATURE_DIR, AVAILABLE_DOCS list, and TEMPLATE_CONTENT.
    - All file paths must be absolute.
+   - Name the feature in the call: `SPECIFY_FEATURE_DIRECTORY` is the feature's directory, such as `specs/002-log`. Take it from what the user named, or else from the `--ref` of the task to its spec, as [Name the feature](../speckit-tasks/SKILL.md#name-the-feature) says. The script stops without it in a new worktree.
    - For single quotes in args like "I'm Groot", use escape syntax: e.g 'I'\''m Groot' (or double-quote if possible: "I'm Groot").
 
 2. **IF EXISTS**: Load `.specify/memory/constitution.md` for project principles and governance constraints.
@@ -135,7 +138,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 5. **Load feature context**: Read from FEATURE_DIR:
    - spec.md: Feature requirements and scope
    - plan.md: Technical details, dependencies
-   - tasks.md (if exists): Implementation tasks
+   - Backlog tasks of the feature (if any): Implementation tasks, the ones in its milestone, listed as [The tasks of one feature](../speckit-tasks/SKILL.md#the-tasks-of-one-feature) says
 
    **Context Loading Strategy**:
    - Load only necessary portions relevant to active focus areas (avoid full-file dumping)
@@ -269,6 +272,19 @@ You **MUST** consider the user input before proceeding (if not empty).
    - Depth level
    - Actor/timing
    - Any explicit user-specified must-have items incorporated
+
+9. **Offer tasks for what is missing**: An unticked item is work only if the requirements have to change for it: what it asks about is missing, vague or in conflict in the spec or plan, and you can show it, or an item the reviewer left open for that reason. One that only waits for the reviewer is not. If there are any, ask the maintainer which are to become tasks. For those, show the list (title, criteria, what waits on what) and wait for the yes. No answer is not a yes. Look first at the feature's tasks, the ones that only refer to its spec, and in `tools/backlog draft list --plain`: name a task that already covers an item, and create no second copy. [The tasks of one feature](../speckit-tasks/SKILL.md#the-tasks-of-one-feature) has both commands.
+
+   Create one task for each accepted item:
+
+   ```sh
+   tools/backlog task create "Title" -l finding \
+     -d "checklists/ux.md CHK004 [Gap] (HIGH). Evidence: ... Purpose: ... Checked against: ..." \
+     --ac "something a test or a person can check" --dep lens-N \
+     --ref specs/NNN-name/spec.md --doc doc-N -m "NNN-name"
+   ```
+
+   The severity is CRITICAL, HIGH, MEDIUM or LOW, as in [speckit-analyze](../speckit-analyze/SKILL.md#5-severity-assignment). `-m` is the feature's [milestone](../speckit-tasks/SKILL.md#milestones). If it is completed, this is new work on an old spec: leave out `-m`, and the task keeps only its reference. Leave `--dep` out if the task waits for nothing. A finding gets no phase label. If the feature has a [plan of tasks](../speckit-tasks/SKILL.md#the-plan-of-tasks) already, `--doc` links it and nobody edits it; else leave `--doc` out. The task itself says its purpose, and the checkpoint or test it is checked against. Items nobody accepted create nothing, and no marker in a checklist changes. The new tasks go on the branch of the "Shape ..." task and reach `main` in its pull request. If that is merged already, they go [with the work at hand](../next-task/SKILL.md#a-task-for-later), or without any on a branch from `origin/main` named `tasks-NNN-name` and a few words, such as `tasks-002-log-gaps`. Commit the tasks there, push, open the pull request, and stop: they can be taken once it is merged.
 
 **Important**: Each `/speckit-checklist` command invocation uses a short, descriptive checklist filename and either creates a new file or appends to an existing one. This allows:
 

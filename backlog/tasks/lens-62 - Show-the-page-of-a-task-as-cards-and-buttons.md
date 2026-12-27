@@ -4,11 +4,12 @@ title: Show the page of a task as cards and buttons
 status: Done
 assignee: []
 created_date: '2026-12-25T15:57:09Z'
-updated_date: '2026-12-25T17:52:55Z'
+updated_date: '2026-12-27T14:45:15Z'
 field_updated_at:
   status: '2026-12-25T17:52:55.355Z'
-  content: '2026-12-25T17:52:55.355Z'
+  content: '2026-12-27T14:45:15.975Z'
 labels: []
+milestone: 004-backlog-view
 dependencies:
   - LENS-60
 references:

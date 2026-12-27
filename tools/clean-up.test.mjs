@@ -32,7 +32,7 @@ const merged = branch => { const d = task(branch); pull(branch); return d }
 
 mkdirSync(repo); mkdirSync(bin); gh(working)
 git(repo, 'init', '-q', '-b', 'main')
-writeFileSync(join(repo, '.gitignore'), '/lens\n/dist/\n.private-words\nfeature.json\n'); writeFileSync(join(repo, 'a.txt'), 'one')
+writeFileSync(join(repo, '.gitignore'), '/lens\n/dist/\n.private-words\n/.specify/feature.json\n/.specify/notes\n'); writeFileSync(join(repo, 'a.txt'), 'one')
 mkdirSync(join(repo, '.specify')); writeFileSync(join(repo, '.specify', 'a.txt'), 'one')
 git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one')
 git(repo, 'branch', 'lets-go')
@@ -56,13 +56,17 @@ writeFileSync(join(merged('untracked'), 'note é.txt'), 'x'); refused.untracked 
 writeFileSync(join(merged('private'), '.private-words'), 'x'); refused.private = /\.private-words/
 mkdirSync(join(merged('ignored-folder'), 'dist')); writeFileSync(join(at('ignored-folder'), 'dist', 'x'), 'x'); refused['ignored-folder'] = /dist\//
 mkdirSync(join(merged('lens-folder'), 'lens')); writeFileSync(join(at('lens-folder'), 'lens', 'x'), 'x'); refused['lens-folder'] = /lens\//
+merged('spec-notes'); for (const f of ['feature.json', 'notes']) writeFileSync(join(at('spec-notes'), '.specify', f), 'x'); refused['spec-notes'] = /still has \.specify\/notes \(ignored\)$/
 git(merged('hidden'), 'update-index', '--skip-worktree', 'a.txt'); writeFileSync(join(at('hidden'), 'a.txt'), 'edited'); refused.hidden = /a\.txt/
 rmSync(merged('gone'), { recursive: true }); refused.gone = /folder is missing/
 git(repo, 'worktree', 'add', '-q', '--detach', at('detached'), 'main')
 git(repo, 'config', 'status.showUntrackedFiles', 'no') // a person's own setting must not hide a file
 // Finished: a built binary or Spec Kit's note of the feature is no reason to stay, and a branch may have lost its worktree already.
 writeFileSync(join(merged('done'), 'lens'), 'binary'); writeFileSync(join(at('done'), '.specify', 'feature.json'), '{}')
-merged('done-no-tree'); git(repo, 'worktree', 'remove', at('done-no-tree'))
+// The last commit came from another clone, and this one never fetched it: only GitHub has it.
+const far = join(dir, 'far'); task('copy'); git(dir, 'clone', '-q', '-b', 'copy', repo, far); commit(far, 'from another clone')
+git(far, 'update-ref', `refs/pull/${pulls.length + 1}/head`, 'HEAD'); pull('copy', 'MERGED', git(far, 'rev-parse', 'HEAD')); git(repo, 'remote', 'add', 'origin', far)
+merged('raced'); merged('done-no-tree'); git(repo, 'worktree', 'remove', at('done-no-tree'))
 
 const state = () => git(repo, 'for-each-ref') + git(repo, 'worktree', 'list', '--porcelain')
 const before = state(), same = name => check(name, state() === before && existsSync(at('done')), 'something was removed')
@@ -81,9 +85,14 @@ check('--dry-run says what it would remove', shown.status === 0 && /would remove
 same('--dry-run removes nothing')
 
 // A hook leaves GIT_DIR behind, which would point every question at one worktree.
+// Another run removes `raced` just before this one does.
+const realGit = execFileSync('sh', ['-c', 'command -v git'], { env, encoding: 'utf8' }).trim()
+writeFileSync(join(bin, 'git'), `#!/bin/sh\ncase "$*" in *"worktree remove ${at('raced')}") "${realGit}" "$@"; "${realGit}" branch -qD raced;; esac\nexec "${realGit}" "$@"\n`); chmodSync(join(bin, 'git'), 0o755)
 const real = cleanUp([], { GIT_DIR: join(repo, '.git'), GIT_WORK_TREE: repo })
 check('it ends well', real.status === 0, `exit ${real.status}, said ${real.said}`)
 check('a merged task loses its worktree', !existsSync(at('done')), real.said)
+check('what another run removed is no failure', !has('raced') && !existsSync(at('raced')) && !/git failed/.test(real.said), real.said)
+check('a local copy that is only behind goes', !has('copy') && !existsSync(at('copy')), real.said)
 check('and its branch', !has('done'), real.said)
 check('a merged branch without a worktree goes too', !has('done-no-tree'), real.said)
 for (const [branch, why] of Object.entries(refused)) {

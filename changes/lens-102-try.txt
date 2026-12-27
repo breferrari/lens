@@ -1,0 +1,1 @@
+Better: A task to verify says what to try. Tap whether it works, or write what you saw.

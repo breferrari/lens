@@ -49,7 +49,7 @@ The maintainer chose these from pictures at 46 and 95 columns, made with the dra
 - **A task:** cards and a button, as FR-019 says, made of the tiles and buttons of the pages of a session and a pull request. `core.Brief` has its text in the pieces of the page, so the lists can stand beside the rest. All criteria leave room for the word "next", and the page remembers how many rows stand above the text, so that a change does not move what the user reads. A pane of a few rows has one text, with "Board" and the sessions as buttons below it.
 - **A session:** one more button after "Go to pane", with the id of the task. If the row is too narrow, the buttons go below each other, as they do today.
 
-- **A change:** `core.Edit` has what the user read: the task, its file, the place and the words. The screen puts it into the two taps, the app keeps the marked one, and `backlog.Command` compares it with the file before and after. The lower edge of a card has room for what a second tap does, so nothing moves.
+- **A change:** `core.Edit` has what the user read: the task, its file, the place and the words. The screen puts it into the two taps, the app keeps the marked one, and `backlog.Command` compares it with the file before and after. The lower edge of a card has room for what a second tap does, so nothing moves. What came of a try (FR-022) is such a change too. It has the status that the user read, since when, and the new one. Backlog.md makes both changes in one run.
 
 New in `core.Ref` are a board and a task. Both name the project and the task, not a file, so a page stays the same when the file gets another name. A paragraph can name what it opens, for the tasks that a task waits for.
 

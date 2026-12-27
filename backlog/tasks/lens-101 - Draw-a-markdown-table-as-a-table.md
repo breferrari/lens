@@ -4,6 +4,9 @@ title: Draw a markdown table as a table
 status: To Do
 assignee: []
 created_date: '2026-12-27T11:07:29Z'
+updated_date: '2026-12-27T11:07:54Z'
+field_updated_at:
+  content: '2026-12-27T11:07:54.456Z'
 labels: []
 dependencies: []
 references:
@@ -29,3 +32,9 @@ Where Lens draws markdown, a table comes out as its source: a row of pipes, the 
 - [ ] #5 It holds on the width of a phone
 - [ ] #6 The tests and pictures use invented content
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The maintainer pointed at Glow from Charm as something to take from. To check against the sources before building, and to say here which was taken and why. Glow is the program; it draws markdown with the library Glamour, which turns a whole document into one styled string. Lens has its own reader that gives paragraphs, which the screen draws in its own look, so Glamour would replace that and bring a parser and a syntax highlighter as new dependencies. The smaller take: Lip Gloss v2, already a dependency, has a table package (present in the version in use). So the reader learns a table paragraph and the screen draws it with that package in the colours of Lens. If Glamour turns out to be the better fit, say so before building: it changes how all text is drawn, and that is for the maintainer to decide.
+<!-- SECTION:NOTES:END -->

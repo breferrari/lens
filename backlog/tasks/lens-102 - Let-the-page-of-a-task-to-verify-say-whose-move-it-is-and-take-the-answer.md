@@ -4,10 +4,10 @@ title: Let the page of a task to verify say whose move it is and take the answer
 status: To verify
 assignee: []
 created_date: '2026-12-27T11:16:33Z'
-updated_date: '2026-12-27T12:28:48Z'
+updated_date: '2026-12-27T12:33:33Z'
 field_updated_at:
   status: '2026-12-27T12:28:48.733Z'
-  content: '2026-12-27T12:28:48.733Z'
+  content: '2026-12-27T12:33:33.029Z'
 labels: []
 dependencies: []
 references:
@@ -46,4 +46,6 @@ The page of a task that is To verify shows a tag with the status, the criteria a
 
 <!-- SECTION:NOTES:BEGIN -->
 To try: open the page of a task that is To verify. The head says that it waits for your try, a box says what to try and what each answer does, and the open criterion says try this. Tap It works twice: the criterion is ticked, and the task is Done when it was the last. On another one tap It does not, write what you saw and send it: the words are a note on the task and it is back In Progress. The row of the task on Home did not get the two answers: it is one line high with the next task right below it, so two buttons there could not be hit. A tap on the row opens the page.
+
+In a pane below 18 rows the page says whose try it is as a line of text and has no buttons, like the other edits there. The maintainer saw the drawn page with invented content on 2026-12-27 and said that it looks good. The look at the real thing is the open criterion.
 <!-- SECTION:NOTES:END -->

@@ -1,9 +1,12 @@
 ---
 id: LENS-103
 title: Leave Zoom out of the bar when the pane of Lens is alone in its tab
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-27T11:26:17Z'
+updated_date: '2026-12-27T11:37:30Z'
+field_updated_at:
+  status: '2026-12-27T11:37:30.002Z'
 labels: []
 dependencies: []
 references:
@@ -12,6 +15,9 @@ ordinal: 93000
 workflow_history:
   - at: '2026-12-27T11:26:19Z'
     status: To Do
+  - at: '2026-12-27T11:37:30Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
